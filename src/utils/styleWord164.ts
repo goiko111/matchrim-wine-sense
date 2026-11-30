@@ -6,7 +6,8 @@ import type { StoreAttributes138 } from './storeEstimate138';
 // wine_styles grid gives for the wine's five rounded attributes: the same names the profile uses. One small read per
 // combination, remembered for the visit. A style whose colour contradicts the wine's type is not shown.
 const cache = new Map<string, Promise<string | null>>();
-const colour = (text: string | null | undefined) => /tint|red|rouge/i.test(text ?? '') ? 'tinto' : /rosad|ros[eé]/i.test(text ?? '') ? 'rosado' : /blanc|white/i.test(text ?? '') ? 'blanco' : null;
+// 166 (real iPhone): Remelluri Reserva, a red, wore «Brut Elegante». A sparkling style is a colour of its own here.
+const colour = (text: string | null | undefined) => /brut|espumos|burbuj|cava|champ|sparkl/i.test(text ?? '') ? 'espumoso' : /tint|red|rouge/i.test(text ?? '') ? 'tinto' : /rosad|ros[eé]/i.test(text ?? '') ? 'rosado' : /blanc|white/i.test(text ?? '') ? 'blanco' : null;
 export const styleConflicts164 = (style: string, type: string | null | undefined) => { const a = colour(style), b = colour(type); return Boolean(a && b && a !== b); };
 export const loadStyleWord164 = (attributes: StoreAttributes138 | null, type?: string | null): Promise<string | null> => {
   if (!attributes) return Promise.resolve(null);

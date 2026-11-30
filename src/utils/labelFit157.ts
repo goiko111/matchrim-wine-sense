@@ -1,3 +1,4 @@
+import { ocrNear166 } from './ocrNear166';
 // 157: «La Nine» (Jean-Baptiste Sénat) is not in Winerim, and the sheet offered 13 and then 17 wines that only
 // shared a common word with the label («Nine», «Jean Baptiste»). A candidate is put forward only when the label
 // really reads like it: every word of the wine's name is on the label, or most of the words of name and winery
@@ -8,7 +9,7 @@ const STOP = new Set(['de', 'del', 'la', 'las', 'el', 'los', 'le', 'les', 'du', 
 const tokens = (text: string | null | undefined) => (text ?? '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/\b(19|20)\d{2}\b/g, ' ')
   .split(/[^a-z0-9]+/).filter(word => word.length >= 2 && !STOP.has(word));
 // «minervois» on the label and «minervoise» in a name are different words here on purpose; only a plural counts as the same word.
-const same = (a: string, b: string) => a === b || (a.length >= 5 && b.length >= 5 && (a === b + 's' || b === a + 's'));
+const same = (a: string, b: string) => a === b || (a.length >= 5 && b.length >= 5 && (a === b + 's' || b === a + 's')) || ocrNear166(a, b);
 export const labelFit157 = (labelLines: readonly string[], name: string | null | undefined, winery: string | null | undefined): boolean => {
   const label = tokens(labelLines.join(' '));
   if (!label.length) return true;

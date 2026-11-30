@@ -176,8 +176,9 @@ const AiRimConversation = ({ onBack, initialQuestion = '', onSelectFunction }: A
     setIsLoading(false);
   };
 
-  const sendMessage = async () => {
-    const question = input.trim();
+  // 166 (real iPhone): a suggested question is asked as it is tapped; it only filled the box and nothing answered.
+  const sendMessage = async (asked?: string) => {
+    const question = (typeof asked === 'string' ? asked : input).trim();
     if (!question || isLoading) return;
     const requestContext = isNative ? aiRimRequestContext95(ownerId, nativeContext) : null;
     if (isNative && (!requestContext || requestController.current)) return;
@@ -245,7 +246,7 @@ const AiRimConversation = ({ onBack, initialQuestion = '', onSelectFunction }: A
 
   if (isNative) return <NativeAiRimChat99 input={input} messages={messages} loading={isLoading} canSend={nativeCanSend}
     memoryLabel={memoryLabel} notice={(sentNativeContext ?? nativeContext).notice} contextSent={Boolean(sentNativeContext)}
-    onInput={setInput} onSend={() => void sendMessage()} onCancel={cancelNativeMessage}
+    onInput={setInput} onSend={() => void sendMessage()} onAsk={text => void sendMessage(text)} onCancel={cancelNativeMessage}
     onBack={() => { cancelNativeMessage(); onBack(); }}
     onProfile={() => navigate(user ? '/profile' : '/matchrim')}
     onScan={() => { cancelNativeMessage(); navigate('/escanear'); }}

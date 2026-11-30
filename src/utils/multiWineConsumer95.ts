@@ -30,7 +30,7 @@ const nativeWineConsumerBase = (candidate: WineCandidate | null, profile: Matchr
     const explain = score !== null && candidate.affinity === score;
     return { catalogIdentityLinked: true, identityLabel: 'Referencia del catálogo Winerim',
       affinityLabel: explain ? 'Afinidad orientativa' : same ? 'Afinidad pendiente' : 'Sin datos suficientes',
-      affinityValue: explain ? `≈${Math.round(score!)}/100` : same ? 'Pendiente' : 'Sin calcular',
+      affinityValue: explain ? `≈${Math.round(score!)}/100` : same ? 'Sin nota todavía' : 'Sin calcular',
       canExplainAffinity: explain, sensoryEvidenceReady: same };
   }
   const global = candidate && isGlobalWine103(candidate, candidate.globalRecord) ? candidate.globalRecord : null;
@@ -46,7 +46,7 @@ const nativeWineConsumerBase = (candidate: WineCandidate | null, profile: Matchr
     return { catalogIdentityLinked: exact, identityLabel: exact ? 'Ficha pública de Winerim'
       : 'Referencia Winerim encontrada · añada sin verificar',
     affinityLabel: explain ? 'Afinidad orientativa' : exact ? 'Afinidad pendiente' : 'Añada sin verificar',
-    affinityValue: explain ? `≈${Math.round(score!)}/100` : exact ? 'Pendiente' : 'Ver ficha', canExplainAffinity: explain,
+    affinityValue: explain ? `≈${Math.round(score!)}/100` : exact ? 'Sin nota todavía' : 'Ver ficha', canExplainAffinity: explain,
     sensoryEvidenceReady: Boolean(same && exact && candidate.sensorySource === 'catalog') };
   }
   const master = candidate && isVerifiedNativeMaster102(candidate, candidate.masterRecord) ? candidate.masterRecord : null;
@@ -63,7 +63,7 @@ const nativeWineConsumerBase = (candidate: WineCandidate | null, profile: Matchr
     return { catalogIdentityLinked: true, identityLabel: master.sensory?.provenance === 'winerim-generated'
       ? 'Identificado en Winerim · perfil sensorial generado' : 'Identificado en el catálogo Winerim',
     affinityLabel: explain ? 'Afinidad orientativa' : 'Afinidad pendiente',
-    affinityValue: explain ? `≈${Math.round(score!)}/100` : 'Pendiente', canExplainAffinity: explain,
+    affinityValue: explain ? `≈${Math.round(score!)}/100` : 'Sin nota todavía', canExplainAffinity: explain,
     sensoryEvidenceReady: same };
   }
   const sheet = candidate?.originalSheet;
@@ -86,7 +86,7 @@ const nativeWineConsumerBase = (candidate: WineCandidate | null, profile: Matchr
       : candidate?.source === 'manual' ? 'Identidad indicada por ti'
         : candidate ? 'Nombre leído en la etiqueta' : 'Aún sin identificar',
     affinityLabel: canExplainAffinity ? 'Afinidad orientativa' : 'Afinidad pendiente',
-    affinityValue: canExplainAffinity ? `≈${Math.round(candidate!.affinity!)}/100` : 'Pendiente',
+    affinityValue: canExplainAffinity ? `≈${Math.round(candidate!.affinity!)}/100` : 'Sin nota todavía',
     canExplainAffinity,
     sensoryEvidenceReady: Boolean(linked && candidate?.sensorySource === 'catalog' && sameAttributes),
   };
@@ -101,7 +101,7 @@ export const nativeWineConsumerResult = (candidate: WineCandidate | null, profil
     if (master && !result.sensoryEvidenceReady) {
       pending = masterAffinityGap259(master);
     } else if (!candidate || isPendingLocalIdentity109(candidate) || !candidate.producer?.trim()) {
-      pending = { reason: 'identity', title: 'Primero, identifiquemos el vino', summary: 'Nombre y bodega sin confirmar',
+      pending = { reason: 'identity', title: 'Primero, identifiquemos el vino', summary: 'Toca para confirmar qué vino es',
         description: 'Leer la uva o la fecha no basta para saber qué vino tienes. Todavía no hemos confirmado su nombre y bodega.',
         nextStep: 'Compara las propuestas con tu etiqueta o corrige los datos que puedas leer.' };
     } else if (global && !exactGlobalVintage103(candidate, global)) {

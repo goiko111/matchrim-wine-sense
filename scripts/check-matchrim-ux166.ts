@@ -59,4 +59,27 @@ await test('largest text: the bar of the search sheet is the arrow alone, in fix
   const sheet = fs.readFileSync(new URL('../src/components/NativeSearchWine138.tsx', import.meta.url), 'utf8');
   assert.ok(sheet.includes('search-wine-bar166') && sheet.split('[html.matchrim-accessibility-text_&]:sr-only').length - 1 === 2 && sheet.includes('[html.matchrim-accessibility-text_&]:min-h-[44px]'));
 });
+await test('real iPhone, 30-nov: a misread label still finds its wine; abbreviations, style colour, headings in capitals', async () => {
+  const { ocrNear166 } = await import('../src/utils/ocrNear166');
+  const { labelFit157 } = await import('../src/utils/labelFit157');
+  const { looseMatch162, readListingLine139 } = await import('../src/utils/storeListing139');
+  assert.ok(ocrNear166('remellor', 'remelluri') && !ocrNear166('minervois', 'minervoise') && !ocrNear166('muga', 'mugo') && !ocrNear166('ribera', 'rivera'));
+  assert.ok(labelFit157(['REMELLOR', 'RESERVA', '2017', 'RIOJA'], 'Remelluri Reserva', 'Remelluri'));
+  assert.ok(!labelFit157(['LA NINE', 'MINERVOIS'], 'Château Minervoise', 'Otra'));
+  let id = 0; const row = (name: string, winery: string) => ({ id: ++id, name, winery, slugname: '_', vintage: '2017', subname: null, type: 'tinto', region: 'Rioja', country: null, photo: null, grapes: [],
+    tastingAttributes: { power: 4, acidity: 3, sweetness: 1, tannin: 3, fruity: 3 }, bottlePrice: 40 });
+  const found = looseMatch162({ name: 'Remellor', vintage: 2017 }, [row('Remelluri Reserva', 'Remelluri'), row('T92-Remelluri Reserva D.O Rioja', 'Remelluri'), row('Remelluri Reserva N269 **', 'Remelluri')] as never);
+  assert.equal(found?.kind === 'exact' ? found.estimate.row.name : found?.kind, 'Remelluri Reserva');
+  assert.equal(looseMatch162({ name: 'Remellor' }, [row('Remelluri Reserva', 'Remelluri'), row('Remelloso Tinto', 'Otra Bodega')] as never), null);
+  assert.equal(readListingLine139({ name: 'Viña Alberdi CR' }).query, 'Viña Alberdi Crianza');
+  assert.equal(readListingLine139({ name: 'Lopez de Haro RVA.' }).query, 'Lopez de Haro Reserva');
+  assert.equal(readListingLine139({ name: 'Faustino I G.R.' }).query, 'Faustino I Gran Reserva');
+  assert.equal(readListingLine139({ name: 'Marqués de Cáceres' }).query, 'Marqués de Cáceres');
+  assert.ok(fs.readFileSync(new URL('../src/utils/styleWord164.ts', import.meta.url), 'utf8').includes("/brut|espumos|burbuj|cava|champ|sparkl/i.test(text ?? '') ? 'espumoso'"));
+  const real = [line('VINOS POR COPAS', 0.1, 0.05, 0.5), line('BURBUJAS', 0.1, 0.1, 0.2), line('- Muntanya de Pepe 4,90 €', 0.1, 0.13, 0.6), line('• Marina Espumant 2,50 €', 0.1, 0.16, 0.6), line('TINTOS RIOJA', 0.1, 0.2, 0.3),
+    line('- Viña Alberdi CR. 3,60 €', 0.1, 0.23, 0.6), line('- Caecus Cosecha 2,40 €', 0.1, 0.26, 0.6), line('- Lopez de Haro RVA. 3,30 €', 0.1, 0.29, 0.6), line('- Viña Cubillo CR. 5,00 €', 0.1, 0.32, 0.6)];
+  assert.deepEqual(quickMenuLines145(real as never).map(item => item.text), ['Muntanya de Pepe', 'Marina Espumant', 'Viña Alberdi CR.', 'Caecus Cosecha', 'Lopez de Haro RVA.', 'Viña Cubillo CR.']);
+  const caps = [line('OSTATU', 0.1, 0.1, 0.3), line('MUGA', 0.1, 0.14, 0.3), line('NOSSO', 0.1, 0.18, 0.3), line('OSSIAN', 0.1, 0.22, 0.3), line('MIRANDA', 0.1, 0.26, 0.3), line('LA JEFA', 0.1, 0.3, 0.3)];
+  assert.equal(quickMenuLines145(caps as never).length, 6);
+});
 console.log(`check-matchrim-ux166: ${n}/${n} groups passed`);

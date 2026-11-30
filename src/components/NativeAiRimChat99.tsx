@@ -16,6 +16,8 @@ interface Props {
   contextSent: boolean;
   onInput: (value: string) => void;
   onSend: () => void;
+  /** 166: asks a suggested question at once. */
+  onAsk?: (text: string) => void;
   onCancel: () => void;
   onBack: () => void;
   onProfile: () => void;
@@ -70,8 +72,9 @@ export const NativeAiRimChat99 = (props: Props) => {
     {/* 137: an empty chat gave no idea what to ask; a tap writes the example so the person can edit or send it. */}
     {props.messages.every(message => message.id === 'welcome') && !props.input.trim() && <div className="mt-5" data-testid="airim-examples137">
       <p className="text-lg font-bold text-stone-950">Toca una pregunta o escribe la tuya abajo</p>
+      <p className="sr-only">Al tocar una pregunta se envía.</p>
       <div className="mt-2 grid grid-cols-2 gap-2 [html.matchrim-accessibility-text_&]:grid-cols-1">{examples137.map(example => <button key={example} type="button" disabled={props.loading}
-        className="matchrim-pressable flex min-h-[4.5rem] items-center rounded-2xl bg-white px-4 py-3 text-left text-sm font-semibold leading-5 text-stone-900 shadow-[0_1px_2px_rgba(41,37,36,.06),0_6px_16px_-8px_rgba(41,37,36,.18)] active:bg-stone-50" onClick={() => props.onInput(example)}>{example}</button>)}</div>
+        className="matchrim-pressable flex min-h-[4.5rem] items-center rounded-2xl bg-white px-4 py-3 text-left text-sm font-semibold leading-5 text-stone-900 shadow-[0_1px_2px_rgba(41,37,36,.06),0_6px_16px_-8px_rgba(41,37,36,.18)] active:bg-stone-50" onClick={() => props.onAsk ? props.onAsk(example) : props.onInput(example)}>{example}</button>)}</div>
     </div>}
     {props.messages.every(message => message.id === 'welcome') && <div className="mt-6 rounded-2xl bg-white px-4 shadow-[0_1px_2px_rgba(41,37,36,.06),0_6px_16px_-8px_rgba(41,37,36,.18)]">
       <button type="button" onClick={props.onRestaurant} className="matchrim-pressable flex min-h-16 w-full items-center gap-3 py-3 text-left" aria-label="Comida y vinos del restaurante">

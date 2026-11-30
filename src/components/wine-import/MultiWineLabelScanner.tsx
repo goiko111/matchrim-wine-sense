@@ -1623,7 +1623,8 @@ const MultiWineLabelScannerSession = ({ onExtractComplete }: MultiWineLabelScann
               </div>
 
               <div hidden={isNative && nativeResultView !== 'wines'} className="space-y-4">
-              {scanProfile && <p className={isNative && regions.length === 1 ? 'sr-only' : 'text-sm text-stone-600'} data-testid="scan-profile-source">{scanProfile.note}</p>}
+              {scanProfile && <p className={isNative && regions.length === 1 ? 'sr-only' : 'text-sm text-stone-600'} data-testid="scan-profile-source">{isNative && scanProfile.status === 'ready'
+                ? scanProfile.source === 'learned' ? 'Basado en tu test y en tus valoraciones.' : 'Basado en tu test de paladar.' : scanProfile.note}</p>}
               {isNative && user && nativeVerdicts?.status === 'unavailable' && <p className="text-sm text-stone-600" role="status">No se pudieron consultar tus valoraciones guardadas para este análisis.</p>}
               <div className="matchrim-surface divide-y divide-stone-100 overflow-hidden rounded-lg">
                 {rankedGroups.map((group, index) => {
@@ -1661,7 +1662,7 @@ const MultiWineLabelScannerSession = ({ onExtractComplete }: MultiWineLabelScann
                     <span className={isNative ? `min-w-0 w-full${regions.length > 1 || pendingRow163 ? ' pr-16' : ''}` : 'min-w-0 flex-1'}>
                       <span className={`block font-semibold text-slate-950${isNative ? ' break-words [overflow-wrap:anywhere]' : ''}`}>{pendingRow163 ? 'Tu botella' : group.candidate.name}</span>
                       <span className={`block text-xs leading-5 text-slate-500${isNative ? ' break-words [overflow-wrap:anywhere]' : ''}`}>
-                        {pendingRow163 ? 'Todavía no has elegido cuál es. Toca para elegirla.' : [group.candidate.producer, group.candidate.region].filter(Boolean).join(' · ') || 'Identidad parcial'}
+                        {pendingRow163 ? 'Todavía no has elegido cuál es. Toca para elegirla.' : [group.candidate.producer, group.candidate.region].filter(Boolean).join(' · ') || (isNative ? 'Bodega sin leer' : 'Identidad parcial')}
                         {group.count > 1 ? ` · ${group.count} regiones agrupadas` : ''}
                       </span>
                       <span className={`${pendingRow163 ? 'sr-only' : 'block'} text-[11px] font-semibold ${isNative ? consumer?.catalogIdentityLinked ? 'text-emerald-700' : 'text-stone-600' : identityConfirmed ? 'text-emerald-700' : 'text-amber-700'}`}>

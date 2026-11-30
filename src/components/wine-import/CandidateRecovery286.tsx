@@ -199,18 +199,22 @@ export const CandidateRecovery286 = ({ candidate, contextKey, profile, disabled,
       {onRescan && <Button type="button" variant="outline" disabled={disabled} onClick={onRescan} className="mt-2 h-auto min-h-11 w-full gap-2 whitespace-normal border-amber-300 bg-white py-2 text-amber-950" data-testid="back-label-rescan158">
         <RotateCcw aria-hidden="true" className="h-4 w-4 shrink-0" /> Fotografiar la contraetiqueta</Button>}
     </div>}
-    {!busy && none157 && <><p role="status" className="text-sm leading-6 text-stone-800" data-testid="candidate-none157">No vemos tu vino entre los de Winerim.</p>
+    {!busy && none157 && more.length === 0 && <><p role="status" className="text-sm leading-6 text-stone-800" data-testid="candidate-none157">No vemos tu vino entre los de Winerim.</p>
       <KeepUnlisted156 reading={reading} open onSaved={onKept} labelPhoto={labelPhoto} /></>}
+    {/* 166 (real iPhone): Winerim had put Remelluri Reserva forward, but it waited folded under «No vemos tu vino» and a
+        form to keep the misread name. Wines Winerim does offer come first and open; keeping the label as read waits below. */}
+    {!busy && none157 && more.length > 0 && <p role="status" className="text-sm font-semibold leading-6 text-stone-950" data-testid="candidate-maybe166">No estamos seguros de cuál es. ¿Es alguno de estos?</p>}
     {shown.length > 0 && <h3 ref={heading} tabIndex={-1} className={decision?.mode === 'choose' ? 'sr-only' : 'text-base font-semibold text-stone-950 outline-none'}>
       {decision?.mode === 'one' ? '¿Es este tu vino?' : '¿Es alguno de estos?'}</h3>}
     {shown.length > 0 && decision?.mode === 'choose' && <p className="sr-only">Toca el que coincide con tu botella.</p>}
     {shown.length > 0 && <ul className="min-w-0 space-y-2">{shown.map(value => card(value, decision?.mode === 'one' ? 'Sí, es este' : 'Es este'))}</ul>}
-    {more.length > 0 && <details className="min-w-0 border-t border-stone-200 pt-2">
+    {more.length > 0 && <details open={none157 || undefined} className="min-w-0 border-t border-stone-200 pt-2">
       <summary className="flex min-h-11 cursor-pointer items-center text-sm font-medium">
         {decision?.mode === 'one' ? `No es este: ver otros candidatos (${more.length})` : none157 ? `Ver vinos parecidos de Winerim (${more.length})` : `Ver más candidatos (${more.length})`}
       </summary>
       <ul className="min-w-0 space-y-2">{more.map(value => card(value, 'Es este'))}</ul>
     </details>}
+    {!busy && none157 && more.length > 0 && <KeepUnlisted156 reading={reading} onSaved={onKept} labelPhoto={labelPhoto} />}
     {!searching150 && <form className="min-w-0 space-y-2 rounded-2xl bg-stone-100 p-3" onSubmit={event => {
       event.preventDefault(); const query = typed.trim(); if (query.length >= 2) void find(query);
     }}>

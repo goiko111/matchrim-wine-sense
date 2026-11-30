@@ -24,9 +24,16 @@ export const quickMenuLines145 = (lines: ReadonlyArray<OcrLine143>, max = 40): Q
   // Sections are trusted only on a one-column page: with two columns the lines of both are mixed from top to bottom.
   const oneColumn = !lines.some(line => line.box.x > 0.4 && HEADING.test(line.text.trim()));
   let section: QuickMenuLine145['section'] | null = null;
+  // 166 (real list, 30-nov-2026): «BURBUJAS», «TINTOS RIOJA» were shown as wines with a note, and lines kept their
+  // bullet («- Muga Rosado», «• Caecus»). On a list whose wines are not in capitals, a line in capitals with no price is
+  // a heading; the bullet is not part of the name.
+  const capitals = (text: string) => { const letters = text.replace(/[^\p{L}]/gu, ''); return letters.length >= 4 && letters === letters.toUpperCase(); };
+  const named = lines.map(line => line.text.replace(PRICE, ' ')).filter(text => text.replace(/[^\p{L}]/gu, '').length >= 4);
+  const mixedCase = named.length >= 6 && named.filter(capitals).length <= named.length / 3;
   for (const line of [...lines].sort((a, b) => a.box.y - b.box.y)) {
     const inline = priceOf(line.text);
-    const text = line.text.replace(PRICE, ' ').replace(/[.·_]{2,}/g, ' ').replace(/\s+/g, ' ').trim();
+    const text = line.text.replace(PRICE, ' ').replace(/[.·_]{2,}/g, ' ').replace(/^\s*[-–—•·*▪◦]+\s*/, '').replace(/\s+/g, ' ').trim();
+    if (mixedCase && inline === null && capitals(text)) { if (oneColumn) section = sectionOf166(text) ?? section; continue; }
     const letters = text.replace(/[^\p{L}]/gu, '');
     // Not a wine: a bare price, a section in brackets («(RIOJA)»), a heading, or too little to search.
     // 146: nor the restaurant's own lines at the foot of the page («IKILIEUS / @IKILI.DONOSTIA», a web address, a phone).

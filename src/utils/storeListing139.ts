@@ -1,3 +1,4 @@
+import { ocrNear166 } from './ocrNear166';
 import type { PublicGlobalRow103 } from './nativeGlobalCatalogue103';
 import { diskGet145, diskSet145 } from './storeDiskCache145';
 import { buildConsumerAffinity, type ConsumerAffinityResult } from './consumerAffinity95';
@@ -24,10 +25,15 @@ const rowName = (row: PublicGlobalRow103) => {
 };
 
 /** «MARCO REAL – Syrah 2021» → brand «marco real», grape hint «syrah», vintage «2021». */
+// 166 (real list, 30-nov-2026): «Viña Alberdi CR», «Lopez de Haro RVA.» came back «no lo hemos encontrado»; the store
+// has them as Crianza and Reserva. The ageing a list abbreviates at the end of a name is written out before asking.
+const expand166 = (name: string) => name.replace(/\s+(?:g\.?\s?r|gran\s+r(?:va|sva|sv|es))\.?\s*$/i, ' Gran Reserva')
+  .replace(/\s+(?:rva|rsva|rsv|res)\.?\s*$/i, ' Reserva').replace(/\s+(?:cr|cza|crza|crz)\.?\s*$/i, ' Crianza');
 export const readListingLine139 = (line: ListingLine139) => {
   const year = line.name.match(/\b((?:19|20)\d{2})\b/);
   const vintage = line.vintage == null || line.vintage === '' ? year?.[1] ?? '' : String(line.vintage);
-  const [head, ...tail] = line.name.replace(/\b(?:19|20)\d{2}\b/g, ' ').split(/\s+[–—-]\s+/);
+  const [first, ...tail] = line.name.replace(/\b(?:19|20)\d{2}\b/g, ' ').split(/\s+[–—-]\s+/);
+  const head = expand166(first);
   const hints = [...tail, ...(line.grapes ?? [])].map(key).filter(Boolean);
   return { name: key(head), vintage, hints, query: head.replace(/[()]/g, ' ').replace(/\s+/g, ' ').trim() };
 };
@@ -285,8 +291,13 @@ export const looseMatch162 = (line: ListingLine139, rows: readonly PublicGlobalR
       return match?.kind === 'exact' ? [match.estimate] : []; });
     return options.length === 1 ? { kind: 'exact', estimate: options[0] } : options.length > 1 ? { kind: 'range', options } : null;
   }
-  const fits = rows.filter(row => { const have = words162(`${row.name} ${row.subname ?? ''} ${row.winery}`);
-    return wanted.every(word => have.some(other => near162(word, other))); });
+  const fitting = (near: (a: string, b: string) => boolean) => rows.filter(row => { const have = words162(`${row.name} ${row.subname ?? ''} ${row.winery}`);
+    return wanted.every(word => have.some(other => near(word, other))); });
+  let fits = fitting(near162);
+  // 166: a long word misread by two letters («Remellor» for Remelluri) still names the wine, when every wine that fits
+  // is of one winery; entries the store repeats with an internal code («T92-…», «… N269 **») give way to the clean one.
+  if (!fits.length) { const misread = fitting((a, b) => near162(a, b) || ocrNear166(a, b));
+    if (new Set(misread.map(row => brandKey(row.winery))).size === 1) { const clean = misread.filter(row => !/(?:^|\s)[A-Z]{1,2}\d{2,4}(?:-|\s|$)|\*\*/.test(row.name)); fits = clean.length ? clean : misread; } }
   if (!fits.length) return null;
   const wantedColour = colour(line.type);
   let kept = fits; if (wantedColour) { const same = fits.filter(row => colour(row.type) === wantedColour); if (same.length) kept = same;
