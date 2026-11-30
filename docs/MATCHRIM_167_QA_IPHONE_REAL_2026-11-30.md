@@ -51,3 +51,16 @@ hace falta una build nueva.
 
 Cámara en vivo, comida y vino, el test de paladar, cartas guardadas, ajustes de cuenta, sin cobertura, giro de
 pantalla y letra grande; comparación paso a paso con Vivino.
+
+## Candidata 167 (30-nov-2026) — subida a TestFlight
+
+- `candidate167-r1` en el commit `bafc30f`: preparación y compilación correctas; archivo `archive167-r1` firmado y verificado.
+- QA nativo: r266 (añadas, normal), r270 (añadas, máxima), r268 (catálogo, normal) y r269 (catálogo, máxima) pasan a la primera.
+  r267 no llegó a correr: lo paró la guarda de disco (3 GB libres). Se liberó espacio borrando intermedios de builds
+  antiguas con el sí del propietario («Sí, bórralos») y se repitió. Queda anotado en `qa-artifacts/testflight167-20261130/RELEASE.json`.
+- Simulador sobre el binario compile167-r1: j02–j12 85/85, ux166 13, ux166b 12, ux164 16, ux163 20, ux162 17, ux162b 8,
+  ux161 7, ux159 7, ux158 16. Los dos primeros intentos de la batería fallaron en el arnés (puente de depuración caído y
+  luego una opción de Node que faltaba al lanzarla), no en la app; se repitió entera.
+- Subida a TestFlight el 30-nov-2026 con el sí expreso del propietario («Sí, sube la 167»): `upload167-r1`, Apple acusó recibo
+  (`appleUploadAcknowledged: true`). No comprobado que ya se pueda instalar (`testFlightInstallableConfirmed: false`). Solo beta interna.
+- La 167 no se ha probado todavía en el iPhone real: sus arreglos están comprobados por código y en el simulador.
