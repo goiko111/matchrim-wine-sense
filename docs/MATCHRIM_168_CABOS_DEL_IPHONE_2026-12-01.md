@@ -229,3 +229,26 @@ jerga; lo usan comprobaciones antiguas. No se ve en pantalla.
 
 Lo que el runner no puede hacer y queda para vídeo del propietario: letra grande del iPhone y cámara en vivo sobre una
 botella o una carta.
+
+## Candidata 170 (1-dic-2026) — construida, sin subir
+
+Encargo del propietario («Sí, prepara la 170»). Lleva lo visto en su iPhone con la 169: aiRIM sin asteriscos, el
+reintento automático del test guardado, aiRIM en horizontal y «Escaneos anteriores» con letra máxima.
+
+- `candidate170-r2` en el commit `23e926e`: preparación y compilación correctas; archivo `archive170-r2` firmado y verificado.
+- QA nativo: r295 (añadas, normal), r294 (añadas, máxima) y r296 (catálogo, normal) pasan a la primera. **Catálogo con
+  letra máxima necesitó tres intentos:** r297 y r298 fallaron (855 > 853, «Control hidden behind the fixed footer», tras
+  los 24 desplazamientos que la prueba se permite) y r299 pasó. Es el mismo fallo de convergencia de la 164 (r254) y la
+  166 (r261, r263), pero aquí ha salido más veces: en la primera candidata de la 170 también fallaron una vez las dos
+  pasadas de letra máxima (r288, r291) antes de pasar (r292, r293). En la 168-r4 y la 169 no falló ninguna. No he
+  encontrado en los cambios de la 170 nada que toque esas pantallas, pero **no he investigado por qué ahora falla más**;
+  la prueba no se ha tocado. Todo anotado en `qa-artifacts/testflight170-20261201/RELEASE.json`.
+- Simulador sobre el binario compile170-r2 con la web del mismo commit: j02–j12 85/85, ux166 13, ux166b 12 (normal y
+  máxima), ux164 16, ux163 20, ux162 17, ux162b 8, ux161 7, ux159 7, ux158 16, ux168b 9 (normal y máxima), ux168c 11/11
+  con letra máxima. aiRIM con el simulador girado: la conversación tiene 183 pt de alto (antes una franja de dos
+  líneas), la fila de privacidad se oculta y la caja de texto mide 44 pt.
+- Una pasada anterior de la batería no valía: el arnés instala la web desde una carpeta aparte y no la había
+  regenerado tras el último arreglo, así que medía la web vieja. Se regeneró y se repitió entera.
+- No subida: falta el sí expreso del propietario. `~/ClaudeCode/matchrim-build170/upload170.sh` preparado.
+- No comprobado: la 170 en el iPhone real (lo visto en el teléfono fue la 169); la respuesta de aiRIM en negrita solo
+  está comprobada por código (el simulador no tiene red).
