@@ -21,8 +21,8 @@ export const CellarWhere163 = ({ mode, place, kind, price, date, busy, onSave }:
       <p className="min-w-0 flex-1 text-base font-semibold leading-6 text-stone-950 [overflow-wrap:anywhere]">{where}
         <span className="block text-sm font-normal leading-5 text-stone-600">{[typeof price === 'number' && price > 0 ? `${price.toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} €` : null, day].filter(Boolean).join(' · ')}</span></p>
       <button type="button" disabled={busy} className="flex min-h-11 shrink-0 items-center gap-1 text-sm font-semibold text-red-900" onClick={() => setOpen(true)} data-testid="cellar-where-edit163"><Pencil className="h-4 w-4" aria-hidden="true" />Cambiar</button>
-    </div> : <button type="button" disabled={busy} className="flex min-h-12 w-full items-center gap-3 text-left" onClick={() => setOpen(true)} data-testid="cellar-where-add163">
-      <MapPin className="h-5 w-5 shrink-0 text-red-900" aria-hidden="true" />
+    </div> : <button type="button" disabled={busy} className="flex min-h-12 w-full items-center gap-3 text-left [html.matchrim-accessibility-text_&]:gap-[8px]" onClick={() => setOpen(true)} data-testid="cellar-where-add163">
+      <MapPin className="h-5 w-5 shrink-0 text-red-900 [html.matchrim-accessibility-text_&]:h-[24px] [html.matchrim-accessibility-text_&]:w-[24px]" aria-hidden="true" />
       <span className="min-w-0 flex-1 text-base font-semibold leading-5 text-stone-950">{ASK[mode]}<span className="block text-sm font-normal leading-5 text-stone-600">Apunta el sitio, el precio y el día.</span></span>
     </button>}
     <Dialog open={open} onOpenChange={setOpen}>

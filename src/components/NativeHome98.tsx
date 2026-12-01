@@ -8,6 +8,7 @@ import { NativeFirstSteps158 } from '@/components/NativeFirstSteps158';
 import { NativeWinePhoto98 } from '@/components/NativeWinePhoto98';
 import { card150, ScorePill150, title150, TypeDot150 } from '@/components/Relief150';
 import { NativeStoreSearch139 } from '@/components/NativeStoreSearch139';
+import { plain146, plainSubtitle146 } from '@/components/NativeScanHub99';
 import type { PublicGlobalRow103 } from '@/utils/nativeGlobalCatalogue103';
 import { getScannedWines139, markScannedSaved144, SCANNED_WINES_EVENT139, type ScannedWine139 } from '@/utils/scannedWines139';
 import { searchStore139 } from '@/utils/storeListing139';
@@ -99,7 +100,7 @@ export const NativeHome98 = ({ ownerId, hasProfile, loading, unavailable, exhaus
         <h2 className="text-[26px] font-bold leading-8 tracking-tight">¿Te va a gustar ese vino?</h2>
         <p className="mt-2 text-base leading-6 text-stone-600">Haz una foto a la botella o a la carta y te decimos cuánto encaja contigo antes de pedirlo.</p>
       </div>}
-      <button type="button" aria-label="Buscar vino o bodega" className="mb-4 flex min-h-12 w-full items-center gap-3 rounded-full border border-stone-200 bg-white px-4 py-3 text-left text-sm text-stone-500 shadow-sm" onClick={() => setSearchOpen(true)}><Search className="h-5 w-5 shrink-0" aria-hidden="true" /><span className="min-w-0 flex-1 [overflow-wrap:normal]">Busca un vino por su nombre</span></button>
+      <button type="button" aria-label="Buscar vino o bodega" className="mb-4 flex min-h-12 w-full items-center gap-3 rounded-full border border-stone-200 bg-white px-4 py-3 text-left text-sm text-stone-500 shadow-sm [html.matchrim-accessibility-text_&]:gap-[8px] [html.matchrim-accessibility-text_&]:rounded-3xl [html.matchrim-accessibility-text_&]:px-[14px]" onClick={() => setSearchOpen(true)}><Search className="h-5 w-5 shrink-0" aria-hidden="true" /><span className="min-w-0 flex-1 [overflow-wrap:normal]">Busca un vino por su nombre</span></button>
 
       {/* 137: the three things people open the app for, one tap away (they were behind the Escanear tab). */}
       <nav aria-label="Qué quieres hacer" className="mb-7 grid grid-cols-2 gap-2 [html.matchrim-accessibility-text_&]:grid-cols-1" data-testid="native-home-actions137">
@@ -120,20 +121,20 @@ export const NativeHome98 = ({ ownerId, hasProfile, loading, unavailable, exhaus
 
       {/* 142: the wine just scanned is the first thing on Home. 143: with «¿Te gustó?» right there, as the owner saw in Vivino. */}
       {scanned.length > 0 && <div className={`mb-7 overflow-hidden ${card150}`} data-testid="native-home-last-scan142">
-        <button type="button" className="flex w-full items-center gap-4 p-4 text-left active:bg-stone-50" onClick={() => void openScanned(scanned[0])}>
-          <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-red-50 text-red-900"><Camera className="h-5 w-5" aria-hidden="true" /></span>
-          <span className="min-w-0 flex-1"><span className="block text-[11px] font-bold uppercase tracking-wider text-red-900">Tu último escaneo</span>
+        <button type="button" className="flex w-full items-center gap-4 p-4 text-left active:bg-stone-50 [html.matchrim-accessibility-text_&]:flex-wrap [html.matchrim-accessibility-text_&]:gap-[8px] [html.matchrim-accessibility-text_&]:p-[12px]" onClick={() => void openScanned(scanned[0])}>
+          <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-red-50 text-red-900 [html.matchrim-accessibility-text_&]:h-[48px] [html.matchrim-accessibility-text_&]:w-[48px]"><Camera className="h-5 w-5" aria-hidden="true" /></span>
+          <span className="min-w-0 flex-1 [html.matchrim-accessibility-text_&]:basis-full"><span className="block text-[11px] font-bold uppercase tracking-wider text-red-900">Tu último escaneo</span>
             <span className="mt-0.5 block break-words text-base font-semibold leading-6">{scanned[0].name}</span>
             <span className="block break-words text-xs text-stone-500">{[scanned[0].winery, scanned[0].vintage].filter(Boolean).join(' · ')}</span></span>
           {scanned[0].score !== null && <ScorePill150 score={scanned[0].score} large />}
           <ChevronRight className="h-5 w-5 shrink-0 text-stone-400" aria-hidden="true" />
         </button>
-        {ownerId && <div className="flex min-h-14 items-center justify-between gap-3 border-t border-stone-100 bg-stone-50 px-4 py-2" data-testid="native-home-liked143">
+        {ownerId && <div className="flex min-h-14 items-center justify-between gap-3 border-t border-stone-100 bg-stone-50 px-4 py-2 [html.matchrim-accessibility-text_&]:flex-wrap [html.matchrim-accessibility-text_&]:gap-[8px] [html.matchrim-accessibility-text_&]:px-[12px]" data-testid="native-home-liked143">
           {already168 && liked?.key !== scanKey(scanned[0]) ? <p className="text-sm font-semibold text-emerald-900" data-testid="native-home-rated168">{already168 === 'love' ? 'Ya lo valoraste: te encantó' : already168 === 'ok' ? 'Ya lo valoraste: correcto' : 'Ya lo valoraste: no te gustó'}</p>
             : scanned[0].saved || liked?.key === scanKey(scanned[0]) ? <p role="status" className="text-sm font-semibold text-emerald-900">{scanned[0].saved || liked?.ok ? 'Guardado en Probados' : 'No se ha podido guardar'}</p>
             : <><span className="text-sm text-stone-700">¿Lo has probado? ¿Te gustó?</span>
               <span className="flex gap-2">{([['not_for_me', ThumbsDown, 'No me gustó'], ['love', ThumbsUp, 'Me gustó']] as const).map(([rating, Icon, label]) =>
-                <button key={rating} type="button" aria-label={label} className="flex h-11 w-11 items-center justify-center rounded-full border border-stone-300 bg-white text-stone-800 active:bg-stone-100"
+                <button key={rating} type="button" aria-label={label} className="flex h-11 w-11 items-center justify-center rounded-full border border-stone-300 bg-white text-stone-800 active:bg-stone-100 [html.matchrim-accessibility-text_&]:h-[56px] [html.matchrim-accessibility-text_&]:w-[56px]"
                   onClick={() => void saveStoreWine142(ownerId, { name: scanned[0].name, producer: scanned[0].winery, vintage: scanned[0].vintage }, 'tasted', rating).then(ok => { setLiked({ key: scanKey(scanned[0]), ok }); if (ok) markScannedSaved144(ownerId, scanned[0]); })}>
                   <Icon className="h-5 w-5" aria-hidden="true" /></button>)}</span></>}
         </div>}
@@ -179,8 +180,9 @@ export const NativeHome98 = ({ ownerId, hasProfile, loading, unavailable, exhaus
       </section>}
       {recent.length > 0 && <section className="mt-7" aria-labelledby="home-recent98-title">
         <h2 id="home-recent98-title" className={`mb-3 ${title150}`}>Recientes</h2>
-        <div className={`divide-y divide-stone-100 px-4 ${card150}`}>{recent.slice(0, 3).map(item => <button key={item.id} type="button" className="flex min-h-16 w-full items-center gap-3 py-3 text-left" onClick={() => navigate(item.route)}>
-          <span className="min-w-0 flex-1"><span className="block break-words text-sm font-medium">{item.title}</span>{item.subtitle && <span className="mt-1 block break-words text-xs text-stone-500">{item.subtitle}</span>}</span><ChevronRight className="h-5 w-5 shrink-0 text-stone-400" aria-hidden="true" />
+        <div className={`divide-y divide-stone-100 px-4 [html.matchrim-accessibility-text_&]:px-[12px] ${card150}`}>{recent.slice(0, 3).map(item => <button key={item.id} type="button" className="flex min-h-16 w-full items-center gap-3 py-3 text-left [html.matchrim-accessibility-text_&]:gap-[8px]" onClick={() => navigate(item.route)}>
+          {/* 168: the scanner's own bookkeeping («1 referencia confirmada · 3 objetos · 1 dudosos») was cleaned on the scan screen in 146 and still shown here. */}
+          <span className="min-w-0 flex-1"><span className="block break-words text-sm font-medium">{plain146(item.title)}</span>{item.subtitle && plainSubtitle146(item.subtitle) && <span className="mt-1 block break-words text-xs text-stone-500">{plainSubtitle146(item.subtitle)}</span>}</span><ChevronRight className="h-5 w-5 shrink-0 text-stone-400 [html.matchrim-accessibility-text_&]:hidden" aria-hidden="true" />
         </button>)}</div>
       </section>}
       {(hasProfile || readError) && <button type="button" className="mt-7 flex min-h-14 w-full items-center justify-between gap-3 border-t border-stone-200 py-4 text-left text-sm font-medium text-stone-600" onClick={() => navigate(ownerId ? '/profile' : '/matchrim')}>

@@ -49,8 +49,8 @@ export const WinerimRich142 = ({ row, profile, vintage, onRelated }: { row: Publ
   const place144 = pairs([['La bodega', data?.wineryStory], ['El viñedo', data?.vineyard], ['El clima', data?.climate], [data?.classification?.name ?? 'Clasificación', data?.classification?.text]]);
   const made144 = pairs([['', data?.style], ['', data?.aging], ['', data?.winemaking]]);
   return <div className="space-y-6" data-testid="winerim-rich142">
-    {facts.length > 0 && <ul className={`${card} divide-y divide-stone-100 px-4`} aria-label="Datos del vino" data-testid="winerim-facts140">
-      {facts.map(([Icon, value]) => <li key={value} className="flex items-center gap-3 py-3 text-sm text-stone-900"><Icon className="h-5 w-5 shrink-0 text-stone-500" aria-hidden="true" /><span className="min-w-0 [overflow-wrap:anywhere]">{value}</span></li>)}
+    {facts.length > 0 && <ul className={`${card} divide-y divide-stone-100 px-4 [html.matchrim-accessibility-text_&]:px-[12px]`} aria-label="Datos del vino" data-testid="winerim-facts140">
+      {facts.map(([Icon, value]) => <li key={value} className="flex items-center gap-3 py-3 text-sm text-stone-900 [html.matchrim-accessibility-text_&]:gap-[8px]"><Icon className="h-5 w-5 shrink-0 text-stone-500 [html.matchrim-accessibility-text_&]:h-[24px] [html.matchrim-accessibility-text_&]:w-[24px]" aria-hidden="true" /><span className="min-w-0 [overflow-wrap:anywhere]">{value}</span></li>)}
     </ul>}
     {attributes && <section aria-labelledby={`taste142-${row.id}`}>
       <h4 id={`taste142-${row.id}`} className={heading}>Cómo es</h4>
@@ -144,8 +144,8 @@ export const WineSheet142 = ({ row, profile, photo, vintage, actions, onRelated,
   }, [styleKey164]);
   const history = historyLines157(useRatedWines157(), { region: row.region, grapes: grapeNames(row) });
   return <article className="pb-4 text-stone-950" data-testid="wine-sheet142">
-    <header className="-mx-4 grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] items-center gap-2 bg-gradient-to-b from-stone-200 to-stone-50 px-4 pb-4 pt-6">
-      <NativeWinePhoto98 src={photo || row.photo} ownedCapture={Boolean(photo)} name={name} type={row.type} className="mx-auto h-[260px] w-[130px] !bg-transparent" />
+    <header className="-mx-4 grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] items-center gap-2 bg-gradient-to-b from-stone-200 to-stone-50 px-4 pb-4 pt-6 [html.matchrim-accessibility-text_&]:grid-cols-1">
+      <NativeWinePhoto98 src={photo || row.photo} ownedCapture={Boolean(photo)} name={name} type={row.type} className="mx-auto h-[260px] w-[130px] !bg-transparent [html.matchrim-accessibility-text_&]:h-[180px] [html.matchrim-accessibility-text_&]:w-[90px]" />
       <div className="min-w-0 text-center" data-testid="wine-verdict142">
         {ready ? <><p className={`text-5xl font-bold tabular-nums leading-none ${ready.score >= 65 ? 'text-emerald-800' : 'text-stone-800'}`} aria-label={`Afinidad orientativa: ${ready.score} de 100`}>{ready.score}<span className="text-lg font-semibold text-stone-500">/100</span></p>
           <p className="mt-2 text-lg font-semibold leading-6">{ready.title}</p><p className="mt-1 text-xs text-stone-600">para tu paladar</p></>

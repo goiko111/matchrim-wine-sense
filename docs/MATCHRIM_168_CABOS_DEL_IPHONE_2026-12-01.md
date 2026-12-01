@@ -128,3 +128,36 @@ de esas pantallas con letra máxima más allá de su primera vista.
 - Subida a TestFlight el 1-dic-2026 con el sí expreso del propietario («Sí, sube la 168»): `upload168-r1`, Apple acusó
   recibo (`appleUploadAcknowledged: true`). No comprobado que ya se pueda instalar
   (`testFlightInstallableConfirmed: false`). Solo beta interna. No probada en el iPhone real.
+
+## Tercera pasada (1-dic-2026) — después de subir la 168; queda en la rama para la build siguiente
+
+Lo que la 168 subida NO lleva y sí está ya en la rama (commit posterior a `03bcbf4`):
+
+- **Medidor más exigente.** El de las dos primeras pasadas no veía columnas estrechas que aún «cabían». Ahora marca
+  todo texto de 12 letras o más metido en menos del 55 % del ancho y partido en tres líneas o más.
+- **Recorridos con letra máxima que faltaban**, con ese medidor: Comida y vino entero (platos, vinos, maridajes, vinos
+  para un plato), aiRIM (portada y tras preguntar), Inicio, la búsqueda, la ficha de la búsqueda entera, Mis vinos y
+  su ficha entera. Fallos reales, arreglados (todos solo con letra máxima):
+  - Inicio: «¿Lo has probado? ¿Te gustó?» quedaba en 26 pt de ancho junto a los dos pulgares; la tarjeta del último
+    escaneo y la barra de búsqueda, en menos de media pantalla.
+  - Comida y vino: el nombre de cada plato en media pantalla. aiRIM: «Elegir con las cartas del restaurante» igual.
+  - Ficha de un vino: la cabecera (botella | nota) pasa a una columna; los datos del vino ganan ancho.
+  - Ficha de Mis vinos: «¿Dónde lo tomaste?» y «Ver cómo ha cambiado tu afinidad».
+  - Cartas guardadas (fila), resultado del test («Qué hace Matchrim con esto») y «Elegir vino en un restaurante».
+- **«Recientes» en Inicio** enseñaba todavía la jerga del escáner («1 referencia confirmada · 3 objetos · 1 dudosos ·
+  0 sin reconocer») que la pantalla Escanear limpió en la 146: ahora dice lo mismo que allí («1 vino guardado»).
+- **Miniaturas de la búsqueda: causa confirmada.** En la captura del iPhone (m04) las tres filas de «viña ardanza»
+  tenían su imagen puesta pero en blanco, y la tienda da para ellas una foto válida de 64 KB: era la imagen aún
+  descargándose por 4G, no un dato vacío. El arreglo que lleva la 168 (botella dibujada hasta que la foto llega) es el
+  que corresponde. En el simulador, sin red, las filas muestran la botella dibujada.
+
+Comprobado: `tsc` limpio; las comprobaciones del repo fallan las mismas que en la 167 (una más puesta al día, `ux148`);
+simulador con el binario de la 168-r4 y la web nueva: j02–j12 85/85, ux166 13, ux166b 12, ux164 16, ux163 20, ux162 17,
+ux162b 8, ux161 7, ux159 7, ux158 16; con letra máxima ux168b 9/9 y ux168c 11/11.
+
+Lo que el medidor sigue marcando y no es fallo: con letra normal, las tarjetas del carrusel de estilos y la rejilla de
+dos columnas de preguntas de aiRIM (diseño); con letra máxima, un botón que solo existe en la copia de pruebas y dos
+títulos a todo el ancho. El interruptor «usar para entrenar el perfil» mide 24 pt de alto (el estándar del sistema).
+
+No hecho: QA nativo ni build de esta tercera pasada (no hay build 169 pedida); aiRIM con respuesta real (el simulador
+no tiene red: se midió el estado tras preguntar, que allí es el aviso de error); iPhone real.

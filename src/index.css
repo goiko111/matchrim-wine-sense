@@ -1089,3 +1089,7 @@ html.matchrim-accessibility-text [data-testid="saved-menus162"] :is(div, span) {
 html.matchrim-accessibility-text [data-testid="map-links163"] { flex-shrink: 1; min-width: 0; }
 /* 168: the filters of a read list were 40 pt tall; inside the app a control to tap is never under 44. */
 html.matchrim-native-platform button[role="combobox"] { min-height: 44px; }
+
+/* 168 (second pass): «Elegir vino en un restaurante» with the largest text: its cards pad in units of the letter. */
+html.matchrim-accessibility-text .matchrim-restaurant-main { padding-left: 12px; padding-right: 12px; }
+html.matchrim-accessibility-text .matchrim-restaurant-main .p-6 { padding: 12px; }

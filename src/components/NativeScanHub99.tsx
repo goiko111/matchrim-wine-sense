@@ -35,8 +35,8 @@ const Entry = ({ title, subtitle, label, icon: Icon, tone, onClick, look = 'row'
 );
 
 // 146: «1 referencia confirmada · 1 objetos · 0 dudosos · 0 sin reconocer» was the scanner's own bookkeeping.
-const plain146 = (title: string) => title.replace(/^(\d+) referencias? confirmadas?$/i, (_, count: string) => count === '1' ? '1 vino guardado' : `${count} vinos guardados`);
-const plainSubtitle146 = (subtitle: string) => /\bobjetos?\b|\bdudosos?\b|sin reconocer/i.test(subtitle) ? '' : subtitle;
+export const plain146 = (title: string) => title.replace(/^(\d+) referencias? confirmadas?$/i, (_, count: string) => count === '1' ? '1 vino guardado' : `${count} vinos guardados`);
+export const plainSubtitle146 = (subtitle: string) => /\bobjetos?\b|\bdudosos?\b|sin reconocer/i.test(subtitle) ? '' : subtitle;
 
 export const NativeScanHub99 = ({ ownerId, options, onSelectMode, onOpenRestaurant, onOpenRecent }: Props) => {
   const [recent, setRecent] = useState(() => getScanHistory(ownerId));

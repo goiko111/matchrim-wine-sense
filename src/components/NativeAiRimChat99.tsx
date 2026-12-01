@@ -76,8 +76,8 @@ export const NativeAiRimChat99 = (props: Props) => {
       <div className="mt-2 grid grid-cols-2 gap-2 [html.matchrim-accessibility-text_&]:grid-cols-1">{examples137.map(example => <button key={example} type="button" disabled={props.loading}
         className="matchrim-pressable flex min-h-[4.5rem] items-center rounded-2xl bg-white px-4 py-3 text-left text-sm font-semibold leading-5 text-stone-900 shadow-[0_1px_2px_rgba(41,37,36,.06),0_6px_16px_-8px_rgba(41,37,36,.18)] active:bg-stone-50" onClick={() => props.onAsk ? props.onAsk(example) : props.onInput(example)}>{example}</button>)}</div>
     </div>}
-    {props.messages.every(message => message.id === 'welcome') && <div className="mt-3 rounded-2xl bg-white px-4 shadow-[0_1px_2px_rgba(41,37,36,.06),0_6px_16px_-8px_rgba(41,37,36,.18)]">
-      <button type="button" onClick={props.onRestaurant} className="matchrim-pressable flex min-h-16 w-full items-center gap-3 py-3 text-left" aria-label="Comida y vinos del restaurante">
+    {props.messages.every(message => message.id === 'welcome') && <div className="mt-3 rounded-2xl bg-white px-4 [html.matchrim-accessibility-text_&]:px-[12px] shadow-[0_1px_2px_rgba(41,37,36,.06),0_6px_16px_-8px_rgba(41,37,36,.18)]">
+      <button type="button" onClick={props.onRestaurant} className="matchrim-pressable flex min-h-16 w-full items-center gap-3 py-3 text-left [html.matchrim-accessibility-text_&]:gap-[8px] [html.matchrim-accessibility-text_&]:[&>svg:last-child]:hidden" aria-label="Comida y vinos del restaurante">
         <FileText className="h-[22px] w-[22px] shrink-0 text-red-900" aria-hidden="true" /><span className="min-w-0 flex-1 font-medium [overflow-wrap:normal]">Elegir con las cartas del restaurante</span><ChevronRight className="h-[20px] w-[20px] shrink-0 text-stone-400" aria-hidden="true" />
       </button>
       {props.onSelectFunction && <details className="group border-t border-stone-200">

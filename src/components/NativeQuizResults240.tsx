@@ -59,7 +59,7 @@ const NativeQuizResults240: React.FC<Props> = ({ result, onRestart, returnTo, re
         </li>)}
       </ul>
     </section>}
-    <section aria-labelledby="next162-heading" className="rounded-2xl bg-stone-100 p-4" data-testid="profile-next162">
+    <section aria-labelledby="next162-heading" className="rounded-2xl bg-stone-100 p-4 [html.matchrim-accessibility-text_&]:p-[12px]" data-testid="profile-next162">
       <h2 id="next162-heading" className="text-base font-semibold">Qué hace Matchrim con esto</h2>
       <ul className="mt-2 space-y-2 text-sm leading-6 text-stone-700">
         <li>Compara cada vino que escaneas con estas cinco preferencias y te da una nota de 0 a 100.</li>
