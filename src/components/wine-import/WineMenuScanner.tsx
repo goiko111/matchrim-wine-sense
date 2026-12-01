@@ -2947,12 +2947,12 @@ const WineMenuScannerSession = ({
                           {firstBlank162 && <p className="bg-stone-50 px-[12px] py-3 text-sm leading-5 text-stone-700" data-testid="native-menu-blank162">
                             <span className="block font-semibold text-stone-950">Leídos de la carta, sin nota todavía</span>
                             Están en la carta, pero aún no hemos dado con su ficha. Toca uno para buscarlo por su nombre.</p>}
-                          <div className="flex min-w-0 items-stretch">
+                          <div className="flex min-w-0 items-stretch [html.matchrim-accessibility-text_&]:flex-col">
                             <button type="button" aria-label={`${shown.name}${wine.anada ? ` ${wine.anada}` : ''}. ${shown.listed ? `En la carta: ${shown.listed}. ` : ''}${price}. ${spoken}`}
-                              className={`matchrim-pressable flex min-h-[44px] min-w-0 flex-1 items-start gap-3 px-[12px] py-3 text-left ${highlightedWineIndex === index ? 'bg-amber-50' : 'hover:bg-stone-50'}`}
+                              className={`matchrim-pressable flex min-h-[44px] min-w-0 flex-1 items-start gap-3 px-[12px] py-3 text-left [html.matchrim-accessibility-text_&]:flex-wrap [html.matchrim-accessibility-text_&]:gap-[8px] ${highlightedWineIndex === index ? 'bg-amber-50' : 'hover:bg-stone-50'}`}
                               onClick={(event) => openWineDetail(index, event.currentTarget)}>
                               {photo && <NativeWinePhoto98 src={photo} name={shown.name} className="h-[56px] w-[40px] [&>img]:p-[2px] [&_span_span]:hidden [&_svg]:h-5 [&_svg]:w-5" />}
-                              <span className="min-w-0 flex-1">
+                              <span className="min-w-0 flex-1 [html.matchrim-accessibility-text_&]:basis-full">
                                 <span className="block whitespace-normal break-words font-semibold text-slate-950">{shown.name}{wine.anada ? ` ${wine.anada}` : ''}</span>
                                 <span className={`block text-sm text-slate-600 ${shown.listed ? 'truncate' : 'whitespace-normal break-words'}`}>{price}{shown.listed && <span className="text-xs text-stone-500"> · En la carta: {shown.listed}</span>}</span>
                                 {renderNativeTakeawayPrice(wine, requestedServiceFormat === 'any' ? null : requestedServiceFormat)}
@@ -2960,12 +2960,12 @@ const WineMenuScannerSession = ({
                                   {verdict.kind === 'loading' && <Loader2 className="h-3 w-3 shrink-0 animate-spin" aria-hidden="true" />}{answer}</span>
                               </span>
                               {choices.length === 0 && score}
-                              {choices.length === 0 && <ChevronRight aria-hidden="true" className="mt-1 shrink-0 text-stone-400" style={{ width: 20, height: 20 }} />}
+                              {choices.length === 0 && <ChevronRight aria-hidden="true" className="mt-1 shrink-0 text-stone-400 [html.matchrim-accessibility-text_&]:hidden" style={{ width: 20, height: 20 }} />}
                             </button>
-                            {choices.length > 0 && <div className="flex shrink-0 flex-col items-end justify-between py-2 pr-[12px]">
+                            {choices.length > 0 && <div className="flex shrink-0 flex-col items-end justify-between py-2 pr-[12px] [html.matchrim-accessibility-text_&]:items-start [html.matchrim-accessibility-text_&]:pl-[12px]">
                               {score}
                               <button type="button" aria-expanded={choosing} data-testid="native-menu-choose140"
-                                className={`matchrim-pressable flex min-h-[44px] max-w-[7rem] items-center whitespace-normal text-right font-medium text-red-900 underline underline-offset-4 ${verdict.kind === 'range' ? 'text-sm' : 'text-xs'}`}
+                                className={`matchrim-pressable flex min-h-[44px] max-w-[7rem] items-center whitespace-normal text-right [html.matchrim-accessibility-text_&]:max-w-none [html.matchrim-accessibility-text_&]:text-left font-medium text-red-900 underline underline-offset-4 ${verdict.kind === 'range' ? 'text-sm' : 'text-xs'}`}
                                 onClick={() => setOpenChoices140(current => { const next = new Set(current); if (!next.delete(lineKey)) next.add(lineKey); return next; })}>
                                 {verdict.kind === 'likely' ? '¿Es otro? Elegir' : verdict.kind === 'range' ? 'Elegir el vino' : 'Ver otros vinos de la bodega'}</button>
                             </div>}

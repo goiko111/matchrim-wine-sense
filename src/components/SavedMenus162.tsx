@@ -15,11 +15,11 @@ export const MapLinks163 = ({ place }: { place: Place162 }) => <span className="
 export const SaveMenu162 = ({ ownerId, wines, restaurantName, place: known }: { ownerId: string | null; wines: readonly Record<string, unknown>[]; restaurantName?: string | null; place?: Place162 | null }) => {
   const [open, setOpen] = useState(false), [typed, setTyped] = useState(restaurantName ?? ''), [picked, setPicked] = useState<Place162 | null>(known ?? null);
   const [saved, setSaved] = useState<SavedMenu162 | null>(null), [failed, setFailed] = useState(false);
-  if (saved) return <p role="status" className="flex min-h-11 items-center gap-2 rounded-2xl bg-emerald-50 px-3 text-sm font-medium text-emerald-900" data-testid="menu-saved162">
+  if (saved) return <p role="status" className="flex min-h-11 items-center gap-2 rounded-2xl bg-emerald-50 px-3 text-sm font-medium text-emerald-900 [html.matchrim-accessibility-text_&]:flex-wrap [html.matchrim-accessibility-text_&]:px-[12px] [html.matchrim-accessibility-text_&]:py-[8px]" data-testid="menu-saved162">
     <Check className="h-4 w-4 shrink-0" aria-hidden="true" /><span className="min-w-0 flex-1 [overflow-wrap:anywhere]">Carta de {saved.place.name} guardada. La tienes en Mis vinos › Cartas.</span>
     <MapLinks163 place={saved.place} /></p>;
   // 163 (owner: «este de guardar esta carta se tiene que ver mucho más»): a full-width card, not a small outline button.
-  if (!open) return <button type="button" className="flex min-h-14 w-full items-center gap-3 rounded-2xl bg-red-900 px-4 py-3 text-left text-white shadow-sm active:bg-red-950" onClick={() => setOpen(true)} data-testid="menu-save162">
+  if (!open) return <button type="button" className="flex min-h-14 w-full items-center gap-3 rounded-2xl bg-red-900 px-4 py-3 text-left text-white shadow-sm active:bg-red-950 [html.matchrim-accessibility-text_&]:flex-col [html.matchrim-accessibility-text_&]:items-start [html.matchrim-accessibility-text_&]:gap-[8px] [html.matchrim-accessibility-text_&]:px-[12px]" onClick={() => setOpen(true)} data-testid="menu-save162">
     <BookmarkPlus className="h-6 w-6 shrink-0" aria-hidden="true" />
     <span className="min-w-0 flex-1 text-base font-semibold leading-5">{known ? `Guardar los cambios en la carta de ${known.name}` : 'Guardar esta carta'}
       <span className="block text-sm font-normal leading-5 text-red-100">{known ? 'Añade otra foto para ponerla al día.' : 'Con su restaurante, para volver a ella sin fotografiarla.'}</span></span>
@@ -50,7 +50,7 @@ export const SavedMenus162 = ({ ownerId, onOpen, title = 'Cartas guardadas' }: {
           <span className="min-w-0 flex-1 text-base font-semibold leading-5 text-stone-950 [overflow-wrap:anywhere]">{menu.place.name}
             <span className="block text-sm font-normal leading-5 text-stone-600">{menu.wines.length} vinos · {new Date(menu.at).toLocaleDateString('es-ES', { day: 'numeric', month: 'short' })}{menu.place.address ? ` · ${menu.place.address}` : ''}</span></span>
         </button>
-        <div className="flex items-center gap-4 pl-8">
+        <div className="flex items-center gap-4 pl-8 [html.matchrim-accessibility-text_&]:flex-wrap [html.matchrim-accessibility-text_&]:gap-[8px] [html.matchrim-accessibility-text_&]:pl-0">
           <MapPin className="h-4 w-4 shrink-0 text-red-900" aria-hidden="true" /><MapLinks163 place={menu.place} />
           {asking === menu.id ? <button type="button" className="min-h-11 text-sm font-semibold text-red-800" onClick={() => { removeSavedMenu162(ownerId, menu.id); setMenus(listSavedMenus162(ownerId)); setAsking(null); }}>Sí, quitarla</button>
             : <button type="button" className="flex min-h-11 items-center gap-1 text-sm text-stone-600" onClick={() => setAsking(menu.id)}><Trash2 className="h-4 w-4" aria-hidden="true" />Quitar</button>}

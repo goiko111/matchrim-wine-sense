@@ -94,3 +94,23 @@ de esas pantallas con letra máxima más allá de su primera vista.
   esa lectura quedaba guardada un minuto y la ficha no veía una nota de copa recién puesta («dale tiempo» no salía).
   Guardar una valoración, una nota de copa o borrar un vino refresca ahora esa lectura.
 - No subida: falta el sí expreso del propietario. `~/ClaudeCode/matchrim-build168/upload168.sh` preparado.
+
+## Segunda pasada (1-dic-2026): lo que la primera dejó sin hacer
+
+- **Rotación.** Dije que la app solo trabaja en vertical y no era verdad: admite horizontal. Girado el simulador
+  (956 × 440): las diez pantallas medidas caben, y la búsqueda, la ficha y la ficha de Mis vinos se desplazan dentro de
+  su hoja. Sin fallos.
+- **Recorridos completos con letra máxima** (no solo la primera vista): test de paladar (portada, preguntas, pausa,
+  salir), cartas guardadas (lista y carta abierta) y ajustes de cuenta. Fallos reales, arreglados:
+  - «¿Salir del test?» era más ancho que la pantalla y sus botones quedaban fuera.
+  - En «Cartas guardadas», Apple Maps, Google Maps y «Quitar» se salían por la derecha.
+  - En una carta leída, el nombre de cada vino quedaba en una columna de 65 pt junto a la nota: la fila se apila.
+  - La portada del test y el aviso «Guardar los cambios en la carta de…» perdían media pantalla en márgenes e iconos.
+  - Con letra normal, los filtros de la carta medían 40 pt: 44.
+- **aiRIM:** la fila «Tu perfil y privacidad» quedaba cortada por la caja de texto en la portada; la portada es más
+  compacta y la fila entra entera (iPhone de 6,9"). En pantallas más pequeñas el corte cae en otro sitio.
+- **Búsqueda sin miniatura:** el hueco blanco era la foto aún en camino o una imagen vacía del servidor. La botella
+  dibujada se queda hasta que la foto ha llegado de verdad, y una imagen vacía cuenta como «sin foto».
+- El medidor automático no vio dos de estos fallos (columnas estrechas que aún «caben»); se vieron mirando las capturas.
+  Con letra máxima no está revisado todo: Comida y vino más allá de la primera pestaña, aiRIM conversando y las hojas de
+  vino completas quedaron medidas en builds anteriores (166), no en esta pasada.

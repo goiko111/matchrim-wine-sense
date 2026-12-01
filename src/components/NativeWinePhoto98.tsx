@@ -27,6 +27,7 @@ export const NativeWinePhoto98 = ({ src, name, identity, resolveMissing = false,
   resolvedCallback.current = onResolved;
   const [resolved, setResolved] = useState<{ key: string; url: string } | null>(null);
   const [failed, setFailed] = useState<string | null>(null);
+  const [loaded, setLoaded] = useState<string | null>(null);
   const url = direct || (resolved?.key === identityKey ? resolved.url : null);
   useEffect(() => {
     const requested = identityRef.current;
@@ -49,8 +50,11 @@ export const NativeWinePhoto98 = ({ src, name, identity, resolveMissing = false,
     return () => controller.abort();
   }, [direct, identityKey, resolveMissing]);
   return <span className={`relative flex shrink-0 items-center justify-center overflow-hidden rounded-md bg-white ${className}`} data-testid="native-wine-photo98">
-    {url && failed !== url
-      ? <img key={url} src={url} alt={`Botella de ${name}`} className="h-full w-full object-contain p-2" loading="lazy" decoding="async" onError={() => setFailed(url)} />
-      : <Bottle150 type={type} />}
+    {/* 168 (owner's iPhone): some search results showed an empty white tile where the bottle goes: the photo was still
+        on its way, or the store answered with an empty picture. The drawn bottle stays until the photo has really
+        arrived, and a picture with nothing in it counts as no photo. */}
+    {(!url || failed === url || loaded !== url) && <Bottle150 type={type} />}
+    {url && failed !== url && <img key={url} src={url} alt={`Botella de ${name}`} className={`h-full w-full object-contain p-2 ${loaded === url ? '' : 'absolute inset-0 opacity-0'}`} loading="lazy" decoding="async"
+      onLoad={event => { if (event.currentTarget.naturalWidth < 8 || event.currentTarget.naturalHeight < 8) setFailed(url); else setLoaded(url); }} onError={() => setFailed(url)} />}
   </span>;
 };

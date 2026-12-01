@@ -13,12 +13,12 @@ interface QuizIntroProps {
 
 const QuizIntro: React.FC<QuizIntroProps> = ({ onStart, returnTo, ownerId }) => {
   if (Capacitor.isNativePlatform()) return (
-    <section className="mx-auto flex w-full max-w-2xl flex-col px-4 py-6">
+    <section className="mx-auto flex w-full max-w-2xl flex-col px-4 py-6 [html.matchrim-accessibility-text_&]:px-0">
       {/* 157: the cover shows what the test is made of: four of its twenty foods, in the photographs of the questions. */}
       <div className="grid grid-cols-4 gap-2" aria-hidden="true">{[1, 14, 2, 16].map(id => <QuizPhoto157 key={id} id={id} eager className="aspect-square w-full rounded-2xl" />)}</div>
       <h1 className="mt-6 text-3xl font-bold leading-9 text-stone-950">Test de paladar</h1>
       <p className="mt-3 text-base leading-6 text-stone-700">No hace falta saber de vino. Te preguntamos por 20 sabores que ya conoces (una manzana verde, el café, el picante) y con tus respuestas calculamos qué vinos te pueden gustar.</p>
-      <p className="mt-3 rounded-2xl bg-stone-100 px-4 py-3 text-sm leading-5 text-stone-700">Unos 2 minutos · Es un punto de partida: se afina con los vinos que valores.</p>
+      <p className="mt-3 rounded-2xl bg-stone-100 px-4 py-3 text-sm leading-5 text-stone-700 [html.matchrim-accessibility-text_&]:px-[12px]">Unos 2 minutos · Es un punto de partida: se afina con los vinos que valores.</p>
       <NativeIntent159 ownerId={ownerId ?? null} />
       <Button type="button" onClick={onStart} className="mt-7 min-h-12 rounded-full bg-red-900 text-base">Comenzar el test</Button>
     </section>

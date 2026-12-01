@@ -1080,3 +1080,12 @@ html.matchrim-accessibility-text .account-delete168 [role="alert"] > svg { posit
 html.matchrim-accessibility-text .account-delete168 [role="alert"] > svg ~ * { padding-left: 0; }
 html.matchrim-accessibility-text .account-delete168 label.flex { flex-wrap: wrap; padding: 12px; }
 html.matchrim-accessibility-text .account-delete168 :is(h1, h2, h3, h5, p, span, div) { overflow-wrap: anywhere; }
+
+/* 168: with the largest text a confirmation («¿Salir del test?») was wider than the screen: its width and padding are
+   in units of the letter. Inside the app it never exceeds the screen and scrolls if it is taller. */
+html.matchrim-accessibility-text [role="alertdialog"] { width: calc(100vw - 24px); max-width: calc(100vw - 24px); padding: 16px; max-height: 88dvh; overflow-y: auto; }
+/* 168: «Cartas guardadas» with the largest text: the map links and «Quitar» wrap instead of leaving the screen. */
+html.matchrim-accessibility-text [data-testid="saved-menus162"] :is(div, span) { flex-wrap: wrap; }
+html.matchrim-accessibility-text [data-testid="map-links163"] { flex-shrink: 1; min-width: 0; }
+/* 168: the filters of a read list were 40 pt tall; inside the app a control to tap is never under 44. */
+html.matchrim-native-platform button[role="combobox"] { min-height: 44px; }

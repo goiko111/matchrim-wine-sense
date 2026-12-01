@@ -67,4 +67,13 @@ await test('«Elegir de galería» opens the photos directly and falls back to t
 await test('rating words are the same everywhere in the app', () => {
   const mine = src('pages/MyWines.tsx'); assert.match(mine, /isNative \? 'Me encantó' : 'Me encanta'/); assert.match(mine, /isNative \? 'No me gustó' : 'No va'/);
 });
+await test('second pass: the drawn bottle waits for the photo; largest-text and 44 pt rules are in place', () => {
+  const photo = src('components/NativeWinePhoto98.tsx'); assert.match(photo, /loaded !== url\) && <Bottle150/); assert.match(photo, /naturalWidth < 8/);
+  const css = src('index.css'); assert.match(css, /html\.matchrim-accessibility-text \[role="alertdialog"\]/); assert.match(css, /button\[role="combobox"\] \{ min-height: 44px; \}/);
+  assert.match(src('components/SavedMenus162.tsx'), /\[html\.matchrim-accessibility-text_&\]:flex-wrap/);
+  assert.match(src('components/wine-import/WineMenuScanner.tsx'), /items-stretch \[html\.matchrim-accessibility-text_&\]:flex-col/);
+  const ocr = fs.readFileSync(new URL('../ios/App/App/MatchrimOCRPlugin106.swift', import.meta.url), 'utf8');
+  const pick = ocr.slice(ocr.indexOf('@objc func pickPhoto'), ocr.indexOf('public func imagePickerControllerDidCancel'));
+  assert.doesNotMatch(pick, /asyncAfter/, 'the photo library has no «could not be shown» timer: it dropped the chosen photo');
+});
 console.log(`check-matchrim-ux168: ${n}/${n}`);
