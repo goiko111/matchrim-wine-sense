@@ -266,3 +266,21 @@ tapado, hay un margen de la prueba que se ha quedado corto porque la ficha con l
 otras cosas, la cabecera de la ficha en una columna de la tercera pasada). No se ha tocado la prueba en la 170.
 Pendiente para la build siguiente, a decidir por el propietario: subir ese margen (de 24 a, por ejemplo, 36), que no
 relaja lo que la prueba exige (el control visible y fuera del pie), o acortar la ficha con letra máxima.
+
+## La 170 en el iPhone del propietario (1-dic-2026, runs s01–s04)
+
+El propietario avisó de que la 170 estaba instalada. Visto en el teléfono real, con 4G:
+
+| Qué | Resultado en la 170 |
+| --- | --- |
+| aiRIM, respuesta real | Sin asteriscos: «Dato disponible:», la recomendación y «confianza media» salen en negrita. |
+| aiRIM con el teléfono girado | La caja de texto ocupa una línea, la fila de privacidad se oculta y la conversación tiene sitio. |
+| Foto de tres botellas | Leída en 15 s. Vallegarcía Syrah ≈71 **con «Bodega sin leer»** (el caso exacto que fallaba el 30-nov); Viña Coqueta ≈75; La Vizcaína sin nota (servidor). |
+| «Elegir de galería» | Abre las fotos directamente; la elegida se lee. |
+| Búsqueda «viña ardanza» | Las filas salen con su botella al segundo de escribir. |
+| Mapa | Abre Rioja encima de la app; cerrar vuelve a la ficha. |
+| Inicio | «Ya lo valoraste: te encantó» en el último escaneo. |
+
+No visto en el teléfono con la 170: el reintento automático del test guardado (no se puede provocar un fallo de red a
+voluntad) y «Escaneos anteriores» con la letra grande del sistema. En el teléfono no se guardó ni valoró nada; solo una
+pregunta a aiRIM y la lectura de la foto de tres botellas.
