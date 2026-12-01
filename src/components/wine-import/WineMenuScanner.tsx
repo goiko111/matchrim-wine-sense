@@ -2691,7 +2691,7 @@ const WineMenuScannerSession = ({
                     navigate(`/matchrim?returnTo=${encodeURIComponent(kept ? PENDING_MENU_RETURN166 : '/escanear/carta')}`); }}>Hacer el test · 2 min</Button>
                 </div>}
               </section>}
-          {isNative && nativeScanMetrics?.outcome === 'completed' && <p className="sr-only" data-testid="menu-scan-metrics">
+          {isNative && nativeScanMetrics?.outcome === 'completed' && <p className="sr-only" aria-hidden="true" data-testid="menu-scan-metrics">
             {Math.round(nativeScanMetrics.elapsedMs / 1000)} s · {nativeScanMetrics.requests} {nativeScanMetrics.requests === 1 ? 'solicitud' : 'solicitudes'} de lectura
           </p>}
           {/* 141: «¿eso qué es?». Unread parts were already asked again once during the wait; what is still missing

@@ -87,4 +87,12 @@ await test('169: aiRIM\'s answer shows bold instead of its formatting marks', ()
   assert.deepEqual(richParts169('## Opciones\n* Uno\n* Dos **suelto'), [{ bold: false, text: 'Opciones\n· Uno\n· Dos suelto' }]);
   assert.deepEqual(richParts169('Sin marcas'), [{ bold: false, text: 'Sin marcas' }]);
 });
+await test('171: the iPhone app works upright only; the native test gives itself 36 drags; the list\'s timing note is not read aloud', () => {
+  const plist = fs.readFileSync(new URL('../ios/App/App/Info.plist', import.meta.url), 'utf8');
+  const phone = plist.slice(plist.indexOf('<key>UISupportedInterfaceOrientations</key>'), plist.indexOf('<key>UISupportedInterfaceOrientations~ipad</key>'));
+  assert.match(phone, /UIInterfaceOrientationPortrait</); assert.doesNotMatch(phone, /Landscape/);
+  const probe = fs.readFileSync(new URL('./MatchrimOffline220.swift', import.meta.url), 'utf8');
+  assert.match(probe, /for _ in 0\.\.<36 \{/); assert.match(probe, /"Control hidden behind the fixed footer"/);
+  assert.match(src('components/wine-import/WineMenuScanner.tsx'), /className="sr-only" aria-hidden="true" data-testid="menu-scan-metrics"/);
+});
 console.log(`check-matchrim-ux168: ${n}/${n}`);

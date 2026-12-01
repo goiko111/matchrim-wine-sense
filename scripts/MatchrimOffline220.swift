@@ -518,7 +518,10 @@ final class MatchrimOffline220Tests: XCTestCase {
     @MainActor private func tap(_ element: XCUIElement, _ app: XCUIApplication, activate: Bool = true) throws {
         XCTAssertTrue(element.waitForExistence(timeout: 10))
         // MAX content can place the correction over 2,000pt below the viewport.
-        for _ in 0..<24 {
+        // 171 (owner's decision, 1-dic-2026): 24 drags had become the exact number a passing run needed (16, 20, 21, 24
+        // in builds 168-170) as the label sheet grew at the largest text, so one run in two stopped 2-3 pt short of the
+        // «Corregir identificación» button. The budget is 36. What is asserted below is unchanged.
+        for _ in 0..<36 {
             let body = app.otherElements.matching(NSPredicate(format: "label BEGINSWITH %@", "Contenido de la región ")).firstMatch
             let clippedControl = regionBodyControl(element)
             let frame = element.frame
