@@ -161,3 +161,17 @@ títulos a todo el ancho. El interruptor «usar para entrenar el perfil» mide 2
 
 No hecho: QA nativo ni build de esta tercera pasada (no hay build 169 pedida); aiRIM con respuesta real (el simulador
 no tiene red: se midió el estado tras preguntar, que allí es el aviso de error); iPhone real.
+
+## Candidata 169 (1-dic-2026) — construida, sin subir
+
+Encargo del propietario («Sí, prepara la 169»): lleva la tercera pasada, que la 168 subida no tiene.
+
+- `candidate169-r1` en el commit `c723ff9`: preparación y compilación correctas; archivo `archive169-r1` firmado y verificado.
+- QA nativo: r285 (añadas, normal), r284 (añadas, máxima), r286 (catálogo, normal) y r287 (catálogo, máxima) pasan a la primera.
+- Simulador sobre el binario compile169-r1: j02–j12 85/85, ux166 13, ux166b 12 (normal y máxima), ux164 16, ux163 20,
+  ux162 17, ux162b 8, ux161 7, ux159 7, ux158 16, ux168b 9 (normal y máxima), ux168c 11/11 con letra máxima. Lo que el
+  medidor sigue marcando es lo ya descrito como «no es fallo» (carrusel y rejilla de dos columnas con letra normal,
+  interruptor de 24 pt, botón de la copia de pruebas y dos títulos a todo el ancho).
+- No subida: falta el sí expreso del propietario para subirla. `~/ClaudeCode/matchrim-build169/upload169.sh` preparado.
+- No comprobado: iPhone real; en este binario no se ha repetido a mano la prueba del selector de fotos y el mapa (el
+  código nativo es el mismo de la 168-r4, donde sí se vio funcionar).
