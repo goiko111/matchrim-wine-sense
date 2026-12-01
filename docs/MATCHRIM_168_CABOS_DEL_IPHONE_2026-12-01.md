@@ -76,7 +76,7 @@ de esas pantallas con letra máxima más allá de su primera vista.
 - Servidor: fichas con textos de otra añada, vinos que faltan, similares raros, entradas duplicadas con código.
 - Punto 20.
 
-## Candidata 168 (1-dic-2026) — construida, sin subir
+## Candidata 168-r3 (1-dic-2026) — construida; sustituida después por la r4
 
 - `candidate168-r3` en el commit `2377781`: preparación y compilación correctas; archivo `archive168-r3` firmado y verificado.
 - QA nativo: r277 (añadas, normal), r276 (añadas, máxima), r278 (catálogo, normal) y r279 (catálogo, máxima) pasan a la primera.
@@ -93,7 +93,7 @@ de esas pantallas con letra máxima más allá de su primera vista.
 - Fallo propio encontrado por la batería y arreglado antes de construir: al leer Inicio los vinos valorados al abrir,
   esa lectura quedaba guardada un minuto y la ficha no veía una nota de copa recién puesta («dale tiempo» no salía).
   Guardar una valoración, una nota de copa o borrar un vino refresca ahora esa lectura.
-- No subida: falta el sí expreso del propietario. `~/ClaudeCode/matchrim-build168/upload168.sh` preparado.
+- No se subió: la sustituyó la r4 (abajo).
 
 ## Segunda pasada (1-dic-2026): lo que la primera dejó sin hacer
 
@@ -114,3 +114,17 @@ de esas pantallas con letra máxima más allá de su primera vista.
 - El medidor automático no vio dos de estos fallos (columnas estrechas que aún «caben»); se vieron mirando las capturas.
   Con letra máxima no está revisado todo: Comida y vino más allá de la primera pestaña, aiRIM conversando y las hojas de
   vino completas quedaron medidas en builds anteriores (166), no en esta pasada.
+
+## Candidata 168-r4 (1-dic-2026) — subida a TestFlight
+
+- `candidate168-r4` en el commit `03bcbf4` (lleva la segunda pasada): preparación y compilación correctas; archivo
+  `archive168-r4` firmado y verificado.
+- QA nativo: r281 (añadas, normal), r280 (añadas, máxima), r282 (catálogo, normal) y r283 (catálogo, máxima) pasan a la primera.
+- Simulador sobre el binario compile168-r4: j02–j12 85/85, ux168 14, ux168b 9 (letra normal y máxima), ux166 13,
+  ux166b 12 (normal y máxima), ux164 16, ux163 20, ux162 17, ux162b 8, ux161 7, ux159 7, ux158 16. La medición de
+  pantallas con letra máxima deja los mismos tres avisos que no son fallos.
+- Selector de fotos y mapa comprobados a mano en este binario: la foto elegida llega y se lee; el mapa abre Rioja
+  encima de la app.
+- Subida a TestFlight el 1-dic-2026 con el sí expreso del propietario («Sí, sube la 168»): `upload168-r1`, Apple acusó
+  recibo (`appleUploadAcknowledged: true`). No comprobado que ya se pueda instalar
+  (`testFlightInstallableConfirmed: false`). Solo beta interna. No probada en el iPhone real.
