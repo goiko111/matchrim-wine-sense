@@ -162,7 +162,7 @@ títulos a todo el ancho. El interruptor «usar para entrenar el perfil» mide 2
 No hecho: QA nativo ni build de esta tercera pasada (no hay build 169 pedida); aiRIM con respuesta real (el simulador
 no tiene red: se midió el estado tras preguntar, que allí es el aviso de error); iPhone real.
 
-## Candidata 169 (1-dic-2026) — construida, sin subir
+## Candidata 169 (1-dic-2026) — subida a TestFlight
 
 Encargo del propietario («Sí, prepara la 169»): lleva la tercera pasada, que la 168 subida no tiene.
 
@@ -172,6 +172,9 @@ Encargo del propietario («Sí, prepara la 169»): lleva la tercera pasada, que 
   ux162 17, ux162b 8, ux161 7, ux159 7, ux158 16, ux168b 9 (normal y máxima), ux168c 11/11 con letra máxima. Lo que el
   medidor sigue marcando es lo ya descrito como «no es fallo» (carrusel y rejilla de dos columnas con letra normal,
   interruptor de 24 pt, botón de la copia de pruebas y dos títulos a todo el ancho).
-- No subida: falta el sí expreso del propietario para subirla. `~/ClaudeCode/matchrim-build169/upload169.sh` preparado.
-- No comprobado: iPhone real; en este binario no se ha repetido a mano la prueba del selector de fotos y el mapa (el
-  código nativo es el mismo de la 168-r4, donde sí se vio funcionar).
+- Subida a TestFlight el 1-dic-2026 con el sí expreso del propietario («sube a la 169 a testflight»): `upload169-r1`,
+  Apple acusó recibo (`appleUploadAcknowledged: true`). No comprobado que ya se pueda instalar
+  (`testFlightInstallableConfirmed: false`). Solo beta interna.
+- Selector de fotos y mapa repetidos a mano en este binario antes de subir: la foto elegida llega y se lee; el mapa
+  abre Rioja encima de la app.
+- No comprobado: iPhone real.
