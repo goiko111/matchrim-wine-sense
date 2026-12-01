@@ -97,7 +97,7 @@ const AccountDeletion = () => {
       <Header />
 
       {/* 134: on iOS the status bar covered the top and the tab bar the last card. */}
-      <main className={Capacitor.isNativePlatform() ? 'mx-auto max-w-3xl px-4 pb-[calc(8rem+var(--matchrim-safe-bottom))] pt-[calc(1rem+var(--matchrim-safe-top))]' : 'mx-auto max-w-3xl px-4 py-10'}>
+      <main className={Capacitor.isNativePlatform() ? 'account-delete168 mx-auto max-w-3xl px-4 pb-[calc(8rem+var(--matchrim-safe-bottom))] pt-[calc(1rem+var(--matchrim-safe-top))]' : 'mx-auto max-w-3xl px-4 py-10'}>
         <Button asChild variant="ghost" className="mb-6 gap-2 text-red-900">
           <Link to="/">
             <ArrowLeft className="h-4 w-4" />
@@ -218,7 +218,7 @@ const AccountDeletion = () => {
             <CardContent>
               <p className="text-sm leading-6 text-muted-foreground">
                 Puedes consultar qué datos tratamos en la{' '}
-                <Link to="/privacy" className="font-medium text-red-800 hover:underline">
+                <Link to="/privacy" className="inline-flex min-h-11 items-center font-medium text-red-800 underline underline-offset-4">
                   política de privacidad
                 </Link>
                 .

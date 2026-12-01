@@ -10,12 +10,20 @@ export const RowEstimate156 = ({ identity, profile, children }: { identity: { na
   profile: MatchrimProfileLike | null; children: ReactNode }) => {
   const key = JSON.stringify([identity.name, identity.producer, identity.vintage]);
   const [found, setFound] = useState<{ key: string; score: number; title: string } | null>(null);
+  const [range, setRange] = useState<{ key: string; low: number; high: number } | null>(null);
   useEffect(() => {
     // 157: a label that gives no winery («Psi») still asks: the store matches it by its exact name, or not at all.
     if (!profile || !identity.name?.trim()) return;
     const controller = new AbortController();
     void estimateListing139({ name: identity.name, producer: identity.producer, vintage: identity.vintage }, controller.signal).then(match => {
-      if (controller.signal.aborted || match?.kind !== 'exact') return;
+      if (controller.signal.aborted || !match) return;
+      // 168: the store knows the winery but the label does not say which of its wines: the row said nothing at all.
+      // It now gives the span those wines cover, as the list of a restaurant does, and the sheet lets the person choose.
+      if (match.kind === 'range') {
+        const scores = match.options.map(option => storeAffinity139(profile, option.attributes)).flatMap(result => result.state === 'ready' ? [result.score] : []);
+        if (scores.length) setRange({ key, low: Math.round(Math.min(...scores)), high: Math.round(Math.max(...scores)) });
+        return;
+      }
       const result = storeAffinity139(profile, match.estimate.attributes);
       if (result.state === 'ready') setFound({ key, score: result.score, title: result.title });
     }, () => undefined);
@@ -24,7 +32,10 @@ export const RowEstimate156 = ({ identity, profile, children }: { identity: { na
   }, [key, Boolean(profile)]);
   return found?.key === key
     ? <span className="flex flex-wrap items-center gap-2" data-testid="row-estimate156"><ScorePill150 score={found.score} estimate /><span className="text-sm font-semibold text-stone-800">{found.title}</span></span>
-    : <>{children}</>;
+    : range?.key === key
+      ? <span className="block text-sm font-semibold leading-5 text-stone-800" data-testid="row-range168">{range.low === range.high ? `Sobre ${range.low} de 100` : `Entre ${range.low} y ${range.high} de 100`}
+        <span className="block text-xs font-normal text-stone-600">Según cuál de los vinos de esta bodega sea. Toca para elegirlo.</span></span>
+      : <>{children}</>;
 };
 
 // 163: the row's picture. The store's bottle photo when the store has that wine (asked with the same shared search

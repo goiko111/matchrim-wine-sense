@@ -12,6 +12,8 @@ import type { PublicGlobalRow103 } from '@/utils/nativeGlobalCatalogue103';
 import { getScannedWines139, markScannedSaved144, SCANNED_WINES_EVENT139, type ScannedWine139 } from '@/utils/scannedWines139';
 import { searchStore139 } from '@/utils/storeListing139';
 import { saveStoreWine142 } from '@/components/NativeSaveChoice142';
+import { useRatedWines157 } from '@/hooks/useRatedWines157';
+import { ratingFor168 } from '@/utils/evolution164';
 import { formatWineType } from '@/utils/wineFormatters';
 import { NativeSearchWine138 } from '@/components/NativeSearchWine138';
 import { buildNativeRecommendation95 } from '@/utils/nativeRecommendation95';
@@ -55,6 +57,9 @@ export const NativeHome98 = ({ ownerId, hasProfile, loading, unavailable, exhaus
   useEffect(() => { const refresh = () => setScanned(getScannedWines139(ownerId)); refresh();
     window.addEventListener(SCANNED_WINES_EVENT139, refresh); return () => window.removeEventListener(SCANNED_WINES_EVENT139, refresh); }, [ownerId]);
   const [liked, setLiked] = useState<{ key: string; ok: boolean } | null>(null);
+  // 168: the last scan may already be rated (from the search, from Mis vinos): then Home says so instead of asking again.
+  const rated168 = useRatedWines157(Boolean(ownerId) && scanned.length > 0);
+  const already168 = scanned.length ? ratingFor168(rated168, { name: scanned[0].name, producer: scanned[0].winery }) : null;
   const scanKey = (wine: ScannedWine139) => `${wine.name}|${wine.winery}|${wine.vintage}|${wine.at}`;
   const fold = (value: string) => value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
   const openScanned = async (wine: ScannedWine139) => {
@@ -124,7 +129,8 @@ export const NativeHome98 = ({ ownerId, hasProfile, loading, unavailable, exhaus
           <ChevronRight className="h-5 w-5 shrink-0 text-stone-400" aria-hidden="true" />
         </button>
         {ownerId && <div className="flex min-h-14 items-center justify-between gap-3 border-t border-stone-100 bg-stone-50 px-4 py-2" data-testid="native-home-liked143">
-          {scanned[0].saved || liked?.key === scanKey(scanned[0]) ? <p role="status" className="text-sm font-semibold text-emerald-900">{scanned[0].saved || liked?.ok ? 'Guardado en Probados' : 'No se ha podido guardar'}</p>
+          {already168 && liked?.key !== scanKey(scanned[0]) ? <p className="text-sm font-semibold text-emerald-900" data-testid="native-home-rated168">{already168 === 'love' ? 'Ya lo valoraste: te encantó' : already168 === 'ok' ? 'Ya lo valoraste: correcto' : 'Ya lo valoraste: no te gustó'}</p>
+            : scanned[0].saved || liked?.key === scanKey(scanned[0]) ? <p role="status" className="text-sm font-semibold text-emerald-900">{scanned[0].saved || liked?.ok ? 'Guardado en Probados' : 'No se ha podido guardar'}</p>
             : <><span className="text-sm text-stone-700">¿Lo has probado? ¿Te gustó?</span>
               <span className="flex gap-2">{([['not_for_me', ThumbsDown, 'No me gustó'], ['love', ThumbsUp, 'Me gustó']] as const).map(([rating, Icon, label]) =>
                 <button key={rating} type="button" aria-label={label} className="flex h-11 w-11 items-center justify-center rounded-full border border-stone-300 bg-white text-stone-800 active:bg-stone-100"

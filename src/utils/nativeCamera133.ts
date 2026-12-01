@@ -6,6 +6,7 @@ import { Capacitor, registerPlugin } from '@capacitor/core';
 // existing onChange path. Without a camera (simulator) or outside the app, the input opens as before.
 export interface NativeCameraTransport133 {
   takePhoto(): Promise<unknown>;
+  pickPhoto?(): Promise<unknown>;
 }
 const native = registerPlugin<NativeCameraTransport133>('MatchrimOCR');
 const nativeCameraAvailable133 = () => Capacitor.isNativePlatform() && Capacitor.getPlatform() === 'ios' && Capacitor.isPluginAvailable('MatchrimOCR');
@@ -45,6 +46,23 @@ export const openCamera133 = async (input: HTMLInputElement | null, camera = nat
   cameraOpen134 = true;
   let outcome: NativeCameraOutcome133;
   try { outcome = await camera(); } finally { cameraOpen134 = false; }
+  if (outcome.status === 'captured') deliverFileToInput133(input, outcome.file);
+  else if (outcome.status === 'unavailable') input.click();
+};
+
+// 168: «Elegir de galería» opened the web view's menu (Fototeca / Hacer foto / Seleccionar archivo) before the photos.
+// The native picker opens the photos directly and hands the chosen one to the same input. A binary without the
+// method (before 168), a simulator without a library or any failure falls back to the input as before. A swipe down
+// on the picker is not always reported, so the slot frees itself: a second tap is never swallowed for long.
+let galleryOpen168 = 0;
+export const openGallery168 = async (input: HTMLInputElement | null,
+  gallery = nativeCameraAvailable133() ? createNativeCamera133({ takePhoto: () => native.pickPhoto ? native.pickPhoto() : Promise.reject(new Error('unavailable')) }) : null) => {
+  if (!input || input.disabled) return;
+  if (!gallery) { input.click(); return; }
+  if (Date.now() - galleryOpen168 < 1500) return;
+  galleryOpen168 = Date.now();
+  const outcome = await gallery();
+  galleryOpen168 = 0;
   if (outcome.status === 'captured') deliverFileToInput133(input, outcome.file);
   else if (outcome.status === 'unavailable') input.click();
 };

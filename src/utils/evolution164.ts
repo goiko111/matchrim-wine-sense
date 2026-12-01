@@ -38,3 +38,19 @@ export const evolutionFor166 = (rows: ReadonlyArray<{ rating?: string | null; na
     return sameName && sameMaker ? [evolution] : []; }));
   return seen.size === 1 ? [...seen][0] : null;
 };
+
+// 168 (owner's iPhone): Home asked «¿Lo has probado? ¿Te gustó?» about the last scan although that very wine had been
+// rated from the search. The same wine, by the same rule as above (name and winery; the year may differ).
+export const ratingFor168 = (rows: ReadonlyArray<{ rating?: string | null; name?: string | null; producer?: string | null }>,
+  wine: { name?: string | null; producer?: string | null }): 'love' | 'ok' | 'not_for_me' | null => {
+  const name = fold166(wine.name), producer = brand166(wine.producer);
+  if (name.length < 3) return null;
+  for (const row of rows) {
+    if (row.rating !== 'love' && row.rating !== 'ok' && row.rating !== 'not_for_me') continue;
+    const own = fold166(row.name), maker = brand166(row.producer);
+    const sameName = own === name || (maker && `${maker} ${own}` === name) || (producer && `${producer} ${name}` === own);
+    const sameMaker = !producer || !maker || producer === maker || producer.includes(maker) || maker.includes(producer);
+    if (sameName && sameMaker) return row.rating;
+  }
+  return null;
+};

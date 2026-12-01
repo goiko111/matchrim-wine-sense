@@ -1,3 +1,4 @@
+import { grapesForStyle168 } from '@/utils/profileGrapes168';
 import React, { useState, useEffect, useMemo } from 'react';
 import { nativeTasteSummary240 } from '@/utils/nativeTasteSummary240';
 import { useNavigate } from 'react-router-dom';
@@ -946,7 +947,8 @@ const Profile = () => {
               baseValues={currentDisplayProfile ? { potente: currentDisplayProfile.potente, acidez: currentDisplayProfile.acidez, dulce: currentDisplayProfile.dulce, tanico: currentDisplayProfile.tanico, afrutado: currentDisplayProfile.afrutado } : null}
               learnedSamples={learnedProfile?.samples ?? 0}
               styles={styleDetails}
-              grapes={(winerimGrapeRecommendations.length > 0 ? winerimGrapeRecommendations.map(grape => grape.name) : recommendedGrapes).slice(0, 8)}
+              grapes={grapesForStyle168(winerimGrapeRecommendations.length > 0 ? winerimGrapeRecommendations.map(grape => grape.name) : recommendedGrapes,
+                profileWinerimWines, (styleDetails.length ? styleDetails.map(style => style.name) : wineStyles)[0] ?? null)}
               regions={[...new Set([...winerimRegionRecommendations.map(region => region.region), ...recommendedRegions.map(region => region.split('(')[0].trim())])].slice(0, 10)}
               wines={winesSection138}
               learning={learnedProfile && learnedProfile.samples > 0 ? learningDetails138 : null}

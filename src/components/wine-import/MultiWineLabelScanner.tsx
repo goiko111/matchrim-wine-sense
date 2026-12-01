@@ -120,7 +120,7 @@ import {
 } from '@/utils/multiWineScan';
 import { recordOwnedScanHistory } from '@/utils/scanHistory';
 import { saveLabelBatch, type LabelSaveBatch, type LabelSaveCallback, type LabelSaveResult } from '@/utils/labelScanSave';
-import { openCamera133 } from '@/utils/nativeCamera133';
+import { openCamera133, openGallery168 } from '@/utils/nativeCamera133';
 import { saveOwnWinePhoto133 } from '@/utils/ownWinePhoto133';
 
 interface MultiWineLabelScannerProps {
@@ -1388,8 +1388,8 @@ const MultiWineLabelScannerSession = ({ onExtractComplete }: MultiWineLabelScann
               ? <Wine className="h-16 w-16 text-white/90" strokeWidth={1.25} />
               : <span className="flex items-end gap-1 text-white/90"><Wine className="h-10 w-10" strokeWidth={1.25} /><Wine className="h-14 w-14" strokeWidth={1.25} /><Wine className="h-10 w-10" strokeWidth={1.25} /></span>}
           </div>}
-          <div className="flex items-start gap-3 text-left">
-            <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-red-50 text-red-900">
+          <div className="flex items-start gap-3 text-left [html.matchrim-accessibility-text_&]:flex-col">
+            <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-red-50 text-red-900 [html.matchrim-accessibility-text_&]:h-[48px] [html.matchrim-accessibility-text_&]:w-[48px]">
               <ScanLine className="scan-upload-empty-icon h-5 w-5" />
             </span>
             <div className="min-w-0 flex-1">
@@ -1417,7 +1417,7 @@ const MultiWineLabelScannerSession = ({ onExtractComplete }: MultiWineLabelScann
               <Camera className={isNative ? 'h-5 w-5' : 'h-4 w-4'} /> Hacer foto
             </Button>
             <div className={isNative ? 'grid grid-cols-2 gap-2 [.matchrim-accessibility-text_&]:grid-cols-1' : 'contents'}>
-            <Button type="button" disabled={loading || saving} variant={isNative ? 'ghost' : 'outline'} className={`matchrim-pressable min-h-12 gap-2 ${isNative ? 'px-2 font-semibold text-red-900' : 'border-slate-300 bg-white'}`} onClick={() => fileInputRef.current?.click()}>
+            <Button type="button" disabled={loading || saving} variant={isNative ? 'ghost' : 'outline'} className={`matchrim-pressable min-h-12 gap-2 ${isNative ? 'px-2 font-semibold text-red-900' : 'border-slate-300 bg-white'}`} onClick={() => void openGallery168(fileInputRef.current)}>
               <FolderOpen className="h-4 w-4" /> Elegir de galería
             </Button>
             {isNative && <Button type="button" disabled={loading || saving} variant="ghost" className="matchrim-pressable min-h-12 gap-2 px-2 font-semibold text-red-900" data-testid="paste-photo151" onClick={() => void pastePhoto151()}>

@@ -1,6 +1,7 @@
 import Foundation
 import Capacitor
 import MapKit
+import SafariServices
 
 // 162 (owner's video of the 159: «¿Dónde lo tomaste?» took a typed word, «Narru», with no place behind it). Apple's
 // own place search: free, no key, no account and no location permission. Only the typed text leaves the phone, to
@@ -10,7 +11,8 @@ public final class MatchrimPlacesPlugin162: CAPPlugin, CAPBridgedPlugin {
     public let identifier = "MatchrimPlacesPlugin162"
     public let jsName = "MatchrimPlaces"
     public let pluginMethods: [CAPPluginMethod] = [
-        CAPPluginMethod(name: "search", returnType: CAPPluginReturnPromise)
+        CAPPluginMethod(name: "search", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "openMap", returnType: CAPPluginReturnPromise)
     ]
     private var current: MKLocalSearch?
 
@@ -36,6 +38,23 @@ public final class MatchrimPlacesPlugin162: CAPPlugin, CAPBridgedPlugin {
                 }
                 call.resolve(["places": places])
             }
+        }
+    }
+
+    // 168 (owner's iPhone, 30-nov-2026): «Ver Rioja en el mapa» left the app for the default browser (his asks for a
+    // code before opening). Winerim's map opens over the app instead, in the system's own in-app browser, and «OK»
+    // comes back to the wine. Only Winerim's map is opened this way; any other address is refused.
+    @objc func openMap(_ call: CAPPluginCall) {
+        guard let text = call.getString("url"), let url = URL(string: text), url.scheme == "https", url.host == "map.winerim.wine" else {
+            call.reject("Only Winerim's map opens inside the app.", "NOT_ALLOWED"); return
+        }
+        DispatchQueue.main.async {
+            guard let presenter = self.bridge?.viewController else { call.reject("No screen to show the map on.", "UNAVAILABLE"); return }
+            var top: UIViewController = presenter
+            while let next = top.presentedViewController { top = next }
+            let browser = SFSafariViewController(url: url)
+            browser.dismissButtonStyle = .close
+            top.present(browser, animated: true) { call.resolve(["status": "shown"]) }
         }
     }
 }

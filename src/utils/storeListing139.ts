@@ -62,8 +62,12 @@ export const matchListing139 = (line: ListingLine139, rows: readonly PublicGloba
   const ofProducer = (item: StoreEstimate138) => { const winery = brandKey(item.row.winery);
     return !producer || winery === producer || (winery.length >= 4 && ` ${producer} `.includes(` ${winery} `)) || (producer.length >= 4 && ` ${winery} `.includes(` ${producer} `)); };
   // «PAGOS DE ANGUIX COSTALARA» is the wine «Costalara» of the winery «Pagos de Anguix».
-  const withoutWinery = (item: StoreEstimate138) => { const winery = key(item.row.winery);
-    return read.name.startsWith(winery + ' ') ? read.name.slice(winery.length + 1) : null; };
+  // 168 (owner's iPhone, 30-nov-2026): a label reads «Vallegarcía Syrah»; the store has «Syrah» of «Pago de Vallegarcía».
+  // Only the winery's full name was taken off, so the line stayed between two wines of that winery and the row of a
+  // several-bottles photo kept silent. The winery's short name («Vallegarcía») is taken off too.
+  const withoutWinery = (item: StoreEstimate138) => { const winery = key(item.row.winery), brand = brandKey(item.row.winery);
+    return read.name.startsWith(winery + ' ') ? read.name.slice(winery.length + 1)
+      : brand.length >= 4 && read.name.startsWith(brand + ' ') ? read.name.slice(brand.length + 1) : null; };
   const exact = all.filter(item => ofProducer(item) && (rowName(item.row) === read.name || rowName(item.row) === `${producer} ${read.name}`.trim()
     || rowName(item.row) === withoutWinery(item)));
   // A wine called exactly like the line wins, unless a winery of that name exists and the wine is somebody else's.

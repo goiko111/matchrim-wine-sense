@@ -61,7 +61,7 @@ export const NativeProfileBody138 = ({ sentence, mainStyle, rows, baseValues, le
             </dd>
           </div>; })}
       </dl>
-      {learnedSamples > 0 && <p className="mt-2 text-xs leading-5 text-stone-500">El círculo son tus gustos de hoy, ajustados con {learnedSamples} vino{learnedSamples !== 1 ? 's' : ''} que has valorado. El punto gris es tu test inicial.</p>}
+      {learnedSamples > 0 && <p className="mt-2 text-xs leading-5 text-stone-500">El círculo son tus gustos de hoy, ajustados con {learnedSamples} vino{learnedSamples !== 1 ? 's' : ''} valorado{learnedSamples !== 1 ? 's de los que' : ' del que'} conocemos el sabor a fondo. El punto gris es tu test inicial.</p>}
     </section>}
 
     {ratedZones && ratedZones.length > 0 && <TastedMap164 wines={ratedZones} />}

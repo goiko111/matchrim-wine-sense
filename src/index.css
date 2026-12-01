@@ -1070,3 +1070,13 @@ html.matchrim-native-platform .matchrim-scan-region-layout:not(:has([data-testid
 [data-best154] :is(p, span, summary, button):not([data-keep154], [data-keep154] *) { color: #fff !important; }
 [data-best154] details { border-color: rgba(255, 255, 255, .25) !important; }
 [data-best154] button:hover, [data-best154] button:active { background: rgba(255, 255, 255, .08) !important; }
+
+/* 168: «Eliminar cuenta» with the largest text. Its cards and notices pad in units of the letter (three nested
+   boxes of 1.5rem and an icon gutter of 1.75rem), which left one letter per line. Fixed paddings there. */
+html.matchrim-accessibility-text .account-delete168 { padding-left: 12px; padding-right: 12px; }
+html.matchrim-accessibility-text .account-delete168 .p-6 { padding: 12px; }
+html.matchrim-accessibility-text .account-delete168 [role="alert"] { padding: 12px; }
+html.matchrim-accessibility-text .account-delete168 [role="alert"] > svg { position: static; margin-bottom: 8px; }
+html.matchrim-accessibility-text .account-delete168 [role="alert"] > svg ~ * { padding-left: 0; }
+html.matchrim-accessibility-text .account-delete168 label.flex { flex-wrap: wrap; padding: 12px; }
+html.matchrim-accessibility-text .account-delete168 :is(h1, h2, h3, h5, p, span, div) { overflow-wrap: anywhere; }

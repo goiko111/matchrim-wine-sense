@@ -1,4 +1,5 @@
 import { saveOwnWinePhoto133 } from '@/utils/ownWinePhoto133';
+import { ratedWinesChanged168 } from '@/hooks/useRatedWines157';
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Bookmark, Check, Home, Loader2, ThumbsDown, ThumbsUp, Smile } from 'lucide-react';
@@ -34,6 +35,7 @@ export const saveStoreWine142 = async (userId: string, wine: QuickSaveWine141, p
     if (wine.labelPhoto && !wine.photo) void saveOwnWinePhoto133(had.id, wine.labelPhoto);
     if (!change) return true;
     const { error } = await supabase.from('user_wines').update(change).eq('id', had.id).eq('user_id', userId);
+    if (!error && rating) ratedWinesChanged168();
     return !error;
   }
   const { error } = await supabase.from('user_wines').insert([{ user_id: userId, name: wine.name.slice(0, 200), producer: wine.producer?.slice(0, 160) || null, vintage,
@@ -48,6 +50,7 @@ export const saveStoreWine142 = async (userId: string, wine: QuickSaveWine141, p
     const row = (rows ?? []).find(item => same(item.producer, wine.producer?.slice(0, 160)) && (item.vintage == null || vintage == null || item.vintage === vintage));
     if (row) await saveOwnWinePhoto133(row.id, wine.labelPhoto);
   } catch { /* the wine is saved; only its thumbnail is missing */ } })();
+  if (!error && rating) ratedWinesChanged168();
   return !error;
 };
 

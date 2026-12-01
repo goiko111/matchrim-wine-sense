@@ -1,3 +1,4 @@
+import { ratedWinesChanged168 } from '@/hooks/useRatedWines157';
 import { useState, useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import { confirm135 } from '@/utils/nativeConfirm135';
 import { Capacitor } from '@capacitor/core';
@@ -1124,6 +1125,7 @@ const MyWinesForOwner = () => {
       if (!action.isCurrent()) return;
       if (error || data?.id !== wineId || readEvolution164(data.place_details) !== next) throw error ?? new Error('Evolution update not confirmed');
       setWines(current => current.map(item => item.id === wineId ? { ...item, place_details } : item));
+      ratedWinesChanged168();
     } catch (error) {
       if (!action.isCurrent()) return;
       console.error("Error saving evolution:", error);
@@ -1241,6 +1243,7 @@ const MyWinesForOwner = () => {
         || (ratingDetails && actualDetails?.matchrim_rating_at !== (ratingDetails as Record<string, Json>).matchrim_rating_at)) {
         throw new Error('Rating update not confirmed');
       }
+      ratedWinesChanged168();
 
       // 152: on iPhone the notice said «stock sin cambios. Faltan atributos sensoriales para afinar tu perfil»: it now says what happened, nothing else.
       const message = isNative && wine.status === 'collection' ? 'Valoraci\u00f3n guardada'
@@ -1313,6 +1316,7 @@ const MyWinesForOwner = () => {
       if (!action.isCurrent()) return;
       if (error) throw error;
       if (!confirmsWineMutation(data, id)) throw new Error('Wine deletion not confirmed');
+      ratedWinesChanged168();
 
 	      toast.success("Vino eliminado");
 	      if (isNative) void deleteOwnWinePhoto133(id);
@@ -1584,7 +1588,7 @@ const MyWinesForOwner = () => {
                                 aria-busy={savingWineActions.has(wine.id)}
                               >
                                 <ThumbsUp className={`mr-1 shrink-0 ${isNative ? `h-5 w-5 ${wine.rating === 'love' ? '' : 'text-emerald-700'}` : 'h-3.5 w-3.5'}`} />
-                                Me encanta
+                                {isNative ? 'Me encantó' : 'Me encanta'}
                               </Button>
                               <Button
                                 variant={wine.rating === 'ok' ? 'default' : 'outline'}
@@ -1608,7 +1612,7 @@ const MyWinesForOwner = () => {
                                 aria-busy={savingWineActions.has(wine.id)}
                               >
                                 <ThumbsDown className={`mr-1 shrink-0 ${isNative ? `h-5 w-5 ${wine.rating === 'not_for_me' ? '' : 'text-stone-500'}` : 'h-3.5 w-3.5'}`} />
-                                No va
+                                {isNative ? 'No me gustó' : 'No va'}
                               </Button>
                             </div>
                           )}
@@ -2342,7 +2346,7 @@ const MyWinesForOwner = () => {
               </div>
             </Tabs>
             {isNative && <details className="min-w-0 border-y border-stone-200 py-2" data-testid="native-cellar-learning97">
-              <summary aria-label="Tu perfil de gustos" className="min-h-11 cursor-pointer py-3 text-sm font-medium text-stone-700"><span aria-hidden="true">Tu perfil de gustos</span></summary>
+              <summary aria-label="Tu perfil de gustos" className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 py-3 text-sm font-medium text-stone-700 [&::-webkit-details-marker]:hidden"><span aria-hidden="true">Tu perfil de gustos</span><span aria-hidden="true" className="text-lg leading-none text-stone-400">›</span></summary>
               <p className="text-sm leading-6 text-stone-600">{cellarProfile?.note || 'Cargando tu perfil.'}</p>
               <Button type="button" variant="outline" className="mt-3 min-h-11" onClick={() => navigate('/profile')}>Ver mi perfil</Button>
             </details>}

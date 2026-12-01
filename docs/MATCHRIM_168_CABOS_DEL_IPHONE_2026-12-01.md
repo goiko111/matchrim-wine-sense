@@ -1,0 +1,77 @@
+# Matchrim 168 — lo que el iPhone enseñó y quedó sin arreglar (1-dic-2026)
+
+Encargo del propietario (goal): que quien abre Matchrim con la carta o la botella delante no se encuentre los fallos
+vistos en su iPhone con la 166 y no arreglados en la 167, y dejar la 168 lista para subir. Sin servidor, sin el punto 20
+y sin tocar el iPhone.
+
+## 1. Foto de varias botellas: el Vallegarcía sin nota
+
+Causa encontrada. La etiqueta dice «Vallegarcía Syrah»; la tienda lo tiene como «Syrah» de «Pago de Vallegarcía». Al
+comparar solo se quitaba del nombre el nombre completo de la bodega («Pago de Vallegarcía»), no su forma corta, así que
+la línea quedaba dudando entre dos vinos de esa bodega («Syrah» y «Montes de Toledo Syrah») y la fila, que solo enseña
+nota cuando el vino es uno, callaba.
+
+- Se quita también el nombre corto de la bodega: «Vallegarcía Syrah» es ya el «Syrah» de Pago de Vallegarcía
+  (`matchListing139`). Comprobado contra la tienda pública el 1-dic-2026.
+- Cuando la tienda de verdad no puede decir cuál de los vinos de una bodega es, la fila ya no calla: dice «Entre 70 y
+  82 de 100 · según cuál de los vinos de esta bodega sea» (`RowEstimate156`, `row-range168`).
+- «La Vizcaína La Vitoriana» (Raúl Pérez) sigue sin nota: la tienda no lo tiene (servidor).
+
+## 2. Incoherencias
+
+- **Inicio** preguntaba «¿Lo has probado? ¿Te gustó?» del último escaneo aunque ese vino ya estuviera valorado desde la
+  búsqueda o Mis vinos. Ahora dice «Ya lo valoraste: te encantó / correcto / no te gustó» (`ratingFor168`), y se entera
+  al momento de una valoración hecha en la misma pantalla (`ratedWinesChanged168`).
+- **Perfil, uvas.** El estilo «que más» era un espumoso y las «Uvas que suelen gustarte» eran todas tintas: las uvas se
+  contaban sobre los vinos que más encajan, y los tintos son mayoría en cualquier catálogo. Ahora van primero (hasta
+  tres) las uvas de los vinos que encajan y son del color del estilo principal (`grapesForStyle168`). No se inventa nada:
+  si entre los vinos que encajan no hay ninguno de ese color, la lista es la de antes.
+- **Perfil, «ajustados con 1 vino que has valorado»** con 12 probados: la cifra es la de los vinos valorados que tienen
+  ficha de sabor completa (los guardados desde la tienda no entrenan el perfil, por decisión anterior). La frase lo dice:
+  «ajustados con 1 vino valorado del que conocemos el sabor a fondo».
+- **Valorar** decía «Me encantó / No me gustó» en la búsqueda y «Me encanta / No va» en la ficha de Mis vinos: en la app
+  es ya «Me encantó / Correcto / No me gustó» en todas partes (la web no cambia).
+- En Mis vinos, «Tu perfil de gustos» llevaba el triángulo suelto del sistema: ahora es una fila con su flecha.
+
+## 3. Menos toques y menos salidas (cambio nativo)
+
+- **«Elegir de galería»** abría el menú de iOS (Fototeca / Hacer foto / Seleccionar archivo). Ahora abre las fotos
+  directamente con el selector del sistema (`pickPhoto` en `MatchrimOCRPlugin106`, `openGallery168`). No pide permiso
+  de acceso a la fototeca: el selector corre fuera de la app y solo devuelve la foto elegida. En la carta de vinos se
+  mantiene el menú, porque ahí también se puede elegir un PDF.
+- **El mapa** salía al navegador por defecto. Ahora se abre encima de la app, en el navegador interno del sistema, y
+  «Cerrar» vuelve al vino (`openMap` en `MatchrimPlacesPlugin162`, `openMap168`). Solo abre `map.winerim.wine`;
+  cualquier otra dirección se rechaza.
+- Ambos caen al comportamiento anterior si el binario no lleva el método o algo falla.
+
+## 4. Pantallas no recorridas en el iPhone, medidas en el simulador
+
+Comida y vino, test de paladar, Escanear, carta, etiqueta, Perfil, Eliminar cuenta, Mis vinos (Por probar, En bodega) y
+Usar Matchrim, con letra normal y con la más grande del iPhone (50 px de base). Con letra normal, sin fallos salvo un
+enlace de 42 pt. Con letra máxima, fallos reales encontrados y arreglados:
+
+- **Eliminar cuenta:** el aviso «Antes de continuar» quedaba a una letra por línea (tres cajas anidadas y un margen de
+  icono medidos en tamaños de letra). Márgenes fijos con letra grande; el enlace a la política de privacidad mide 44 pt.
+- **Mis vinos (lista):** el tercer botón de valorar se salía de la pantalla y el nombre del vino se partía por sílabas
+  junto a la foto. Con letra grande la tarjeta se apila y los tres botones caben.
+- **Etiqueta:** el texto de «Fotografía una etiqueta» quedaba en media pantalla por un icono de 150 pt. Se apila.
+- **Comida y vino:** los tres pasos y las pestañas «1 · Platos / 2 · Vinos / 3 · Maridajes» quedaban estrechos. Los
+  pasos ganan ancho y las pestañas van una por línea.
+
+La primera medición con letra máxima no valía (el arnés recargaba la página y la recarga pierde el tamaño de letra);
+se repitió relanzando la app. No medido: rotación (la app solo trabaja en vertical), y los recorridos interactivos
+de esas pantallas con letra máxima más allá de su primera vista.
+
+## Comprobado
+
+- `check-matchrim-ux168.ts` 6/6; `tsc` limpio. De las 245 comprobaciones del repo, las que fallan son las mismas que
+  ya fallaban en la 167 (históricas); dos que describían el código antiguo se han puesto al día
+  (`consumer95-native-recommendation`, `ux148`).
+
+## No hecho / no comprobado
+
+- iPhone real: nada de esto se ha visto en el teléfono. El selector de fotos y el mapa interno son código nativo nuevo:
+  se compilan y pasan el QA nativo, pero su comportamiento real solo se ve en un iPhone.
+- Resultados de la búsqueda sin miniatura en algunos vinos; en aiRIM la fila «Tu perfil y privacidad» medio tapada.
+- Servidor: fichas con textos de otra añada, vinos que faltan, similares raros, entradas duplicadas con código.
+- Punto 20.

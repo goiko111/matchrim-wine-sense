@@ -1,3 +1,4 @@
+import { Capacitor, registerPlugin } from '@capacitor/core';
 // 164 (owner: «¿se te ocurre hacer algo con nuestro mapa?»). The Winerim map (map.winerim.wine, on Mapbox) draws every
 // wine region and opens on one with ?region=<deeplink>. The app carries a compact index of its primary labels
 // (src/assets/map164/regions164.json, built from the map's own europe_wwr_labels.geojson on 22-nov-2026: name,
@@ -62,4 +63,16 @@ export const tastedMap164 = (regions: Region164[], wines: Array<{ region?: strin
   const favourite = [...tasted].filter(zone => zone.loved > 0).sort((a, b) => b.loved - a.loved || b.wines - a.wines)[0] ?? null;
   const next = favourite ? nearby164(regions, favourite.region, new Set(zones.keys())) : [];
   return { tasted, favourite, next };
+};
+
+// 168 (owner's iPhone): a link to the map left the app for the default browser. Inside the iOS app the map opens
+// over the app (native in-app browser); on the web, on a binary without the method or on any failure, the link
+// behaves as before.
+const mapNative168 = registerPlugin<{ openMap(input: { url: string }): Promise<unknown> }>('MatchrimPlaces');
+export const openMap168 = (event: { preventDefault(): void }, url: string,
+  open: ((url: string) => Promise<unknown>) | null = Capacitor.isNativePlatform() && Capacitor.getPlatform() === 'ios' && Capacitor.isPluginAvailable('MatchrimPlaces')
+    ? target => mapNative168.openMap({ url: target }) : null) => {
+  if (!open) return;
+  event.preventDefault();
+  void open(url).catch(() => { window.open(url, '_blank', 'noopener,noreferrer'); });
 };

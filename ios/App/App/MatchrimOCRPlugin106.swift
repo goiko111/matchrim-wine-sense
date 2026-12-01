@@ -14,6 +14,7 @@ public final class MatchrimOCRPlugin106: CAPPlugin, CAPBridgedPlugin {
         CAPPluginMethod(name: "recognize", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "cancel", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "takePhoto", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "pickPhoto", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "pasteImage", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "takeSharedImage", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "confirm", returnType: CAPPluginReturnPromise),
@@ -462,6 +463,33 @@ extension MatchrimOCRPlugin106: UIImagePickerControllerDelegate, UINavigationCon
                 guard picker.presentingViewController == nil, Self.pendingCameraCall === call else { return }
                 Self.pendingCameraCall = nil
                 call.reject("The camera could not be shown.", "CAMERA_UNAVAILABLE")
+            }
+        }
+    }
+
+    // 168 (owner's iPhone, 30-nov-2026): «Elegir de galería» opened the web view's menu (Fototeca / Hacer foto /
+    // Seleccionar archivo), one tap more before the photos. The system photo picker opens directly instead. It runs
+    // outside the app, so no access to the library is asked for; the chosen photo comes back like one from the camera.
+    @objc func pickPhoto(_ call: CAPPluginCall) {
+        DispatchQueue.main.async {
+            guard UIImagePickerController.isSourceTypeAvailable(.photoLibrary), let presenter = self.bridge?.viewController else {
+                call.reject("The photo library is unavailable on this device.", "CAMERA_UNAVAILABLE"); return
+            }
+            guard Self.pendingCameraCall == nil else { call.reject("A picker is already open.", "BUSY"); return }
+            Self.pendingCameraCall = call
+            let picker = UIImagePickerController()
+            picker.sourceType = .photoLibrary
+            picker.mediaTypes = ["public.image"]
+            picker.delegate = self
+            // Full screen: a sheet can be swiped away without telling the delegate, which would leave the slot taken.
+            picker.modalPresentationStyle = .fullScreen
+            var top: UIViewController = presenter
+            while let next = top.presentedViewController { top = next }
+            top.present(picker, animated: true)
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
+                guard picker.presentingViewController == nil, Self.pendingCameraCall === call else { return }
+                Self.pendingCameraCall = nil
+                call.reject("The photo library could not be shown.", "CAMERA_UNAVAILABLE")
             }
         }
     }
