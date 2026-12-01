@@ -230,7 +230,7 @@ jerga; lo usan comprobaciones antiguas. No se ve en pantalla.
 Lo que el runner no puede hacer y queda para vídeo del propietario: letra grande del iPhone y cámara en vivo sobre una
 botella o una carta.
 
-## Candidata 170 (1-dic-2026) — construida, sin subir
+## Candidata 170 (1-dic-2026) — subida a TestFlight
 
 Encargo del propietario («Sí, prepara la 170»). Lleva lo visto en su iPhone con la 169: aiRIM sin asteriscos, el
 reintento automático del test guardado, aiRIM en horizontal y «Escaneos anteriores» con letra máxima.
@@ -249,7 +249,9 @@ reintento automático del test guardado, aiRIM en horizontal y «Escaneos anteri
   líneas), la fila de privacidad se oculta y la caja de texto mide 44 pt.
 - Una pasada anterior de la batería no valía: el arnés instala la web desde una carpeta aparte y no la había
   regenerado tras el último arreglo, así que medía la web vieja. Se regeneró y se repitió entera.
-- No subida: falta el sí expreso del propietario. `~/ClaudeCode/matchrim-build170/upload170.sh` preparado.
+- Subida a TestFlight el 1-dic-2026 con el sí expreso del propietario («Sí, sube la 170»): `upload170-r1`, Apple acusó
+  recibo (`appleUploadAcknowledged: true`). No comprobado que ya se pueda instalar
+  (`testFlightInstallableConfirmed: false`). Solo beta interna.
 - No comprobado: la 170 en el iPhone real (lo visto en el teléfono fue la 169); la respuesta de aiRIM en negrita solo
   está comprobada por código (el simulador no tiene red).
 
