@@ -33,6 +33,20 @@ const actions: ReadonlyArray<[AiRimQuickAction99, string]> = [
 const examples137 = ['¿Qué vino pido con un entrecot?', 'Quiero un blanco fresco por menos de 25 €', 'No sé de vino, ¿por dónde empiezo?', '¿Qué llevo a una cena con amigos?'];
 
 // Presentation only. Profile ownership, requests and cancellation stay in the existing controller.
+// 169 (owner's iPhone, 1-dic-2026): aiRIM's answers showed their formatting marks as typed («**tinto de cuerpo medio**»,
+// «**Dato:**»). What is between two pairs of asterisks is shown in bold; a mark left alone, a heading's hashes or a
+// list's leading asterisk are taken off. Only aiRIM's own text goes through here, never what the person wrote.
+export const richParts169 = (text: string): Array<{ bold: boolean; text: string }> => {
+  const clean = text.replace(/^#{1,6}\s+/gm, '').replace(/^\s*[*•]\s+/gm, '· ');
+  const out: Array<{ bold: boolean; text: string }> = []; let rest = clean;
+  for (;;) { const match = rest.match(/\*\*([^*\n][^*]*?)\*\*/); if (!match || match.index === undefined) break;
+    if (match.index > 0) out.push({ bold: false, text: rest.slice(0, match.index) });
+    out.push({ bold: true, text: match[1] }); rest = rest.slice(match.index + match[0].length); }
+  if (rest) out.push({ bold: false, text: rest });
+  return out.map(part => ({ ...part, text: part.text.replace(/\*\*/g, '') })).filter(part => part.text);
+};
+const rich169 = (text: string) => richParts169(text).map((part, index) => part.bold ? <strong key={index} className="font-semibold">{part.text}</strong> : <span key={index}>{part.text}</span>);
+
 export const NativeAiRimChat99 = (props: Props) => {
   const messageBody = useRef<HTMLDivElement>(null);
   const followsLatest = useRef(true);
@@ -62,7 +76,7 @@ export const NativeAiRimChat99 = (props: Props) => {
         ? <p key={message.id} className={props.messages.every(item => item.id === 'welcome') ? 'rounded-b-2xl bg-red-950 px-5 pb-4 pt-2 text-base leading-6 text-white/85 shadow-[0_10px_22px_-12px_rgba(69,10,10,.7)]' : 'rounded-2xl bg-white px-5 py-4 text-base leading-7 text-stone-700'}>{message.text}</p>
         : <div key={message.id} className={`flex items-end gap-2 ${message.role === 'user' ? 'justify-end' : 'justify-start'}`}>
           {message.role !== 'user' && <span className="mb-1 flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-white shadow-sm ring-1 ring-stone-200" aria-hidden="true"><AiRimMark className="h-[16px] w-[16px]" iconClassName="h-[16px] w-[16px]" /></span>}
-          <p className={`max-w-[86%] whitespace-pre-wrap break-words px-4 py-3 text-[15px] leading-6 ${message.role === 'user' ? 'rounded-2xl rounded-br-md bg-red-900 text-white' : 'rounded-2xl rounded-bl-md border border-stone-200 bg-white text-stone-900'}`}>{message.text}</p>
+          <p className={`max-w-[86%] whitespace-pre-wrap break-words px-4 py-3 text-[15px] leading-6 ${message.role === 'user' ? 'rounded-2xl rounded-br-md bg-red-900 text-white' : 'rounded-2xl rounded-bl-md border border-stone-200 bg-white text-stone-900'}`}>{message.role === 'user' ? message.text : rich169(message.text)}</p>
         </div>)}
       {props.loading && <div className="flex flex-wrap items-center gap-2 text-sm text-stone-600">
         <span role="status" className="flex items-center gap-2 rounded-2xl rounded-bl-md border border-stone-200 bg-white px-4 py-3"><LoaderCircle className="h-[16px] w-[16px] shrink-0 animate-spin" aria-hidden="true" />Pensando la respuesta…</span>

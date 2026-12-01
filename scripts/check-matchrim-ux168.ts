@@ -76,4 +76,15 @@ await test('second pass: the drawn bottle waits for the photo; largest-text and 
   const pick = ocr.slice(ocr.indexOf('@objc func pickPhoto'), ocr.indexOf('public func imagePickerControllerDidCancel'));
   assert.doesNotMatch(pick, /asyncAfter/, 'the photo library has no «could not be shown» timer: it dropped the chosen photo');
 });
+await test('169: aiRIM\'s answer shows bold instead of its formatting marks', () => {
+  const chat = src('components/NativeAiRimChat99.tsx');
+  assert.match(chat, /message\.role === 'user' \? message\.text : rich169\(message\.text\)/);
+  // The function is checked on its own text (the component needs the app to load).
+  const body = chat.slice(chat.indexOf('export const richParts169'), chat.indexOf('const rich169 ='));
+  const richParts169 = new Function(`${body.replace('export const richParts169 = (text: string): Array<{ bold: boolean; text: string }> =>', 'return (text) =>').replace(/const out: Array<\{ bold: boolean; text: string \}> = \[\];/, 'const out = [];')}`)() as (text: string) => Array<{ bold: boolean; text: string }>;
+  assert.deepEqual(richParts169('Te recomiendo un **tinto de cuerpo medio**: va bien.\n**Dato:** tu perfil.'),
+    [{ bold: false, text: 'Te recomiendo un ' }, { bold: true, text: 'tinto de cuerpo medio' }, { bold: false, text: ': va bien.\n' }, { bold: true, text: 'Dato:' }, { bold: false, text: ' tu perfil.' }]);
+  assert.deepEqual(richParts169('## Opciones\n* Uno\n* Dos **suelto'), [{ bold: false, text: 'Opciones\n· Uno\n· Dos suelto' }]);
+  assert.deepEqual(richParts169('Sin marcas'), [{ bold: false, text: 'Sin marcas' }]);
+});
 console.log(`check-matchrim-ux168: ${n}/${n}`);

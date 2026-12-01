@@ -178,3 +178,27 @@ Encargo del propietario («Sí, prepara la 169»): lleva la tercera pasada, que 
 - Selector de fotos y mapa repetidos a mano en este binario antes de subir: la foto elegida llega y se lee; el mapa
   abre Rioja encima de la app.
 - No comprobado: iPhone real.
+
+## En el iPhone del propietario (1-dic-2026, con el runner; cuenta de pruebas; recorridos q01–q13)
+
+El propietario avisó de que la build estaba instalada y pidió revisarla en su móvil. Visto en el teléfono real, con 4G:
+
+| Qué | Resultado en el iPhone |
+| --- | --- |
+| Foto de tres botellas (la misma del 30-nov) | Leída en 16 s. **Vallegarcía Syrah: ≈71/100, «Probablemente te guste»**, con la foto de la tienda. Viña Coqueta ≈75. La Vizcaína La Vitoriana sigue «Sin nota todavía» (la tienda no la tiene). |
+| «Elegir de galería» | Abre las fotos directamente, sin el menú de iOS; la foto elegida llega a la app y se lee. |
+| Mapa | «Ver Rioja en el mapa» abre el mapa encima de la app (ya no salta a Brave), carga Rioja y «Cerrar» devuelve a la ficha en el mismo punto. |
+| Miniaturas de la búsqueda | «viña ardanza»: las tres filas con su botella nada más salir los resultados; ningún hueco en blanco. |
+| Inicio | «Tu último escaneo · Remelluri Reserva» dice «Ya lo valoraste: te encantó»; ya no pregunta. |
+| Valorar | Lista y ficha de Mis vinos: «Me encantó / Correcto / No me gustó». |
+| aiRIM | «Tu perfil y privacidad» se ve entera sobre la caja de texto; tocar un ejemplo envía la pregunta; la respuesta llega. |
+
+**Fallo nuevo, visto solo en el teléfono** (el simulador no tiene red y nunca enseñó una respuesta): aiRIM muestra las
+marcas de formato tal cual («**tinto de cuerpo medio…**», «**Dato:**», «**Confianza: media**»). Arreglado en la rama
+(`richParts169`): lo marcado sale en negrita y las marcas sueltas se quitan. No va en la 169 subida.
+Además, la respuesta usa «Dato / Inferencia / Confianza: media», que es vocabulario del servidor, no de quien no sabe de
+vino: es texto que escribe el modelo (servidor), no la app.
+
+No recorrido en el teléfono en esta sesión: cámara en vivo, Comida y vino, test de paladar, cartas guardadas, ajustes de
+cuenta, sin conexión, rotación y letra grande (cambiar el tamaño de letra o girar el teléfono no lo puede hacer el
+runner: el propietario ofreció grabar vídeo de lo que no se pueda).
