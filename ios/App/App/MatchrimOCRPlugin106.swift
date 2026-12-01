@@ -486,8 +486,11 @@ extension MatchrimOCRPlugin106: UIImagePickerControllerDelegate, UINavigationCon
             var top: UIViewController = presenter
             while let next = top.presentedViewController { top = next }
             top.present(picker, animated: true)
+            // The system shows the library from another process, and the picker reports no presenter while it is up
+            // (seen in the simulator: the camera's own check rejected a picker that was on screen and the chosen
+            // photo was dropped). Failure here is only «nothing at all was presented».
             DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
-                guard picker.presentingViewController == nil, Self.pendingCameraCall === call else { return }
+                guard top.presentedViewController == nil, Self.pendingCameraCall === call else { return }
                 Self.pendingCameraCall = nil
                 call.reject("The photo library could not be shown.", "CAMERA_UNAVAILABLE")
             }
