@@ -75,3 +75,22 @@ de esas pantallas con letra máxima más allá de su primera vista.
 - Resultados de la búsqueda sin miniatura en algunos vinos; en aiRIM la fila «Tu perfil y privacidad» medio tapada.
 - Servidor: fichas con textos de otra añada, vinos que faltan, similares raros, entradas duplicadas con código.
 - Punto 20.
+
+## Candidata 168 (1-dic-2026) — construida, sin subir
+
+- `candidate168-r3` en el commit `2377781`: preparación y compilación correctas; archivo `archive168-r3` firmado y verificado.
+- QA nativo: r277 (añadas, normal), r276 (añadas, máxima), r278 (catálogo, normal) y r279 (catálogo, máxima) pasan a la primera.
+- Simulador sobre el binario compile168-r3: j02–j12 85/85, ux168 14, ux166 13, ux166b 12 (también con letra máxima),
+  ux164 16, ux163 20, ux162 17, ux162b 8, ux161 7, ux159 7, ux158 16. Con letra máxima la medición de pantallas deja
+  tres avisos que no son fallos: un botón que solo existe en la copia de pruebas y dos títulos a todo el ancho.
+- **Selector de fotos y mapa, vistos en el simulador con este binario:** «Elegir de galería» abre las fotos sin menú y
+  la foto elegida llega a la app y se lee; «Ver Rioja en el mapa» abre el mapa encima de la app con su ✕.
+- Dos candidatas anteriores descartadas (anotadas en `qa-artifacts/testflight168-20261201/RELEASE.json`): en la r1 el
+  selector se abría pero la foto elegida se perdía, porque la comprobación «si no se ve en 1,5 s, error» que usa la
+  cámara salta en falso con la fototeca (iOS no deja saber desde la app si está en pantalla); la r2 probó otra forma de
+  comprobarlo y tampoco valía. En la r3 esa comprobación no existe para la fototeca. El QA nativo y la batería no lo
+  veían: se encontró probando el selector a mano en el simulador.
+- Fallo propio encontrado por la batería y arreglado antes de construir: al leer Inicio los vinos valorados al abrir,
+  esa lectura quedaba guardada un minuto y la ficha no veía una nota de copa recién puesta («dale tiempo» no salía).
+  Guardar una valoración, una nota de copa o borrar un vino refresca ahora esa lectura.
+- No subida: falta el sí expreso del propietario. `~/ClaudeCode/matchrim-build168/upload168.sh` preparado.
