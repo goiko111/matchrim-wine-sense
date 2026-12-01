@@ -172,8 +172,8 @@ export const NativeHome98 = ({ ownerId, hasProfile, loading, unavailable, exhaus
 
       {scanned.length > 1 && <section className="mt-7" aria-labelledby="home-scanned139-title" data-testid="native-home-scanned139">
         <h2 id="home-scanned139-title" className={`mb-3 ${title150}`}>Escaneos anteriores</h2>
-        <div className={`divide-y divide-stone-100 px-4 ${card150}`}>{scanned.slice(1, 5).map(wine => <button key={`${wine.name}|${wine.winery}|${wine.vintage}`} type="button" className="flex min-h-16 w-full items-center gap-3 py-3 text-left" onClick={() => void openScanned(wine)}>
-          <span className="min-w-0 flex-1"><span className="block break-words text-sm font-medium">{wine.name}</span><span className="mt-1 block break-words text-xs text-stone-500">{[wine.winery, wine.vintage].filter(Boolean).join(' · ')}</span></span>
+        <div className={`divide-y divide-stone-100 px-4 [html.matchrim-accessibility-text_&]:px-[12px] ${card150}`}>{scanned.slice(1, 5).map(wine => <button key={`${wine.name}|${wine.winery}|${wine.vintage}`} type="button" className="flex min-h-16 w-full items-center gap-3 py-3 text-left [html.matchrim-accessibility-text_&]:flex-wrap [html.matchrim-accessibility-text_&]:gap-[8px] [html.matchrim-accessibility-text_&]:[&>svg:last-child]:hidden" onClick={() => void openScanned(wine)}>
+          <span className="min-w-0 flex-1 [html.matchrim-accessibility-text_&]:basis-full"><span className="block break-words text-sm font-medium">{wine.name}</span><span className="mt-1 block break-words text-xs text-stone-500">{[wine.winery, wine.vintage].filter(Boolean).join(' · ')}</span></span>
           {wine.score !== null && <ScorePill150 score={wine.score} />}
           <ChevronRight className="h-5 w-5 shrink-0 text-stone-400" aria-hidden="true" />
         </button>)}</div>
