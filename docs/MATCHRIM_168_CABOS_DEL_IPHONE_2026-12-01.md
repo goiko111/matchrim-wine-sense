@@ -303,7 +303,8 @@ que tb deberíamos hacer que solo se pueda manejar en formato vertical como vivi
 - Simulador sobre el binario compile171-r1 con la web del mismo commit: j02–j12 85/85, ux166 13, ux166b 12 (normal y
   máxima), ux164 16, ux163 20, ux162 17, ux162b 8, ux161 7, ux159 7, ux158 16, ux168b 9 (normal y máxima), ux168c 11/11
   con letra máxima. Lo que el medidor marca con letra normal es lo ya descrito como diseño.
-- No subida: falta el sí expreso del propietario. `~/ClaudeCode/matchrim-build171/upload171.sh` preparado.
+- Subida a TestFlight el 1-dic-2026 con el sí expreso del propietario («Sí, sube la 171»): `upload171-r1`, Apple acusó
+  recibo (`appleUploadAcknowledged: true`). No comprobado que ya se pueda instalar. Solo beta interna.
 - No comprobado: la 171 en el iPhone real.
 
 Correo para las probadoras (Alba y Sofía), redactado y sin enviar: `~/ClaudeCode/matchrim-build171/CORREO_ALBA_SOFIA.md`.
