@@ -475,25 +475,21 @@ extension MatchrimOCRPlugin106: UIImagePickerControllerDelegate, UINavigationCon
             guard UIImagePickerController.isSourceTypeAvailable(.photoLibrary), let presenter = self.bridge?.viewController else {
                 call.reject("The photo library is unavailable on this device.", "CAMERA_UNAVAILABLE"); return
             }
-            guard Self.pendingCameraCall == nil else { call.reject("A picker is already open.", "BUSY"); return }
+            // The system shows the library from another process and the app cannot tell whether it is on screen
+            // (seen in the simulator: both «has a presenter» and «something is presented» said no with the library
+            // up, and the chosen photo was dropped). So there is no «could not be shown» timer here. A request left
+            // without an answer is closed as cancelled when the next one arrives, so the button never stays dead.
+            if let stale = Self.pendingCameraCall { stale.resolve(["status": "cancelled"]) }
             Self.pendingCameraCall = call
             let picker = UIImagePickerController()
             picker.sourceType = .photoLibrary
             picker.mediaTypes = ["public.image"]
             picker.delegate = self
-            // Full screen: a sheet can be swiped away without telling the delegate, which would leave the slot taken.
+            // Full screen: a sheet can be swiped away without telling the delegate.
             picker.modalPresentationStyle = .fullScreen
             var top: UIViewController = presenter
             while let next = top.presentedViewController { top = next }
             top.present(picker, animated: true)
-            // The system shows the library from another process, and the picker reports no presenter while it is up
-            // (seen in the simulator: the camera's own check rejected a picker that was on screen and the chosen
-            // photo was dropped). Failure here is only «nothing at all was presented».
-            DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
-                guard top.presentedViewController == nil, Self.pendingCameraCall === call else { return }
-                Self.pendingCameraCall = nil
-                call.reject("The photo library could not be shown.", "CAMERA_UNAVAILABLE")
-            }
         }
     }
 
