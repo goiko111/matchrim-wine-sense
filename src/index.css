@@ -1093,3 +1093,10 @@ html.matchrim-native-platform button[role="combobox"] { min-height: 44px; }
 /* 168 (second pass): «Elegir vino en un restaurante» with the largest text: its cards pad in units of the letter. */
 html.matchrim-accessibility-text .matchrim-restaurant-main { padding-left: 12px; padding-right: 12px; }
 html.matchrim-accessibility-text .matchrim-restaurant-main .p-6 { padding: 12px; }
+
+/* 169 (owner's iPhone turned sideways): in aiRIM the conversation was left a strip two lines tall, because the privacy
+   row and a three-line composer take most of a 440 pt height. Sideways, the row is hidden and the composer is one line. */
+@media (orientation: landscape) and (max-height: 520px) {
+  html.matchrim-native-platform [data-testid="airim-consumer-context"] { display: none; }
+  html.matchrim-native-platform [data-testid="native-airim-chat99"] textarea { min-height: 44px; height: 44px; }
+}

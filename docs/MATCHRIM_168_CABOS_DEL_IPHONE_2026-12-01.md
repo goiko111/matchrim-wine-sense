@@ -202,3 +202,30 @@ vino: es texto que escribe el modelo (servidor), no la app.
 No recorrido en el teléfono en esta sesión: cámara en vivo, Comida y vino, test de paladar, cartas guardadas, ajustes de
 cuenta, sin conexión, rotación y letra grande (cambiar el tamaño de letra o girar el teléfono no lo puede hacer el
 runner: el propietario ofreció grabar vídeo de lo que no se pueda).
+
+### Segundo recorrido en el iPhone (1-dic-2026, runs q14–q30): lo que el runner sí puede hacer
+
+| Qué | Resultado en el iPhone |
+| --- | --- |
+| Carta de vinos real (foto de la fototeca) | La app nota sola que la foto es una carta. Tras «Analizar la carta», a los 5 s la espera ya enseña 26 vinos con nota; la lista completa (21 vinos, el recomendado arriba, horquillas donde la carta solo da la bodega) llega en unos 20 s. «Lopez de Haro RVA.» y «Viña Alberdi CR» encuentran su vino (arreglo de la 167). |
+| Ficha de un vino de la carta | 84/100, «por qué encaja contigo» y lo que podría gustar menos. |
+| Guardar la carta y «Cartas guardadas» | El buscador de restaurantes propone sitios reales; guardada como «Prueba QA», aparece en Mis vinos › Cartas con Apple Maps, Google Maps y «Quitar». Quitada al terminar (era la prueba). |
+| Comida y vino | Primera pantalla y las tres pestañas, vacías, correctas. No recorrido con cartas reales de platos. |
+| Ajustes de cuenta | Abre el menú (Privacidad, Eliminar cuenta, Cerrar sesión). No se pulsó ninguna de esas acciones. |
+| Test de paladar | Portada, primera pregunta, «¿Salir del test?» con sus dos botones; al salir vuelve a Inicio y el perfil no cambia. |
+| Teléfono girado en horizontal | La app gira y se recoloca (956 × 440): Inicio, Mis vinos y aiRIM se usan. |
+| Perfil | La frase nueva («…del que conocemos el sabor a fondo») está. |
+
+**Fallos nuevos vistos solo en el teléfono, arreglados en la rama (no van en la 169):**
+
+- **Test de paladar: «No hemos podido cargar tu test guardado».** Una lectura falló por 4G y bastó pulsar «Reintentar
+  carga». La app hace ahora ese segundo intento sola, una vez, antes de enseñar el aviso.
+- **aiRIM girado:** la conversación quedaba en una franja de dos líneas. En horizontal se oculta la fila de privacidad y
+  la caja de texto es de una línea.
+- (Del primer recorrido) aiRIM mostraba los asteriscos del formato.
+
+Visto y no tocado: bajo «Vinos de la carta» hay un texto solo para VoiceOver, «34 s · 4 solicitudes de lectura», que es
+jerga; lo usan comprobaciones antiguas. No se ve en pantalla.
+
+Lo que el runner no puede hacer y queda para vídeo del propietario: letra grande del iPhone y cámara en vivo sobre una
+botella o una carta.

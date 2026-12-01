@@ -95,7 +95,13 @@ const MatchrimSession = () => {
           if (controller) setNativeHistoryStatus('ready');
         } catch (error) {
           if (!controller) throw error;
-          if (active && !hasStartedQuiz.current) setNativeHistoryStatus('error');
+          // 169 (owner's iPhone, 1-dic-2026, on 4G): one failed read showed «No hemos podido cargar tu test guardado»
+          // and a tap on «Reintentar carga» was all it needed. The app now makes that second try by itself, once,
+          // before saying anything; a second failure shows the notice as before.
+          if (active && !hasStartedQuiz.current) {
+            if (!autoRetried169.current) { autoRetried169.current = true; setNativeHistoryRetry(value => value + 1); }
+            else setNativeHistoryStatus('error');
+          }
         } finally {
           if (deadline !== undefined) window.clearTimeout(deadline);
           if (active && controller) nativeHistoryPending.current = false;
@@ -316,6 +322,8 @@ const MatchrimSession = () => {
   // 159: declared after every older hook (checks address those by position). Functions above only use them when called.
   const [break159, setBreak159] = useState<number | null>(null);
   const breaksSeen159 = useRef(new Set<number>());
+  // 169: declared last, like the hooks of 159 (older checks address hooks by position).
+  const autoRetried169 = useRef(false);
   if (isNative && user && nativeHistoryStatus === 'loading') return <><AppNav /><NativeMatchrimLoading /></>;
 
   if (isNative && user && nativeHistoryStatus === 'error') return (
