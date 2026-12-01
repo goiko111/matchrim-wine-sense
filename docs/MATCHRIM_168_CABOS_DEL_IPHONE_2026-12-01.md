@@ -284,3 +284,26 @@ El propietario avisó de que la 170 estaba instalada. Visto en el teléfono real
 No visto en el teléfono con la 170: el reintento automático del test guardado (no se puede provocar un fallo de red a
 voluntad) y «Escaneos anteriores» con la letra grande del sistema. En el teléfono no se guardó ni valoró nada; solo una
 pregunta a aiRIM y la lectura de la foto de tres botellas.
+
+## Candidata 171 (1-dic-2026) — construida, sin subir
+
+Encargo del propietario: «sube el margen de la prueba y prepara la 171 con todo lo que has detectado corregido y creo
+que tb deberíamos hacer que solo se pueda manejar en formato vertical como vivino».
+
+- **Solo vertical en el iPhone.** `Info.plist`: las orientaciones del iPhone quedan en vertical. Comprobado en el
+  simulador con el binario de la 171: girado, la app sigue en 440 × 956. En el iPad se mantienen las cuatro
+  orientaciones (Apple las exige en iPad salvo que la app se declare de pantalla completa); no se ha tocado.
+- **Margen de la prueba nativa:** `tap()` se da 36 desplazamientos en vez de 24; lo que la prueba exige no cambia.
+- El texto «34 s · 4 solicitudes de lectura» de la carta ya no lo lee VoiceOver.
+- Lleva todo lo de la 170.
+
+- `candidate171-r1` en el commit `5cbd635`: preparación y compilación correctas; archivo `archive171-r1` firmado y verificado.
+- QA nativo: r301 (añadas, normal), r300 (añadas, máxima), r302 (catálogo, normal) y r303 (catálogo, máxima) pasan a
+  la primera con el margen nuevo.
+- Simulador sobre el binario compile171-r1 con la web del mismo commit: j02–j12 85/85, ux166 13, ux166b 12 (normal y
+  máxima), ux164 16, ux163 20, ux162 17, ux162b 8, ux161 7, ux159 7, ux158 16, ux168b 9 (normal y máxima), ux168c 11/11
+  con letra máxima. Lo que el medidor marca con letra normal es lo ya descrito como diseño.
+- No subida: falta el sí expreso del propietario. `~/ClaudeCode/matchrim-build171/upload171.sh` preparado.
+- No comprobado: la 171 en el iPhone real.
+
+Correo para las probadoras (Alba y Sofía), redactado y sin enviar: `~/ClaudeCode/matchrim-build171/CORREO_ALBA_SOFIA.md`.
