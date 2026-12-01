@@ -252,3 +252,15 @@ reintento automático del test guardado, aiRIM en horizontal y «Escaneos anteri
 - No subida: falta el sí expreso del propietario. `~/ClaudeCode/matchrim-build170/upload170.sh` preparado.
 - No comprobado: la 170 en el iPhone real (lo visto en el teléfono fue la 169); la respuesta de aiRIM en negrita solo
   está comprobada por código (el simulador no tiene red).
+
+### Por qué falla más la pasada de letra máxima (investigado el 1-dic-2026)
+
+Leído en el registro de actividad de las propias pasadas (r288, r291, r297, r298 fallidas; r283, r287, r293, r299
+correctas): el control es siempre el botón **«Corregir identificación»** de la ficha de una etiqueta. Con letra máxima
+queda muy abajo, y la rutina `tap()` de la prueba se da **24 desplazamientos** para traerlo a la vista. Las pasadas
+correctas necesitaron 16 (169), 20 (168), 21 y 24 (170, justo el límite); la que necesita uno más se queda a 2–3 pt y
+falla con «Control hidden behind the fixed footer». En la app el botón se alcanza desplazando: no hay un control
+tapado, hay un margen de la prueba que se ha quedado corto porque la ficha con letra máxima es hoy más larga (entre
+otras cosas, la cabecera de la ficha en una columna de la tercera pasada). No se ha tocado la prueba en la 170.
+Pendiente para la build siguiente, a decidir por el propietario: subir ese margen (de 24 a, por ejemplo, 36), que no
+relaja lo que la prueba exige (el control visible y fuera del pie), o acortar la ficha con letra máxima.
