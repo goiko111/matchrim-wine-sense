@@ -122,3 +122,15 @@ Fallo encontrado y arreglado en la rama (para la 173):
 
 No comprobado en el teléfono: guardar una sola botella leída con dudas en «Varias botellas»; letra grande del
 sistema, cámara en vivo y test guardado con la red caída.
+
+## Candidata 173 (2-dic-2026) — construida, sin subir
+
+- Encargo del propietario: «Sí, prepara la 173». Respecto a la 172 lleva solo el arreglo de la ficha que no se abría
+  al tocar un vino sugerido por aiRIM.
+- `candidate173-r1` en el commit `0758660`: preparación y compilación correctas; archivo `archive173-r1` firmado y verificado.
+- QA nativo: r313 (añadas, normal), r312 (añadas, máxima), r314 (catálogo, normal) y r315 (catálogo, máxima) pasan a la primera.
+- Simulador sobre el binario compile173-r1 con la web del mismo commit, todo a la primera: j02–j12 85/85, ux166 13,
+  ux166b 12, ux164 16, ux163 20, ux162 17, ux162b 8, ux161 7, ux159 7, ux158 16, ux168b 9; con letra máxima ux166b 12,
+  ux168b 9, ux168c 11; ux172 8/8 (incluye abrir la ficha desde aiRIM y que no se reabra al cerrarla).
+- No subida: falta el sí expreso del propietario. `~/ClaudeCode/matchrim-build173/upload173.sh` preparado.
+- No comprobado: la 173 en el iPhone real (el arreglo, con la recarga real de Inicio).
