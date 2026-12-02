@@ -120,10 +120,22 @@ const NativeAppHome = ({
     if (!isNative) return;
     rememberPicks172(ownerId, shownProfile148 ? shownWines148.flatMap(wine => { const { result } = buildNativeRecommendation95(wine, shownProfile148);
       return result.state === 'ready' ? [{ id: String(wine.id), name: wine.name, winery: wine.winery ?? '', type: wine.type ? formatWineType(wine.type) : '', region: wine.region ?? '', score: result.score }] : []; }) : []);
-    const wine = openPick172 ? shownWines148.find(item => String(item.id) === openPick172) : null;
-    if (wine) { setSelection({ wine, ownerId, open: true }); navigate('/', { replace: true, state: null }); }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isNative, ownerId, shownWines148, shownProfile148, openPick172]);
+  }, [isNative, ownerId, shownWines148, shownProfile148]);
+  // 173 (seen on the owner's iPhone with the 172): the tap went to Home and no sheet opened. Home reloads its wines a
+  // moment after showing them (saved wines, learning) and every reload closes what was open, after the request had
+  // already been dropped. The request is now kept until the sheet is open on the settled list, or the person closes it.
+  const [pendingPick173, setPendingPick173] = useState<string | null>(openPick172 ?? null);
+  useEffect(() => { if (!openPick172) return; setPendingPick173(openPick172); navigate('/', { replace: true, state: null });
+    const timer = window.setTimeout(() => setPendingPick173(null), 20000); return () => window.clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [openPick172]);
+  useEffect(() => {
+    if (!isNative || !pendingPick173) return;
+    const wine = shownWines148.find(item => String(item.id) === pendingPick173);
+    if (wine && selection?.wine !== wine) setSelection({ wine, ownerId, open: true });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isNative, pendingPick173, shownWines148, selection, ownerId]);
 
   useLayoutEffect(() => {
     const refresh = () => setRecentScans(getScanHistory(ownerId).slice(0, 3));
@@ -146,7 +158,7 @@ const NativeAppHome = ({
     loading={waiting148 && !fromDisk148} unavailable={recommendationsUnavailable}
     exhausted={recommendationsExhausted} recommendations={shownWines148} profile={shownProfile148}
     recent={recentScans} onSelect={(wine, trigger) => setSelection({ wine, ownerId, open: true, trigger })}
-    detail={<DialogPrimitive.Root open={Boolean(selectedWine)} onOpenChange={open => { if (!open) setSelection(previous => previous ? { ...previous, open: false } : null); }}>
+    detail={<DialogPrimitive.Root open={Boolean(selectedWine)} onOpenChange={open => { if (!open) { setPendingPick173(null); setSelection(previous => previous ? { ...previous, open: false } : null); } }}>
       <DialogPrimitive.Portal><DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-black/40" />
         <DialogPrimitive.Content aria-describedby="home-wine98-description" onCloseAutoFocus={event => {
           if (selection?.trigger?.isConnected) { event.preventDefault(); selection.trigger.focus(); }

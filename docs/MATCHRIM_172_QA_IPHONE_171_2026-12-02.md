@@ -100,3 +100,25 @@ Carpetas `~/ClaudeCode/vivino-walk/runs/t01`–`t20`. No se ha tocado el servido
   recibo (`appleUploadAcknowledged: true`). No comprobado que ya se pueda instalar. Solo beta interna. Un primer
   intento no llegó a exportar ni a subir: el guion buscaba la carpeta con la fecha del día anterior.
 - No comprobado: la 172 en el iPhone real; aiRIM (vinos del catálogo y lenguaje llano) con una respuesta real.
+
+## La 172 en el iPhone del propietario (2-dic-2026, tarde)
+
+Instalada por el propietario («Ya instalada»); recorrida con el runner (`runs/v01`–`v04`), por 4G.
+
+Visto y correcto:
+- Mis vinos carga a la primera; las píldoras caben («Cartas» y «…» en la segunda línea).
+- Inicio: las tarjetas dicen zona y uvas; la primera es «Clarete» con «De Rioja, una zona que te encantó» (antes iba segunda).
+- La búsqueda («remelluri») enseña ≈74 en cada resultado.
+- aiRIM, con una respuesta real a «Quiero un blanco fresco por menos de 25 €»: la pregunta queda arriba, la respuesta
+  va en frases normales sin etiquetas («No sé qué opciones ni precios hay en tu tienda…»), y debajo salen dos blancos
+  del catálogo con su nota. La fila «Encontrar una botella para comprar o regalar» está.
+- Historial con las palabras nuevas; carta de vinos con «Elegir de galería».
+
+Fallo encontrado y arreglado en la rama (para la 173):
+- **Al tocar un vino sugerido por aiRIM se iba a Inicio y no se abría su ficha.** Inicio vuelve a cargar su lista un
+  momento después de enseñarla y cada recarga cierra lo abierto, cuando la petición ya se había dado por atendida.
+  Ahora la petición se mantiene hasta que la ficha está abierta sobre la lista definitiva, o la persona la cierra.
+  Comprobado en el simulador (`ux172.mjs`: abre la ficha y al cerrarla no se reabre) y recorridos j02–j12 85/85.
+
+No comprobado en el teléfono: guardar una sola botella leída con dudas en «Varias botellas»; letra grande del
+sistema, cámara en vivo y test guardado con la red caída.

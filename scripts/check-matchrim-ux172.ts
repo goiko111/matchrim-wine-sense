@@ -68,4 +68,10 @@ test('on iOS aiRIM is asked for plain sentences, without report labels, after th
   assert.match(page, /AIRIM_EVIDENCE_GUARDRAILS,\s+isNative \? AIRIM_PLAIN_STYLE172 : '',/);
   assert.match(src('utils/aiRimGrounding.ts'), /No uses etiquetas ni encabezados como «Dato aportado»/);
 });
+test('173: a wine picked under an aiRIM answer stays requested until its sheet is open, and closing it ends the request', () => {
+  const home = src('components/NativeAppHome.tsx');
+  assert.match(home, /const \[pendingPick173, setPendingPick173\] = useState<string \| null>\(openPick172 \?\? null\)/);
+  assert.match(home, /if \(wine && selection\?\.wine !== wine\) setSelection\(\{ wine, ownerId, open: true \}\)/);
+  assert.match(home, /if \(!open\) \{ setPendingPick173\(null\);/);
+});
 console.log(`${n}/${n} checks passed`);
