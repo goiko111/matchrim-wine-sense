@@ -64,3 +64,20 @@ Volver a una pestaña ya vista no hace ninguna petición durante el tiempo de la
 
 - El efecto con red real: las cifras son del simulador, donde el servidor responde al instante. Lo que se debe notar en
   el teléfono es que volver a una pestaña es inmediato y que Mis vinos ya no enseña la pantalla de carga al volver.
+
+## Candidata 174 (2-dic-2026) — subida a TestFlight
+
+- Lleva, respecto a la 172 instalada en el teléfono: el arreglo de la 173 (ficha que no se abría desde aiRIM), el QA
+  general del simulador (`MATCHRIM_174_QA_GENERAL_SIMULADOR_2026-12-02.md`) y esta auditoría. La 173 no se subió.
+- `candidate174-r1` en el commit `227df20`: preparación y compilación correctas; archivo `archive174-r1` firmado y verificado.
+- QA nativo: r317 (añadas, normal), r316 (añadas, máxima), r318 (catálogo, normal) y r319 (catálogo, máxima) pasan a la primera.
+- Simulador sobre el binario compile174-r1 con la web del mismo commit, todo a la primera: j02–j12 85/85, ux166 13,
+  ux166b 12, ux164 16, ux163 20, ux162 17, ux162b 8, ux161 7, ux159 7, ux158 16, ux168b 9; con letra máxima ux166b 12,
+  ux168b 9, ux168c 11; ux172 8/8. Velocidad en ese binario: 19 peticiones en el recorrido, ninguna al volver;
+  primera visita a cada pestaña 27–112 ms; búsqueda 356 ms (antes 440).
+- `check-matchrim-speed174.ts` 9/9; resto de comprobaciones sin fallos nuevos.
+- Subida a TestFlight el 2-dic-2026 con la autorización del propietario («…si necesitas subir una nueva versión a
+  TestFlight, súbela»): `upload174-r1`, Apple acusó recibo (`appleUploadAcknowledged: true`). No comprobado que ya se
+  pueda instalar. Solo beta interna. Un primer intento no llegó a exportar ni a subir: escribí mal el identificador del
+  commit en la ficha de autorización y la validación lo rechazó.
+- No comprobado: la 174 en el iPhone real.
