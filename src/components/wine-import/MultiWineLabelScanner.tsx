@@ -1486,8 +1486,7 @@ const MultiWineLabelScannerSession = ({ onExtractComplete }: MultiWineLabelScann
           </div>
             : (loading || phase === 'ready') && <Progress value={progress} aria-label="Progreso estimado del escaneo de etiquetas" className="h-2" />}
 
-          {/* 172: on the wine list this block and the one under the list said the same thing with two big buttons; here it stays only where the lower one is not shown. */}
-          {isNative && phase === 'ready' && !(nativeResultView === 'wines' && confirmableGroups.length === 0 && !batchLocked) && <section className="min-w-0 space-y-2 break-words" aria-label="Revisión de vinos">
+          {isNative && phase === 'ready' && <section className="min-w-0 space-y-2 break-words" aria-label="Revisión de vinos">
             <p role="status" className="text-sm text-stone-700">{nativeReviewTarget
               ? confirmableGroups.length > 0 ? (regions.length === 1 ? 'Hemos encontrado tu vino.' : 'Toca un vino para ver cuánto encaja contigo.') : 'Revisa el vino antes de guardarlo.'
               : 'No quedan vinos por revisar en esta foto.'}</p>
@@ -1729,7 +1728,9 @@ const MultiWineLabelScannerSession = ({ onExtractComplete }: MultiWineLabelScann
                       : 'No podemos confirmar el guardado de una referencia. Puede haberse guardado. Revisa tu Bodega antes de volver a escanear; no repetiremos esta inserción.'}
                   </div>
                 )}
-                {isNative && confirmableGroups.length === 0 && !batchLocked ? <div className="space-y-2" data-testid="native-review-before-save">
+                {isNative && confirmableGroups.length === 0 && !batchLocked ? regions.length === 1 && !allSaved158 && nativeReviewTarget
+                  /* 172: with a single wine this block repeated the button above the list («Ver si me gustará») under it («Ver el primer vino»). */
+                  ? null : <div className="space-y-2" data-testid="native-review-before-save">
                   <p role="status" className="text-sm text-stone-700" data-testid={allSaved158 ? 'all-saved158' : undefined}>{allSaved158 ? 'Ya has guardado los vinos de esta foto.' : nativeReviewTarget ? 'Toca un vino para ver si te gustará y guardarlo.' : 'Todos los vinos de esta foto están descartados.'}</p>
                   <Button type="button" className="h-auto min-h-12 w-full gap-2 whitespace-normal bg-red-950 py-3" onClick={() => {
                     if (allSaved158) resetScan();

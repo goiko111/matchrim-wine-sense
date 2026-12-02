@@ -1,4 +1,4 @@
-import { ArrowLeft, ChevronRight, FileText, LoaderCircle, Send, UserRound } from 'lucide-react';
+import { ArrowLeft, ChevronRight, FileText, LoaderCircle, Send, ShoppingBag, UserRound } from 'lucide-react';
 import { useEffect, useRef } from 'react';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
@@ -27,6 +27,8 @@ interface Props {
   onRestaurant: () => void;
   onSelectFunction?: (action: AiRimQuickAction99) => void;
   /** 172: catalogue wines that fit the person, for an answer about choosing a wine. */
+  /** 172: opens «Encontrar vino». */
+  onFind?: () => void;
   picks?: AiRimPick172[];
   onPick?: (id: string) => void;
 }
@@ -113,6 +115,10 @@ export const NativeAiRimChat99 = (props: Props) => {
       <button type="button" onClick={props.onRestaurant} className="matchrim-pressable flex min-h-16 w-full items-center gap-3 py-3 text-left [html.matchrim-accessibility-text_&]:gap-[8px] [html.matchrim-accessibility-text_&]:[&>svg:last-child]:hidden" aria-label="Comida y vinos del restaurante">
         <FileText className="h-[22px] w-[22px] shrink-0 text-red-900" aria-hidden="true" /><span className="min-w-0 flex-1 font-medium [overflow-wrap:normal]">Elegir con las cartas del restaurante</span><ChevronRight className="h-[20px] w-[20px] shrink-0 text-stone-400" aria-hidden="true" />
       </button>
+      {/* 172: «Encontrar vino» answers «qué botella compro o llevo» with styles, zones and prices, but lived three levels down in Escanear › Más. */}
+      {props.onFind && <button type="button" onClick={props.onFind} data-testid="airim-find172" className="matchrim-pressable flex min-h-16 w-full items-center gap-3 border-t border-stone-200 py-3 text-left [html.matchrim-accessibility-text_&]:gap-[8px] [html.matchrim-accessibility-text_&]:[&>svg:last-child]:hidden">
+        <ShoppingBag className="h-[22px] w-[22px] shrink-0 text-red-900" aria-hidden="true" /><span className="min-w-0 flex-1 font-medium [overflow-wrap:normal]">Encontrar una botella para comprar o regalar</span><ChevronRight className="h-[20px] w-[20px] shrink-0 text-stone-400" aria-hidden="true" />
+      </button>}
       {props.onSelectFunction && <details className="group border-t border-stone-200">
         <summary aria-label="Consultas guiadas" className="matchrim-pressable flex min-h-[44px] cursor-pointer list-none items-center justify-between gap-3 py-3 text-sm font-medium text-stone-700 [&::-webkit-details-marker]:hidden"><span aria-hidden="true">Consultas guiadas</span><ChevronRight className="h-[20px] w-[20px] shrink-0 group-open:rotate-90" aria-hidden="true" /></summary>
         <div className="divide-y divide-stone-100">{actions.map(([action, label]) => <button key={action} type="button" className="matchrim-pressable flex min-h-12 w-full items-center justify-between gap-3 py-3 text-left text-sm" onClick={() => props.onSelectFunction?.(action)}><span className="min-w-0 [overflow-wrap:normal]">{label}</span><ChevronRight className="h-[20px] w-[20px] shrink-0 text-stone-400" aria-hidden="true" /></button>)}</div>

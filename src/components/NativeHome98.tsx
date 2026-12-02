@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { leaning172, orderByLeaning172 } from '@/utils/recommendOrder172';
 import { useNavigate } from 'react-router-dom';
 import * as Dialog from '@radix-ui/react-dialog';
 import { ArrowRight, Camera, ChevronRight, RefreshCw, Search, UserRound, Utensils, X, ThumbsDown, ThumbsUp } from 'lucide-react';
@@ -42,7 +43,7 @@ interface Props {
 }
 
 export const NativeHome98 = ({ ownerId, hasProfile, loading, unavailable, exhausted,
-  recommendations, profile, recent, onSelect, detail, readError, onRetry, guideReady158 = false, hasSaved158 = false, hasRated158 = false }: Props) => {
+  recommendations: given172, profile, recent, onSelect, detail, readError, onRetry, guideReady158 = false, hasSaved158 = false, hasRated158 = false }: Props) => {
   const navigate = useNavigate();
   const [searchOpen, setSearchOpen] = useState(false);
   const [allOpen, setAllOpen] = useState(false);
@@ -59,7 +60,11 @@ export const NativeHome98 = ({ ownerId, hasProfile, loading, unavailable, exhaus
     window.addEventListener(SCANNED_WINES_EVENT139, refresh); return () => window.removeEventListener(SCANNED_WINES_EVENT139, refresh); }, [ownerId]);
   const [liked, setLiked] = useState<{ key: string; ok: boolean } | null>(null);
   // 168: the last scan may already be rated (from the search, from Mis vinos): then Home says so instead of asking again.
-  const rated168 = useRatedWines157(Boolean(ownerId) && scanned.length > 0);
+  const rated168 = useRatedWines157(Boolean(ownerId));
+  // 172: wines with the same note are ordered by the zones and grapes the person has loved or disliked (see recommendOrder172).
+  const recommendations = useMemo(() => rated168.length === 0 ? given172 : orderByLeaning172(given172,
+    wine => { const { result } = buildNativeRecommendation95(wine, profile); return result.state === 'ready' ? result.score : null; },
+    wine => leaning172(rated168, wine).weight), [given172, rated168, profile]);
   const already168 = scanned.length ? ratingFor168(rated168, { name: scanned[0].name, producer: scanned[0].winery }) : null;
   const scanKey = (wine: ScannedWine139) => `${wine.name}|${wine.winery}|${wine.vintage}|${wine.at}`;
   const fold = (value: string) => value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
@@ -86,6 +91,8 @@ export const NativeHome98 = ({ ownerId, hasProfile, loading, unavailable, exhaus
         <span className={`mt-2 flex flex-wrap items-center gap-2 text-sm font-semibold ${result.state === 'ready' && result.score >= 65 ? 'text-emerald-800' : 'text-stone-700'}`}>
           {result.state === 'ready' && <ScorePill150 score={result.score} />}
           <span className="min-w-0">{result.state === 'ready' ? result.title : 'Afinidad por calcular'}</span></span>
+        {(() => { const hint = result.state === 'ready' ? leaning172(rated168, wine).hint : null;
+          return hint && <span className="mt-1.5 block text-[13px] font-medium leading-5 text-emerald-800" data-testid="home-liked172">{hint}</span>; })()}
         <span className="mt-1.5 block text-[13px] leading-5 text-stone-600">{result.state === 'ready'
           ? (result.score >= 65 ? result.matches.slice(0, 2).join(' ') : '') || result.caution || result.matches[0] || 'El encaje depende del conjunto de sus rasgos.'
           : result.reason === 'profile' ? 'Falta conocer tus gustos.' : 'Revisa qué datos faltan en su ficha.'}</span>

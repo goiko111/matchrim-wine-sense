@@ -28,7 +28,7 @@ Carpetas `~/ClaudeCode/vivino-walk/runs/t01`–`t20`. No se ha tocado el servido
    indicara. Ahora las píldoras bajan a una segunda línea. VoiceOver leía «Probados12»; ahora «Probados, 12».
 5. **Foto de «Varias botellas» con una sola botella leída con dudas**: la ficha no dejaba guardarla. Ahora sí.
 6. **La lista de esa foto tenía dos botones grandes que hacían lo mismo** («Ver si me gustará» y «Ver el primer
-   vino»). Queda uno.
+   vino»). Con un solo vino queda «Ver si me gustará», el que usa la prueba nativa.
 7. **VoiceOver leía «Afinidad pendiente: Sin nota todavía»** en una fila que enseñaba ≈74. Ahora lee la nota que se ve.
 8. **Historial de tests** seguía con las palabras antiguas («Potente, Acidez, Dulce, Tánico, Afrutado», «Test #1»).
    Ahora usa las del resto de la app (Cuerpo, Frescura, Dulzor, Taninos, Fruta) y explica la escala.
@@ -48,18 +48,19 @@ Carpetas `~/ClaudeCode/vivino-walk/runs/t01`–`t20`. No se ha tocado el servido
 5. **Las recomendaciones de Inicio dicen de dónde es el vino y sus uvas.** Tres tarjetas seguidas decían la misma frase
    con la misma nota.
 
+6. **Las recomendaciones empatadas se ordenan por lo que la persona ha valorado.** Las veinte de «Para tu paladar»
+   salían con 93. La nota no cambia; entre vinos con la misma nota va primero el de una zona o una uva que le encantó
+   y último el de una que no le gustó, y la tarjeta lo dice («De Rioja, una zona que te encantó»).
+7. **aiRIM da entrada a «Encontrar vino»** («Encontrar una botella para comprar o regalar»), que vivía en Escanear ›
+   Más y responde con estilos, zonas, uvas y precio orientativo teniendo en cuenta lo valorado.
+
 ## Visto y no arreglado (no es de la app o pide decisión)
 
-- Las veinte recomendaciones de «Para tu paladar» salen todas con 93. La nota es correcta con los datos que hay, pero
-  no ayuda a elegir (las tres primeras ya son de tipos distintos). Propuesta: desempatar con lo que la persona ha
-  valorado (zonas y uvas que le encantaron) y decirlo en la tarjeta.
 - Textos del servidor que se contradicen en la misma ficha: Pago de Valdoneje («sin crianza en barrica» y «doce meses
   en barrica»); Remelluri Reserva («17 meses» y «20-21 meses», y habla de la añada 2016 en la ficha de 2018).
 - aiRIM sigue escribiendo «Dato aportado / Preferencia del perfil / Límite / La confianza es media»: lo redacta el
   modelo del servidor.
-- «Encontrar vino» (Escanear › Más) responde mejor que aiRIM a «qué botella llevo»: tres estilos con zona, uvas y
-  precio orientativo, y tiene en cuenta lo valorado («como Mar de Frades no te gustó…»). Está escondido en el tercer
-  nivel y su botón queda bajo el pliegue. Propuesta: darle entrada desde Inicio o desde aiRIM.
+- En «Encontrar vino» el botón «Encontrar mi vino» queda bajo el pliegue de la pantalla (hay que desplazar).
 - En la ficha de la foto de botellas, la nota grande de una estimación sale sin «≈» (la fila sí lo lleva).
 
 ## No comprobado

@@ -26,7 +26,7 @@ test('the pills of Mis vinos wrap instead of running off the edge', () => {
 test('a single bottle read with doubts in «Varias botellas» can be saved from its sheet, and the list has one button', () => {
   const scanner = src('components/wine-import/MultiWineLabelScanner.tsx');
   assert.match(scanner, /\(regions\.length > 1 \|\| confirmableGroups\.length === 0\) && phase === 'ready'/);
-  assert.match(scanner, /!\(nativeResultView === 'wines' && confirmableGroups\.length === 0 && !batchLocked\)/);
+  assert.match(scanner, /regions\.length === 1 && !allSaved158 && nativeReviewTarget\s+\/\* 172/);
   assert.match(scanner, /rowSpoken172\[group\.key\] \? \[rowSpoken172\[group\.key\]\]/);
 });
 test('each search result shows its estimated note, and the wine list opens the photos directly', () => {
@@ -48,5 +48,19 @@ test('aiRIM shows catalogue wines of the colour asked for, only for questions ab
   assert.deepEqual(picksFor172('ana', '¿Qué vino pido con un entrecot?').map(item => item.id), ['5', '1', '2']);
   assert.deepEqual(picksFor172('ana', '¿Qué es un tanino?'), []);
   assert.deepEqual(picksFor172('luis', 'Quiero un blanco'), []);
+});
+const { leaning172, orderByLeaning172 } = await import('../src/utils/recommendOrder172');
+test('wines with the same note are ordered by what the person rated; different notes keep their order; the hint is only said when true', () => {
+  const rated = [{ rating: 'love', region: 'Rioja', grape_varieties: ['Tempranillo'] }, { rating: 'not_for_me', region: 'Rías Baixas', grape_varieties: ['Albariño'] }, { rating: 'ok', region: 'Bierzo', grape_varieties: ['Mencía'] }];
+  assert.deepEqual(leaning172(rated, { region: 'Rioja', grapes: ['Garnacha'] }), { weight: 2, hint: 'De Rioja, una zona que te encantó' });
+  assert.deepEqual(leaning172(rated, { region: 'Ribera del Duero', grapes: ['Tempranillo'] }), { weight: 1, hint: 'Con Tempranillo, una uva que te encantó' });
+  assert.deepEqual(leaning172(rated, { region: 'Rías Baixas', grapes: ['Albariño'] }), { weight: -2, hint: null });
+  assert.deepEqual(leaning172(rated, { region: 'Bierzo', grapes: ['Mencía'] }), { weight: 0, hint: null });
+  const wines = [{ id: 'a', note: 95, region: 'Bierzo' }, { id: 'b', note: 93, region: 'Rías Baixas' }, { id: 'c', note: 93, region: 'Bierzo' }, { id: 'd', note: 93, region: 'Rioja' }, { id: 'e', note: 90, region: 'Rioja' }];
+  assert.deepEqual(orderByLeaning172(wines, wine => wine.note, wine => leaning172(rated, wine).weight).map(wine => wine.id), ['a', 'd', 'c', 'b', 'e']);
+});
+test('aiRIM offers «Encontrar vino»', () => {
+  assert.match(src('components/NativeAiRimChat99.tsx'), /data-testid="airim-find172"/);
+  assert.match(src('components/AiRimConversation.tsx'), /navigate\('\/escanear\/encontrar-vino'\)/);
 });
 console.log(`${n}/${n} checks passed`);

@@ -115,10 +115,11 @@ function mount(componentName: 'AiRimConversation' | 'MatchrimFunction', native: 
     calculateLearnedMatchrimProfile: wrapper.exports.calculateLearnedMatchrimProfile,
     NATIVE_MATCHRIM_LEARNING_MODEL: profile95.NATIVE_MATCHRIM_LEARNING_MODEL,
     cellarTrainingRows, generateMatchrimCode, AIRIM_EVIDENCE_GUARDRAILS,
+    picksFor172: () => [], // 172: no catalogue wines remembered in this render
     loadMatchrimScanProfile: (id: string, signal: AbortSignal) => { loads.push(id); return profileLoad(id, signal); },
     streamAiRimResponse: async (request: unknown, onData: (s: string) => void) => { streams.push(request); onData('Controlled legacy stream95'); },
   };
-  for (const name of ['ArrowLeft', 'BrainCircuit', 'LoaderCircle', 'ScanLine', 'Send', 'Sparkles', 'UserRound', 'Loader', 'Wine', 'ChefHat', 'Scale', 'X',
+  for (const name of ['ArrowLeft', 'BrainCircuit', 'LoaderCircle', 'ScanLine', 'Send', 'Sparkles', 'UserRound', 'ShoppingBag', 'ScorePill150', 'Loader', 'Wine', 'ChefHat', 'Scale', 'X',
     'Button', 'Input', 'Textarea', 'AiRimMark', 'WineRecommendationCard', 'DishRecommendationCard', 'PairingAnalysisCard', 'ChevronRight', 'FileText']) globals[name] = name;
   const context = vm.createContext(globals);
   if (!baseline && componentName === 'AiRimConversation') {
