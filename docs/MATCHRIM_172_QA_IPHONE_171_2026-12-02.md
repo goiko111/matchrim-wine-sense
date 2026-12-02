@@ -88,11 +88,13 @@ Carpetas `~/ClaudeCode/vivino-walk/runs/t01`–`t20`. No se ha tocado el servido
 ## Candidata 172 (2-dic-2026) — construida, sin subir
 
 - Encargo del propietario: «Sí, prepara la 172».
-- `candidate172-r1` en el commit `762eb59`: preparación y compilación correctas; archivo `archive172-r1` firmado y verificado.
-- QA nativo: r305 (añadas, normal), r304 (añadas, máxima), r306 (catálogo, normal) y r307 (catálogo, máxima) pasan a la primera.
-- Simulador sobre el binario compile172-r1 con la web del mismo commit: j02–j12 85/85, ux166 13, ux166b 12, ux164 16,
-  ux163 20, ux162 17, ux162b 8, ux161 7, ux159 7, ux158 16, ux168b 9; con letra máxima ux166b 12, ux168b 9, ux168c 11;
-  ux172 6/6. ux168b a letra máxima falló en la pasada conjunta porque la prueba anterior borra los datos sembrados;
-  repetida con la siembra justo antes pasa, y el guion ya siembra en ese punto.
+- `candidate172-r2` en el commit `22c4511`: preparación y compilación correctas; archivo `archive172-r2` firmado y verificado.
+- QA nativo: r309 (añadas, normal), r308 (añadas, máxima), r310 (catálogo, normal) y r311 (catálogo, máxima) pasan a la primera.
+- Simulador sobre el binario compile172-r2 con la web del mismo commit, todo a la primera: j02–j12 85/85, ux166 13,
+  ux166b 12, ux164 16, ux163 20, ux162 17, ux162b 8, ux161 7, ux159 7, ux158 16, ux168b 9; con letra máxima ux166b 12,
+  ux168b 9, ux168c 11; ux172 6/6.
+- Antes se construyó `candidate172-r1` (commit `762eb59`, QA nativo r304–r307 a la primera), sin la instrucción de
+  lenguaje llano para aiRIM; no se subió. En su batería ux168b a letra máxima falló porque la prueba anterior borraba
+  los datos sembrados; el guion ya siembra en ese punto.
 - No subida: falta el sí expreso del propietario. `~/ClaudeCode/matchrim-build172/upload172.sh` preparado.
-- No comprobado: la 172 en el iPhone real; aiRIM con vinos del catálogo con una respuesta real.
+- No comprobado: la 172 en el iPhone real; aiRIM (vinos del catálogo y lenguaje llano) con una respuesta real.
