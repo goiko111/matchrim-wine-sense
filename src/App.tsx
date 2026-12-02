@@ -135,6 +135,14 @@ function AppRoutes() {
 }
 
 function App() {
+  // 174 (speed audit): the first tap on each tab waited for that screen's code to be read (120–220 ms measured against
+  // 20–30 ms on later visits). On iOS the four other tabs are read while the app is idle, a moment after the start.
+  useEffect(() => {
+    if (!Capacitor.isNativePlatform()) return;
+    const warm = () => { void import('@/pages/MyWines'); void import('@/pages/Scan'); void import('@/pages/Profile'); void import('@/pages/LiquidIntelligence'); };
+    const timer = window.setTimeout(warm, 2500);
+    return () => window.clearTimeout(timer);
+  }, []);
   return (
     <QueryClientProvider client={queryClient}>
       <I18nProvider>

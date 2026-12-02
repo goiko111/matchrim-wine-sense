@@ -1,3 +1,5 @@
+// 174: must stay first — it wraps fetch on iOS before the data client is created (see readCache174).
+import './utils/readCache174'
 import { createRoot } from 'react-dom/client'
 import { Capacitor } from '@capacitor/core'
 import App from './App.tsx'

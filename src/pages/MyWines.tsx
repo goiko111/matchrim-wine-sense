@@ -568,6 +568,10 @@ const MyWinesForOwner = () => {
       const isCurrent = () => ownerLifetime.current.active && ownerLifetime.current.generation === generation
         && currentOwner.current === ownerId && wineLoadController.current === controller
         && (!controller.signal.aborted || timedOut);
+      // 174 (speed audit): coming back to this tab showed the loading screen until the server answered, every time.
+      // What this account last saw in this section (this session, in memory) is shown at once while the fresh list arrives.
+      const sectionKey174 = `${ownerId}:${statusFilter}`, seen174 = isNative ? lastSeenWines174.get(sectionKey174) : undefined;
+      if (seen174 && loadedSection134.current !== sectionKey174) { setWines(seen174); loadedSection134.current = sectionKey174; }
 	    setLoading(true);
       setWineLoadFailed(false);
       // 141: on iOS the section counts waited for the whole list to arrive before being asked for; they are
@@ -594,7 +598,9 @@ const MyWinesForOwner = () => {
 
       if (!isCurrent()) return;
       if (error) throw error;
-      setWines(((data as UserWine[]) || []).map(normalizeUserWine));
+      const fresh174 = ((data as UserWine[]) || []).map(normalizeUserWine);
+      setWines(fresh174);
+      if (isNative) { lastSeenWines174.set(sectionKey174, fresh174); if (lastSeenWines174.size > 12) lastSeenWines174.delete(lastSeenWines174.keys().next().value as string); }
       loadedSection134.current = `${ownerId}:${statusFilter}`;
       if (!isNative) void loadSectionCounts();
     } catch (error) {
@@ -2650,6 +2656,9 @@ const MyWinesForOwner = () => {
 };
 
 // A new account gets a fresh view and lifetime, including an A -> B -> A return.
+// 174: the last list each account saw in each section, kept in memory for this session only (see loadWines).
+const lastSeenWines174 = new Map<string, UserWine[]>();
+
 const MyWines = () => {
   const { user } = useAuth();
   return <MyWinesForOwner key={user?.id ?? 'anonymous'} />;
