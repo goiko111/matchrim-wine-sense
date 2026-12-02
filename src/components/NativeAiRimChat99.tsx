@@ -3,6 +3,8 @@ import { useEffect, useRef } from 'react';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import AiRimMark from '@/components/AiRimMark';
+import { ScorePill150 } from '@/components/Relief150';
+import type { AiRimPick172 } from '@/utils/airimPicks172';
 
 export type AiRimQuickAction99 = 'wine-for-dish' | 'dish-for-wine' | 'pairing-check' | 'special-moments';
 type Message = { id: string; role: 'assistant' | 'user'; text: string };
@@ -24,6 +26,9 @@ interface Props {
   onScan: () => void;
   onRestaurant: () => void;
   onSelectFunction?: (action: AiRimQuickAction99) => void;
+  /** 172: catalogue wines that fit the person, for an answer about choosing a wine. */
+  picks?: AiRimPick172[];
+  onPick?: (id: string) => void;
 }
 const actions: ReadonlyArray<[AiRimQuickAction99, string]> = [
   ['wine-for-dish', 'Vino para un plato'], ['dish-for-wine', 'Plato para un vino'],
@@ -53,7 +58,10 @@ export const NativeAiRimChat99 = (props: Props) => {
   useEffect(() => {
     const body = messageBody.current;
     if (body && props.messages.length > 1 && (followsLatest.current || props.messages.at(-1)?.role === 'user')) {
-      body.scrollTop = body.scrollHeight;
+      // 172: a long answer arrived with its end on screen and its beginning above (seen on the owner's phone: the
+      // reply opened at «…de acidez marcada y cuerpo ligero»). With an answer last, the question stays at the top.
+      const asked = props.messages.at(-1)?.role === 'user' ? null : [...body.querySelectorAll<HTMLElement>('[data-airim-role="user"]')].at(-1);
+      body.scrollTop = asked ? Math.min(body.scrollHeight, Math.max(0, body.scrollTop + asked.getBoundingClientRect().top - body.getBoundingClientRect().top - 8)) : body.scrollHeight;
     }
   }, [props.messages, props.loading]);
   return <section
@@ -74,10 +82,21 @@ export const NativeAiRimChat99 = (props: Props) => {
     <section className="space-y-4" aria-label="Conversación con aiRIM" aria-live="polite">
       {props.messages.map(message => message.id === 'welcome'
         ? <p key={message.id} className={props.messages.every(item => item.id === 'welcome') ? 'rounded-b-2xl bg-red-950 px-5 pb-4 pt-2 text-base leading-6 text-white/85 shadow-[0_10px_22px_-12px_rgba(69,10,10,.7)]' : 'rounded-2xl bg-white px-5 py-4 text-base leading-7 text-stone-700'}>{message.text}</p>
-        : <div key={message.id} className={`flex items-end gap-2 ${message.role === 'user' ? 'justify-end' : 'justify-start'}`}>
+        : <div key={message.id} data-airim-role={message.role} className={`flex items-end gap-2 ${message.role === 'user' ? 'justify-end' : 'justify-start'}`}>
           {message.role !== 'user' && <span className="mb-1 flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-white shadow-sm ring-1 ring-stone-200" aria-hidden="true"><AiRimMark className="h-[16px] w-[16px]" iconClassName="h-[16px] w-[16px]" /></span>}
           <p className={`max-w-[86%] whitespace-pre-wrap break-words px-4 py-3 text-[15px] leading-6 ${message.role === 'user' ? 'rounded-2xl rounded-br-md bg-red-900 text-white' : 'rounded-2xl rounded-bl-md border border-stone-200 bg-white text-stone-900'}`}>{message.role === 'user' ? message.text : rich169(message.text)}</p>
         </div>)}
+      {!props.loading && props.picks && props.picks.length > 0 && <div className="ml-9 rounded-2xl border border-stone-200 bg-white px-4 py-3 [html.matchrim-accessibility-text_&]:ml-0" data-testid="airim-picks172">
+        <h3 className="text-[15px] font-semibold leading-6 text-stone-950">Del catálogo de Winerim, para tu paladar</h3>
+        <ul className="mt-1 divide-y divide-stone-100">{props.picks.map(pick => <li key={pick.id}>
+          <button type="button" onClick={() => props.onPick?.(pick.id)} aria-label={`Ver ${pick.name}. Afinidad orientativa ${pick.score} de 100`} className="matchrim-pressable flex min-h-14 w-full min-w-0 items-center gap-3 py-2 text-left">
+            <ScorePill150 score={pick.score} />
+            <span className="block min-w-0 flex-1 break-words"><span className="block text-[15px] font-semibold leading-5 text-stone-950">{pick.name}</span>
+              <span className="block text-xs leading-5 text-stone-600">{[pick.winery, pick.type, pick.region].filter(Boolean).join(' · ')}</span></span>
+            <ChevronRight className="h-4 w-4 shrink-0 text-stone-400" aria-hidden="true" />
+          </button></li>)}</ul>
+        <p className="mt-1 text-xs leading-5 text-stone-500">Son los que más encajan con tus gustos. No sabemos su precio ni si los tiene el sitio donde estás.</p>
+      </div>}
       {props.loading && <div className="flex flex-wrap items-center gap-2 text-sm text-stone-600">
         <span role="status" className="flex items-center gap-2 rounded-2xl rounded-bl-md border border-stone-200 bg-white px-4 py-3"><LoaderCircle className="h-[16px] w-[16px] shrink-0 animate-spin" aria-hidden="true" />Pensando la respuesta…</span>
         <Button type="button" variant="ghost" className="min-h-11" onClick={props.onCancel}>Cancelar consulta</Button>

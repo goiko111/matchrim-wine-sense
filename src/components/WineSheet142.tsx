@@ -57,7 +57,7 @@ export const WinerimRich142 = ({ row, profile, vintage, onRelated }: { row: Publ
       <div className="mt-3 space-y-2">{axes.filter(([key]) => !(key === 'tannin' && attributes.tannin === 0)).map(([key, mine, low, high]) => {
         const you = typeof profile?.[mine] === 'number' ? profile[mine] as number : null;
         return <div key={key} className="relative flex h-11 items-center justify-between rounded-full border border-stone-200 bg-white px-4 text-sm"
-          role="img" aria-label={`${low} a ${high}: este vino ${attributes[key]} de 5${you !== null ? `, tú ${you.toLocaleString('es-ES', { maximumFractionDigits: 1 })} de 5` : ''}`}>
+          role="img" aria-label={`${low} a ${high}: este vino ${Number(attributes[key]).toLocaleString('es-ES', { maximumFractionDigits: 1 })} de 5${you !== null ? `, tú ${you.toLocaleString('es-ES', { maximumFractionDigits: 1 })} de 5` : ''}`}>
           <span className={attributes[key] <= 2 ? 'font-semibold text-stone-950' : 'text-stone-500'} aria-hidden="true">{low}</span>
           <span className={attributes[key] >= 4 ? 'font-semibold text-stone-950' : 'text-stone-500'} aria-hidden="true">{high}</span>
           <ScaleMarks156 wine={attributes[key]} you={you} />
@@ -121,6 +121,13 @@ export const WhyLines144 = ({ dimensions, note }: { dimensions: Parameters<typeo
     <ul className="divide-y divide-stone-100">{items.map(line => { const [Face, tone] = faces[line.face];
       return <li key={line.key} className="flex items-center gap-3 py-3 text-sm leading-5 text-stone-900"><Face className={`h-5 w-5 shrink-0 ${tone}`} aria-hidden="true" />{line.text}</li>; })}</ul>
   </div>;
+  // 172: a wine that fits in everything listed five lines saying the same («El cuerpo es como te gusta», «La frescura es como te gusta»…). One line says it.
+  const nouns: Record<string, string> = { potente: 'cuerpo', acidez: 'frescura', dulce: 'dulzor', tanico: 'taninos', afrutado: 'fruta' };
+  const names = fits.map(line => nouns[line.key]).filter(Boolean);
+  if (rest.length === 0 && names.length >= 3 && names.length === fits.length) { const [Face, tone] = faces.good;
+    return <><div data-testid="why-all172"><h4 className="pt-2 text-base font-semibold text-stone-950">Por qué encaja contigo</h4>
+      <p className="flex items-center gap-3 py-3 text-sm leading-5 text-stone-900"><Face className={`h-5 w-5 shrink-0 ${tone}`} aria-hidden="true" /><span>Es como te gusta en todo: {names.slice(0, -1).join(', ')} y {names[names.length - 1]}.</span></p></div>
+      <p className="pb-2 pt-1 text-xs leading-5 text-stone-500">{note}</p></>; }
   return <>{group('Por qué encaja contigo', fits)}{group('Lo que podría gustarte menos', rest)}<p className="pb-2 pt-1 text-xs leading-5 text-stone-500">{note}</p></>;
 };
 

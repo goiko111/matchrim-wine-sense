@@ -34,7 +34,7 @@ test('The candidates sheet says to try the back label only for a thin reading wi
 
 test('With several bottles a wine is saved from its own sheet and leaves the batch', () => {
   const scanner = read('src/components/wine-import/MultiWineLabelScanner.tsx');
-  assert.match(scanner, /const saveMulti158 = isNative && Boolean\(user\) && regions\.length > 1 && phase === 'ready' && !confirmed && !saving && !batchLocked && !saveResults\.some\(Boolean\)/);
+  assert.match(scanner, /const saveMulti158 = isNative && Boolean\(user\) && \(regions\.length > 1 \|\| confirmableGroups\.length === 0\) && phase === 'ready' && !confirmed && !saving && !batchLocked && !saveResults\.some\(Boolean\)/);
   assert.equal((scanner.match(/region\.status === 'recognized' && !savedOne158\[region\.id\]/g) ?? []).length, 2, 'both the button count and the batch itself skip a wine already saved');
   assert.match(scanner, /setSavedOne158\(current => \(\{ \.\.\.current, \.\.\.Object\.fromEntries\(ids\.map\(id => \[id, place\]\)\) \}\)\)/);
   assert.match(scanner, /setSavedOne158\(\{\}\);/, 'a new scan starts clean');

@@ -1,0 +1,70 @@
+# Matchrim 172 — recorrido de la 171 en el iPhone del propietario (2-dic-2026)
+
+Encargo del propietario (goal): «tengo la 171 instalada revísala de arriba a abajo y haz QA intensivo y no pares hasta
+que hayas arreglado o mejorado todo o encontrado nuevas funcionalidades».
+
+Recorrido hecho con el runner (XCUITest) sobre el iPhone real, con la 171 de TestFlight y la cuenta de pruebas, por 4G.
+Carpetas `~/ClaudeCode/vivino-walk/runs/t01`–`t20`. No se ha tocado el servidor, ni main, ni se ha subido nada.
+
+## Visto en el teléfono y correcto
+
+- Solo vertical: al girar el teléfono la app no gira.
+- Inicio: último escaneo con «Ya lo valoraste: te encantó»; recomendaciones; escaneos anteriores; guía de seis pasos.
+- Búsqueda «la vizcaina»: dos vinos con su botella; La Vizcaína Las Gundiñas ya tiene nota (82).
+- Etiqueta desde la galería: Viña Coqueta 2017 reconocido con nota (74) en menos de un segundo desde que vuelve la foto.
+- Carta guardada (Ikili, 22 vinos): «El que más encaja contigo de esta carta», lista ordenada con ≈ y «¿Es otro? Elegir».
+- Ficha de un vino guardado: valoración, «¿Cambió en la copa?», «¿Dónde lo tomaste?», nota propia.
+- aiRIM: la pregunta de ejemplo se envía al tocarla; la respuesta sale con negrita.
+- Perfil, Comida y vino, menú de ajustes de cuenta (sin tocar ninguna acción de cuenta).
+
+## Fallos encontrados y arreglados (rama de trabajo, para la 172)
+
+1. **Mis vinos decía «No hemos podido cargar tus vinos» al entrar** (dos veces seguidas, por 4G); «Reintentar» sí
+   cargaba. La lista se daba 10 s. Ahora lo intenta una segunda vez sola, con 20 s, antes de enseñar el aviso.
+2. **«Los taninos es como te gusta»** → «Los taninos son como te gustan».
+3. **Un vino que encaja en todo repetía cinco líneas iguales** («El cuerpo es como te gusta», «La frescura es como te
+   gusta»…). Ahora una sola: «Es como te gusta en todo: cuerpo, frescura, dulzor, taninos y fruta.»
+4. **Pestañas de Mis vinos**: con los contadores, «Cartas» y el menú «…» quedaban fuera de la pantalla sin nada que lo
+   indicara. Ahora las píldoras bajan a una segunda línea. VoiceOver leía «Probados12»; ahora «Probados, 12».
+5. **Foto de «Varias botellas» con una sola botella leída con dudas**: la ficha no dejaba guardarla. Ahora sí.
+6. **La lista de esa foto tenía dos botones grandes que hacían lo mismo** («Ver si me gustará» y «Ver el primer
+   vino»). Queda uno.
+7. **VoiceOver leía «Afinidad pendiente: Sin nota todavía»** en una fila que enseñaba ≈74. Ahora lee la nota que se ve.
+8. **Historial de tests** seguía con las palabras antiguas («Potente, Acidez, Dulce, Tánico, Afrutado», «Test #1»).
+   Ahora usa las del resto de la app (Cuerpo, Frescura, Dulzor, Taninos, Fruta) y explica la escala.
+9. **«Aprendizaje: 1 vino valorado»** con 12 vinos valorados. Ahora dice «…valorado con datos de sabor».
+10. VoiceOver leía «3.9 de 5»; ahora «3,9 de 5».
+
+## Mejoras y funciones nuevas
+
+1. **La búsqueda enseña la nota en cada resultado.** Antes había que abrir cada vino para saber si te gustará.
+2. **aiRIM enseña vinos concretos.** A «Quiero un blanco fresco por menos de 25 €» respondía con un estilo y tres uvas,
+   sin ningún vino. Ahora, bajo la respuesta, salen hasta tres vinos del catálogo de Winerim del color pedido que más
+   encajan con la persona (los mismos que Inicio ya conoce), con su nota; al tocar uno se abre su ficha. Avisa de que
+   no sabemos su precio ni si los tiene el sitio donde está. Solo sale en preguntas sobre elegir vino.
+3. **aiRIM deja la pregunta arriba cuando llega la respuesta.** Antes una respuesta larga aparecía por su final.
+4. **Carta de vinos: «Elegir de galería» abre las fotos directamente**, sin el menú de iOS (Fototeca / Hacer foto /
+   Seleccionar archivo), como ya hacía la etiqueta desde la 168. «Subir archivo» sigue para PDF.
+5. **Las recomendaciones de Inicio dicen de dónde es el vino y sus uvas.** Tres tarjetas seguidas decían la misma frase
+   con la misma nota.
+
+## Visto y no arreglado (no es de la app o pide decisión)
+
+- Las veinte recomendaciones de «Para tu paladar» salen todas con 93. La nota es correcta con los datos que hay, pero
+  no ayuda a elegir (las tres primeras ya son de tipos distintos). Propuesta: desempatar con lo que la persona ha
+  valorado (zonas y uvas que le encantaron) y decirlo en la tarjeta.
+- Textos del servidor que se contradicen en la misma ficha: Pago de Valdoneje («sin crianza en barrica» y «doce meses
+  en barrica»); Remelluri Reserva («17 meses» y «20-21 meses», y habla de la añada 2016 en la ficha de 2018).
+- aiRIM sigue escribiendo «Dato aportado / Preferencia del perfil / Límite / La confianza es media»: lo redacta el
+  modelo del servidor.
+- «Encontrar vino» (Escanear › Más) responde mejor que aiRIM a «qué botella llevo»: tres estilos con zona, uvas y
+  precio orientativo, y tiene en cuenta lo valorado («como Mar de Frades no te gustó…»). Está escondido en el tercer
+  nivel y su botón queda bajo el pliegue. Propuesta: darle entrada desde Inicio o desde aiRIM.
+- En la ficha de la foto de botellas, la nota grande de una estimación sale sin «≈» (la fila sí lo lleva).
+
+## No comprobado
+
+- Estos cambios en el iPhone real: están en la rama y en el simulador, no en una build instalada.
+- aiRIM con vinos del catálogo no se ve en el simulador con una respuesta real (la copia de pruebas no tiene red
+  exterior); está comprobado por código (`check-matchrim-ux172.ts`).
+- Lo que el runner no puede: letra grande del sistema, cámara en vivo, test guardado con la red caída.

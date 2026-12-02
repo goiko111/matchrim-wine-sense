@@ -81,6 +81,8 @@ export const NativeHome98 = ({ ownerId, hasProfile, loading, unavailable, exhaus
       <span className="block min-w-0">
         <span className="block break-words text-base font-semibold leading-6">{wine.name}</span>
         <span className="mt-1 flex min-w-0 items-center gap-1.5 text-xs leading-5 text-stone-500"><TypeDot150 type={wine.type} /><span className="min-w-0 break-words">{[wine.winery, wine.vintage, wine.type ? formatWineType(wine.type) : ''].filter(Boolean).join(' · ')}</span></span>
+        {/* 172: three cards in a row said the same sentence with the same note; where the wine is from and its grapes tell them apart. */}
+        {(wine.region || wine.grapes?.length) && <span className="block break-words text-xs leading-5 text-stone-500" data-testid="home-facts172">{[wine.region, wine.grapes?.slice(0, 2).join(', ')].filter(Boolean).join(' · ')}</span>}
         <span className={`mt-2 flex flex-wrap items-center gap-2 text-sm font-semibold ${result.state === 'ready' && result.score >= 65 ? 'text-emerald-800' : 'text-stone-700'}`}>
           {result.state === 'ready' && <ScorePill150 score={result.score} />}
           <span className="min-w-0">{result.state === 'ready' ? result.title : 'Afinidad por calcular'}</span></span>
@@ -200,7 +202,7 @@ export const NativeHome98 = ({ ownerId, hasProfile, loading, unavailable, exhaus
       <Dialog.Portal><Dialog.Overlay className="fixed inset-0 z-50 bg-black/40" /><Dialog.Content className="fixed inset-0 z-50 mx-auto flex w-full max-w-xl flex-col bg-[#f3efe9] px-4 pb-[calc(1rem+var(--matchrim-safe-bottom))] pt-[calc(1rem+var(--matchrim-safe-top))]">
         <div className="mb-4 flex shrink-0 items-center justify-between gap-3"><Dialog.Title className="text-lg font-semibold">Buscar vino</Dialog.Title><Dialog.Close className="flex h-11 w-11 items-center justify-center" aria-label="Cerrar búsqueda"><X className="h-5 w-5" /></Dialog.Close></div>
         <Dialog.Description className="sr-only">Busca un vino y mira cuánto encaja con tus gustos.</Dialog.Description>
-        <div className="min-h-0 overflow-y-auto"><NativeStoreSearch139 onManualEntry={name => {
+        <div className="min-h-0 overflow-y-auto"><NativeStoreSearch139 profile={profile} onManualEntry={name => {
           setSearchOpen(false);
           if (!ownerId) stashSignedOutWineDraft134({ name });
           navigate(ownerId ? '/my-wines/add' : buildAuthRedirectPath('/my-wines/add'), ownerId ? { state: createNativeWineDraft98({ name }, ownerId) } : undefined);

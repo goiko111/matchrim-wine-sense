@@ -834,9 +834,9 @@ const Profile = () => {
 
   const learningDetails138 = learnedProfile ? (
 <details className="border-y border-stone-200 py-3" data-testid="native-profile-learning133">
-                  <summary aria-label={`Aprendizaje: ${learnedProfile.samples} vino${learnedProfile.samples !== 1 ? 's' : ''} valorado${learnedProfile.samples !== 1 ? 's' : ''}`}
+                  <summary aria-label={`Aprendizaje: ${learnedProfile.samples} vino${learnedProfile.samples !== 1 ? 's' : ''} valorado${learnedProfile.samples !== 1 ? 's' : ''} con datos de sabor`}
                     className="min-h-11 cursor-pointer py-2 text-sm font-semibold text-stone-800">
-                    <span aria-hidden="true">Aprendizaje: {learnedProfile.samples} vino{learnedProfile.samples !== 1 ? 's' : ''} valorado{learnedProfile.samples !== 1 ? 's' : ''}</span>
+                    <span aria-hidden="true">Aprendizaje: {learnedProfile.samples} vino{learnedProfile.samples !== 1 ? 's' : ''} valorado{learnedProfile.samples !== 1 ? 's' : ''} con datos de sabor</span>{/* 172: with 12 wines rated the line said «1 vino valorado»: only the ones whose flavour we know teach the profile. */}
                   </summary>
                   <p className="mt-2 text-sm text-stone-700">{confidenceCopy}</p>
                   <p className="mt-2 text-sm text-stone-700">Confianza del aprendizaje: {learnedProfile.confidence}%.</p>
@@ -1348,10 +1348,11 @@ const Profile = () => {
             <CardHeader>
               <CardTitle className="flex items-center gap-2 text-red-900">
                 <History className="h-5 w-5" />
-                Historial de Tests
+                {/* 172: on iOS the history kept the old words (Potente, Acidez, Tánico) the rest of the app no longer uses. */}
+                {isNative ? 'Tus tests de paladar' : 'Historial de Tests'}
               </CardTitle>
               <CardDescription>
-                Revisa todos los tests que has realizado
+                {isNative ? 'Cada vez que has hecho el test y lo que salió, de 1 (poco) a 5 (mucho).' : 'Revisa todos los tests que has realizado'}
               </CardDescription>
             </CardHeader>
             <CardContent>
@@ -1362,7 +1363,7 @@ const Profile = () => {
                       <div className="flex justify-between items-start">
                         <div>
                           <h4 className="font-medium text-red-800">
-                            Test #{quizHistory.length - index}
+                            {isNative ? 'Test ' : 'Test #'}{quizHistory.length - index}
                           </h4>
                           <p className="text-sm text-gray-600">
                             {new Date(result.created_at).toLocaleDateString('es-ES', {
@@ -1387,23 +1388,23 @@ const Profile = () => {
                       </div>
                       <div className="mt-2 grid grid-cols-5 gap-2 text-xs">
                         <div className="text-center">
-                          <div className="text-red-700 font-medium">Potente</div>
+                          <div className="text-red-700 font-medium">{isNative ? 'Cuerpo' : 'Potente'}</div>
                           <div>{result.potente}</div>
                         </div>
                         <div className="text-center">
-                          <div className="text-red-700 font-medium">Acidez</div>
+                          <div className="text-red-700 font-medium">{isNative ? 'Frescura' : 'Acidez'}</div>
                           <div>{result.acidez}</div>
                         </div>
                         <div className="text-center">
-                          <div className="text-red-700 font-medium">Dulce</div>
+                          <div className="text-red-700 font-medium">{isNative ? 'Dulzor' : 'Dulce'}</div>
                           <div>{result.dulce}</div>
                         </div>
                         <div className="text-center">
-                          <div className="text-red-700 font-medium">Tánico</div>
+                          <div className="text-red-700 font-medium">{isNative ? 'Taninos' : 'Tánico'}</div>
                           <div>{result.tanico}</div>
                         </div>
                         <div className="text-center">
-                          <div className="text-red-700 font-medium">Afrutado</div>
+                          <div className="text-red-700 font-medium">{isNative ? 'Fruta' : 'Afrutado'}</div>
                           <div>{result.afrutado}</div>
                         </div>
                       </div>

@@ -35,7 +35,7 @@ import { MenuPriceEditor } from '@/components/wine-import/MenuPriceEditor';
 import { clearMenuManualPriceOrigin, formatMenuPriceAmount, manualMenuPriceLines } from '@/utils/menuPriceReview';
 import { menuReadingSourceLabel96, nativeMenuTakeawayText96 } from '@/utils/menuReadingPresentation96';
 import { menuWineSensorySimilarity, menuWineSimilarityBand, menuWineSimilarityUnavailable } from '@/utils/menuWineSimilarity';
-import { Loader2, Upload, Camera, X, CheckCircle, AlertCircle, Sparkles, BookmarkPlus, Edit3, Mail, MessageCircle, Trophy, CircleSlash, Target, Heart, ScanLine, ZoomIn, ZoomOut, ChevronLeft, ChevronRight, RefreshCw, ArrowUp, List } from "lucide-react";
+import { Loader2, Upload, Camera, X, CheckCircle, AlertCircle, Sparkles, BookmarkPlus, Edit3, Mail, MessageCircle, Trophy, CircleSlash, Target, Heart, ScanLine, ZoomIn, ZoomOut, ChevronLeft, ChevronRight, RefreshCw, ArrowUp, List, Images } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import type { Json } from "@/integrations/supabase/types";
 import { useAuth } from "@/contexts/AuthContext";
@@ -91,7 +91,7 @@ import {
   type MenuTileResult,
   type MenuScanWine as ScannedWine,
 } from "@/utils/wineMenuScan";
-import { openCamera133 } from '@/utils/nativeCamera133';
+import { openCamera133, openGallery168 } from '@/utils/nativeCamera133';
 import { ScanWaiting139 } from '@/components/ScanWaiting139';
 import { confirm135 } from '@/utils/nativeConfirm135';
 import { addToMenuTray141, menuBadge141, menuBadgePlacement141, menuPhotoReliable141, menuReadingLabel141, menuTrayFull141, menuTrayHint141,
@@ -2548,6 +2548,18 @@ const WineMenuScannerSession = ({
                     <Camera className="h-4 w-4" />
                     Hacer foto
                   </Button>
+	                  {/* 172: on iOS «Subir archivo» opened the web view's menu (Fototeca / Hacer foto / Seleccionar archivo) before the
+	                      photos, the detour the bottle scanner lost in 168. The photos now open directly; files keep their own button. */}
+	                  {isNative && <Button
+	                    onClick={() => void openGallery168(fileInputRef.current)}
+	                    disabled={loading}
+	                    variant="outline"
+	                    data-testid="menu-gallery172"
+		                    className="matchrim-pressable min-h-12 gap-2 border-slate-300 bg-white text-slate-950 hover:bg-slate-50"
+	                  >
+	                    <Images className="h-4 w-4" />
+	                    Elegir de galería
+	                  </Button>}
 	                  <Button
 	                    onClick={() => fileInputRef.current?.click()}
 	                    disabled={loading}

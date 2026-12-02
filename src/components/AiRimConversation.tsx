@@ -11,6 +11,7 @@ import { calculateLearnedMatchrimProfile, NATIVE_MATCHRIM_LEARNING_MODEL, type T
 import { generateMatchrimCode, type MatchrimProfileLike } from '@/utils/matchrimPassport';
 import { AIRIM_EVIDENCE_GUARDRAILS } from '@/utils/aiRimGrounding';
 import AiRimMark from '@/components/AiRimMark';
+import { picksFor172 } from '@/utils/airimPicks172';
 import { NativeAiRimChat99, type AiRimQuickAction99 } from '@/components/NativeAiRimChat99';
 import { cellarTrainingRows } from '@/utils/bodegaAffinity';
 import { loadMatchrimScanProfile } from '@/services/matchrimScanProfile';
@@ -251,7 +252,9 @@ const AiRimConversation = ({ onBack, initialQuestion = '', onSelectFunction }: A
     onProfile={() => navigate(user ? '/profile' : '/matchrim')}
     onScan={() => { cancelNativeMessage(); navigate('/escanear'); }}
     onRestaurant={() => { cancelNativeMessage(); navigate('/restaurante'); }}
-    onSelectFunction={onSelectFunction ? action => { cancelNativeMessage(); onSelectFunction(action); } : undefined} />;
+    onSelectFunction={onSelectFunction ? action => { cancelNativeMessage(); onSelectFunction(action); } : undefined}
+    picks={!isLoading && messages.at(-1)?.role === 'assistant' && messages.at(-1)?.id !== 'welcome' ? picksFor172(user?.id ?? null, [...messages].reverse().find(message => message.role === 'user')?.text ?? '') : []}
+    onPick={id => navigate('/', { state: { openPick172: id } })} />;
 
   return (
     <main className="matchrim-native-safe-x mx-auto w-full max-w-2xl pb-[calc(8rem+var(--matchrim-safe-bottom))] pt-[calc(1rem+var(--matchrim-safe-top))] sm:pt-6">

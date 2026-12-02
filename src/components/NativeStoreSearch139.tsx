@@ -1,8 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 import { Loader2, RefreshCw, Search } from 'lucide-react';
 import { NativeWinePhoto98 } from '@/components/NativeWinePhoto98';
-import { card150, TypeDot150 } from '@/components/Relief150';
-import { searchStore139 } from '@/utils/storeListing139';
+import { card150, ScorePill150, TypeDot150 } from '@/components/Relief150';
+import { searchStore139, storeScore139 } from '@/utils/storeListing139';
+import { usableStoreSensory138 } from '@/utils/storeEstimate138';
+import type { MatchrimProfileLike } from '@/utils/matchrimPassport';
 import type { PublicGlobalRow103 } from '@/utils/nativeGlobalCatalogue103';
 import { formatWineType } from '@/utils/wineFormatters';
 
@@ -15,6 +17,8 @@ interface Props {
   /** 140: the text lives in the caller, so coming back from a wine's sheet finds the same search and results. */
   query: string;
   onQuery: (value: string) => void;
+  /** 172: with the person's palate, each result shows its estimated note before it is opened. */
+  profile?: MatchrimProfileLike | null;
 }
 
 const key = (value: string) => value.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
@@ -39,7 +43,7 @@ export const groupStoreRows139 = (rows: readonly PublicGlobalRow103[], query = '
 // 139: the Home search used a small catalogue of our own (no Ramón Bilbao, no Mar de Frades, three odd rows for
 // Viña Ardanza, the brand as winery). It now searches Winerim's public store: the bottle photo, the real winery
 // and the region are on each result, so the person can tell which wine they are picking.
-export const NativeStoreSearch139 = ({ onSelect, onManualEntry, query, onQuery: setQuery, quiet = false }: Props) => {
+export const NativeStoreSearch139 = ({ onSelect, onManualEntry, query, onQuery: setQuery, quiet = false, profile = null }: Props) => {
   const [retry, setRetry] = useState(0);
   const [state, setState] = useState<{ query: string; phase: 'idle' | 'loading' | 'ready' | 'error'; wines: PublicGlobalRow103[] }>({ query: '', phase: 'idle', wines: [] });
   const input = useRef<HTMLInputElement>(null);
@@ -76,7 +80,7 @@ export const NativeStoreSearch139 = ({ onSelect, onManualEntry, query, onQuery: 
     </div>}
     {current?.phase === 'ready' && current.wines.length === 0 && <p role="status" className="text-sm text-stone-600">No lo encontramos en Winerim. Prueba con menos palabras o con el nombre de la bodega.</p>}
     {current && current.wines.length > 0 && current.phase !== 'error' && <ul aria-label="Resultados de vinos" className="min-w-0 space-y-2">
-      {current.wines.map(wine => <li key={wine.id} className="min-w-0">
+      {current.wines.map(wine => { const sensory = profile ? usableStoreSensory138(wine) : null; const note172 = sensory ? storeScore139(profile, sensory) : null; return <li key={wine.id} className="min-w-0">
         <button type="button" onClick={() => onSelect(wine)} className={`grid min-h-28 w-full min-w-0 grid-cols-[4.5rem_minmax(0,1fr)] items-center gap-4 p-3 text-left active:bg-stone-50 ${card150}`}>
           {/* 140: the bottle was too small to recognise. */}
           <NativeWinePhoto98 src={wine.photo} name={wine.name} type={wine.type} className="h-[104px] w-[72px] !rounded-xl" />
@@ -84,9 +88,11 @@ export const NativeStoreSearch139 = ({ onSelect, onManualEntry, query, onQuery: 
             <span className="block text-base font-semibold leading-6">{[wine.name, wine.subname].filter(Boolean).join(' ')}</span>
             <span className="block text-sm leading-5 text-stone-600">{wine.winery}</span>
             <span className="flex min-w-0 items-center gap-1.5 text-xs leading-5 text-stone-500"><TypeDot150 type={wine.type} /><span className="min-w-0">{[wine.type ? formatWineType(wine.type) : '', wine.region].filter(Boolean).join(' · ')}</span></span>
+            {/* 172: the search listed the wines without the one thing the app is for; the same estimate the wine's sheet gives is on the row. */}
+            {note172 !== null && <span className="mt-1.5 flex items-center gap-2" data-testid="search-note172"><ScorePill150 score={Math.round(note172)} estimate /><span className="sr-only">Afinidad estimada: {Math.round(note172)} de 100</span></span>}
           </span>
         </button>
-      </li>)}
+      </li>; })}
     </ul>}
     {onManualEntry && (current?.phase === 'ready' || current?.phase === 'error') && current.query.length >= 2 && <button type="button" className="flex min-h-11 w-full items-center justify-center rounded-md border border-stone-300 bg-white px-3 py-2 text-sm font-medium text-stone-800" onClick={() => onManualEntry(current.query)}>
       {current.wines.length === 0 ? `Añadir «${current.query}» a mano` : '¿No está en la lista? Añadirlo a mano'}

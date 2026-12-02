@@ -2,7 +2,9 @@ import { useEffect, useLayoutEffect, useMemo, useState } from 'react';
 import { diskGet145, diskSet145 } from '@/utils/storeDiskCache145';
 import { Capacitor } from '@capacitor/core';
 import * as DialogPrimitive from '@radix-ui/react-dialog';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
+import { rememberPicks172 } from '@/utils/airimPicks172';
+import { formatWineType } from '@/utils/wineFormatters';
 import {
   ArrowUpRight,
   BrainCircuit,
@@ -111,6 +113,17 @@ const NativeAppHome = ({
   const shownWines148 = fromDisk148 ? kept148!.wines : recommendations, shownProfile148 = fromDisk148 ? kept148!.profile : activeProfile;
   const selectedWine = selection?.ownerId === ownerId && selection.open !== false && shownWines148.includes(selection.wine)
     ? selection.wine : null;
+  // 172: aiRIM shows these wines under an answer about choosing a wine, and a tap there opens the wine here.
+  const location172 = useLocation();
+  const openPick172 = (location172.state as { openPick172?: string } | null)?.openPick172;
+  useEffect(() => {
+    if (!isNative) return;
+    rememberPicks172(ownerId, shownProfile148 ? shownWines148.flatMap(wine => { const { result } = buildNativeRecommendation95(wine, shownProfile148);
+      return result.state === 'ready' ? [{ id: String(wine.id), name: wine.name, winery: wine.winery ?? '', type: wine.type ? formatWineType(wine.type) : '', region: wine.region ?? '', score: result.score }] : []; }) : []);
+    const wine = openPick172 ? shownWines148.find(item => String(item.id) === openPick172) : null;
+    if (wine) { setSelection({ wine, ownerId, open: true }); navigate('/', { replace: true, state: null }); }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isNative, ownerId, shownWines148, shownProfile148, openPick172]);
 
   useLayoutEffect(() => {
     const refresh = () => setRecentScans(getScanHistory(ownerId).slice(0, 3));

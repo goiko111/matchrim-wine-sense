@@ -232,6 +232,7 @@ const MultiWineLabelScannerSession = ({ onExtractComplete }: MultiWineLabelScann
   const [confirmed, setConfirmed] = useState(false);
   const [saving, setSaving] = useState(false);
   const [batchLocked, setBatchLocked] = useState(false);
+  const [rowSpoken172, setRowSpoken172] = useState<Record<string, string | undefined>>({});
   const [saveResults, setSaveResults] = useState<Array<LabelSaveResult | undefined>>([]);
   const savingRef = useRef(false);
   const saveLifetime = useRef({ active: false, generation: 0 });
@@ -381,7 +382,8 @@ const MultiWineLabelScannerSession = ({ onExtractComplete }: MultiWineLabelScann
   const left160 = regions.filter(region => !savedOne158[region.id] && (region.status === 'recognized' || region.status === 'uncertain')
     && !isPendingLocalIdentity109(getSelectedCandidate(region))).length;
   const allSaved158 = isNative && Object.keys(savedOne158).length > 0 && confirmableGroups.length === 0 && left160 === 0;
-  const saveMulti158 = isNative && Boolean(user) && regions.length > 1 && phase === 'ready' && !confirmed && !saving && !batchLocked && !saveResults.some(Boolean)
+  // 172: a photo taken as «Varias botellas» with a single bottle read as «uncertain» had no way to save it (seen on the owner's phone).
+  const saveMulti158 = isNative && Boolean(user) && (regions.length > 1 || confirmableGroups.length === 0) && phase === 'ready' && !confirmed && !saving && !batchLocked && !saveResults.some(Boolean)
     && Boolean(selectedCandidate?.name) && !(selectedCandidate && isPendingLocalIdentity109(selectedCandidate)) && (selectedRegion?.status === 'recognized' || selectedRegion?.status === 'uncertain');
   const saveSingle137 = isNative && regions.length === 1 && confirmableGroups.length === 1 && !confirmed && !saving && !saveFailure && !saveResults.some(Boolean);
   const overlay = useOverlayViewport(regions.length);
@@ -1484,7 +1486,8 @@ const MultiWineLabelScannerSession = ({ onExtractComplete }: MultiWineLabelScann
           </div>
             : (loading || phase === 'ready') && <Progress value={progress} aria-label="Progreso estimado del escaneo de etiquetas" className="h-2" />}
 
-          {isNative && phase === 'ready' && <section className="min-w-0 space-y-2 break-words" aria-label="Revisión de vinos">
+          {/* 172: on the wine list this block and the one under the list said the same thing with two big buttons; here it stays only where the lower one is not shown. */}
+          {isNative && phase === 'ready' && !(nativeResultView === 'wines' && confirmableGroups.length === 0 && !batchLocked) && <section className="min-w-0 space-y-2 break-words" aria-label="Revisión de vinos">
             <p role="status" className="text-sm text-stone-700">{nativeReviewTarget
               ? confirmableGroups.length > 0 ? (regions.length === 1 ? 'Hemos encontrado tu vino.' : 'Toca un vino para ver cuánto encaja contigo.') : 'Revisa el vino antes de guardarlo.'
               : 'No quedan vinos por revisar en esta foto.'}</p>
@@ -1649,8 +1652,8 @@ const MultiWineLabelScannerSession = ({ onExtractComplete }: MultiWineLabelScann
                     aria-label={isNative ? [
                       `Abrir detalle de ${group.candidate.name}`, group.candidate.producer,
                       group.candidate.vintage ? `Añada indicada: ${group.candidate.vintage}` : null,
-                      consumer?.identityLabel, `${consumer?.affinityLabel}: ${consumer?.affinityValue}`,
-                      consumer?.pending?.summary, personalVerdict ? personalVerdictTitle159(personalVerdict) : null,
+                      consumer?.identityLabel, ...(rowSpoken172[group.key] ? [rowSpoken172[group.key]] : [`${consumer?.affinityLabel}: ${consumer?.affinityValue}`,
+                      consumer?.pending?.summary]), personalVerdict ? personalVerdictTitle159(personalVerdict) : null,
                     ].filter(Boolean).join('. ') : `Abrir detalle de ${group.candidate.name}`}
                   >
                     <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-red-950 text-sm font-bold text-white">{index + 1}</span>
@@ -1683,7 +1686,7 @@ const MultiWineLabelScannerSession = ({ onExtractComplete }: MultiWineLabelScann
                       <span className="block text-[11px] text-slate-500">{isNative ? consumer?.affinityLabel : group.candidate.affinity == null ? 'Sin datos' : identityConfirmed ? 'Afinidad' : 'Estimación'}</span>
                       {isNative && consumer?.pending && <span className="mt-1 block text-xs leading-5 text-stone-700" data-testid="native-affinity-gap-summary">{consumer.pending.summary}</span>}</>;
                         return isNative && consumer?.pending && !isPendingLocalIdentity109(group.candidate)
-                          ? <RowEstimate156 identity={group.candidate} profile={scanProfile?.profile ?? null}>{words}</RowEstimate156> : words; })()}
+                          ? <RowEstimate156 identity={group.candidate} profile={scanProfile?.profile ?? null} onSpoken172={spoken => setRowSpoken172(current => current[group.key] === (spoken ?? undefined) ? current : { ...current, [group.key]: spoken ?? undefined })}>{words}</RowEstimate156> : words; })()}
                       {personalVerdict && <span className="mt-1 block font-semibold text-stone-900" data-testid="native-rescan-personal-verdict">{personalVerdictTitle159(personalVerdict)}</span>}
                       {personalVerdict && evolutionAdvice164(resolveNativeRescanEvolution164(user?.id ?? null, nativeVerdicts, group.candidate)) && <span className="mt-1 block text-stone-700" data-testid="native-rescan-evolution164">{evolutionAdvice164(resolveNativeRescanEvolution164(user?.id ?? null, nativeVerdicts, group.candidate))}</span>}
                     </span>

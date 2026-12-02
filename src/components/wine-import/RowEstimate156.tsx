@@ -6,8 +6,8 @@ import type { MatchrimProfileLike } from '@/utils/matchrimPassport';
 // 156: with several bottles in one photo each row said «Pendiente · Afinidad pendiente · Sin ficha de Winerim todavía»,
 // and yet opening the wine showed 79/100: the row never asked the store. It asks now, with the very estimate the
 // wine's own sheet shows, and keeps the old words only while it waits or when the store has nothing.
-export const RowEstimate156 = ({ identity, profile, children }: { identity: { name?: string | null; producer?: string | null; vintage?: string | number | null };
-  profile: MatchrimProfileLike | null; children: ReactNode }) => {
+export const RowEstimate156 = ({ identity, profile, children, onSpoken172 }: { identity: { name?: string | null; producer?: string | null; vintage?: string | number | null };
+  profile: MatchrimProfileLike | null; children: ReactNode; onSpoken172?: (words: string | null) => void }) => {
   const key = JSON.stringify([identity.name, identity.producer, identity.vintage]);
   const [found, setFound] = useState<{ key: string; score: number; title: string } | null>(null);
   const [range, setRange] = useState<{ key: string; low: number; high: number } | null>(null);
@@ -30,6 +30,11 @@ export const RowEstimate156 = ({ identity, profile, children }: { identity: { na
     return () => controller.abort();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key, Boolean(profile)]);
+  // 172: VoiceOver read the row's old words («Afinidad pendiente: Sin nota todavía») while the row showed ≈74; the row is told what is on screen.
+  const spoken = found?.key === key ? `Afinidad estimada: ${found.score} de 100. ${found.title}`
+    : range?.key === key ? (range.low === range.high ? `Sobre ${range.low} de 100` : `Entre ${range.low} y ${range.high} de 100`) + ', según cuál de los vinos de esta bodega sea' : null;
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useEffect(() => { onSpoken172?.(spoken); }, [spoken]);
   return found?.key === key
     ? <span className="flex flex-wrap items-center gap-2" data-testid="row-estimate156"><ScorePill150 score={found.score} estimate /><span className="text-sm font-semibold text-stone-800">{found.title}</span></span>
     : range?.key === key

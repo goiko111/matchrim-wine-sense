@@ -552,7 +552,9 @@ const MyWinesForOwner = () => {
     }
   };
 
-	  const loadWines = async () => {
+	  // 172: on the owner's iPhone over 4G the first read of the list ran out of its 10 s and showed the error; pressing
+	  // «Reintentar» worked. The list now tries a second time by itself, with 20 s, before saying it could not load.
+	  const loadWines = async (attempt = 0) => {
 	    const ownerId = user?.id;
       if (!ownerId || !ownerLifetime.current.active) return;
       const generation = ownerLifetime.current.generation;
@@ -562,7 +564,7 @@ const MyWinesForOwner = () => {
       const controller = new AbortController();
       wineLoadController.current = controller;
       let timedOut = false;
-      const deadline = window.setTimeout(() => { timedOut = true; controller.abort(); }, 10000);
+      const deadline = window.setTimeout(() => { timedOut = true; controller.abort(); }, attempt === 0 ? 10000 : 20000);
       const isCurrent = () => ownerLifetime.current.active && ownerLifetime.current.generation === generation
         && currentOwner.current === ownerId && wineLoadController.current === controller
         && (!controller.signal.aborted || timedOut);
@@ -598,6 +600,7 @@ const MyWinesForOwner = () => {
     } catch (error) {
       if (!isCurrent()) return;
       console.error("Error loading wines:", error);
+      if (attempt === 0) { window.clearTimeout(deadline); void loadWines(1); return; }
       setWineLoadFailed(true);
     } finally {
         window.clearTimeout(deadline);

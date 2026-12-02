@@ -98,7 +98,7 @@ export const compatLines142 = (dimensions: ReadonlyArray<{ key: string; tone: st
     potente: ['El cuerpo', 'Tiene más cuerpo', 'Es más ligero'], acidez: ['La frescura', 'Es más fresco y ácido', 'Es menos fresco'], dulce: ['El dulzor', 'Es más dulce', 'Es más seco'],
     tanico: ['Los taninos', 'Es más áspero en boca', 'Es más suave en boca'], afrutado: ['La fruta', 'Es más afrutado', 'Es menos afrutado'] };
   return dimensions.flatMap((item): Array<{ key: string; face: CompatFace142; text: string }> => { const set = words[item.key]; if (!set) return [];
-    if (item.tone === 'positive') return [{ key: item.key, face: 'good' as const, text: `${set[0]} es como te gusta` }];
+    if (item.tone === 'positive') return [{ key: item.key, face: 'good' as const, text: item.key === 'tanico' ? 'Los taninos son como te gustan' : `${set[0]} es como te gusta` }]; // 172: «Los taninos es como te gusta» read on the phone
     const change = item.direction === 'higher' ? set[1] : set[2];
     return [{ key: item.key, face: item.tone === 'neutral' ? 'fair' as const : 'far' as const, text: `${change} de lo que sueles preferir${item.tone === 'neutral' ? ', por poco' : ''}` }]; });
 };
