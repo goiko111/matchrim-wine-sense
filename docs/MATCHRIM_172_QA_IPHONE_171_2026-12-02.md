@@ -68,3 +68,15 @@ Carpetas `~/ClaudeCode/vivino-walk/runs/t01`–`t20`. No se ha tocado el servido
 - aiRIM con vinos del catálogo no se ve en el simulador con una respuesta real (la copia de pruebas no tiene red
   exterior); está comprobado por código (`check-matchrim-ux172.ts`).
 - Lo que el runner no puede: letra grande del sistema, cámara en vivo, test guardado con la red caída.
+
+## Comprobado
+
+- `check-matchrim-ux172.ts` 8/8; `check-matchrim-ux158.ts` actualizado; el resto de comprobaciones sin fallos nuevos
+  respecto a la base; `tsc` limpio.
+- Simulador (binario compile171-r1 con la web de este commit): recorridos j02–j12 85/85; ux166 13, ux166b 12, ux164 16,
+  ux163 20, ux162 17, ux162b 8, ux161 7, ux159 7, ux158 16, ux168b 9; con letra máxima ux166b 12, ux168b 9, ux168c 11.
+  Una primera pasada de ux168b a letra máxima falló por no resembrar los datos y se repitió.
+- `ux172.mjs` (arnés): la búsqueda enseña la nota y es la misma que la de la ficha (67 y 67); las píldoras de Mis
+  vinos caben (segunda línea para «Cartas» y «…»); la ficha que encaja en todo dice una sola línea.
+- En el arnés se adaptaron dos pruebas a la etiqueta nueva de las píldoras («Probados, 16»).
+- No hay build 172: nada de esto está instalado en el teléfono.
