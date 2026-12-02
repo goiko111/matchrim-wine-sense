@@ -85,7 +85,7 @@ Carpetas `~/ClaudeCode/vivino-walk/runs/t01`–`t20`. No se ha tocado el servido
 - En el arnés se adaptaron dos pruebas a la etiqueta nueva de las píldoras («Probados, 16»).
 - No hay build 172: nada de esto está instalado en el teléfono.
 
-## Candidata 172 (2-dic-2026) — construida, sin subir
+## Candidata 172 (2-dic-2026) — subida a TestFlight
 
 - Encargo del propietario: «Sí, prepara la 172».
 - `candidate172-r2` en el commit `22c4511`: preparación y compilación correctas; archivo `archive172-r2` firmado y verificado.
@@ -96,5 +96,7 @@ Carpetas `~/ClaudeCode/vivino-walk/runs/t01`–`t20`. No se ha tocado el servido
 - Antes se construyó `candidate172-r1` (commit `762eb59`, QA nativo r304–r307 a la primera), sin la instrucción de
   lenguaje llano para aiRIM; no se subió. En su batería ux168b a letra máxima falló porque la prueba anterior borraba
   los datos sembrados; el guion ya siembra en ese punto.
-- No subida: falta el sí expreso del propietario. `~/ClaudeCode/matchrim-build172/upload172.sh` preparado.
+- Subida a TestFlight el 2-dic-2026 con el sí expreso del propietario («Sí, sube la 172»): `upload172-r1`, Apple acusó
+  recibo (`appleUploadAcknowledged: true`). No comprobado que ya se pueda instalar. Solo beta interna. Un primer
+  intento no llegó a exportar ni a subir: el guion buscaba la carpeta con la fecha del día anterior.
 - No comprobado: la 172 en el iPhone real; aiRIM (vinos del catálogo y lenguaje llano) con una respuesta real.
