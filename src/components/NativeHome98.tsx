@@ -175,7 +175,7 @@ export const NativeHome98 = ({ ownerId, hasProfile, loading, unavailable, exhaus
           <button type="button" className="mt-4 flex min-h-12 w-full items-center justify-center gap-2 rounded-md bg-red-900 px-4 py-3 font-semibold text-white" onClick={() => navigate(exhausted ? '/my-wines' : '/escanear/etiqueta')}>
             <Camera className="h-5 w-5" aria-hidden="true" />{exhausted ? 'Ver mis vinos' : 'Escanear una botella'}
           </button>
-          {unavailable && <button type="button" className="mt-2 min-h-11 font-semibold text-red-900" onClick={() => navigate('/usar-matchrim')}>Reintentar recomendaciones</button>}
+          {unavailable && <button type="button" className="mt-2 min-h-11 font-semibold text-red-900" onClick={() => onRetry ? onRetry() : navigate('/usar-matchrim')}>Reintentar recomendaciones</button>}{/* 174: «Reintentar» opened the restaurant screen instead of trying again. */}
         </div>}
       </section>
 

@@ -44,7 +44,7 @@ const Terms = ({ embedded = false, onOpenPrivacy }: { embedded?: boolean; onOpen
       {!embedded && <Button asChild variant="ghost" className="mb-6 gap-2 text-red-900">
         <Link to="/">
           <ArrowLeft className="h-4 w-4" />
-          Volver a Winerim
+          Volver a Matchrim
         </Link>
       </Button>}
 

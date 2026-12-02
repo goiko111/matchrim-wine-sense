@@ -455,7 +455,7 @@ IMPORTANTE: Habla en primera persona. "En mi opinión", "Te sugiero".`
 
       <section className="mt-7 space-y-4" aria-label="Datos para la recomendación">
         {isNative ? <div className="text-sm leading-6 text-slate-700" data-testid="airim-consumer-context">
-          <p className="font-semibold">{sentNativeContext ? 'Contexto enviado: ' : 'Contexto para esta consulta: '}{(sentNativeContext ?? nativeContext).label}</p>
+          <p className="font-semibold">{sentNativeContext ? 'Contexto enviado: ' : 'Para responderte usaré: '}{(sentNativeContext ?? nativeContext).label}</p>
           <p role="status">{(sentNativeContext ?? nativeContext).notice}</p>
           <p>Un consejo general no es una afinidad personal con una botella.</p>
           <Button variant="ghost" className="min-h-11 gap-2" onClick={() => { invalidateRequest(); navigate('/escanear'); }}><ScanLine className="h-4 w-4" />Escanear etiqueta o carta</Button>
@@ -531,18 +531,18 @@ IMPORTANTE: Habla en primera persona. "En mi opinión", "Te sugiero".`
                 </select>
               </label>
             </div>
-            <label className="block text-sm font-medium text-slate-800">Servicio solicitado
+            <label className="block text-sm font-medium text-slate-800">Copa o botella
               <select aria-label="Servicio solicitado" className="h-10 w-full rounded-md border border-slate-200 bg-white px-2" value={restaurant.service} disabled={isLoading} onChange={(event) => { invalidateRequest(); setRestaurant({ ...restaurant, service: event.target.value as RestaurantPairingContext['service'] }); }}>
                 <option value="any">Sin preferencia</option><option value="glass">Copa</option><option value="bottle">Botella</option>
               </select>
             </label>
-            <label className="block text-sm font-medium text-slate-800">Carta de comida (texto aportado)
+            <label className="block text-sm font-medium text-slate-800">Carta de comida (pega aquí el texto)
               <Textarea value={restaurant.foodMenu} rows={3} maxLength={12000} disabled={isLoading} onChange={(event) => { invalidateRequest(); setRestaurant({ ...restaurant, foodMenu: event.target.value }); }} />
             </label>
-            <label className="block text-sm font-medium text-slate-800">Carta de vinos (texto aportado)
+            <label className="block text-sm font-medium text-slate-800">Carta de vinos (pega aquí el texto)
               <Textarea value={restaurant.wineMenu} rows={3} maxLength={12000} disabled={isLoading} onChange={(event) => { invalidateRequest(); setRestaurant({ ...restaurant, wineMenu: event.target.value }); }} />
             </label>
-            <p className="text-sm leading-6 text-amber-900">El texto aportado no confirma stock, precio actual ni servicio por copa. Alergias y restricciones: consulta al restaurante.</p>
+            <p className="text-sm leading-6 text-amber-900">No sabemos si el restaurante tiene hoy esos vinos, a qué precio ni si los sirve por copa. Para alergias, pregunta en el restaurante.</p>
             <Button variant="outline" className="min-h-11 w-full whitespace-normal" disabled={isLoading || !input1.trim() || !restaurantBudgetValid(restaurant)} onClick={scanForSelection}>
               <ScanLine className="mr-2 h-4 w-4 shrink-0" />
               {functionType === 'wine-for-dish' ? 'Buscar en la carta de vinos' : 'Buscar plato en el menú'}

@@ -1,4 +1,5 @@
 import { useLayoutEffect, useMemo, useRef, useState } from "react";
+import type { ReactNode } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -34,11 +35,18 @@ type AdvisorResponse = {
 };
 
 const EXAMPLES = [
-  "Quiero comprar un vino que me vaya a gustar, menos de 20€, y probar una región nueva.",
+  "Quiero comprar un vino que me vaya a gustar, menos de 20 €, y probar una región nueva.",
   "Tengo una cena con pescado y quiero llevar una botella fácil de acertar.",
   "Me gusta Predicador de Rioja. Recomiéndame algo parecido pero con otro carácter.",
-  "Quiero una botella un poco más atrevida para aprender, sin pasarme de 30€.",
+  "Quiero una botella un poco más atrevida para aprender, sin pasarme de 30 €.",
 ];
+
+const NativeFold174 = ({ native, children }: { native: boolean; children: ReactNode }) => native
+  ? <details className="rounded-lg border border-stone-200 bg-white px-[12px]" data-testid="shop-optional174">
+      <summary className="flex min-h-[44px] cursor-pointer items-center text-sm font-medium text-slate-700">Añadir una tienda o un presupuesto (opcional)</summary>
+      <div className="pb-[12px] pt-[4px]">{children}</div>
+    </details>
+  : <>{children}</>;
 
 const WineShopLinkAdvisorSession = () => {
   const { user } = useAuth();
@@ -131,10 +139,10 @@ const WineShopLinkAdvisorSession = () => {
         <CardHeader className={native ? "min-w-0 space-y-[8px] p-[12px]" : "p-3 sm:p-6"}>
           <CardTitle className={native ? "flex min-w-0 flex-wrap items-start gap-[8px] tracking-normal" : "flex min-w-0 items-start gap-2 tracking-normal"}>
             <ShoppingBag className="h-5 w-5 shrink-0 text-red-900" />
-            {native ? <span className="min-w-0 basis-full">Encontrar vino</span> : "Encontrar vino"}
+            {native ? <span className="min-w-0 basis-full">¿Qué botella buscas?</span> : "Encontrar vino"}
           </CardTitle>
           <CardDescription>
-            Haz una pregunta abierta o pega una tienda. Matchrim no vende vino: te ayuda a decidir qué botella buscaría para ti.
+            {native ? 'Cuéntanos para qué la quieres y te decimos qué estilo buscar, con zona, uvas y precio orientativo. Matchrim no vende vino.' : 'Haz una pregunta abierta o pega una tienda. Matchrim no vende vino: te ayuda a decidir qué botella buscaría para ti.'}
           </CardDescription>
         </CardHeader>
         <CardContent className={native ? "min-w-0 space-y-[16px] px-[12px] pb-[12px] pt-0" : "space-y-4 p-3 pt-0 sm:p-6 sm:pt-0"}>
@@ -144,8 +152,8 @@ const WineShopLinkAdvisorSession = () => {
               id="shop-intent"
               value={intent}
               onChange={(e) => setIntent(e.target.value)}
-              placeholder="Ej.: quiero un tinto para regalar, presupuesto 25€, que sorprenda…"
-              rows={4}
+              placeholder="Ej.: quiero un tinto para regalar, presupuesto 25 €, que sorprenda…"
+              rows={native ? 3 : 4}
             />
             <div className="flex flex-wrap gap-2 pt-1">
               {EXAMPLES.map((ex) => (
@@ -161,6 +169,8 @@ const WineShopLinkAdvisorSession = () => {
             </div>
           </div>
 
+          {/* 174: on iOS the two optional boxes fold away so «Encontrar mi vino» is on screen without scrolling. */}
+          <NativeFold174 native={native}>
           <div className="grid gap-3 sm:grid-cols-2">
             <div className="space-y-2">
               <Label htmlFor="shop-url">Enlace de tienda o búsqueda opcional</Label>
@@ -180,10 +190,11 @@ const WineShopLinkAdvisorSession = () => {
                 className="min-h-11 min-w-0"
                 value={budget}
                 onChange={(e) => setBudget(e.target.value)}
-                placeholder="Ej.: hasta 20€"
+                placeholder="Ej.: hasta 20 €"
               />
             </div>
           </div>
+          </NativeFold174>
 
           <Button
             onClick={handleSubmit}

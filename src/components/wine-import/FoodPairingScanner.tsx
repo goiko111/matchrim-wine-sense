@@ -429,8 +429,9 @@ const FoodPairingScannerSession = ({ initialMode = "menu", restaurantName, lockM
     <div className={`space-y-5${isNative ? ' [&_button]:h-auto [&_button]:min-h-11 [&_button]:whitespace-normal' : ''}`}>
       {isNative && mode === 'menu' && (
         <div className="space-y-2 border-b border-stone-200 pb-4 [overflow-wrap:anywhere]">
-          <label htmlFor="restaurant-menu-wine" className="text-sm font-semibold text-slate-800">Vino para este menú</label>
-          <Input id="restaurant-menu-wine" value={selectedWine} maxLength={300} disabled={loading || Boolean(savingKey)} onChange={(event) => setSelectedWine(event.target.value)} />
+          <label htmlFor="restaurant-menu-wine" className="text-sm font-semibold text-slate-800">¿Ya has elegido el vino? <span className="font-normal text-slate-500">(opcional)</span></label>
+          <Input id="restaurant-menu-wine" placeholder="Ej.: Viña Ardanza Reserva" aria-describedby="restaurant-menu-wine-help174" value={selectedWine} maxLength={300} disabled={loading || Boolean(savingKey)} onChange={(event) => setSelectedWine(event.target.value)} />
+          <p id="restaurant-menu-wine-help174" className="text-xs leading-5 text-slate-500">Si lo escribes, te decimos qué platos del menú van mejor con él.</p>
           {carriedContext.restaurantName && <p className="text-sm text-slate-600">Restaurante: {carriedContext.restaurantName}</p>}
           {carriedContext.budget && <p className="text-sm text-slate-600">Límite solicitado: {carriedContext.budget} {carriedContext.currency}; {carriedContext.service === 'glass' ? 'copa' : carriedContext.service === 'bottle' ? 'botella' : 'formato sin indicar'}. Precio y servicio sin confirmar.</p>}
         </div>
@@ -467,12 +468,12 @@ const FoodPairingScannerSession = ({ initialMode = "menu", restaurantName, lockM
           </div>
           <div>
             <h3 className="font-semibold text-slate-950">
-              {mode === "menu" ? "Escaneo del menú" : "Foto del plato"}
+              {mode === "menu" ? (isNative ? "Vino para cada plato del menú" : "Escaneo del menú") : (isNative ? "Vino para este plato" : "Foto del plato")}
             </h3>
             <p className="text-sm leading-6 text-slate-500">
               {mode === "menu"
-              ? "Detecta platos y propone vinos para cada uno según tu Matchrim."
-                : "Analiza el plato que tienes delante y busca vinos que encajen contigo."}
+              ? (isNative ? "Leemos los platos y te decimos qué vino pedir con cada uno, según tus gustos." : "Detecta platos y propone vinos para cada uno según tu Matchrim.")
+                : (isNative ? "Haz una foto al plato y te decimos qué vino le va, según tus gustos." : "Analiza el plato que tienes delante y busca vinos que encajen contigo.")}
             </p>
           </div>
         </div>
@@ -537,8 +538,8 @@ const FoodPairingScannerSession = ({ initialMode = "menu", restaurantName, lockM
             </p>
             <p className="mx-auto mt-1 max-w-sm text-sm leading-6 text-slate-500">
               {mode === "menu"
-                ? "Haz una foto o sube una imagen/PDF claro del menú. Subir archivo permite elegir biblioteca o archivo."
-                : "Haz una foto o sube una imagen guardada desde biblioteca o archivo."}
+                ? (isNative ? "Haz una foto al menú, o sube una imagen o un PDF que ya tengas." : "Haz una foto o sube una imagen/PDF claro del menú. Subir archivo permite elegir biblioteca o archivo.")
+                : (isNative ? "Haz la foto ahora o sube una que ya tengas." : "Haz una foto o sube una imagen guardada desde biblioteca o archivo.")}
             </p>
             <div className={isNative ? 'mt-[16px] grid min-w-0 grid-cols-1 gap-[8px]' : "mt-5 grid gap-2 sm:grid-cols-2"}>
               <Button

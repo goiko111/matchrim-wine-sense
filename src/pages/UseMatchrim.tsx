@@ -491,12 +491,13 @@ const UseMatchrim = () => {
     <div className="min-h-screen bg-gradient-to-br from-red-950 via-red-900 to-stone-950">
       {user ? <AppNav /> : <Header />}
       <main className="matchrim-restaurant-main mx-auto max-w-6xl px-4 py-10">
-        <div className="mb-8 text-white">
-          <Badge className="mb-4 bg-white/15 text-white hover:bg-white/15">
+        {/* 174 (QA of the 173 in the simulator): on iOS the page background is the app's light one, and this white heading could not be read. */}
+        <div className={`mb-8 ${Capacitor.isNativePlatform() ? 'text-stone-950' : 'text-white'}`}>
+          <Badge className={`mb-4 ${Capacitor.isNativePlatform() ? 'bg-red-900 text-white hover:bg-red-900' : 'bg-white/15 text-white hover:bg-white/15'}`}>
             Modo restaurante
           </Badge>
-          <h1 className="text-4xl font-bold">Elige vino en un restaurante</h1>
-          <p className="mt-3 max-w-3xl text-white/80">
+          <h1 className={Capacitor.isNativePlatform() ? 'text-3xl font-bold leading-9' : 'text-4xl font-bold'}>Elige vino en un restaurante</h1>
+          <p className={`mt-3 max-w-3xl ${Capacitor.isNativePlatform() ? 'text-stone-700' : 'text-white/80'}`}>
             Personaliza una carta Winerim con tu perfil o escanea cualquier carta para ordenar sus vinos por afinidad.
           </p>
         </div>
@@ -519,8 +520,11 @@ const UseMatchrim = () => {
                 <Sparkles className="h-4 w-4" />
                 <AlertTitle>Perfil afinado con tus vinos</AlertTitle>
                 <AlertDescription>
-                  Tu código se mantiene estable. Las recomendaciones ya incorporan {learnedProfileInfo.samples} vino{learnedProfileInfo.samples !== 1 ? 's' : ''} puntuado{learnedProfileInfo.samples !== 1 ? 's' : ''}.
-                  Confianza del ajuste: {learnedProfileInfo.confidence}%.
+                  {/* 174: «Confianza del ajuste: 79%» and «tu código se mantiene estable» said little to someone choosing a wine. */}
+                  {Capacitor.isNativePlatform()
+                    ? <>Lo que te recomendamos ya tiene en cuenta {learnedProfileInfo.samples === 1 ? 'el vino que has valorado' : `los ${learnedProfileInfo.samples} vinos que has valorado`}. Tu código no cambia.</>
+                    : <>Tu código se mantiene estable. Las recomendaciones ya incorporan {learnedProfileInfo.samples} vino{learnedProfileInfo.samples !== 1 ? 's' : ''} puntuado{learnedProfileInfo.samples !== 1 ? 's' : ''}.
+                  Confianza del ajuste: {learnedProfileInfo.confidence}%.</>}
                 </AlertDescription>
               </Alert>
             )}
@@ -543,7 +547,7 @@ const UseMatchrim = () => {
                 ¿Cómo tienes la carta?
               </CardTitle>
               <CardDescription>
-                El nombre del restaurante sirve para tu historial. Compartir interés con Winerim es opcional.
+                {Capacitor.isNativePlatform() ? 'El nombre del restaurante es para que lo encuentres luego en tu historial. Compartir tu interés con Winerim es opcional.' : 'El nombre del restaurante sirve para tu historial. Compartir interés con Winerim es opcional.'}
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-5">

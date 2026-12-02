@@ -2397,19 +2397,19 @@ const MyWinesForOwner = () => {
             : 'h-[100dvh] max-h-[100dvh] w-screen max-w-none overflow-y-auto rounded-none sm:h-auto sm:max-h-[90vh] sm:max-w-2xl sm:rounded-lg'}>
             <DialogHeader className={isNative ? 'matchrim-native-cellar-editor-heading shrink-0 pr-[56px]' : undefined}>
               <DialogTitle>
-                {extractedData ? "Verificar y Guardar Vino" : "Añadir Vino"}
+                {extractedData ? (isNative ? "Revisa y guarda el vino" : "Verificar y Guardar Vino") : (isNative ? "Añadir un vino a mano" : "Añadir Vino")}
               </DialogTitle>
               <DialogDescription>
                 {extractedData
                   ? "Revisa los datos extraídos y modifica si es necesario"
-                  : "Completa la información del vino"}
+                  : (isNative ? "Con el nombre basta; el resto es opcional." : "Completa la información del vino")}
               </DialogDescription>
             </DialogHeader>
 
             <div ref={isNative ? manualEditorBody : undefined} className={isNative ? 'matchrim-native-cellar-editor-body min-h-0 min-w-0 flex-1 space-y-[16px] overflow-y-auto overscroll-contain py-[8px]' : 'space-y-4 py-4'}>
               <div className="grid gap-4">
                 <div>
-                  <Label htmlFor="name">Nombre del Vino *</Label>
+                  <Label htmlFor="name">{isNative ? "Nombre del vino" : "Nombre del Vino *"}</Label>
                   <Input
                     id="name"
                     value={formData.name}
@@ -2500,7 +2500,7 @@ const MyWinesForOwner = () => {
 
                 <div className={isNative ? 'grid min-w-0 grid-cols-[repeat(auto-fit,minmax(min(100%,12rem),1fr))] gap-4' : 'grid grid-cols-2 gap-4'}>
                   <div>
-                    <Label htmlFor="producer">Bodega/Productor</Label>
+                    <Label htmlFor="producer">{isNative ? "Bodega" : "Bodega/Productor"}</Label>
                     <Input
                       id="producer"
                       value={formData.producer}
@@ -2543,16 +2543,16 @@ const MyWinesForOwner = () => {
 
                 <div className={isNative ? 'grid min-w-0 grid-cols-[repeat(auto-fit,minmax(min(100%,12rem),1fr))] gap-4' : 'grid grid-cols-2 gap-4'}>
                   <div>
-                    <Label htmlFor="grapes">Uvas (separadas por comas)</Label>
+                    <Label htmlFor="grapes">{isNative ? "Uvas" : "Uvas (separadas por comas)"}</Label>
                     <Input
                       id="grapes"
                       value={formData.grape_varieties}
                       onChange={(e) => setFormData({ ...formData, grape_varieties: e.target.value })}
-                      placeholder="Ej: Tempranillo, Garnacha"
+                      placeholder={isNative ? "Tempranillo, garnacha" : "Ej: Tempranillo, Garnacha"}
                     />
                   </div>
                   <div>
-                    <Label htmlFor="alcohol">Grado Alcohólico (%)</Label>
+                    <Label htmlFor="alcohol">{isNative ? "Alcohol (%)" : "Grado Alcohólico (%)"}</Label>
                     <Input
                       id="alcohol"
                       type="number"
@@ -2565,7 +2565,7 @@ const MyWinesForOwner = () => {
                 </div>
 
                 <div>
-                  <Label htmlFor="notes">Notas de Cata</Label>
+                  <Label htmlFor="notes">{isNative ? "A qué sabe" : "Notas de Cata"}</Label>
                   <Textarea
                     id="notes"
                     value={formData.tasting_notes}
@@ -2576,7 +2576,7 @@ const MyWinesForOwner = () => {
                 </div>
 
                 <div>
-                  <Label htmlFor="personal">Nota Personal</Label>
+                  <Label htmlFor="personal">{isNative ? "Mi nota" : "Nota Personal"}</Label>
                   <Textarea
                     id="personal"
                     value={formData.personal_note}
@@ -2589,7 +2589,7 @@ const MyWinesForOwner = () => {
                 {/* Quantity field only for collection */}
                 {purchaseDialogMode === 'collection' && (
                   <div>
-                    <Label htmlFor="quantity">Cantidad en Bodega</Label>
+                    <Label htmlFor="quantity">{isNative ? "Botellas que tienes" : "Cantidad en Bodega"}</Label>
                     <Input
                       id="quantity"
                       type="number"
@@ -2622,7 +2622,7 @@ const MyWinesForOwner = () => {
                     onClick={() => startManualWineSave('collection')}
                     disabled={saving || !canContinueManualWine}
                   >
-                    Mi Bodega
+                    {isNative ? 'Lo tengo en casa' : 'Mi Bodega'}
                   </Button>
                   <Button
                     type="button"
@@ -2630,14 +2630,14 @@ const MyWinesForOwner = () => {
                     onClick={() => startManualWineSave('wishlist')}
                     disabled={saving || !canContinueManualWine}
                   >
-                    Quiero Probar
+                    {isNative ? 'Quiero probarlo' : 'Quiero Probar'}
                   </Button>
                   <Button
                     type="button"
                     onClick={() => startManualWineSave('tasted')}
                     disabled={saving || !canContinueManualWine}
                   >
-                    Ya Probado
+                    {isNative ? 'Ya lo he probado' : 'Ya Probado'}
                   </Button>
                 </div>
               </div>

@@ -880,7 +880,7 @@ const Profile = () => {
                 ) : nextWinerimWines.length > 0 ? (
                   <>
                     <p className="mb-4 max-w-2xl text-sm leading-6 text-stone-600">
-                      Estos salen de Winerim para tu perfil y no aparecen ya en Mis Vinos. Son candidatos para guardar en {isNative ? 'Por probar' : 'Quiero Probar'}.
+                      {isNative ? 'Vinos del catálogo de Winerim que encajan contigo y aún no tienes. Si te apetece alguno, guárdalo en Por probar.' : 'Estos salen de Winerim para tu perfil y no aparecen ya en Mis Vinos. Son candidatos para guardar en Quiero Probar.'}
                     </p>
                     <div className={isNative ? 'space-y-2' : 'grid grid-cols-1 gap-6 lg:grid-cols-3'}>
                     {nextWinerimWines.slice(0, MAX_PROFILE_WINE_CARDS).map((wine, index) => (

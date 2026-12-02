@@ -17,7 +17,7 @@ interface WineStyle {
   types: string[];
 }
 
-interface WineStylesGridProps { showIntro?: boolean }
+interface WineStylesGridProps { showIntro?: boolean; /** 174: on iOS, a short tappable list instead of sixteen screen-high cards. */ compact?: boolean }
 
 type StyleCardConfig = {
   bg: string;
@@ -50,7 +50,7 @@ const DEFAULT_DESCRIPTIONS: Record<string, string> = {
   'Tinto Ligero': 'Tinto fresco y ligero, taninos suaves y gran bebibilidad.',
 };
 
-const WineStylesGrid: React.FC<WineStylesGridProps> = ({ showIntro = true }) => {
+const WineStylesGrid: React.FC<WineStylesGridProps> = ({ showIntro = true, compact = false }) => {
   const navigate = useNavigate();
   const styles: WineStyle[] = WINERIM_STYLES.map((name, idx) => ({
     id: `style-${idx}`,
@@ -109,6 +109,25 @@ const WineStylesGrid: React.FC<WineStylesGridProps> = ({ showIntro = true }) => 
       </div>
     );
   }
+
+  // 174 (QA of the 173): each style took a whole screen, «Ver detalles» only showed on hover (never on a phone) and the
+  // cards were not buttons for VoiceOver.
+  if (compact) return (
+    <ul className="space-y-2" data-testid="styles-compact174">
+      {styles.map((style) => { const config = getCardConfig(style.name); const IconComponent = config.icon; const name = cleanStyleName(style.name);
+        return <li key={style.id}>
+          <button type="button" onClick={() => navigate(`/wine-styles/${generateSlug(style.name)}`)}
+            className="flex min-h-16 w-full min-w-0 items-center gap-3 rounded-2xl bg-white px-4 py-3 text-left shadow-[0_1px_2px_rgba(41,37,36,.06),0_6px_16px_-8px_rgba(41,37,36,.18)] active:bg-stone-50">
+            <span className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full ${config.iconBg}`} aria-hidden="true"><IconComponent className={`h-5 w-5 ${config.iconColor}`} /></span>
+            <span className="block min-w-0 flex-1 break-words">
+              <span className="block text-base font-semibold leading-6 text-stone-950">{name}</span>
+              <span className="block text-sm leading-5 text-stone-600">{DEFAULT_DESCRIPTIONS[name] || style.description || style.types.join(', ')}</span>
+            </span>
+            <ArrowRight className="h-4 w-4 shrink-0 text-stone-400" aria-hidden="true" />
+          </button>
+        </li>; })}
+    </ul>
+  );
 
   return (
     <div>

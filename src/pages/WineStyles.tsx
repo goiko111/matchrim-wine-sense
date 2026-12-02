@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom';
 import Header from '@/components/Header';
 import AppNav from '@/components/AppNav';
 import { useAuth } from '@/contexts/AuthContext';
+import { Capacitor } from '@capacitor/core';
 import WineStylesGrid from '@/components/wine-styles/WineStylesGrid';
 import SensoryCalculator from '@/components/wine-styles/SensoryCalculator';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -14,6 +15,19 @@ import { Palette, Calculator, Wine, Zap, Target, Lightbulb, CheckCircle } from '
 const WineStyles = () => {
   const { user } = useAuth();
   
+  // 174 (QA of the 173): reached from Perfil › «Estilos que te van» › «Ver todos», this was the web's sales page: three
+  // headings saying «16 Estilos Visibles», promises («Precisión Total», «Algoritmo que identifica el estilo perfecto»),
+  // «tipo físico» and a technical calculator. On iOS it is now the list of styles under one plain heading.
+  if (Capacitor.isNativePlatform()) return (
+    <div className="min-h-screen bg-[#f3efe9]" data-testid="native-styles174">
+      {user ? <AppNav /> : <Header />}
+      <main className="mx-auto max-w-3xl px-4 pb-10 pt-[calc(16px+var(--matchrim-safe-top,0px))]">
+        <h1 className="text-2xl font-bold leading-8 text-stone-950">Los 16 estilos de vino</h1>
+        <p className="mt-2 text-base leading-6 text-stone-700">Cada estilo junta vinos que se parecen al beberlos. Los que más van contigo están en tu perfil.</p>
+        <div className="mt-6"><WineStylesGrid showIntro={false} compact /></div>
+      </main>
+    </div>
+  );
   return (
     <div className="min-h-screen">
       {user ? <AppNav /> : <Header />}
