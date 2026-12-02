@@ -63,4 +63,9 @@ test('aiRIM offers «Encontrar vino»', () => {
   assert.match(src('components/NativeAiRimChat99.tsx'), /data-testid="airim-find172"/);
   assert.match(src('components/AiRimConversation.tsx'), /navigate\('\/escanear\/encontrar-vino'\)/);
 });
+test('on iOS aiRIM is asked for plain sentences, without report labels, after the evidence rules', () => {
+  const page = src('components/AiRimConversation.tsx');
+  assert.match(page, /AIRIM_EVIDENCE_GUARDRAILS,\s+isNative \? AIRIM_PLAIN_STYLE172 : '',/);
+  assert.match(src('utils/aiRimGrounding.ts'), /No uses etiquetas ni encabezados como «Dato aportado»/);
+});
 console.log(`${n}/${n} checks passed`);

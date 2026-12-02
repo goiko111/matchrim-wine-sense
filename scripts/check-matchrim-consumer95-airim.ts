@@ -9,7 +9,7 @@ import { resolveScanProfile, type ScanProfileSnapshot } from '../src/utils/scanP
 import { calculateLearnedMatchrimProfile, type TrainableWine } from '../src/utils/matchrimLearning';
 import { cellarTrainingRows, makeCellarCatalogEvidence } from '../src/utils/bodegaAffinity';
 import { generateMatchrimCode } from '../src/utils/matchrimPassport';
-import { AIRIM_EVIDENCE_GUARDRAILS } from '../src/utils/aiRimGrounding';
+import { AIRIM_EVIDENCE_GUARDRAILS, AIRIM_PLAIN_STYLE172 } from '../src/utils/aiRimGrounding';
 import * as restaurant from '../src/utils/restaurantPairingContext';
 import * as profile95 from '../supabase/functions/_shared/matchrim-profile95';
 
@@ -114,7 +114,7 @@ function mount(componentName: 'AiRimConversation' | 'MatchrimFunction', native: 
     useToast: () => ({ toast: () => {} }), toast: { error: () => {} }, supabase,
     calculateLearnedMatchrimProfile: wrapper.exports.calculateLearnedMatchrimProfile,
     NATIVE_MATCHRIM_LEARNING_MODEL: profile95.NATIVE_MATCHRIM_LEARNING_MODEL,
-    cellarTrainingRows, generateMatchrimCode, AIRIM_EVIDENCE_GUARDRAILS,
+    cellarTrainingRows, generateMatchrimCode, AIRIM_EVIDENCE_GUARDRAILS, AIRIM_PLAIN_STYLE172,
     picksFor172: () => [], // 172: no catalogue wines remembered in this render
     loadMatchrimScanProfile: (id: string, signal: AbortSignal) => { loads.push(id); return profileLoad(id, signal); },
     streamAiRimResponse: async (request: unknown, onData: (s: string) => void) => { streams.push(request); onData('Controlled legacy stream95'); },

@@ -54,12 +54,15 @@ Carpetas `~/ClaudeCode/vivino-walk/runs/t01`–`t20`. No se ha tocado el servido
 7. **aiRIM da entrada a «Encontrar vino»** («Encontrar una botella para comprar o regalar»), que vivía en Escanear ›
    Más y responde con estilos, zonas, uvas y precio orientativo teniendo en cuenta lo valorado.
 
+8. **aiRIM habla llano.** Las etiquetas «Dato aportado / Preferencia del perfil / Límite / La confianza es media» no
+   las ponía el servidor por su cuenta: la app le pedía «separa explícitamente dato aportado, inferencia…». En iOS se
+   le pide ahora lo mismo con frases normales, empezando por la recomendación y en 120 palabras como mucho. Las reglas
+   de no inventar precio, añada ni identidad siguen igual. No comprobado con una respuesta real.
+
 ## Visto y no arreglado (no es de la app o pide decisión)
 
 - Textos del servidor que se contradicen en la misma ficha: Pago de Valdoneje («sin crianza en barrica» y «doce meses
   en barrica»); Remelluri Reserva («17 meses» y «20-21 meses», y habla de la añada 2016 en la ficha de 2018).
-- aiRIM sigue escribiendo «Dato aportado / Preferencia del perfil / Límite / La confianza es media»: lo redacta el
-  modelo del servidor.
 - En «Encontrar vino» el botón «Encontrar mi vino» queda bajo el pliegue de la pantalla (hay que desplazar).
 - En la ficha de la foto de botellas, la nota grande de una estimación sale sin «≈» (la fila sí lo lleva).
 

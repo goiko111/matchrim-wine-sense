@@ -9,7 +9,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { supabase } from '@/integrations/supabase/client';
 import { calculateLearnedMatchrimProfile, NATIVE_MATCHRIM_LEARNING_MODEL, type TrainableWine } from '@/utils/matchrimLearningPlatform';
 import { generateMatchrimCode, type MatchrimProfileLike } from '@/utils/matchrimPassport';
-import { AIRIM_EVIDENCE_GUARDRAILS } from '@/utils/aiRimGrounding';
+import { AIRIM_EVIDENCE_GUARDRAILS, AIRIM_PLAIN_STYLE172 } from '@/utils/aiRimGrounding';
 import AiRimMark from '@/components/AiRimMark';
 import { picksFor172 } from '@/utils/airimPicks172';
 import { NativeAiRimChat99, type AiRimQuickAction99 } from '@/components/NativeAiRimChat99';
@@ -206,6 +206,7 @@ const AiRimConversation = ({ onBack, initialQuestion = '', onSelectFunction }: A
             'aiRIM dentro de Matchrim. Responde con una recomendación accionable, breve y trazable.',
             isNative ? requestContext!.context : profileContext,
             AIRIM_EVIDENCE_GUARDRAILS,
+            isNative ? AIRIM_PLAIN_STYLE172 : '',
           ].filter(Boolean).join('\n'),
         },
       });
