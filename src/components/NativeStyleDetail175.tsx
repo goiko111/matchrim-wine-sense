@@ -1,4 +1,3 @@
-import { useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ArrowLeft } from 'lucide-react';
 import { STYLE_DESCRIPTIONS, styleTraits175 } from '@/utils/styleFacts175';
@@ -9,9 +8,6 @@ type Example = { name: string; region: string; grape: string };
 /** iOS page of one wine style: what it tastes like, what to ask for, what food it goes with. See styleFacts175. */
 export const NativeStyleDetail175 = ({ name, examples, foods }: { name: string; examples: Example[]; foods: string[] }) => {
   const navigate = useNavigate();
-  // Seen on the owner's iPhone: tapped while the profile was still gliding, the page opened with its title hidden,
-  // because the glide went on after the app's own jump to the top. Go to the top again once the glide has had a frame.
-  useEffect(() => { const frame = requestAnimationFrame(() => window.scrollTo({ top: 0, behavior: 'instant' })); return () => cancelAnimationFrame(frame); }, [name]);
   const traits = styleTraits175(name);
   const description = STYLE_DESCRIPTIONS[name as PublicWineStyle];
   return (

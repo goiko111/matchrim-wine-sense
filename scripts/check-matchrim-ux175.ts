@@ -47,3 +47,12 @@ console.log(`check-matchrim-ux175: ${n}/5`);
   assert.match(page, /useEffect\(\(\) => \{ setCorrected176\(\{\}\); setEditing176\(null\); \}, \[result\]\)/);
   console.log('  ok a dish can be corrected and the correction travels on');
 }
+
+// 176: a screen opened from a page that was still moving starts at its top.
+{
+  const app = src('App.tsx');
+  assert.match(app, /root\.style\.overflow = 'hidden';\s+window\.scrollTo\(\{ top: 0, behavior: 'instant' \}\);/);
+  assert.match(app, /if \(!touched && window\.scrollY > 0\) window\.scrollTo\(\{ top: 0, behavior: 'instant' \}\)/);
+  assert.match(app, /window\.setTimeout\(stop, 500\)/);
+  console.log('  ok a new screen holds its top for half a second unless the person moves it');
+}

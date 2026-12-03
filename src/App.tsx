@@ -90,7 +90,22 @@ function AppRoutes() {
   useLayoutEffect(() => {
     if (!Capacitor.isNativePlatform()) return;
     (document.activeElement as HTMLElement | null)?.blur();
+    // 176: a screen opened from a page that was still moving (seen on the owner's iPhone and once in the simulator:
+    // Perfil › a style) appeared part-way down, its title hidden — the old movement went on after the jump to the top.
+    // The page is frozen for one frame, which stops a glide, and for half a second any movement the person did not
+    // make with a finger is sent back to the top.
+    const root = document.documentElement, before = root.style.overflow;
+    root.style.overflow = 'hidden';
     window.scrollTo({ top: 0, behavior: 'instant' });
+    let touched = false;
+    const onTouch = () => { touched = true; };
+    const hold = () => { if (!touched && window.scrollY > 0) window.scrollTo({ top: 0, behavior: 'instant' }); };
+    const stop = () => { window.removeEventListener('scroll', hold); window.removeEventListener('touchstart', onTouch); };
+    window.addEventListener('touchstart', onTouch, { passive: true });
+    window.addEventListener('scroll', hold, { passive: true });
+    const frame = requestAnimationFrame(() => { root.style.overflow = before; hold(); });
+    const timer = window.setTimeout(stop, 500);
+    return () => { cancelAnimationFrame(frame); window.clearTimeout(timer); stop(); root.style.overflow = before; };
   }, [location.pathname]);
 
   return (
