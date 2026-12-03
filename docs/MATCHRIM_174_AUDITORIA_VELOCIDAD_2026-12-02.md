@@ -120,3 +120,27 @@ vivo y test guardado con la red caída. No hay build 175: la ficha de estilo nue
 - Subida a TestFlight el 3-dic-2026 con el sí expreso del propietario («Sí, sube la 175»): `upload175-r1`, Apple acusó
   recibo (`appleUploadAcknowledged: true`), a la primera. No comprobado que ya se pueda instalar. Solo beta interna.
 - No comprobado: la 175 en el iPhone real.
+
+## La 175 en el iPhone del propietario (3-dic-2026)
+
+Instalada por el propietario («Ya instalada»); recorrida con el runner (`runs/x01`–`x13`), por 4G.
+
+Visto y correcto:
+- La ficha de estilo nueva: «Cómo suele ser», «Qué pedir para probarlo», «Con qué comida suele ir bien».
+- Carta de vinos real desde la galería: 21 vinos leídos en 37 s, nota sobre la foto y «El que más encaja contigo».
+- «Plato» real desde la galería: reconoce una brocheta con patatas y propone Gamay y Pinot noir.
+
+Encontrado y arreglado en la rama (para una 176):
+- La ficha de estilo se abrió una vez con el título tapado, al tocar mientras Perfil aún se deslizaba. Con pausa no se
+  repite (teléfono y simulador). Salvaguarda: vuelve arriba un fotograma después.
+- **El resultado de «Plato» y «Menú de comida» hablaba como un registro**: «1 lecturas devueltas», «El detector estima 1
+  platos visibles; ha devuelto 1», «Faltan una botella identificada y sus datos sensoriales», «Hipótesis de maridaje del
+  modelo», y el mismo aviso en cada tarjeta. En iOS ahora: «Esto es lo que vemos en tu foto», «Ideas de vino para
+  acompañar, sin nota para ti» (dicho una vez), «Por qué puede ir bien», y un solo botón para ir a la carta de vinos
+  cuando hay un solo plato. Comprobado: `check-matchrim-ux175.ts`, j02–j12 85/85 en el simulador.
+
+Incidente: durante el recorrido el teléfono mostró otra app del propietario en vez de Matchrim; un toque del runner
+pudo caer sobre ella. Se paró y se avisó. Desde entonces el runner lee la pantalla antes de tocar tras cada pausa.
+
+No comprobado en el teléfono: el texto nuevo de «Plato» (no hay build 176); letra grande del sistema, cámara en vivo y
+test guardado con la red caída.
