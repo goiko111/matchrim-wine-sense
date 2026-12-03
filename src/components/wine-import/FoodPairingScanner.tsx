@@ -84,6 +84,12 @@ const FoodPairingScannerSession = ({ initialMode = "menu", restaurantName, lockM
   const [preview, setPreview] = useState<string | null>(null);
   const [scanError, setScanError] = useState<string | null>(null);
   const [result, setResult] = useState<FoodScanResult | null>(null);
+  // 176 (owner, on his iPhone): the photo of a skewer with peppers was read as «acompañamiento rojo» and there was no
+  // way to say «son pimientos». On iOS each dish can be corrected in words. The ideas shown were made for what was
+  // read, so after a correction they give way to asking again, in words, for the corrected dish.
+  const [corrected176, setCorrected176] = useState<Record<number, string>>({});
+  const [editing176, setEditing176] = useState<{ index: number; draft: string } | null>(null);
+  useEffect(() => { setCorrected176({}); setEditing176(null); }, [result]);
   const [savingKey, setSavingKey] = useState<string | null>(null);
   const [savedKeys, setSavedKeys] = useState<Set<string>>(new Set());
   const [saveError, setSaveError] = useState<{ rowKey: string; message: string } | null>(null);
@@ -404,7 +410,8 @@ const FoodPairingScannerSession = ({ initialMode = "menu", restaurantName, lockM
   const contextWithMenu = () => ({
     ...carriedContext,
     restaurantName: restaurantName || carriedContext.restaurantName,
-    foodMenu: result ? foodPairingContext90(result.dishes) : carriedContext.foodMenu,
+    // 176: what travels to aiRIM and to the wine list is the dish as the person corrected it.
+    foodMenu: result ? foodPairingContext90(result.dishes.map((dish, index) => corrected176[index] ? { ...dish, nombre: corrected176[index], source_text: corrected176[index] } : dish)) : carriedContext.foodMenu,
   });
 
   const findBottle = (dishName?: string) => {
@@ -635,6 +642,8 @@ const FoodPairingScannerSession = ({ initialMode = "menu", restaurantName, lockM
 
           {result.dishes.map((dish, dishIndex) => {
             const policy = foodRowPolicy90(dish);
+            const fixed176 = isNative ? corrected176[dishIndex] : undefined;
+            const dishName = fixed176 ?? dish.nombre;
             return (
             <div key={`${dish.nombre}-${dishIndex}`} data-testid={`food-row-${dishIndex}`} className={isNative ? 'min-w-0 border-b border-stone-200 bg-white [overflow-wrap:break-word]' : "overflow-hidden rounded-lg border border-stone-200 bg-white shadow-sm [overflow-wrap:anywhere]"}>
               <div className={isNative ? 'flex min-w-0 items-start gap-[12px] border-b border-stone-100 py-[12px]' : "flex items-start justify-between gap-4 border-b border-stone-100 p-4"}>
@@ -642,13 +651,44 @@ const FoodPairingScannerSession = ({ initialMode = "menu", restaurantName, lockM
                   <Badge variant="outline" className="mb-2 border-red-100 text-red-900">
                     {dish.categoria}
                   </Badge>
-                  <h3 className="text-lg font-bold leading-tight text-slate-950">{dish.nombre}</h3>
+                  <h3 className="text-lg font-bold leading-tight text-slate-950" data-testid={`food-name176-${dishIndex}`}>{dishName}</h3>
+                  {isNative && (editing176?.index === dishIndex ? (
+                    <form className="mt-2 space-y-2" data-testid="food-fix-form176" onSubmit={(event) => {
+                      event.preventDefault();
+                      const text = editing176.draft.trim().replace(/\s+/g, ' ').slice(0, 160);
+                      if (text && text.toLowerCase() !== dish.nombre.trim().toLowerCase()) setCorrected176(current => ({ ...current, [dishIndex]: text }));
+                      else setCorrected176(current => { const next = { ...current }; delete next[dishIndex]; return next; });
+                      setEditing176(null);
+                    }}>
+                      <label htmlFor={`food-fix176-${dishIndex}`} className="block text-sm font-medium text-slate-800">Escribe qué es el plato</label>
+                      <Input id={`food-fix176-${dishIndex}`} autoFocus value={editing176.draft} maxLength={160} enterKeyHint="done"
+                        onChange={(event) => setEditing176({ index: dishIndex, draft: event.target.value })} className="min-h-[44px] bg-white text-base" />
+                      <div className="grid grid-cols-2 gap-2">
+                        <Button type="submit" className="min-h-[44px] bg-red-900 hover:bg-red-950">Guardar</Button>
+                        <Button type="button" variant="outline" className="min-h-[44px] bg-white" onClick={() => setEditing176(null)}>Cancelar</Button>
+                      </div>
+                    </form>
+                  ) : (
+                    <button type="button" data-testid={`food-fix176-${dishIndex}`} className="mt-1 min-h-[44px] text-left text-sm font-medium text-red-900 underline underline-offset-2"
+                      onClick={() => setEditing176({ index: dishIndex, draft: dishName })}>{fixed176 ? 'Corregido por ti. Cambiar' : '¿No es esto? Corregir'}</button>
+                  ))}
                   {!(isNative && mode === 'dish') && <p data-testid="food-availability" className="mt-2 text-sm font-medium text-amber-900">{policy.label}</p>}
                   {dish.source_text && !(isNative && dish.source_text.trim().toLowerCase() === dish.nombre.trim().toLowerCase()) && <p className="mt-2 text-sm leading-6 text-slate-600">Lectura: {dish.source_text}</p>}
                 </div>
               </div>
 
-              {policy.pairingAllowed ? <div className={isNative ? 'min-w-0 space-y-[16px] py-[16px]' : "space-y-3 p-4"}>
+              {fixed176 ? (
+                <div className="min-w-0 space-y-[12px] py-[16px]" data-testid="food-fixed176">
+                  <p className="text-sm leading-6 text-slate-700">Las ideas de vino eran para lo que habíamos leído. Pídelas de nuevo para el plato como lo has escrito.</p>
+                  <Button type="button" className="min-h-[44px] w-full min-w-0 gap-[12px] whitespace-normal bg-red-900 px-[12px] py-[10px] hover:bg-red-950 [&_svg]:shrink-0"
+                    onClick={() => navigate(`/inteligencia-liquida?function=wine-for-dish&dish=${encodeURIComponent(fixed176)}`, { state: restaurantCarryState(user?.id ?? null, contextWithMenu()) })}>
+                    <Sparkles className="h-4 w-4" />Ver vino para este plato
+                  </Button>
+                  <Button type="button" variant="outline" className="min-h-[44px] w-full min-w-0 gap-[12px] whitespace-normal bg-white px-[12px] py-[10px] [&_svg]:shrink-0" onClick={() => findBottle(fixed176)}>
+                    <ScanLine className="h-4 w-4" />Buscar una botella para este plato en la carta de vinos
+                  </Button>
+                </div>
+              ) : policy.pairingAllowed ? <div className={isNative ? 'min-w-0 space-y-[16px] py-[16px]' : "space-y-3 p-4"}>
                 <div className="flex items-center gap-2 font-semibold text-slate-900">
                   <WineIcon />
                   Ideas de vino para este plato

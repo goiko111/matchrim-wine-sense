@@ -37,3 +37,13 @@ console.log(`check-matchrim-ux175: ${n}/5`);
   assert.match(page, /\{!isNative && result\.coverage\?\.estimated_visible_dishes != null/);
   console.log('  ok the dish result speaks plainly on iOS');
 }
+
+// 176: a dish read wrong can be corrected in words on iOS (owner: «ese acompañamiento rojo son pimientos»).
+{
+  const page = src('components/wine-import/FoodPairingScanner.tsx');
+  assert.match(page, /'Corregido por ti\. Cambiar' : '¿No es esto\? Corregir'/);
+  assert.match(page, /function=wine-for-dish&dish=\$\{encodeURIComponent\(fixed176\)\}/);
+  assert.match(page, /corrected176\[index\] \? \{ \.\.\.dish, nombre: corrected176\[index\]/);
+  assert.match(page, /useEffect\(\(\) => \{ setCorrected176\(\{\}\); setEditing176\(null\); \}, \[result\]\)/);
+  console.log('  ok a dish can be corrected and the correction travels on');
+}
