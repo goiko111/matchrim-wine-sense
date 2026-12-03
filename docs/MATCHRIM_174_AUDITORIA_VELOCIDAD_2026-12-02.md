@@ -109,3 +109,13 @@ Visto y no tocado (servidor):
 
 No comprobado en el teléfono: Menú de comida y carta con respuesta real en la 174; letra grande del sistema, cámara en
 vivo y test guardado con la red caída. No hay build 175: la ficha de estilo nueva no está en el teléfono.
+
+## Candidata 175 (3-dic-2026) — construida, sin subir
+
+- Encargo del propietario: «Sí, prepara la 175». Respecto a la 174 lleva solo la ficha de estilo para iOS.
+- `candidate175-r1` en el commit `7036ea2`: preparación y compilación correctas; archivo `archive175-r1` firmado y verificado.
+- QA nativo: r321 (añadas, normal), r320 (añadas, máxima), r322 (catálogo, normal) y r323 (catálogo, máxima) pasan a la primera.
+- Simulador sobre el binario compile175-r1 con la web del mismo código, todo a la primera: j02–j12 85/85 y las pruebas
+  de pantalla sin fallos, también con letra máxima; ux172 8/8; fichas de estilo sin fallos de pantalla.
+- No subida: falta el sí expreso del propietario. `~/ClaudeCode/matchrim-build175/upload175.sh` preparado.
+- No comprobado: la 175 en el iPhone real.
