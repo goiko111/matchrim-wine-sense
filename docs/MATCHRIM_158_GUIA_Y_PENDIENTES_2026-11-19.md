@@ -45,3 +45,5 @@ contraetiqueta». Con una sola botella lleva el botón «Fotografiar la contraet
 - «Pedir a Winerim que añada este vino» desde la app: depende de desarrollo.
 - Valoración intermedia «Me gusta» y propuestas de servidor: decisión del propietario.
 - La guía no enseña capturas reales de la app, solo iconos y las fotos del test.
+- **Pendiente (3-dic): servidor, rehacer las ideas de vino con el plato corregido** — propuesta en
+  `docs/MATCHRIM_176_PROPUESTA_SERVIDOR_CORREGIR_PLATO_2026-12-03.md`. No aplicada; necesita OK del propietario antes de desplegar.
