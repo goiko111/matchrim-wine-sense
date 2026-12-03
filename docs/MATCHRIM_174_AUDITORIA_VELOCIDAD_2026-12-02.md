@@ -81,3 +81,31 @@ Volver a una pestaña ya vista no hace ninguna petición durante el tiempo de la
   pueda instalar. Solo beta interna. Un primer intento no llegó a exportar ni a subir: escribí mal el identificador del
   commit en la ficha de autorización y la validación lo rechazó.
 - No comprobado: la 174 en el iPhone real.
+
+## La 174 en el iPhone del propietario (3-dic-2026)
+
+Instalada por el propietario («Ya instalada»); recorrida con el runner (`~/ClaudeCode/vivino-walk/runs/w01`–`w11`), por 4G,
+con la cuenta de pruebas.
+
+Visto y correcto:
+- Volver a una pestaña ya vista: Mis vinos e Inicio aparecen en 0,0–0,1 s (antes había pantalla de carga).
+- **Al tocar un vino sugerido por aiRIM se abre su ficha y se queda abierta** (arreglo de la 173).
+- Valorar un vino en Mis vinos: «Probados» pasa de 12 a 13 al momento y se mantiene al cambiar de pestaña (la memoria de
+  lecturas no enseña datos viejos tras guardar).
+- «Encontrar vino»: el botón queda a la vista y responde con red real (tres tipos de vino con zona, uva y precio orientativo).
+- Etiqueta desde la galería: Viña Coqueta 2017 reconocido con su nota.
+
+Fallo encontrado y arreglado en la rama (para una 175):
+- **La ficha de un estilo era el anuncio de la web**: «Seducción en estado puro», un corazón que llenaba la pantalla,
+  «una huella imborrable en el corazón», «Potencia / Acidez / Dulzura» con rangos «0 a 5». En iOS dice ahora, con las
+  palabras de la app: cómo suele ser (solo los rasgos que el estilo fija), qué tipos de vino pedir para probarlo (sin
+  precios) y con qué comida suele ir bien. Ya no descarga las filas de estilos que no enseña.
+  Comprobado: `check-matchrim-ux175.ts` 5/5; en el simulador, cuatro estilos sin fallos de pantalla y j02–j12 85/85.
+
+Visto y no tocado (servidor):
+- aiRIM sigue cerrando con «Confianza media: la orientación se basa en tu perfil, no en una referencia verificada».
+- «Encontrar vino», a «probar una región nueva», propuso también Navarra, de la que la cuenta ya tiene un vino.
+- En la ficha de un blanco, «Es como te gusta en todo» nombra también los taninos.
+
+No comprobado en el teléfono: Menú de comida y carta con respuesta real en la 174; letra grande del sistema, cámara en
+vivo y test guardado con la red caída. No hay build 175: la ficha de estilo nueva no está en el teléfono.

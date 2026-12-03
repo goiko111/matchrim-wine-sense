@@ -15,6 +15,8 @@ import Header from '@/components/Header';
 import AppNav from '@/components/AppNav';
 import { useAuth } from '@/contexts/AuthContext';
 import { PUBLIC_WINE_STYLES } from '@/lib/winerimClassifier';
+import { Capacitor } from '@capacitor/core';
+import { NativeStyleDetail175 } from '@/components/NativeStyleDetail175';
 
 interface WineStyle {
   id: string;
@@ -85,7 +87,8 @@ const WineStyleDetail = () => {
   }, [slug]);
 
   useEffect(() => {
-    if (style?.name) {
+    // 175: the iOS page does not use these rows (up to 1000 of them); it reads the style's own ranges.
+    if (style?.name && !Capacitor.isNativePlatform()) {
       fetchStyleCombinations(style.name);
     }
   }, [style?.name]);
@@ -761,6 +764,17 @@ const WineStyleDetail = () => {
           </Button>
         </div>
       </div>
+    );
+  }
+
+  if (Capacitor.isNativePlatform()) {
+    const known = !getWineExamples(style)[0]?.name.startsWith('Vino Representativo');
+    return (
+      <>
+        {user ? <AppNav /> : <Header />}
+        <NativeStyleDetail175 name={cleanStyleName(style.name)} examples={known ? getWineExamples(style) : []}
+          foods={[...getPairings(style).cotidianos, ...getPairings(style).gastronomicos].map((item, index) => index ? item.name.charAt(0).toLowerCase() + item.name.slice(1) : item.name)} />
+      </>
     );
   }
 

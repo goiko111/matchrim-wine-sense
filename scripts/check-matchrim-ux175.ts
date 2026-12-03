@@ -1,0 +1,29 @@
+// 175: the 174 walked on the owner's iPhone. Run: npx tsx scripts/check-matchrim-ux175.ts
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+const src = (file: string) => fs.readFileSync(new URL(`../src/${file}`, import.meta.url), 'utf8');
+let n = 0; const test = (label: string, fn: () => void) => { fn(); n += 1; console.log(`  ok ${label}`); };
+
+test('on iOS the page of a style is the plain one, not the web advert', () => {
+  const page = src('pages/WineStyleDetail.tsx');
+  assert.match(page, /if \(Capacitor\.isNativePlatform\(\)\) \{[\s\S]{0,400}<NativeStyleDetail175/);
+  const native = src('components/NativeStyleDetail175.tsx');
+  for (const words of ['Cómo suele ser', 'Qué pedir para probarlo', 'Con qué comida suele ir bien', 'Volver a Estilos']) assert.ok(native.includes(words), words);
+  for (const advert of ['Seducción', 'Experiencia Sensorial', 'heroPhrase', 'priceRange']) assert.ok(!native.includes(advert), advert);
+});
+test('the iOS page does not download the style rows it does not show', () => {
+  assert.match(src('pages/WineStyleDetail.tsx'), /style\?\.name && !Capacitor\.isNativePlatform\(\)/);
+});
+test('the traits use the app\'s words and leave out what the style does not fix', () => {
+  const util = src('utils/styleFacts175.ts');
+  for (const label of ["label: 'Cuerpo'", "label: 'Frescura'", "label: 'Dulzor'", "label: 'Taninos'", "label: 'Fruta'"]) assert.ok(util.includes(label), label);
+  assert.match(util, /if \(hi - lo >= 4\) return \[\];/);
+  for (const old of ['Potencia', 'Acidez', 'Dulzura']) assert.ok(!util.includes(old), old);
+});
+test('made-up placeholder examples are never shown', () => {
+  assert.match(src('pages/WineStyleDetail.tsx'), /startsWith\('Vino Representativo'\)/);
+});
+test('Perfil still reads the style descriptions from the shared place', () => {
+  assert.match(src('pages/Profile.tsx'), /import \{ STYLE_DESCRIPTIONS \} from '@\/utils\/styleFacts175'/);
+});
+console.log(`check-matchrim-ux175: ${n}/5`);

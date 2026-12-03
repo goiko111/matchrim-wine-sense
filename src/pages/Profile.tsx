@@ -33,27 +33,10 @@ import { fetchWinesByAttributes, type WinerimWineWithMatch } from '@/services/wi
 import { aggregateGrapes, aggregateRegions } from '@/utils/winerimDataAggregation';
 import { STYLE_RANGES, WINE_STYLE_CATALOG, suggestWineStylesForProfile, type PublicWineStyle } from '@/lib/winerimClassifier';
 import { PilotFeedback130 } from '@/components/PilotFeedback130';
+import { STYLE_DESCRIPTIONS } from '@/utils/styleFacts175';
 
 const RegionMap = React.lazy(() => import('@/components/RegionMap'));
 
-const STYLE_DESCRIPTIONS: Record<PublicWineStyle, string> = {
-  'Tinto Versátil': 'Tinto equilibrado y adaptable, ideal para moverse por cartas amplias sin perder seguridad.',
-  'Tinto de Estructura': 'Tinto con cuerpo, tanino y presencia, pensado para platos intensos y largas sobremesas.',
-  'Tinto Goloso': 'Tinto frutal, amable y envolvente, con sensación jugosa y accesible.',
-  'Tinto Ligero': 'Tinto fresco, ágil y fácil de beber, perfecto cuando buscas poca pesadez.',
-  'Blanco Goloso': 'Blanco con fruta, volumen y una sensación más redonda en boca.',
-  'Blanco Vital': 'Blanco vibrante, fresco y directo, con la acidez como protagonista.',
-  'Blanco de Carácter': 'Blanco seco con nervio y más profundidad, pensado para quien busca tensión y matiz.',
-  'Brut Elegante': 'Espumoso seco, fino y gastronómico, con acidez marcada y burbuja seria.',
-  'Burbuja Fresca': 'Espumoso alegre y frutal, fresco pero más amable.',
-  'Rosado Ligero': 'Rosado fresco, delicado y frutal, pensado para beber sin complicaciones.',
-  'Rosado Gastronómico': 'Rosado con más presencia y versatilidad en mesa.',
-  'Dulce Ligero': 'Dulce equilibrado y fresco, con azúcar sin perder agilidad.',
-  'Dulce Intenso': 'Dulce potente y envolvente, para postres, quesos o momentos de mucha intensidad.',
-  'Oxidativo/Maduro': 'Perfil maduro, complejo u oxidativo, con notas profundas y menos fruta primaria.',
-  Experimental: 'Vinos singulares o difíciles de encajar en categorías clásicas.',
-  'Vino de Terruño': 'Perfil marcado por origen, estructura y carácter de suelo o elaboración.',
-};
 
 type StyleRangeKey = 'P' | 'A' | 'D' | 'T' | 'Af';
 const MAX_PROFILE_FACET_CARDS = 6;
