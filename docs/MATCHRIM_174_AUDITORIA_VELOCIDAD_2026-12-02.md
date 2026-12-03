@@ -144,3 +144,27 @@ pudo caer sobre ella. Se paró y se avisó. Desde entonces el runner lee la pant
 
 No comprobado en el teléfono: el texto nuevo de «Plato» (no hay build 176); letra grande del sistema, cámara en vivo y
 test guardado con la red caída.
+
+## Candidata 176 (3-dic-2026) — subida a TestFlight
+
+- Encargo del propietario: «si, prepara la 176 y cuando la ia te explica lo que tiene el plato, no se podría corregir? lo
+  digo porque ese acompañamiento rojo son pimientos»; después, «Cuando esté lista, sube la 176».
+- Lleva, respecto a la 175: el resultado de «Plato» y «Menú de comida» en llano; **«¿No es esto? Corregir»** en cada
+  plato (lo corregido sustituye a lo leído, las ideas antiguas dan paso a «Ver vino para este plato» y la corrección
+  viaja a aiRIM y a la búsqueda en la carta); y una pantalla abierta desde una página en movimiento empieza arriba.
+- `candidate176-r1` (commit `8de6e8e`, QA nativo r324–r327 a la primera) no se subió: en su batería la ficha de estilo
+  se abrió una vez con el título tapado (lo mismo visto en el teléfono con la 175). No se encontró un único
+  desencadenante; el arreglo es general (congela la página un fotograma y, durante medio segundo, devuelve arriba
+  cualquier movimiento que no haga la persona con el dedo) y se comprobó con un movimiento tardío simulado: antes
+  fallaba, después pasa.
+- `candidate176-r2` en el commit `6257edb`: preparación, compilación y archivo `archive176-r2` firmado; QA nativo r329
+  (añadas, normal), r328 (añadas, máxima), r330 (catálogo, normal), r331 (catálogo, máxima), a la primera.
+- Simulador sobre compile176-r2: j02–j12 85/85, todas las pruebas de pantalla también con letra máxima, ux172 8/8,
+  ux176 9/9 (plato leído, corregido a «pimientos» y llevado a aiRIM), ux175 dos veces, 27 rutas sin fallos de pantalla.
+- Subida: `upload176-r1`, Apple acusó recibo (`appleUploadAcknowledged: true`), a la primera. No comprobado que ya se
+  pueda instalar. Solo beta interna.
+- Antes de construir, la primera tentativa no arrancó porque otra sesión tenía reservado el escritorio del Mac; se
+  esperó a su vencimiento con un único reintento.
+- Pendiente (no aplicado): propuesta de servidor para rehacer las ideas en la misma pantalla,
+  `docs/MATCHRIM_176_PROPUESTA_SERVIDOR_CORREGIR_PLATO_2026-12-03.md`.
+- No comprobado: la 176 en el iPhone real.
