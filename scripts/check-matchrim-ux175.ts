@@ -56,3 +56,17 @@ console.log(`check-matchrim-ux175: ${n}/5`);
   assert.match(app, /window\.setTimeout\(stop, 500\)/);
   console.log('  ok a new screen holds its top for half a second unless the person moves it');
 }
+
+// 177: a corrected dish is asked at once, the answer comes into view and speaks plainly (seen on the owner's iPhone
+// with 176: «Analizar» was below the fold and the answer said «Hipótesis de maridaje» and «Idea fuera de carta»).
+{
+  const fn = src('components/MatchrimFunction.tsx');
+  assert.match(fn, /autoReady177 = Boolean\(isNative && autoSubmit && nativeCanSend && !isLoading && initialInput1\?\.trim\(\) && input1 === initialInput1\)/);
+  assert.match(fn, /if \(autoReady177 && !autoSent177\.current\) \{ autoSent177\.current = true; void handleSubmit\(\); \}/);
+  assert.match(fn, /if \(isNative && advice\) adviceRef177\.current\?\.scrollIntoView\(\{ block: 'start' \}\)/);
+  assert.match(fn, /'Ideas de vino para tu plato, sin nota para ti'/);
+  assert.doesNotMatch(fn, /Hipótesis de maridaje, sin puntuación personal|Vino: \{restaurantSourceLabel/);
+  assert.match(src('pages/LiquidIntelligence.tsx'), /autoSubmit=\{isNative && searchParams\.get\('auto'\) === '1'\}/);
+  assert.match(src('components/wine-import/FoodPairingScanner.tsx'), /dish=\$\{encodeURIComponent\(fixed176\)\}&auto=1/);
+  console.log('  ok a corrected dish is asked at once and answered in plain words');
+}

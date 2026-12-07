@@ -681,7 +681,7 @@ const FoodPairingScannerSession = ({ initialMode = "menu", restaurantName, lockM
                 <div className="min-w-0 space-y-[12px] py-[16px]" data-testid="food-fixed176">
                   <p className="text-sm leading-6 text-slate-700">Las ideas de vino eran para lo que habíamos leído. Pídelas de nuevo para el plato como lo has escrito.</p>
                   <Button type="button" className="min-h-[44px] w-full min-w-0 gap-[12px] whitespace-normal bg-red-900 px-[12px] py-[10px] hover:bg-red-950 [&_svg]:shrink-0"
-                    onClick={() => navigate(`/inteligencia-liquida?function=wine-for-dish&dish=${encodeURIComponent(fixed176)}`, { state: restaurantCarryState(user?.id ?? null, contextWithMenu()) })}>
+                    onClick={() => navigate(`/inteligencia-liquida?function=wine-for-dish&dish=${encodeURIComponent(fixed176)}&auto=1`, { state: restaurantCarryState(user?.id ?? null, contextWithMenu()) })}>
                     <Sparkles className="h-4 w-4" />Ver vino para este plato
                   </Button>
                   <Button type="button" variant="outline" className="min-h-[44px] w-full min-w-0 gap-[12px] whitespace-normal bg-white px-[12px] py-[10px] [&_svg]:shrink-0" onClick={() => findBottle(fixed176)}>

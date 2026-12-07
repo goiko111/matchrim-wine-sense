@@ -230,6 +230,7 @@ const LiquidIntelligence = () => {
             onBack={handleBackToMenu}
             initialInput1={initialInput1}
             initialInput2={initialInput2}
+            autoSubmit={isNative && searchParams.get('auto') === '1'}
             initialRestaurantContext={isNative ? restaurantContext : undefined}
           />
         );

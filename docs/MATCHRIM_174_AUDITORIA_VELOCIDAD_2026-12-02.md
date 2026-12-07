@@ -168,3 +168,29 @@ test guardado con la red caída.
 - Pendiente (no aplicado): propuesta de servidor para rehacer las ideas en la misma pantalla,
   `docs/MATCHRIM_176_PROPUESTA_SERVIDOR_CORREGIR_PLATO_2026-12-03.md`.
 - No comprobado: la 176 en el iPhone real.
+
+## La 176 en el iPhone del propietario (7-dic)
+
+Recorridos y01–y09 con la cuenta de pruebas. Versión instalada: 176.
+
+- Foto de un plato: leída en 8,5 s como «Brocheta de carne con patatas fritas y salsa roja»; el resultado habla llano.
+- «¿No es esto? Corregir» abre el texto leído; al añadir «(son pimientos, no salsa)» el título cambia, aparece
+  «Corregido por ti. Cambiar» y los dos botones.
+- «Ver vino para este plato» lleva el plato corregido a aiRIM (campo «Plato» y «Carta de comida»); «Analizar»
+  respondió para la brocheta con pimientos.
+- Las páginas de estilo (Tinto Goloso, Rosado Gastronómico) abren arriba aunque se toquen con la lista en movimiento.
+
+Visto y arreglado en la rama (para una 177; sin compilar ni subir):
+
+- Al llegar a aiRIM desde un plato corregido había que bajar para encontrar «Analizar» y volver a bajar para ver la
+  respuesta. Ahora la pregunta se envía sola una vez (`&auto=1`) y la respuesta se trae a la vista.
+- La respuesta decía «Hipótesis de maridaje, sin puntuación personal» y dos veces «Idea fuera de carta;
+  disponibilidad no comprobada». Ahora: «Ideas de vino para tu plato, sin nota para ti»; las líneas sobre la carta solo
+  salen si la persona ha pegado una carta, y en palabras llanas; el título de cada idea es solo el vino cuando el plato
+  es el que se preguntó.
+- Simulador: `ux176.mjs` 13 de 13 (con respuesta simulada de `ai-wine-chat` solo para el plato corregido).
+
+Sin comprobar: «Menú de comida» con una carta real; texto grande del sistema; cámara en vivo.
+Del servidor, sin tocar: la línea final «Confianza media…» de aiRIM; «Encontrar vino» propone Navarra como región nueva
+aunque ya está probada; la ficha de un blanco nombra taninos en «Es como te gusta en todo».
+`check-matchrim-native-airim99.ts` falla igual con y sin estos cambios (literal de AiRimChat; ya fallaba).

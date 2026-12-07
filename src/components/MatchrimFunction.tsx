@@ -36,7 +36,7 @@ type ExamplePrompt = {
   input2?: string;
 };
 
-const MatchrimFunction: React.FC<MatchrimFunctionProps> = ({ functionType, onBack, initialInput1, initialInput2, initialRestaurantContext }) => {
+const MatchrimFunction: React.FC<MatchrimFunctionProps> = ({ functionType, onBack, initialInput1, initialInput2, autoSubmit, initialRestaurantContext }) => {
   const { user } = useAuth();
   const ownerId = user?.id ?? null;
   const navigate = useNavigate();
@@ -342,6 +342,13 @@ IMPORTANTE: Habla en primera persona. "En mi opinión", "Te sugiero".`
     if (isNative) setNativeRequestContext(null);
   };
 
+  // 177: the answer comes into view when it arrives, and a request that arrives ready (a dish the person has just
+  // corrected) is sent once without making them look for the button.
+  const adviceRef177 = useRef<HTMLElement | null>(null);
+  const autoSent177 = useRef(false);
+  const fold177 = (text: string) => text.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
+  useEffect(() => { if (isNative && advice) adviceRef177.current?.scrollIntoView({ block: 'start' }); }, [isNative, advice]);
+
   const handleSubmit = async () => {
     if (isLoading) return;
     const requestContext = isNative ? aiRimRequestContext95(ownerId, nativeContext) : null;
@@ -430,6 +437,10 @@ IMPORTANTE: Habla en primera persona. "En mi opinión", "Te sugiero".`
       state: restaurantCarryState(user?.id ?? null, restaurant),
     });
   };
+
+  const autoReady177 = Boolean(isNative && autoSubmit && nativeCanSend && !isLoading && initialInput1?.trim() && input1 === initialInput1);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useEffect(() => { if (autoReady177 && !autoSent177.current) { autoSent177.current = true; void handleSubmit(); } }, [autoReady177]);
 
   if (isNative && previousOwner.current !== user?.id) return <p role="status">Actualizando el contexto de esta cuenta...</p>;
 
@@ -583,16 +594,22 @@ IMPORTANTE: Habla en primera persona. "En mi opinión", "Te sugiero".`
         </div>
       </section>
 
+      {/* 177 (the 176 on the owner's iPhone): coming from a corrected dish, the person landed on a long form and had to
+          scroll to find «Analizar», then scroll again to find the answer, which was titled «Hipótesis de maridaje, sin
+          puntuación personal» with «Idea fuera de carta; disponibilidad no comprobada» twice. */}
       {isNative && requestNotice && <p role="status" className="mt-4 text-sm text-amber-900">{requestNotice}</p>}
       {isNative && sentNativeContext && advice && (
-        <section aria-label="Ideas de maridaje contextual" className="mt-7 space-y-4 [overflow-wrap:anywhere]">
-          <h2 className="text-base font-semibold text-slate-950">Hipótesis de maridaje, sin puntuación personal</h2>
+        <section ref={adviceRef177} data-testid="airim-advice177" aria-label="Ideas de maridaje contextual" className="mt-7 scroll-mt-[calc(16px+var(--matchrim-safe-top,0px))] space-y-4 [overflow-wrap:anywhere]">
+          <h2 className="text-base font-semibold text-slate-950">{functionType === 'wine-for-dish' ? 'Ideas de vino para tu plato, sin nota para ti'
+            : functionType === 'dish-for-wine' ? 'Ideas de plato para tu vino' : 'Cómo va este vino con este plato'}</h2>
           {!advice.options.length && <p className="text-sm text-slate-600">No hay una combinación justificable con el contexto aportado.</p>}
           {advice.options.map((option, index) => (
             <article key={index} className="border-b border-slate-200 pb-4">
-              <h3 className="font-semibold text-slate-950">{option.wine} con {option.dish}</h3>
-              <p className="mt-1 text-xs text-amber-900">Vino: {restaurantSourceLabel(option.wine, restaurant.wineMenu)}</p>
-              <p className="mt-1 text-xs text-amber-900">Plato: {restaurantSourceLabel(option.dish, restaurant.foodMenu)}</p>
+              <h3 className="font-semibold text-slate-950">{isNative && functionType === 'wine-for-dish' && fold177(option.dish) === fold177(input1) ? option.wine : `${option.wine} con ${option.dish}`}</h3>
+              {restaurant.wineMenu.trim() && <p className="mt-1 text-xs text-amber-900">{restaurantSourceLabel(option.wine, restaurant.wineMenu).startsWith('Nombre')
+                ? 'Este vino está en la carta que has pegado; confirma que lo tienen hoy.' : 'Este vino no está en la carta que has pegado: es una idea general.'}</p>}
+              {restaurant.foodMenu.trim() && !restaurantSourceLabel(option.dish, restaurant.foodMenu).startsWith('Nombre') && fold177(option.dish) !== fold177(input1)
+                && <p className="mt-1 text-xs text-amber-900">Este plato no está en el menú que has pegado.</p>}
               <p className="mt-2 whitespace-pre-wrap text-sm leading-6 text-slate-700">{option.reason}</p>
             </article>
           ))}
