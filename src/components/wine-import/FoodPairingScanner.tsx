@@ -260,11 +260,9 @@ const FoodPairingScannerSession = ({ initialMode = "menu", restaurantName, lockM
       });
 
       if (scanResult?.dishes?.length) {
-        toast.success(
-          mode === "menu"
-            ? `${scanResult.dishes.length} lecturas para revisar`
-            : "Plato analizado"
-        );
+        // 178: on iOS «Plato analizado» covered the «Resultado» title it announced; the result itself says it.
+        if (mode === "menu") toast.success(`${scanResult.dishes.length} lecturas para revisar`);
+        else if (!isNative) toast.success("Plato analizado");
       } else {
         toast.info("No he podido detectar platos claros. Prueba con una foto más cercana.");
       }

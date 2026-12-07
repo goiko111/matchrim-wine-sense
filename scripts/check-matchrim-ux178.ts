@@ -57,4 +57,26 @@ test('correcting a label forgets the wrong reading in Home, never a saved one', 
   }) as unknown as void;
 });
 
+test('the guided aiRIM form puts «Analizar» next to the question and speaks plainly', () => {
+  const fn = src('components/MatchrimFunction.tsx');
+  assert.ok(fn.indexOf('Analizando...') < fn.indexOf('data-testid="airim-restaurant178"'), 'the button comes before the restaurant fields');
+  assert.match(fn, /<summary className="flex min-h-\[44px\] cursor-pointer items-center text-base font-semibold text-slate-950">En el restaurante \(opcional\)<\/summary>/);
+  assert.match(fn, /<p role="status">\{plainContext178\(sentNativeContext \?\? nativeContext\)\}<\/p>/);
+  assert.doesNotMatch(fn, /Para responderte usaré|no es una afinidad personal/);
+});
+
+test('a wine not found leaves the name as read in the search box, to be corrected and searched again', () => {
+  const page = src('components/wine-import/CandidateRecovery286.tsx');
+  assert.match(page, /Si el nombre está mal leído, corrígelo aquí y busca\./);
+  assert.match(page, /const read178 = isPendingLocalIdentity109\(candidate\) \? labelName156\(reading\?\.lines\) : candidate\.name;[\s\S]{0,200}prefill178\.current = read178\.slice\(0, 100\)/);
+  assert.doesNotMatch(page, /'No hemos encontrado candidatos|> Reintentar con el texto leído/);
+});
+
+test('adding a wine by hand shows name, winery and vintage; the rest waits folded on iOS', () => {
+  const page = src('pages/MyWines.tsx');
+  assert.match(page, /<MoreWineFields178 native=\{isNative\} filled=\{Boolean\(formData\.region \|\| formData\.country \|\| formData\.grape_varieties \|\| formData\.alcohol_content \|\| formData\.tasting_notes\)\}>/);
+  const from = page.indexOf('<MoreWineFields178 native'), to = page.indexOf('</MoreWineFields178>');
+  assert.ok(from < page.indexOf('htmlFor="region"') && page.indexOf('htmlFor="notes"') < to && to < page.indexOf('htmlFor="personal"') && page.indexOf('htmlFor="vintage"') < from);
+});
+
 console.log(`check-matchrim-ux178: ${n} ok`);

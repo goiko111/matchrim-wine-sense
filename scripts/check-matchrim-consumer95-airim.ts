@@ -9,7 +9,7 @@ import { resolveScanProfile, type ScanProfileSnapshot } from '../src/utils/scanP
 import { calculateLearnedMatchrimProfile, type TrainableWine } from '../src/utils/matchrimLearning';
 import { cellarTrainingRows, makeCellarCatalogEvidence } from '../src/utils/bodegaAffinity';
 import { generateMatchrimCode } from '../src/utils/matchrimPassport';
-import { AIRIM_EVIDENCE_GUARDRAILS, AIRIM_PLAIN_STYLE172 } from '../src/utils/aiRimGrounding';
+import { AIRIM_EVIDENCE_GUARDRAILS, AIRIM_PLAIN_REASON178, AIRIM_PLAIN_STYLE172, previousExchange178 } from '../src/utils/aiRimGrounding';
 import * as restaurant from '../src/utils/restaurantPairingContext';
 import * as profile95 from '../supabase/functions/_shared/matchrim-profile95';
 
@@ -114,7 +114,7 @@ function mount(componentName: 'AiRimConversation' | 'MatchrimFunction', native: 
     useToast: () => ({ toast: () => {} }), toast: { error: () => {} }, supabase,
     calculateLearnedMatchrimProfile: wrapper.exports.calculateLearnedMatchrimProfile,
     NATIVE_MATCHRIM_LEARNING_MODEL: profile95.NATIVE_MATCHRIM_LEARNING_MODEL,
-    cellarTrainingRows, generateMatchrimCode, AIRIM_EVIDENCE_GUARDRAILS, AIRIM_PLAIN_STYLE172,
+    cellarTrainingRows, generateMatchrimCode, AIRIM_EVIDENCE_GUARDRAILS, AIRIM_PLAIN_STYLE172, AIRIM_PLAIN_REASON178, previousExchange178,
     picksFor172: () => [], // 172: no catalogue wines remembered in this render
     loadMatchrimScanProfile: (id: string, signal: AbortSignal) => { loads.push(id); return profileLoad(id, signal); },
     streamAiRimResponse: async (request: unknown, onData: (s: string) => void) => { streams.push(request); onData('Controlled legacy stream95'); },
@@ -225,11 +225,11 @@ async function main() {
       const h = mount(component, true); const late = deferred<ScanProfileSnapshot>(); h.setProfileLoad(() => late.promise);
       try {
         await h.flush(); assert.equal(h.button(component === 'AiRimConversation' ? 'Enviar pregunta' : 'Analizar').props.disabled, true);
-        h.send(); await h.flush(); assert.equal(h.invokes.length, 0); assert.match(h.text(), /Cargando tu perfil/);
+        h.send(); await h.flush(); assert.equal(h.invokes.length, 0); assert.match(h.text(), /Cargando tu(s gustos| perfil)/);
         late.resolve(quiz()); await h.flush(); h.send(); await h.flush(); assert.equal(h.invokes.length, 1);
         assert.equal(h.invokes[0].body.matchrimLearningModel, profile95.NATIVE_MATCHRIM_LEARNING_MODEL);
         assert(h.invokes[0].body.context.includes('potencia 0, acidez 2.4'));
-        assert.match(h.text(), /Contexto enviado/);
+        assert.match(h.text(), /Contexto enviado|Te responderé con tus gustos/);
       } finally { h.unmount(); late.resolve(quiz()); }
     });
     await check(`${component}: actual failed learning query remains explicit with base context`, async () => {
@@ -240,7 +240,7 @@ async function main() {
         await h.flush(); h.send(); await h.flush(); assert.equal(h.invokes.length, 1);
         assert.match(h.invokes[0].body.context, /no se pudieron consultar/);
         assert.doesNotMatch(h.invokes[0].body.context, /Sin aprendizaje|confianza\s*\d/);
-        assert.match(h.text(), /valoraciones no disponibles/);
+        assert.match(h.text(), /valoraciones no disponibles|no puedo leer tus valoraciones/);
       } finally { h.unmount(); }
     });
     await check(`${component}: actual request receipt stays frozen for the in-flight request`, async () => {
@@ -250,8 +250,8 @@ async function main() {
         await h.flush(); h.send(); await h.flush(); const sent = h.invokes[0].body.context;
         h.profileReply.value = quiz({ source: 'learned', samples: 8, profile: { ...base, acidez: 5 } });
         h.setOwner('owner-a95'); await h.flush();
-        assert.equal(h.invokes[0].body.context, sent); assert.match(h.text(), /Perfil Matchrim base/);
-        assert.doesNotMatch(h.text(), /Perfil \+ 8/);
+        assert.equal(h.invokes[0].body.context, sent); assert.match(h.text(), /Perfil Matchrim base|Te responderé con tus gustos del test\./);
+        assert.doesNotMatch(h.text(), /Perfil \+ 8|los 8 vinos/);
       } finally { h.unmount(); response.resolve({ data: { success: true, response: 'Late old response' }, error: null }); }
     });
     await check(`${component}: actual owner render/effects discard old profile and ignored-abort response`, async () => {
@@ -274,7 +274,7 @@ async function main() {
       try {
         await h.flush(); h.setOwner('owner-b95'); await h.flush();
         old.resolve(quiz({ source: 'learned', samples: 12 })); await h.flush();
-        assert.match(h.text(), /Cargando tu perfil/); assert.doesNotMatch(h.text(), /Perfil \+ 12/);
+        assert.match(h.text(), /Cargando tu(s gustos| perfil)/); assert.doesNotMatch(h.text(), /Perfil \+ 12/);
         h.send(); await h.flush(); assert.equal(h.invokes.length, 0);
         current.resolve(quiz({ profile: null, source: 'unavailable', status: 'base-error' })); await h.flush();
         h.setInput('Consulta nueva95'); h.send(); await h.flush();

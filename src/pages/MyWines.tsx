@@ -1,5 +1,5 @@
 import { ratedWinesChanged168 } from '@/hooks/useRatedWines157';
-import { useState, useEffect, useLayoutEffect, useMemo, useRef } from "react";
+import { useState, useEffect, useLayoutEffect, useMemo, useRef, type ReactNode } from "react";
 import { confirm135 } from '@/utils/nativeConfirm135';
 import { Capacitor } from '@capacitor/core';
 import { CellarWineAffinity } from '@/components/CellarWineAffinity';
@@ -258,6 +258,15 @@ const getStoredAffinityTrace = (wine: UserWine) => {
     confidence: Number.isFinite(confidence) ? Math.round(confidence) : null,
   };
 };
+
+// 178 (first-time walk): «Con el nombre basta; el resto es opcional» stood over nine fields. On iOS the ones nobody
+// knows by heart (region, country, grapes, alcohol, tasting notes) wait folded, open when they already hold something.
+const MoreWineFields178 = ({ native, filled, children }: { native: boolean; filled: boolean; children: ReactNode }) => native
+  ? <details data-testid="add-more178" open={filled || undefined} className="border-y border-stone-200">
+      <summary className="flex min-h-[44px] cursor-pointer items-center text-sm font-medium text-stone-800">Más datos del vino (opcional)</summary>
+      <div className="space-y-4 pb-4">{children}</div>
+    </details>
+  : <>{children}</>;
 
 const MyWinesForOwner = () => {
   const isNative = Capacitor.isNativePlatform();
@@ -2526,6 +2535,7 @@ const MyWinesForOwner = () => {
                   </div>
                 </div>
 
+                <MoreWineFields178 native={isNative} filled={Boolean(formData.region || formData.country || formData.grape_varieties || formData.alcohol_content || formData.tasting_notes)}>
                 <div className={isNative ? 'grid min-w-0 grid-cols-[repeat(auto-fit,minmax(min(100%,12rem),1fr))] gap-4' : 'grid grid-cols-2 gap-4'}>
                   <div>
                     <Label htmlFor="region">Región</Label>
@@ -2580,6 +2590,7 @@ const MyWinesForOwner = () => {
                     rows={3}
                   />
                 </div>
+                </MoreWineFields178>
 
                 <div>
                   <Label htmlFor="personal">{isNative ? "Mi nota" : "Nota Personal"}</Label>

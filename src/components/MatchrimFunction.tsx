@@ -36,6 +36,13 @@ type ExamplePrompt = {
   input2?: string;
 };
 
+const plainContext178 = (context: { state: string; ownerId: string | null; samples: number | null }) =>
+  context.state === 'pending' ? 'Cargando tus gustos…'
+    : context.state === 'general' ? (context.ownerId ? 'Aún no tengo tus gustos, así que te daré una idea general. Haz el test para afinar.' : 'Sin cuenta te daré una idea general.')
+      : context.state === 'learned' ? `Te responderé con tus gustos: el test y ${context.samples === 1 ? 'el vino que has valorado' : `los ${context.samples} vinos que has valorado`}.`
+        : context.state === 'learning-unavailable' ? 'Te responderé con tus gustos del test; ahora no puedo leer tus valoraciones.'
+          : 'Te responderé con tus gustos del test.';
+
 const MatchrimFunction: React.FC<MatchrimFunctionProps> = ({ functionType, onBack, initialInput1, initialInput2, autoSubmit, initialRestaurantContext }) => {
   const { user } = useAuth();
   const ownerId = user?.id ?? null;
@@ -344,6 +351,8 @@ IMPORTANTE: Habla en primera persona. "En mi opinión", "Te sugiero".`
 
   // 177: the answer comes into view when it arrives, and a request that arrives ready (a dish the person has just
   // corrected) is sent once without making them look for the button.
+  const [restaurantOpen178, setRestaurantOpen178] = useState(() => Boolean(initialRestaurantContext && (initialRestaurantContext.restaurantName || initialRestaurantContext.budget
+    || initialRestaurantContext.wineMenu || (initialRestaurantContext.service && initialRestaurantContext.service !== 'any'))));
   const adviceRef177 = useRef<HTMLElement | null>(null);
   const autoSent177 = useRef(false);
   const fold177 = (text: string) => text.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
@@ -466,9 +475,10 @@ IMPORTANTE: Habla en primera persona. "En mi opinión", "Te sugiero".`
 
       <section className="mt-7 space-y-4" aria-label="Datos para la recomendación">
         {isNative ? <div className="text-sm leading-6 text-slate-700" data-testid="airim-consumer-context">
-          <p className="font-semibold">{sentNativeContext ? 'Contexto enviado: ' : 'Para responderte usaré: '}{(sentNativeContext ?? nativeContext).label}</p>
-          <p role="status">{(sentNativeContext ?? nativeContext).notice}</p>
-          <p>Un consejo general no es una afinidad personal con una botella.</p>
+          {/* 178: «Perfil Matchrim base», «esta lectura no contiene valoraciones verificables utilizables» and «no es una
+              afinidad personal» said in report voice what one plain sentence says. What is sent to the model is unchanged. */}
+          <p role="status">{plainContext178(sentNativeContext ?? nativeContext)}</p>
+          <p>Son ideas de qué tipo de vino pedir, no una nota para una botella concreta.</p>
           <Button variant="ghost" className="min-h-11 gap-2" onClick={() => { invalidateRequest(); navigate('/escanear'); }}><ScanLine className="h-4 w-4" />Escanear etiqueta o carta</Button>
         </div> : profileContext && (
           <div className="flex items-start gap-3 rounded-lg border border-slate-200 bg-white p-3 text-sm text-slate-700 shadow-sm">
@@ -524,43 +534,6 @@ IMPORTANTE: Habla en primera persona. "En mi opinión", "Te sugiero".`
           </div>
         )}
 
-        {isNative && (
-          <section className="space-y-3 border-y border-slate-200 py-4 [overflow-wrap:anywhere]" aria-label="Contexto del restaurante">
-            <h2 className="text-base font-semibold text-slate-950">En el restaurante</h2>
-            <label className="block text-sm font-medium text-slate-800">
-              Restaurante (opcional)
-              <Input value={restaurant.restaurantName} maxLength={200} disabled={isLoading} onChange={(event) => { invalidateRequest(); setRestaurant({ ...restaurant, restaurantName: event.target.value }); }} />
-            </label>
-            <div className="grid grid-cols-2 gap-3">
-              <label className="text-sm font-medium text-slate-800">Presupuesto máximo
-                <Input value={restaurant.budget} inputMode="decimal" maxLength={20} disabled={isLoading} onChange={(event) => { invalidateRequest(); setRestaurant({ ...restaurant, budget: event.target.value }); }} />
-              </label>
-              <label className="text-sm font-medium text-slate-800">Moneda
-                <select aria-label="Moneda" className="h-10 w-full rounded-md border border-slate-200 bg-white px-2" value={restaurant.currency} disabled={isLoading} onChange={(event) => { invalidateRequest(); setRestaurant({ ...restaurant, currency: event.target.value as RestaurantPairingContext['currency'] }); }}>
-                  <option value="">Sin indicar</option>
-                  {['EUR', 'USD', 'GBP', 'CHF', 'MXN', 'JPY'].map((currency) => <option key={currency} value={currency}>{currency}</option>)}
-                </select>
-              </label>
-            </div>
-            <label className="block text-sm font-medium text-slate-800">Copa o botella
-              <select aria-label="Servicio solicitado" className="h-10 w-full rounded-md border border-slate-200 bg-white px-2" value={restaurant.service} disabled={isLoading} onChange={(event) => { invalidateRequest(); setRestaurant({ ...restaurant, service: event.target.value as RestaurantPairingContext['service'] }); }}>
-                <option value="any">Sin preferencia</option><option value="glass">Copa</option><option value="bottle">Botella</option>
-              </select>
-            </label>
-            <label className="block text-sm font-medium text-slate-800">Carta de comida (pega aquí el texto)
-              <Textarea value={restaurant.foodMenu} rows={3} maxLength={12000} disabled={isLoading} onChange={(event) => { invalidateRequest(); setRestaurant({ ...restaurant, foodMenu: event.target.value }); }} />
-            </label>
-            <label className="block text-sm font-medium text-slate-800">Carta de vinos (pega aquí el texto)
-              <Textarea value={restaurant.wineMenu} rows={3} maxLength={12000} disabled={isLoading} onChange={(event) => { invalidateRequest(); setRestaurant({ ...restaurant, wineMenu: event.target.value }); }} />
-            </label>
-            <p className="text-sm leading-6 text-amber-900">No sabemos si el restaurante tiene hoy esos vinos, a qué precio ni si los sirve por copa. Para alergias, pregunta en el restaurante.</p>
-            <Button variant="outline" className="min-h-11 w-full whitespace-normal" disabled={isLoading || !input1.trim() || !restaurantBudgetValid(restaurant)} onClick={scanForSelection}>
-              <ScanLine className="mr-2 h-4 w-4 shrink-0" />
-              {functionType === 'wine-for-dish' ? 'Buscar en la carta de vinos' : 'Buscar plato en el menú'}
-            </Button>
-          </section>
-        )}
-
         <div className="flex flex-wrap gap-2">
           <Button
             onClick={handleSubmit}
@@ -592,6 +565,49 @@ IMPORTANTE: Habla en primera persona. "En mi opinión", "Te sugiero".`
             </Button>
           )}
         </div>
+
+        {isNative && (
+          /* 178 (first-time walk): the optional restaurant fields stood between the question and «Analizar», which
+             started below the fold. They now follow the button, folded until the person opens or has filled them. */
+          <details className="border-y border-slate-200 [overflow-wrap:anywhere]" aria-label="Contexto del restaurante" data-testid="airim-restaurant178"
+            open={restaurantOpen178 || undefined} onToggle={(event) => setRestaurantOpen178((event.currentTarget as HTMLDetailsElement).open)}>
+            <summary className="flex min-h-[44px] cursor-pointer items-center text-base font-semibold text-slate-950">En el restaurante (opcional)</summary>
+            <div className="space-y-3 pb-4">
+            <p className="text-sm leading-6 text-slate-600">Si quieres, dinos cuánto quieres gastar o pega la carta, y lo tendremos en cuenta.</p>
+            <label className="block text-sm font-medium text-slate-800">
+              Restaurante (opcional)
+              <Input value={restaurant.restaurantName} maxLength={200} disabled={isLoading} onChange={(event) => { invalidateRequest(); setRestaurant({ ...restaurant, restaurantName: event.target.value }); }} />
+            </label>
+            <div className="grid grid-cols-2 gap-3">
+              <label className="text-sm font-medium text-slate-800">Presupuesto máximo
+                <Input value={restaurant.budget} inputMode="decimal" maxLength={20} disabled={isLoading} onChange={(event) => { invalidateRequest(); setRestaurant({ ...restaurant, budget: event.target.value }); }} />
+              </label>
+              <label className="text-sm font-medium text-slate-800">Moneda
+                <select aria-label="Moneda" className="h-10 w-full rounded-md border border-slate-200 bg-white px-2" value={restaurant.currency} disabled={isLoading} onChange={(event) => { invalidateRequest(); setRestaurant({ ...restaurant, currency: event.target.value as RestaurantPairingContext['currency'] }); }}>
+                  <option value="">Sin indicar</option>
+                  {['EUR', 'USD', 'GBP', 'CHF', 'MXN', 'JPY'].map((currency) => <option key={currency} value={currency}>{currency}</option>)}
+                </select>
+              </label>
+            </div>
+            <label className="block text-sm font-medium text-slate-800">Copa o botella
+              <select aria-label="Servicio solicitado" className="h-10 w-full rounded-md border border-slate-200 bg-white px-2" value={restaurant.service} disabled={isLoading} onChange={(event) => { invalidateRequest(); setRestaurant({ ...restaurant, service: event.target.value as RestaurantPairingContext['service'] }); }}>
+                <option value="any">Sin preferencia</option><option value="glass">Copa</option><option value="bottle">Botella</option>
+              </select>
+            </label>
+            <label className="block text-sm font-medium text-slate-800">Carta de comida (pega aquí el texto)
+              <Textarea value={restaurant.foodMenu} rows={3} maxLength={12000} disabled={isLoading} onChange={(event) => { invalidateRequest(); setRestaurant({ ...restaurant, foodMenu: event.target.value }); }} />
+            </label>
+            <label className="block text-sm font-medium text-slate-800">Carta de vinos (pega aquí el texto)
+              <Textarea value={restaurant.wineMenu} rows={3} maxLength={12000} disabled={isLoading} onChange={(event) => { invalidateRequest(); setRestaurant({ ...restaurant, wineMenu: event.target.value }); }} />
+            </label>
+            <p className="text-sm leading-6 text-amber-900">No sabemos si el restaurante tiene hoy esos vinos, a qué precio ni si los sirve por copa. Para alergias, pregunta en el restaurante.</p>
+            <Button variant="outline" className="min-h-11 w-full whitespace-normal" disabled={isLoading || !input1.trim() || !restaurantBudgetValid(restaurant)} onClick={scanForSelection}>
+              <ScanLine className="mr-2 h-4 w-4 shrink-0" />
+              {functionType === 'wine-for-dish' ? 'Buscar en la carta de vinos' : 'Buscar plato en el menú'}
+            </Button>
+            </div>
+          </details>
+        )}
       </section>
 
       {/* 177 (the 176 on the owner's iPhone): coming from a corrected dish, the person landed on a long form and had to

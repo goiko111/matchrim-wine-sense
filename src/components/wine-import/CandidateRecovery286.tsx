@@ -20,6 +20,8 @@ import { ScanWaiting139 } from '@/components/ScanWaiting139';
 import { labelLines145, shortNames145 } from '@/utils/scanKind144';
 import { thinLabel158 } from '@/utils/thinLabel158';
 import { autoLink139, labelVintage139, SCAN_STEPS139 } from '@/utils/autoLink139';
+import { isPendingLocalIdentity109 } from '@/utils/nativeSingleLabel109';
+import { labelName156 } from '@/utils/labelName156';
 
 type Props = {
   candidate: WineCandidate; contextKey: string; profile: MatchrimProfileLike | null; disabled: boolean;
@@ -50,6 +52,7 @@ export const CandidateRecovery286 = ({ candidate, contextKey, profile, disabled,
   // 139: which step the wait is in (1 searching, 2 checking the sheet); linking hides the list while a clear label is applied.
   const [step, setStep] = useState(1), [linking, setLinking] = useState(false);
   const [typed, setTyped] = useState('');
+  const prefill178 = useRef('');
   const pending = useRef<AbortController | null>(null);
   const heading = useRef<HTMLHeadingElement | null>(null);
   const current = useRef({ contextKey, disabled, onConfirmed });
@@ -103,7 +106,14 @@ export const CandidateRecovery286 = ({ candidate, contextKey, profile, disabled,
         // 146: with a wine on screen the notice only worried («Algunas búsquedas no se han completado» above the right wine).
         ? ''
         : found.unavailable ? 'No podemos conectar con Winerim. Puedes reintentar; tu vino no ha cambiado.'
-          : 'No hemos encontrado candidatos con el texto leído. Escribe el nombre o la bodega.');
+          // 178 (first-time walk): «candidatos con el texto leído» over an empty search box. The name as it was read now
+          // waits in the box, so a misread name is corrected there and searched again.
+          : 'No hemos encontrado este vino en Winerim. Si el nombre está mal leído, corrígelo aquí y busca.');
+      if (found.decision.mode === 'none' && !found.unavailable && !manualQuery) {
+        // 178: the box starts with what was read, so the person corrects a letter instead of typing it all. A reading with no name yet uses the tallest line of the label.
+        const read178 = isPendingLocalIdentity109(candidate) ? labelName156(reading?.lines) : candidate.name;
+        if (read178) setTyped(current => { if (current) return current; prefill178.current = read178.slice(0, 100); return prefill178.current; });
+      }
     } catch { if (active()) setNotice('No se ha podido consultar Winerim. Puedes reintentar; tu vino no ha cambiado.'); }
     finally { finish(); }
     // 139: finish() released the search, so the tap's own path can run for the clear label.
@@ -180,7 +190,7 @@ export const CandidateRecovery286 = ({ candidate, contextKey, profile, disabled,
   const more = sift157 ? [...found157.filter(value => !fits157(value)), ...rest157] : rest157;
   const none157 = sift157 && shown.length === 0 && !linking;
   // 158: only when a reading exists, the person has not typed a search, and no wine was put forward for it.
-  const thin158 = Boolean(reading) && !typed.trim() && decision != null && decision.mode !== 'one' && shown.length === 0 && thinLabel158(labelLines157);
+  const thin158 = Boolean(reading) && (!typed.trim() || typed === prefill178.current) && decision != null && decision.mode !== 'one' && shown.length === 0 && thinLabel158(labelLines157);
   // 150: while the search runs the sheet shows the wait and nothing else (it showed an empty search box and five
   // buttons under it), and the sheet's own title already asks «¿Cuál es tu vino?», so the list does not ask again.
   const searching150 = busy && !decision;
@@ -229,7 +239,7 @@ export const CandidateRecovery286 = ({ candidate, contextKey, profile, disabled,
       </div>
     </form>}
     {!busy && decision?.mode === 'none' && <Button type="button" variant="outline" disabled={disabled} onClick={() => void find()}
-      className="h-auto min-h-11 w-full gap-2 whitespace-normal py-3"><BookOpen aria-hidden="true" className="h-4 w-4 shrink-0" /> Reintentar con el texto leído</Button>}
+      className="h-auto min-h-11 w-full gap-2 whitespace-normal py-3"><BookOpen aria-hidden="true" className="h-4 w-4 shrink-0" /> Buscar otra vez con lo que pone la etiqueta</Button>}
     {!busy && !linking && decision && !none157 && <KeepUnlisted156 reading={reading} open={decision.mode === 'none'} onSaved={onKept} labelPhoto={labelPhoto} />}
     {!busy && !linking && decision && <PilotFeedback130 label="Pedir a Winerim que añada este vino"
       context={{ where: 'candidatos', read: reading?.lines.map(line => line.text) ?? candidate.evidence,

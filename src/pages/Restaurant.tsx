@@ -367,7 +367,8 @@ const RestaurantSession = ({ owner }: { owner: string }) => {
       }}><Trash2 className="h-4 w-4 shrink-0" />Empezar de cero</Button>
     </div>
     {/* 156: «hay que explicar bien que esto es para el restaurante: saco la carta de platos, luego la de vinos…». Three numbered steps say it before anything is asked. */}
-    {native ? <ol className={`my-3 space-y-3 p-4 [html.matchrim-accessibility-text_&]:p-[12px] ${card150}`} aria-label="Cómo funciona" data-testid="restaurant-steps156">
+    {/* 178: once a menu is in, the three steps pushed the lists and «Siguiente» off the first screen; they are for the empty start only. */}
+    {native && (foods.length || wines.length || state.documents.length) ? null : native ? <ol className={`my-3 space-y-3 p-4 [html.matchrim-accessibility-text_&]:p-[12px] ${card150}`} aria-label="Cómo funciona" data-testid="restaurant-steps156">
       {[['Fotografía la carta de platos', 'O pega el enlace si la carta está en una web.'], ['Fotografía la carta de vinos', 'Leemos los vinos y sus precios.'], ['Te decimos qué vino pedir', 'Con cada plato, y si ese vino encaja con tus gustos.']].map(([title, hint], index) =>
         <li key={title} className="flex items-start gap-3 [html.matchrim-accessibility-text_&]:gap-[8px]"><span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-red-900 text-sm font-bold text-white [html.matchrim-accessibility-text_&]:h-[32px] [html.matchrim-accessibility-text_&]:w-[32px] [html.matchrim-accessibility-text_&]:text-[18px]" aria-hidden="true">{index + 1}</span>
           <span className="min-w-0"><span className="block text-sm font-semibold text-stone-950">{title}</span><span className="block text-xs leading-5 text-stone-600">{hint}</span></span></li>)}
