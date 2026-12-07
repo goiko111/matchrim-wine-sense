@@ -314,6 +314,9 @@ const WineMenuScannerSession = ({
   // many photos make up this list. Display only: none of this is saved or reaches the profile.
   const [estimates139, setEstimates139] = useState<Map<string, ListingMatch139 | null>>(new Map());
   const [picked139, setPicked139] = useState<Map<string, number>>(new Map());
+  // 178: a line matched by itself to a wine of the store could not be told «no es este»; the note stood. Lines the
+  // person rejects show no note until they say otherwise.
+  const [rejected178, setRejected178] = useState<Set<string>>(new Set());
   const [lineQuery163, setLineQuery163] = useState<Map<string, string>>(new Map());
   const [menuPages139, setMenuPages139] = useState(1);
   // 140: which lines have their other wines open. Closed until asked: six options under every line made the list endless.
@@ -515,6 +518,7 @@ const WineMenuScannerSession = ({
     estimateRequested139.current.clear();
     setEstimates139(new Map());
     setPicked139(new Map());
+    setRejected178(new Set());
     setOpenChoices140(new Set());
     setMenuPages139(1);
   };
@@ -645,11 +649,12 @@ const WineMenuScannerSession = ({
     if (verified.state === 'ready') return menuVerdict139({ score: verified.score, title: verified.title }, null, profile139);
     if (isLiteralWineStyle95(wine)) return { kind: 'pending' };
     const key = menuLineKey139(wine);
+    if (rejected178.has(key) && !picked139.has(key)) return { kind: 'none' };
     return menuVerdict139(null, estimates139.has(key) ? estimates139.get(key) : undefined, profile139, picked139.get(key), estimatesOn139,
       { name: wine.nombre, bottlePrice: menuBottlePrice140(wine) });
   };
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  const verdicts139 = useMemo(() => isNative ? scannedWines.map(verdict139) : [], [isNative, scannedWines, estimates139, picked139, profile139, estimatesOn139]);
+  const verdicts139 = useMemo(() => isNative ? scannedWines.map(verdict139) : [], [isNative, scannedWines, estimates139, picked139, rejected178, profile139, estimatesOn139]);
   const pendingEstimates139 = verdicts139.filter(verdict => verdict.kind === 'loading').length;
 
   const scannedWineTypes = useMemo(
@@ -1581,6 +1586,8 @@ const WineMenuScannerSession = ({
         {verdict.kind === 'estimate' && verdict.chosen && <Button type="button" variant="ghost" className="mt-1 h-auto min-h-[44px] whitespace-normal px-0 text-left text-sm font-medium text-red-900 underline underline-offset-4"
           onClick={() => setPicked139(current => { const next = new Map(current); next.delete(menuLineKey139(wine)); return next; })}>Elegir otro vino de esta bodega</Button>}
         {verdict.kind === 'likely' && closedChoices140(wine, '¿Es otro? Elegir', verdict.options)}
+        {verdict.kind === 'estimate' && !verdict.chosen && <Button type="button" variant="ghost" data-testid="menu-reject178" className="mt-1 h-auto min-h-[44px] whitespace-normal px-0 text-left text-sm font-medium text-red-900 underline underline-offset-4"
+          onClick={() => setRejected178(current => new Set(current).add(menuLineKey139(wine)))}>¿No es este vino? Quitar la nota</Button>}
       </div>; }
       if (verdict.kind === 'range') return <section className="min-w-0 border-y border-stone-200 py-4" aria-label="Cuánto encaja contigo" data-testid="native-menu-range-detail139">
         <h4 className="text-lg font-semibold leading-6 text-slate-950">{menuVerdictText139(verdict)}</h4>
@@ -1596,8 +1603,10 @@ const WineMenuScannerSession = ({
       </section>;
       if (verdict.kind === 'loading') return <p role="status" className="flex items-center gap-2 border-y border-stone-200 py-4 text-sm text-stone-700"><Loader2 className="h-4 w-4 shrink-0 animate-spin" aria-hidden="true" />Buscando en Winerim…</p>;
       if (verdict.kind === 'none') return <section className="min-w-0 border-y border-stone-200 py-4 text-sm" data-testid="native-menu-none139">
-        <h4 className="text-base font-semibold text-slate-950">No lo hemos encontrado en Winerim</h4>
+        <h4 className="text-base font-semibold text-slate-950">{rejected178.has(menuLineKey139(wine)) ? 'Hemos quitado la nota: no era el mismo vino' : 'No lo hemos encontrado en Winerim'}</h4>
         <p className="mt-2 leading-6 text-stone-600">No significa que no te vaya a gustar. Puedes buscarlo tú mismo aquí abajo.</p>
+        {rejected178.has(menuLineKey139(wine)) && <Button type="button" variant="ghost" data-testid="menu-unreject178" className="mt-1 h-auto min-h-[44px] whitespace-normal px-0 text-left text-sm font-medium text-red-900 underline underline-offset-4"
+          onClick={() => setRejected178(current => { const next = new Set(current); next.delete(menuLineKey139(wine)); return next; })}>Sí era este vino. Volver a mostrar la nota</Button>}
       </section>;
       return <NativeAffinitySummary result={nativeMenuWineAffinity(wine, scanProfile?.profile ?? null)} />;
     }

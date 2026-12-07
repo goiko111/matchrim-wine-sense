@@ -43,6 +43,18 @@ export const markScannedSaved144 = (ownerId: string | null, wine: Pick<ScannedWi
     window.localStorage.setItem(KEY, JSON.stringify(all)); window.dispatchEvent(new Event(SCANNED_WINES_EVENT139));
   } catch { /* The wine is saved all the same; only the reminder is lost. */ }
 };
+// 178: a label read wrong and then corrected left the wrong name in Home's «Escaneos anteriores» for good. The entry
+// of the wrong reading is forgotten when the person corrects it (never one they saved).
+export const forgetScannedWine178 = (ownerId: string | null, wine: { name?: string | null; winery?: string | null; vintage?: string | number | null }) => {
+  if (typeof window === 'undefined' || !wine.name?.trim()) return;
+  const gone = id({ name: wine.name.trim().slice(0, 200), winery: wine.winery?.trim().slice(0, 160) || null,
+    vintage: wine.vintage == null || wine.vintage === '' ? null : String(wine.vintage).slice(0, 4) });
+  try { const all = read(), owner = ownerId ?? 'anonymous'; if (!Array.isArray(all[owner])) return;
+    const kept = all[owner].filter(valid).filter(item => item.saved || id(item) !== gone);
+    if (kept.length === all[owner].length) return;
+    all[owner] = kept; window.localStorage.setItem(KEY, JSON.stringify(all)); window.dispatchEvent(new Event(SCANNED_WINES_EVENT139));
+  } catch { /* Home keeps the old line; the correction itself is unaffected. */ }
+};
 export const clearScannedWines139 = (ownerId: string | null) => {
   try { const all = read(); delete all[ownerId ?? 'anonymous']; window.localStorage.setItem(KEY, JSON.stringify(all)); window.dispatchEvent(new Event(SCANNED_WINES_EVENT139)); }
   catch { /* nothing to clear */ }

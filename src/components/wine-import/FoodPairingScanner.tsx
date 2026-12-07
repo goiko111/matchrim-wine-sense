@@ -89,7 +89,9 @@ const FoodPairingScannerSession = ({ initialMode = "menu", restaurantName, lockM
   // read, so after a correction they give way to asking again, in words, for the corrected dish.
   const [corrected176, setCorrected176] = useState<Record<number, string>>({});
   const [editing176, setEditing176] = useState<{ index: number; draft: string } | null>(null);
-  useEffect(() => { setCorrected176({}); setEditing176(null); }, [result]);
+  // 178: a line of the menu that is not a dish (a heading, a note) could not be taken off the list.
+  const [removed178, setRemoved178] = useState<Set<number>>(new Set());
+  useEffect(() => { setCorrected176({}); setEditing176(null); setRemoved178(new Set()); }, [result]);
   const [savingKey, setSavingKey] = useState<string | null>(null);
   const [savedKeys, setSavedKeys] = useState<Set<string>>(new Set());
   const [saveError, setSaveError] = useState<{ rowKey: string; message: string } | null>(null);
@@ -411,7 +413,7 @@ const FoodPairingScannerSession = ({ initialMode = "menu", restaurantName, lockM
     ...carriedContext,
     restaurantName: restaurantName || carriedContext.restaurantName,
     // 176: what travels to aiRIM and to the wine list is the dish as the person corrected it.
-    foodMenu: result ? foodPairingContext90(result.dishes.map((dish, index) => corrected176[index] ? { ...dish, nombre: corrected176[index], source_text: corrected176[index] } : dish)) : carriedContext.foodMenu,
+    foodMenu: result ? foodPairingContext90(result.dishes.map((dish, index) => corrected176[index] ? { ...dish, nombre: corrected176[index], source_text: corrected176[index] } : dish).filter((_, index) => !removed178.has(index))) : carriedContext.foodMenu,
   });
 
   const findBottle = (dishName?: string) => {
@@ -611,7 +613,7 @@ const FoodPairingScannerSession = ({ initialMode = "menu", restaurantName, lockM
                     estima 1 platos visibles; ha devuelto 1», «Hipótesis de maridaje del modelo». On iOS it says the same
                     in plain words, and says once (not on every card) that these are kinds of wine, not bottles. */}
                 <p className="mt-1 text-sm leading-6 text-slate-600" data-testid="food-summary176">{isNative ? (mode === 'dish' && result.dishes.length === 1 ? 'Esto es lo que vemos en tu foto.'
-                  : `Hemos leído ${result.dishes.length} ${result.dishes.length === 1 ? 'plato' : 'platos'}. Comprueba con el menú que estén todos.`) : result.summary}</p>
+                  : `Hemos leído ${result.dishes.length - removed178.size} ${result.dishes.length - removed178.size === 1 ? 'plato' : 'platos'}. Comprueba con el menú que estén todos.`) : result.summary}</p>
                 {!isNative && <p className="mt-2 text-sm text-amber-800">Tus gustos en vino no determinan tus preferencias de comida.</p>}
                 {isNative && result.coverage?.estimated_visible_dishes != null && result.coverage.estimated_visible_dishes > result.dishes.length && (
                   <p className="mt-2 text-sm text-stone-600">Parece que hay {result.coverage.estimated_visible_dishes} platos y hemos leído {result.dishes.length}.</p>
@@ -619,7 +621,7 @@ const FoodPairingScannerSession = ({ initialMode = "menu", restaurantName, lockM
                 {!isNative && result.coverage?.estimated_visible_dishes != null && (
                   <p className="mt-2 text-sm text-stone-600">El detector estima {result.coverage.estimated_visible_dishes} platos visibles; ha devuelto {result.dishes.length}.</p>
                 )}
-                {result.coverage?.truncated && <p className="mt-2 font-medium text-amber-800">Lectura parcial o sin verificar; revisa la carta original.</p>}
+                {result.coverage?.truncated && <p className="mt-2 font-medium text-amber-800">{isNative ? 'Puede que falte algún plato: no hemos podido leer todo el menú.' : 'Lectura parcial o sin verificar; revisa la carta original.'}</p>}
               </div>
             </div>
           </div>
@@ -644,6 +646,7 @@ const FoodPairingScannerSession = ({ initialMode = "menu", restaurantName, lockM
             const policy = foodRowPolicy90(dish);
             const fixed176 = isNative ? corrected176[dishIndex] : undefined;
             const dishName = fixed176 ?? dish.nombre;
+            if (isNative && removed178.has(dishIndex)) return null;
             return (
             <div key={`${dish.nombre}-${dishIndex}`} data-testid={`food-row-${dishIndex}`} className={isNative ? 'min-w-0 border-b border-stone-200 bg-white [overflow-wrap:break-word]' : "overflow-hidden rounded-lg border border-stone-200 bg-white shadow-sm [overflow-wrap:anywhere]"}>
               <div className={isNative ? 'flex min-w-0 items-start gap-[12px] border-b border-stone-100 py-[12px]' : "flex items-start justify-between gap-4 border-b border-stone-100 p-4"}>
@@ -667,12 +670,15 @@ const FoodPairingScannerSession = ({ initialMode = "menu", restaurantName, lockM
                         <Button type="submit" className="min-h-[44px] bg-red-900 hover:bg-red-950">Guardar</Button>
                         <Button type="button" variant="outline" className="min-h-[44px] bg-white" onClick={() => setEditing176(null)}>Cancelar</Button>
                       </div>
+                      {result.dishes.length - removed178.size > 1 && <button type="button" data-testid={`food-remove178-${dishIndex}`} className="min-h-[44px] text-left text-sm font-medium text-red-900 underline underline-offset-2"
+                        onClick={() => { setRemoved178(current => new Set(current).add(dishIndex)); setEditing176(null); }}>No es un plato. Quitar de la lista</button>}
                     </form>
                   ) : (
                     <button type="button" data-testid={`food-fix176-${dishIndex}`} className="mt-1 min-h-[44px] text-left text-sm font-medium text-red-900 underline underline-offset-2"
                       onClick={() => setEditing176({ index: dishIndex, draft: dishName })}>{fixed176 ? 'Corregido por ti. Cambiar' : '¿No es esto? Corregir'}</button>
                   ))}
-                  {!(isNative && mode === 'dish') && <p data-testid="food-availability" className="mt-2 text-sm font-medium text-amber-900">{policy.label}</p>}
+                  {/* 178: «Disponibilidad sin confirmar» under every dish of a menu said nothing; on iOS only a real warning shows. */}
+                  {!(isNative && (mode === 'dish' || policy.status === 'unknown')) && <p data-testid="food-availability" className="mt-2 text-sm font-medium text-amber-900">{policy.label}</p>}
                   {dish.source_text && !(isNative && dish.source_text.trim().toLowerCase() === dish.nombre.trim().toLowerCase()) && <p className="mt-2 text-sm leading-6 text-slate-600">Lectura: {dish.source_text}</p>}
                 </div>
               </div>
@@ -801,7 +807,9 @@ const FoodPairingScannerSession = ({ initialMode = "menu", restaurantName, lockM
             variant="outline"
             className={isNative ? 'min-h-[44px] w-full min-w-0 gap-[12px] whitespace-normal bg-white px-[12px] py-[10px] [&_svg]:shrink-0' : "w-full gap-2 bg-white"}
             onClick={() => {
-              const firstDishName = result.dishes.find((dish) => foodRowPolicy90(dish).pairingAllowed)?.nombre;
+              const firstIndex178 = result.dishes.findIndex((dish, index) => foodRowPolicy90(dish).pairingAllowed && !(isNative && removed178.has(index)));
+              // 178: the button under a menu carried the dish as the model read it, even after the person corrected it.
+              const firstDishName = firstIndex178 < 0 ? undefined : (isNative && corrected176[firstIndex178]) || result.dishes[firstIndex178].nombre;
               if (isNative) { findBottle(firstDishName); return; }
               const query = firstDishName ? `?dish=${encodeURIComponent(firstDishName)}` : "";
               navigate(`/escanear/carta-vinos${query}`);

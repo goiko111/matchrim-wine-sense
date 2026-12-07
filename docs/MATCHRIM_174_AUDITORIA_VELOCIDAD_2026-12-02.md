@@ -194,3 +194,11 @@ Sin comprobar: «Menú de comida» con una carta real; texto grande del sistema;
 Del servidor, sin tocar: la línea final «Confianza media…» de aiRIM; «Encontrar vino» propone Navarra como región nueva
 aunque ya está probada; la ficha de un blanco nombra taninos en «Es como te gusta en todo».
 `check-matchrim-native-airim99.ts` falla igual con y sin estos cambios (literal de AiRimChat; ya fallaba).
+
+## Candidata 177 (7-dic) — lista, sin subir
+
+Commit `b62a2a6`. `candidate177-r1`, `compile177-r1`, nativas r332–r335 en verde, `archive177-r2` (el r1 falló su
+comprobación de fuentes porque edité un fichero del repositorio principal durante la compilación; aparté el cambio y
+repetí solo el archivado). Batería del simulador igual que la de la 176 (j02–j12 85/85, ux172 8, ux175, ux176 13/13).
+Ficha: `qa-artifacts/testflight177-20261207/RELEASE.json`. Falta el OK expreso para subir.
+Regla que me dejo: no tocar `src/` del repositorio principal mientras corre una compilación.

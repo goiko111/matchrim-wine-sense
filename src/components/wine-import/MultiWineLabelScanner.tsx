@@ -2,7 +2,7 @@ import { NativeStoreEstimate139 } from './NativeStoreEstimate139';
 import { RowEstimate156, RowPhoto163 } from './RowEstimate156';
 import { useNavigate } from 'react-router-dom';
 import { handMenuPhoto144, looksLikeWineList144 } from '@/utils/scanKind144';
-import { markScannedSaved144, recordScannedWine139 } from '@/utils/scannedWines139';
+import { markScannedSaved144, recordScannedWine139, forgetScannedWine178 } from '@/utils/scannedWines139';
 import { NativeSaveChoice142 } from '@/components/NativeSaveChoice142';
 import { pastedPhoto151, PASTE_HELP151 } from '@/utils/pastePhoto151';
 import { SHARED_PHOTO_EVENT155, takeStashedSharedPhoto155 } from '@/utils/sharedPhoto155';
@@ -1047,6 +1047,7 @@ const MultiWineLabelScannerSession = ({ onExtractComplete }: MultiWineLabelScann
 
   const editNativeIdentity218 = (identity: NativeIdentity218) => {
     if (!isNative || batchRef.current || loading || !selectedRegion || !selectedCandidate) return;
+    forgetScannedWine178(user?.id ?? null, { name: selectedCandidate.name, winery: selectedCandidate.producer, vintage: selectedCandidate.vintage });
     updateRegion(selectedRegion.id, current => {
       if (current.selectedCandidateId !== selectedCandidate.id || current.status === 'discarded') return current;
       const candidate = current.candidates.find(value => value.id === selectedCandidate.id);

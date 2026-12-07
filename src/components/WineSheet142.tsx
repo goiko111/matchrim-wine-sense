@@ -14,7 +14,7 @@ import { buildConsumerAffinity } from '@/utils/consumerAffinity95';
 import { calculateLocalMatchrimAffinity } from '@/utils/wineAffinityExplanation';
 import { usableStoreSensory138 } from '@/utils/storeEstimate138';
 import { storeAffinity139, storeScore139, type StoreRow140 } from '@/utils/storeListing139';
-import { compatLines142, loadWinerimDetail142, type WinerimDetail142 } from '@/utils/winerimDetail142';
+import { compatLines142, loadWinerimDetail142, softTannin178, type WinerimDetail142 } from '@/utils/winerimDetail142';
 import { formatCountryName, formatWineType } from '@/utils/wineFormatters';
 import { card150 } from '@/components/Relief150';
 import { ScaleLegend156, ScaleMarks156 } from '@/components/Scale156';
@@ -123,7 +123,8 @@ export const WhyLines144 = ({ dimensions, note }: { dimensions: Parameters<typeo
   </div>;
   // 172: a wine that fits in everything listed five lines saying the same («El cuerpo es como te gusta», «La frescura es como te gusta»…). One line says it.
   const nouns: Record<string, string> = { potente: 'cuerpo', acidez: 'frescura', dulce: 'dulzor', tanico: 'taninos', afrutado: 'fruta' };
-  const names = fits.map(line => nouns[line.key]).filter(Boolean);
+  const soft178 = dimensions.some(item => item.key === 'tanico' && softTannin178(item.wineValue));
+  const names = fits.map(line => line.key === 'tanico' && soft178 ? 'suavidad en boca' : nouns[line.key]).filter(Boolean);
   if (rest.length === 0 && names.length >= 3 && names.length === fits.length) { const [Face, tone] = faces.good;
     return <><div data-testid="why-all172"><h4 className="pt-2 text-base font-semibold text-stone-950">Por qué encaja contigo</h4>
       <p className="flex items-center gap-3 py-3 text-sm leading-5 text-stone-900"><Face className={`h-5 w-5 shrink-0 ${tone}`} aria-hidden="true" /><span>Es como te gusta en todo: {names.slice(0, -1).join(', ')} y {names[names.length - 1]}.</span></p></div>

@@ -12,7 +12,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { streamAiRimResponse } from '@/lib/aiRimStream';
 import { calculateLearnedMatchrimProfile, NATIVE_MATCHRIM_LEARNING_MODEL, type TrainableWine } from '@/utils/matchrimLearningPlatform';
 import { generateMatchrimCode, type MatchrimProfileLike } from '@/utils/matchrimPassport';
-import { AIRIM_EVIDENCE_GUARDRAILS } from '@/utils/aiRimGrounding';
+import { AIRIM_EVIDENCE_GUARDRAILS, AIRIM_PLAIN_REASON178 } from '@/utils/aiRimGrounding';
 import { cellarTrainingRows } from '@/utils/bodegaAffinity';
 import { loadMatchrimScanProfile } from '@/services/matchrimScanProfile';
 import { aiRimRequestContext95, assertAiRimConsumerAnswer95, buildAiRimConsumer95, loadAiRimConsumer95, pendingAiRimConsumer95, type AiRimConsumerContext95 } from '@/utils/aiRimConsumer95';
@@ -383,7 +383,7 @@ IMPORTANTE: Habla en primera persona. "En mi opinión", "Te sugiero".`
           body: {
             message: buildRestaurantPairingPrompt(functionType, input1.trim(), input2.trim(), restaurant),
             matchrimLearningModel: NATIVE_MATCHRIM_LEARNING_MODEL,
-            context: [requestContext!.context, AIRIM_EVIDENCE_GUARDRAILS].filter(Boolean).join('\n'),
+            context: [requestContext!.context, AIRIM_EVIDENCE_GUARDRAILS, AIRIM_PLAIN_REASON178].filter(Boolean).join('\n'),
           },
         });
         if (!isCurrent()) return;
