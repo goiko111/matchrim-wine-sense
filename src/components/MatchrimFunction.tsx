@@ -12,7 +12,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { streamAiRimResponse } from '@/lib/aiRimStream';
 import { calculateLearnedMatchrimProfile, NATIVE_MATCHRIM_LEARNING_MODEL, type TrainableWine } from '@/utils/matchrimLearningPlatform';
 import { generateMatchrimCode, type MatchrimProfileLike } from '@/utils/matchrimPassport';
-import { AIRIM_EVIDENCE_GUARDRAILS, AIRIM_PLAIN_REASON178 } from '@/utils/aiRimGrounding';
+import { AIRIM_EVIDENCE_GUARDRAILS, AIRIM_PLAIN_REASON178, plainContext178 } from '@/utils/aiRimGrounding';
 import { cellarTrainingRows } from '@/utils/bodegaAffinity';
 import { loadMatchrimScanProfile } from '@/services/matchrimScanProfile';
 import { aiRimRequestContext95, assertAiRimConsumerAnswer95, buildAiRimConsumer95, loadAiRimConsumer95, pendingAiRimConsumer95, type AiRimConsumerContext95 } from '@/utils/aiRimConsumer95';
@@ -35,13 +35,6 @@ type ExamplePrompt = {
   input1: string;
   input2?: string;
 };
-
-const plainContext178 = (context: { state: string; ownerId: string | null; samples: number | null }) =>
-  context.state === 'pending' ? 'Cargando tus gustos…'
-    : context.state === 'general' ? (context.ownerId ? 'Aún no tengo tus gustos, así que te daré una idea general. Haz el test para afinar.' : 'Sin cuenta te daré una idea general.')
-      : context.state === 'learned' ? `Te responderé con tus gustos: el test y ${context.samples === 1 ? 'el vino que has valorado' : `los ${context.samples} vinos que has valorado`}.`
-        : context.state === 'learning-unavailable' ? 'Te responderé con tus gustos del test; ahora no puedo leer tus valoraciones.'
-          : 'Te responderé con tus gustos del test.';
 
 const MatchrimFunction: React.FC<MatchrimFunctionProps> = ({ functionType, onBack, initialInput1, initialInput2, autoSubmit, initialRestaurantContext }) => {
   const { user } = useAuth();
@@ -400,7 +393,8 @@ IMPORTANTE: Habla en primera persona. "En mi opinión", "Te sugiero".`
         try {
           setAdvice(parseRestaurantAdvice(assertAiRimConsumerAnswer95(String(data.response))));
         } catch {
-          setRequestNotice('La respuesta contiene datos no verificables o un formato no válido. No la he mostrado. Puedes reintentar.');
+          // 178: on iOS, said without «datos no verificables» or «formato».
+          setRequestNotice(isNative ? 'No he podido darte una respuesta clara. Pulsa «Analizar» para intentarlo otra vez.' : 'La respuesta contiene datos no verificables o un formato no válido. No la he mostrado. Puedes reintentar.');
         }
         return;
       }
@@ -455,7 +449,7 @@ IMPORTANTE: Habla en primera persona. "En mi opinión", "Te sugiero".`
 
   return (
     <main className="matchrim-native-safe-x mx-auto min-h-screen w-full max-w-2xl pb-[calc(8rem+var(--matchrim-safe-bottom))] pt-[calc(1rem+var(--matchrim-safe-top))] sm:pt-6">
-      <div className="flex items-center gap-3">
+      <div className={`flex items-center gap-3${isNative ? ' [html.matchrim-accessibility-text_&]:flex-wrap' : ''}`}>
         <button
           type="button"
           onClick={() => { invalidateRequest(); onBack(); }}
@@ -464,10 +458,12 @@ IMPORTANTE: Habla en primera persona. "En mi opinión", "Te sugiero".`
         >
           <ArrowLeft className="h-5 w-5" />
         </button>
-        <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-red-50 text-red-900">
+        {/* 178: at the largest text the two squares (sized in rem) filled the row and the title was left one letter wide.
+            There the decorative icon goes and the title takes its own line. */}
+        <div className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-red-50 text-red-900${isNative ? ' [html.matchrim-accessibility-text_&]:hidden' : ''}`}>
           <IconComponent className="h-5 w-5" />
         </div>
-        <div className="min-w-0 flex-1">
+        <div className={`min-w-0 flex-1${isNative ? ' [html.matchrim-accessibility-text_&]:basis-full' : ''}`}>
           <p className="text-sm font-semibold text-red-800">aiRIM</p>
           <h1 className="text-xl font-bold leading-tight text-slate-950">{config.title}</h1>
         </div>

@@ -202,3 +202,47 @@ comprobación de fuentes porque edité un fichero del repositorio principal dura
 repetí solo el archivado). Batería del simulador igual que la de la 176 (j02–j12 85/85, ux172 8, ux175, ux176 13/13).
 Ficha: `qa-artifacts/testflight177-20261207/RELEASE.json`. Falta el OK expreso para subir.
 Regla que me dejo: no tocar `src/` del repositorio principal mientras corre una compilación.
+
+## Trabajo hacia la 178 (7-dic) — en la rama, sin candidata todavía
+
+Hecho sin el iPhone del propietario: solo simulador (sin red exterior, servidor simulado) y comprobaciones de código.
+
+**Lo que la IA lee o deduce y ahora se puede corregir**
+- Menú de comida: «No es un plato. Quitar de la lista» en cada línea; el botón de abajo usa el plato corregido.
+- Carta de vinos y etiqueta con nota calculada desde una tienda: dice con qué vino de la tienda se calculó y deja quitar la nota («¿No es este vino?»), con deshacer.
+- Etiqueta corregida a mano: se olvida la lectura anterior guardada del mismo vino.
+- Chat de aiRIM: manda la pregunta y la respuesta anteriores para que «no, era un blanco» se entienda.
+- Etiqueta que Winerim no tiene: lo dice llano y deja el nombre leído en el buscador para corregir una letra.
+
+**Recorrido como persona nueva**
+- Formulario guiado de aiRIM: «Analizar» arriba; restaurante, presupuesto y cartas esperan plegados como opcionales.
+- Frases llanas en el contexto de aiRIM (formulario y chat): «Te responderé con tus gustos del test…» en lugar de «Perfil Matchrim base / contexto / afinidad / memoria».
+- Añadir un vino a mano: región, país, uvas, alcohol y cata plegados.
+- Restaurante: los tres pasos solo en el arranque vacío. Foto de plato: sin aviso «Plato analizado» encima del título.
+- Ficha de un blanco: «suavidad en boca» en vez de taninos.
+
+**Letra muy grande (tamaño máximo de accesibilidad, 312 %)**
+- Formulario guiado de aiRIM: el título quedaba de una letra de ancho (los dos cuadrados de la cabecera crecen con la
+  letra y llenaban la fila). Ahora el icono decorativo se quita y el título ocupa su línea.
+- Hoja «¿Cuál es tu vino?»: la segunda línea del título se cortaba; ahora cabe en una.
+- El recorrido del arnés perdía el tamaño al recargar la página (lo pone el código nativo al arrancar); `MAX=1` lo repone.
+  El resto de pantallas del recorrido se leen y se desplazan bien a ese tamaño.
+
+**Servidor caído, lento o sin respuesta (`harness/net178.mjs`)**
+- Formulario guiado: conserva lo escrito y avisa; con respuesta vacía decía «datos no verificables o un formato no
+  válido», ahora «No he podido darte una respuesta clara. Pulsa «Analizar»…».
+- Foto de plato: mensaje y «Reintentar»; con lentitud muestra los segundos y deja cancelar. Dice «archivo» por la foto
+  (texto compartido con la web y fijado por su QA; sin tocar).
+- No cubierto por el guion: el chat libre con fallo (lo cubre j08) y «Encontrar vino» más allá de la pantalla inicial.
+
+**Comprobaciones**
+- `check-matchrim-ux178.ts` y `harness/ux178.mjs` (simulador) nuevas. `check-matchrim-consumer95-airim.ts` vuelve a pasar.
+- `check-matchrim-native-airim99.ts` sigue fallando: compara los dos archivos de aiRIM con una foto fija del 21-oct y
+  cualquier cambio posterior la rompe. No está en la cadena de compilación. Pendiente de decidir si se retira.
+
+**Sin verificar (necesita servidor real o el iPhone)**
+- Que el modelo real respete las frases llanas pedidas y use el intercambio anterior.
+- Quitar la nota de tienda en una etiqueta escaneada (ningún dato de prueba llega a esa pantalla).
+- Lectura de cartas reales fotografiadas: el simulador no tiene red exterior.
+
+Propuestas de servidor (sin aplicar): `docs/MATCHRIM_178_PROPUESTAS_SERVIDOR_2026-12-07.md`.

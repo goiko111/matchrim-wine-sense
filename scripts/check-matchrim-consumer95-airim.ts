@@ -9,7 +9,7 @@ import { resolveScanProfile, type ScanProfileSnapshot } from '../src/utils/scanP
 import { calculateLearnedMatchrimProfile, type TrainableWine } from '../src/utils/matchrimLearning';
 import { cellarTrainingRows, makeCellarCatalogEvidence } from '../src/utils/bodegaAffinity';
 import { generateMatchrimCode } from '../src/utils/matchrimPassport';
-import { AIRIM_EVIDENCE_GUARDRAILS, AIRIM_PLAIN_REASON178, AIRIM_PLAIN_STYLE172, previousExchange178 } from '../src/utils/aiRimGrounding';
+import { AIRIM_EVIDENCE_GUARDRAILS, AIRIM_PLAIN_REASON178, AIRIM_PLAIN_STYLE172, plainContext178, previousExchange178 } from '../src/utils/aiRimGrounding';
 import * as restaurant from '../src/utils/restaurantPairingContext';
 import * as profile95 from '../supabase/functions/_shared/matchrim-profile95';
 
@@ -114,7 +114,7 @@ function mount(componentName: 'AiRimConversation' | 'MatchrimFunction', native: 
     useToast: () => ({ toast: () => {} }), toast: { error: () => {} }, supabase,
     calculateLearnedMatchrimProfile: wrapper.exports.calculateLearnedMatchrimProfile,
     NATIVE_MATCHRIM_LEARNING_MODEL: profile95.NATIVE_MATCHRIM_LEARNING_MODEL,
-    cellarTrainingRows, generateMatchrimCode, AIRIM_EVIDENCE_GUARDRAILS, AIRIM_PLAIN_STYLE172, AIRIM_PLAIN_REASON178, previousExchange178,
+    cellarTrainingRows, generateMatchrimCode, AIRIM_EVIDENCE_GUARDRAILS, AIRIM_PLAIN_STYLE172, AIRIM_PLAIN_REASON178, previousExchange178, plainContext178,
     picksFor172: () => [], // 172: no catalogue wines remembered in this render
     loadMatchrimScanProfile: (id: string, signal: AbortSignal) => { loads.push(id); return profileLoad(id, signal); },
     streamAiRimResponse: async (request: unknown, onData: (s: string) => void) => { streams.push(request); onData('Controlled legacy stream95'); },
@@ -229,7 +229,7 @@ async function main() {
         late.resolve(quiz()); await h.flush(); h.send(); await h.flush(); assert.equal(h.invokes.length, 1);
         assert.equal(h.invokes[0].body.matchrimLearningModel, profile95.NATIVE_MATCHRIM_LEARNING_MODEL);
         assert(h.invokes[0].body.context.includes('potencia 0, acidez 2.4'));
-        assert.match(h.text(), /Contexto enviado|Te responderé con tus gustos/);
+        assert.match(h.text(), /Contexto enviado|Con esto te he respondido|Te responderé con tus gustos/);
       } finally { h.unmount(); late.resolve(quiz()); }
     });
     await check(`${component}: actual failed learning query remains explicit with base context`, async () => {
@@ -300,7 +300,7 @@ async function main() {
         : '{"options":[{"wine":"Nombre95","dish":"Lubina","reason":"Tu afinidad es 98%; he probado ese vino."}]}' }, error: null }));
       try {
         await h.flush(); h.send(); await h.flush(); assert.doesNotMatch(h.text(), /98%|he probado ese vino/);
-        assert.match(h.text(), component === 'AiRimConversation' ? /no puedo afirmar una afinidad personal/ : /No la he mostrado/);
+        assert.match(h.text(), component === 'AiRimConversation' ? /no puedo afirmar una afinidad personal/ : /No la he mostrado|No he podido darte una respuesta clara/);
         assert.match(h.text(), /Escanear etiqueta o carta/);
       } finally { h.unmount(); }
     });

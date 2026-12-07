@@ -139,6 +139,12 @@ html.matchrim-native-platform.matchrim-accessibility-text .sheet-head162 {
   padding-right: 1rem;
 }
 
+/* 178: at the largest size «¿Cuál es tu vino?» took two lines and the header's cap (nativeLabelSheet102.css keeps room
+   for the list) cut the second one. The question is short and fixed: it is held at twice the base size, on one line. */
+html.matchrim-native-platform.matchrim-accessibility-text .sheet-pick178 h2 {
+  -webkit-text-size-adjust: 200%;
+}
+
 /* 166: with the largest text the wine sheet of Mis vinos stacked three paddings measured in text sizes (50+50+37 pt
    a side) and left its blocks 166 pt wide: words broke by syllables. Paddings there are fixed points. */
 html.matchrim-native-platform.matchrim-accessibility-text [data-testid="native-cellar-sheet141"] > div {

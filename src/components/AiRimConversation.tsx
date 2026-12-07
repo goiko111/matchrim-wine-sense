@@ -9,7 +9,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { supabase } from '@/integrations/supabase/client';
 import { calculateLearnedMatchrimProfile, NATIVE_MATCHRIM_LEARNING_MODEL, type TrainableWine } from '@/utils/matchrimLearningPlatform';
 import { generateMatchrimCode, type MatchrimProfileLike } from '@/utils/matchrimPassport';
-import { AIRIM_EVIDENCE_GUARDRAILS, AIRIM_PLAIN_STYLE172, previousExchange178 } from '@/utils/aiRimGrounding';
+import { AIRIM_EVIDENCE_GUARDRAILS, AIRIM_PLAIN_STYLE172, previousExchange178, plainContext178 } from '@/utils/aiRimGrounding';
 import AiRimMark from '@/components/AiRimMark';
 import { picksFor172 } from '@/utils/airimPicks172';
 import { NativeAiRimChat99, type AiRimQuickAction99 } from '@/components/NativeAiRimChat99';
@@ -248,7 +248,7 @@ const AiRimConversation = ({ onBack, initialQuestion = '', onSelectFunction }: A
   if (isNative && contextOwner.current !== user?.id) return <p role="status">Actualizando el contexto de esta cuenta...</p>;
 
   if (isNative) return <NativeAiRimChat99 input={input} messages={messages} loading={isLoading} canSend={nativeCanSend}
-    memoryLabel={memoryLabel} notice={(sentNativeContext ?? nativeContext).notice} contextSent={Boolean(sentNativeContext)}
+    memoryLabel="" notice={plainContext178(sentNativeContext ?? nativeContext)} contextSent={Boolean(sentNativeContext)}
     onInput={setInput} onSend={() => void sendMessage()} onAsk={text => void sendMessage(text)} onCancel={cancelNativeMessage}
     onBack={() => { cancelNativeMessage(); onBack(); }}
     onProfile={() => navigate(user ? '/profile' : '/matchrim')}

@@ -31,3 +31,10 @@ export const previousExchange178 = (messages: ReadonlyArray<{ id: string; role: 
 // 178 (the 176 on the owner's iPhone): the guided pairing answer closed each reason with «Confianza media…», the
 // report voice the chat lost in 172. The answer there is JSON, so the rule speaks of the `reason` field only.
 export const AIRIM_PLAIN_REASON178 = 'En cada «reason» habla como un amigo que sabe de vino: frases normales, sin etiquetas como «Confianza», «Dato aportado», «Inferencia», «Preferencia del perfil» o «Límite». Lo que no sepas, dilo una sola vez con una frase corriente. No cambies el formato JSON pedido.';
+
+export const plainContext178 = (context: { state: string; ownerId: string | null; samples: number | null }) =>
+  context.state === 'pending' ? 'Cargando tus gustos…'
+    : context.state === 'general' ? (context.ownerId ? 'Aún no tengo tus gustos, así que te daré una idea general. Haz el test para afinar.' : 'Sin cuenta te daré una idea general.')
+      : context.state === 'learned' ? `Te responderé con tus gustos: el test y ${context.samples === 1 ? 'el vino que has valorado' : `los ${context.samples} vinos que has valorado`}.`
+        : context.state === 'learning-unavailable' ? 'Te responderé con tus gustos del test; ahora no puedo leer tus valoraciones.'
+          : 'Te responderé con tus gustos del test.';
