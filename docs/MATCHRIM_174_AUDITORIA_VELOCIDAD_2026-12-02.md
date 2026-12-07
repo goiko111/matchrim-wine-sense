@@ -246,3 +246,12 @@ Hecho sin el iPhone del propietario: solo simulador (sin red exterior, servidor 
 - Lectura de cartas reales fotografiadas: el simulador no tiene red exterior.
 
 Propuestas de servidor (sin aplicar): `docs/MATCHRIM_178_PROPUESTAS_SERVIDOR_2026-12-07.md`.
+
+## Candidata 178 (7-dic) — lista, sin subir
+
+- Commit `1e49ed7`. `candidate178-r1`, `compile178-r1`, `archive178-r1` (firmado, `uploaded: false`).
+- Pruebas nativas: r336 (añada, letra máxima), r337 (añada, normal), r338 (catálogo, normal), r339 (catálogo, máxima): pasan.
+- Simulador sobre la 178: recorridos j02–j12 85/85, tanda ux172 8, ux175, ux176 13/13, ux178 18/18. El único aviso
+  (ux168c max, aiRIM sin servidor) es el mismo que en la 176 y la 177.
+- Carpeta de publicación: `qa-artifacts/testflight178-20261207/RELEASE.json`. Falta `HUMAN-AUTHORIZATION.json`: la
+  subida necesita el sí expreso del propietario. Incluye todo lo de la 177, que tampoco se subió.
