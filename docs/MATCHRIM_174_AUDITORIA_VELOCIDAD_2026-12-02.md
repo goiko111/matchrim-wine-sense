@@ -255,3 +255,10 @@ Propuestas de servidor (sin aplicar): `docs/MATCHRIM_178_PROPUESTAS_SERVIDOR_202
   (ux168c max, aiRIM sin servidor) es el mismo que en la 176 y la 177.
 - Carpeta de publicación: `qa-artifacts/testflight178-20261207/RELEASE.json`. Falta `HUMAN-AUTHORIZATION.json`: la
   subida necesita el sí expreso del propietario. Incluye todo lo de la 177, que tampoco se subió.
+
+## 178 subida a TestFlight (8-dic)
+
+- Goiko respondió «Sube la 178» a «¿Subo la 178 a TestFlight?». Autorización en
+  `qa-artifacts/testflight178-20261207/HUMAN-AUTHORIZATION.json` (commit leído de `candidate178-r1/preparation.json`).
+- `export178-r1` y `upload178-r1`: Apple aceptó la subida. Que aparezca instalable en TestFlight no está comprobado.
+- La 177 no se subió; la 178 la incluye. Siguiente compilación: 179.
