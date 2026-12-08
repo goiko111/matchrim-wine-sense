@@ -91,7 +91,26 @@ const FoodPairingScannerSession = ({ initialMode = "menu", restaurantName, lockM
   const [editing176, setEditing176] = useState<{ index: number; draft: string } | null>(null);
   // 178: a line of the menu that is not a dish (a heading, a note) could not be taken off the list.
   const [removed178, setRemoved178] = useState<Set<number>>(new Set());
-  useEffect(() => { setCorrected176({}); setEditing176(null); setRemoved178(new Set()); }, [result]);
+  // 179: after a correction the wine ideas are asked again for the dish as the person wrote it, on the same screen.
+  // A server that does not know `dishCorrection` (or any failure) leaves the two buttons of the 176.
+  const [redone179, setRedone179] = useState<Record<number, { text: string; loading: boolean; recs?: FoodWineRecommendation[] }>>({});
+  const redoRun179 = useRef(0);
+  useEffect(() => { setCorrected176({}); setEditing176(null); setRemoved178(new Set()); setRedone179({}); redoRun179.current += 1; }, [result]);
+  const redoIdeas179 = (index: number, text: string) => {
+    const run = redoRun179.current;
+    setRedone179(current => ({ ...current, [index]: { text, loading: true } }));
+    const still = (current: Record<number, { text: string; loading: boolean }>) => redoRun179.current === run && current[index]?.text === text;
+    invokeEdgeFunction<unknown>('scan-food-pairing', { mode: 'dish', dishCorrection: text, restaurantName,
+      matchrimProfile: readMatchrimLocalProfile(), matchrimLearningModel: NATIVE_MATCHRIM_LEARNING_MODEL })
+      .then(parseFoodScanResponse)
+      .then(response => {
+        const dish = response.dishes[0];
+        // Only an answer about the dish the person named counts; anything else is treated as a failure.
+        const recs = response.dishes.length === 1 && dish.nombre.replace(/["«»`]/g, "'") === text.replace(/["«»`]/g, "'") && foodRowPolicy90(dish).pairingAllowed ? dish.recomendaciones : undefined;
+        setRedone179(current => still(current) ? { ...current, [index]: { text, loading: false, recs: recs?.length ? recs : undefined } } : current);
+      })
+      .catch(() => setRedone179(current => still(current) ? { ...current, [index]: { text, loading: false } } : current));
+  };
   const [savingKey, setSavingKey] = useState<string | null>(null);
   const [savedKeys, setSavedKeys] = useState<Set<string>>(new Set());
   const [saveError, setSaveError] = useState<{ rowKey: string; message: string } | null>(null);
@@ -640,13 +659,15 @@ const FoodPairingScannerSession = ({ initialMode = "menu", restaurantName, lockM
             </>}
           </div>
 
-          {result.dishes.map((dish, dishIndex) => {
-            const policy = foodRowPolicy90(dish);
+          {result.dishes.map((readDish, dishIndex) => {
             const fixed176 = isNative ? corrected176[dishIndex] : undefined;
+            const redo179 = fixed176 && redone179[dishIndex]?.text === fixed176 ? redone179[dishIndex] : undefined;
+            const dish = fixed176 && redo179?.recs ? { ...readDish, nombre: fixed176, source_text: fixed176, recomendaciones: redo179.recs } : readDish;
+            const policy = foodRowPolicy90(dish);
             const dishName = fixed176 ?? dish.nombre;
             if (isNative && removed178.has(dishIndex)) return null;
             return (
-            <div key={`${dish.nombre}-${dishIndex}`} data-testid={`food-row-${dishIndex}`} className={isNative ? 'min-w-0 border-b border-stone-200 bg-white [overflow-wrap:break-word]' : "overflow-hidden rounded-lg border border-stone-200 bg-white shadow-sm [overflow-wrap:anywhere]"}>
+            <div key={`${readDish.nombre}-${dishIndex}`} data-testid={`food-row-${dishIndex}`} className={isNative ? 'min-w-0 border-b border-stone-200 bg-white [overflow-wrap:break-word]' : "overflow-hidden rounded-lg border border-stone-200 bg-white shadow-sm [overflow-wrap:anywhere]"}>
               <div className={isNative ? 'flex min-w-0 items-start gap-[12px] border-b border-stone-100 py-[12px]' : "flex items-start justify-between gap-4 border-b border-stone-100 p-4"}>
                 <div className="min-w-0">
                   <Badge variant="outline" className="mb-2 border-red-100 text-red-900">
@@ -657,8 +678,10 @@ const FoodPairingScannerSession = ({ initialMode = "menu", restaurantName, lockM
                     <form className="mt-2 space-y-2" data-testid="food-fix-form176" onSubmit={(event) => {
                       event.preventDefault();
                       const text = editing176.draft.trim().replace(/\s+/g, ' ').slice(0, 160);
-                      if (text && text.toLowerCase() !== dish.nombre.trim().toLowerCase()) setCorrected176(current => ({ ...current, [dishIndex]: text }));
-                      else setCorrected176(current => { const next = { ...current }; delete next[dishIndex]; return next; });
+                      if (text && text.toLowerCase() !== readDish.nombre.trim().toLowerCase()) {
+                        setCorrected176(current => ({ ...current, [dishIndex]: text }));
+                        if (redone179[dishIndex]?.text !== text) redoIdeas179(dishIndex, text);
+                      } else setCorrected176(current => { const next = { ...current }; delete next[dishIndex]; return next; });
                       setEditing176(null);
                     }}>
                       <label htmlFor={`food-fix176-${dishIndex}`} className="block text-sm font-medium text-slate-800">Escribe qué es el plato</label>
@@ -681,7 +704,9 @@ const FoodPairingScannerSession = ({ initialMode = "menu", restaurantName, lockM
                 </div>
               </div>
 
-              {fixed176 ? (
+              {fixed176 && redo179?.loading ? (
+                <p className="min-w-0 py-[16px] text-sm leading-6 text-slate-700" role="status" data-testid="food-redo179">Buscando vino para tu plato…</p>
+              ) : fixed176 && !redo179?.recs ? (
                 <div className="min-w-0 space-y-[12px] py-[16px]" data-testid="food-fixed176">
                   <p className="text-sm leading-6 text-slate-700">Las ideas de vino eran para lo que habíamos leído. Pídelas de nuevo para el plato como lo has escrito.</p>
                   <Button type="button" className="min-h-[44px] w-full min-w-0 gap-[12px] whitespace-normal bg-red-900 px-[12px] py-[10px] hover:bg-red-950 [&_svg]:shrink-0"

@@ -314,7 +314,7 @@ for (const [name, token] of [['legacy public JWT different from edge env key', p
   await check(`v10 actual handler accepts ${name} only as unprivileged client preferences`, async () => {
     const f = fixture({ [token]: { throwAuth: true } });
     const result = await f.run(token, publicProfile, undefined, { user_id: 'SYN-SPOOF-OWNER', profile_source: 'auth' }, { apikey: token });
-    assert.equal(result.status, 200); assert.equal(result.body.scan_version, 'scan-food-pairing-2026-10-20-profile95-v11');
+    assert.equal(result.status, 200); assert.equal(result.body.scan_version, 'scan-food-pairing-2026-12-08-correction179-v12');
     assert.deepEqual(result.body.profile_context, { version: profile95.MATCHRIM_PROFILE95_VERSION, source: 'client', status: 'client', samples: 0 });
     assert.equal(result.body.profile_source, 'client'); assert.equal(f.authTokens.length, 0); assert.equal(f.queries.length, 0);
     assert.match(profileLine(f.prompts[0])!, /potencia=0, acidez=0\.25, dulzura=2\.5, taninos=4\.75, afrutado=5/);
@@ -421,7 +421,7 @@ for (const [name, attributes] of attributeCases) await check(`v10 final generic-
     assert.deepEqual(withoutRecommendationAttributes(dishes), withoutRecommendationAttributes(expected.dishes), 'No other dish/recommendation field changes at this boundary');
     assert.deepEqual(result.body.coverage, expected.coverage);
     assert.equal(result.body.summary, payload.summary); assert.equal(result.body.ai_provider, 'openai');
-    assert.equal(result.body.scan_version, 'scan-food-pairing-2026-10-20-profile95-v11');
+    assert.equal(result.body.scan_version, 'scan-food-pairing-2026-12-08-correction179-v12');
     assert.deepEqual(result.body.profile_context, { version: profile95.MATCHRIM_PROFILE95_VERSION, source: 'client', status: 'client', samples: 0 });
   }
   assert.equal(JSON.stringify(payload), snapshot);
