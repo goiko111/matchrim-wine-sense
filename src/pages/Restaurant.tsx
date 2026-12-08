@@ -14,11 +14,11 @@ import { useAuth } from '@/contexts/AuthContext';
 import { invokeEdgeFunction } from '@/utils/invokeEdgeFunction';
 import { prepareImageForAnalysis } from '@/utils/imageAnalysis';
 import { inspectRestaurantFile, renderRestaurantPage, importRestaurantUrl91 } from '@/utils/restaurantDocuments91';
-import { parseRestaurantRead91 } from '../../supabase/functions/_shared/matchrim-restaurant91';
+import { parseRestaurantRead91, restaurantRowPolicy91 } from '../../supabase/functions/_shared/matchrim-restaurant91';
 import { planRestaurantRanking91, runRestaurantRanking91 } from '@/utils/restaurantRanking91';
 import {
   activeRestaurantRows91, addRestaurantDocument91, completeRestaurantPage91, createRestaurantSession91, discardRestaurantRow91, editRestaurantRow91,
-  readRestaurantSession91, removeRestaurantDocument91, resetInterruptedRestaurant91, restaurantCoverage91,
+  readRestaurantSession91, removeRestaurantDocument91, resetInterruptedRestaurant91, restaurantCoverage91, restaurantRowAsRead179, restaurantRowHasUserFacts179,
   restaurantRowForRequest91, restaurantRowOrigins91,
   writeRestaurantSession91, type MenuKind91, type RestaurantSession91, type SourcedRestaurantRow91,
 } from '@/utils/restaurantSession91';
@@ -91,6 +91,10 @@ const RestaurantSession = ({ owner }: { owner: string }) => {
   const [service, setService] = useState<'any' | 'glass' | 'bottle'>('any');
   const [currency, setCurrency] = useState('EUR');
   const [editing, setEditing] = useState<SourcedRestaurantRow91 | null>(null);
+  const [priceDraft179, setPriceDraft179] = useState('');
+  const editingId179 = editing?.id;
+  useEffect(() => { setPriceDraft179(editing?.price != null ? String(editing.price).replace('.', ',') : ''); // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [editingId179]);
   const [preview, setPreview] = useState<{ name: string; image?: string; text?: string } | null>(null);
   const [sheet, setSheet] = useState<OriginalSheet | null>(null);
   const [profile, setProfile] = useState<ScanProfileSnapshot | null>(null);
@@ -246,20 +250,30 @@ const RestaurantSession = ({ owner }: { owner: string }) => {
       setError('Indica un presupuesto positivo con hasta dos decimales.'); return;
     }
     let batches: ReturnType<typeof planRestaurantRanking91>;
-    try {
-      batches = planRestaurantRanking91(foods.map(restaurantRowForRequest91), wines.map(restaurantRowForRequest91), { selectedFoodId: selectedFood || undefined,
+    // 179: if the server does not accept yet what the person typed (price, format, «hoy sí lo tienen»), the cartas are
+    // compared once more as they were read, and the person is told so.
+    const userFacts179 = [...foods, ...wines].some(restaurantRowHasUserFacts179);
+    const plan179 = (asRead: boolean) => planRestaurantRanking91(foods.map(asRead ? restaurantRowAsRead179 : restaurantRowForRequest91), wines.map(asRead ? restaurantRowAsRead179 : restaurantRowForRequest91), { selectedFoodId: selectedFood || undefined,
         selectedWineId: selectedWine || undefined, service,
         ...(budget ? { budget: { amount: Number(budget.replace(',', '.')), currency, service } } : {}),
       });
+    try {
+      batches = plan179(false);
     } catch (failure) { setError(message(failure)); return; }
     if (batches.length > 1 && !(await confirm135(`La carta requiere ${batches.length} bloques de IA. Se analizarán todos, uno a uno. ¿Continuar?`, { ok: 'Continuar' }))) return;
     const controller = start('Contrastando combinaciones'); if (!controller) return;
     const revision = stateRef.current.revision;
     mutate(current => ({ ...current, pairs: [], pairWarnings: [] }));
     try {
-      const parsed = await runRestaurantRanking91(batches, controller.signal,
+      const run179 = (plan: typeof batches) => runRestaurantRanking91(plan, controller.signal,
         (body, signal) => invokeEdgeFunction('restaurant-workspace91', body, signal),
         (completed, total) => setProgress(`Bloque ${Math.min(completed + 1, total)} de ${total}`));
+      let parsed: Awaited<ReturnType<typeof run179>>;
+      try { parsed = await run179(batches); } catch (failure) {
+        if (!userFacts179 || controller.signal.aborted || !(failure instanceof Error) || failure.message !== 'invalid_request') throw failure;
+        const asRead = await run179(plan179(true));
+        parsed = { ...asRead, warnings: ['Todavía no hemos podido usar el precio o la disponibilidad que has corregido. Esta comparación usa lo que pone la carta.', ...asRead.warnings] };
+      }
       check(controller);
       if (stateRef.current.revision !== revision) throw new Error('Las cartas han cambiado. Vuelve a combinar.');
       mutate(current => ({ ...current, pairs: parsed.pairs, pairWarnings: parsed.warnings }));
@@ -426,12 +440,12 @@ const RestaurantSession = ({ owner }: { owner: string }) => {
           {tab === 'food' ? (wines.length ? 'Siguiente: revisar los vinos' : 'Siguiente: añadir la carta de vinos') : foods.length ? 'Siguiente: ver los maridajes' : 'Ver maridajes'}<ArrowRight className="h-4 w-4 shrink-0" /></Button>}
         <ul className={native ? 'mt-3 space-y-2' : 'divide-y divide-slate-200'}>{(tab === 'food' ? foods : wines).map(row => <li key={row.id} className={native ? `${card150} p-4 [html.matchrim-accessibility-text_&]:p-[12px]` : 'py-4'}>
           <div className="flex items-start justify-between gap-2"><div className="min-w-0"><h3 className="break-words font-semibold">{row.name}</h3>
-            <p className="mt-1 text-sm text-slate-600">{[row.price != null ? (native && row.currency ? formatScanPrice(row.price, row.currency) : null) ?? `${row.price} ${row.currency || ''}`.trim() : null, row.service === 'glass' ? 'Copa' : row.service === 'bottle' ? 'Botella' : null].filter(Boolean).join(' · ') || 'Precio no leído'}</p>
+            <p className="mt-1 text-sm text-slate-600">{[row.price != null ? (native && row.currency ? formatScanPrice(row.price, row.currency) : null) ?? `${row.price} ${row.currency || ''}`.trim() : null, row.service === 'glass' ? 'Copa' : row.service === 'bottle' ? 'Botella' : null, row.priceByUser ? 'precio puesto por ti' : null].filter(Boolean).join(' · ') || 'Precio no leído'}</p>
             {(row.manual || row.reviewed) && <p className="mt-1 text-xs text-slate-500">{row.manual ? 'Vino añadido por ti · puede no estar en la carta' : 'Corregido por ti'}</p>}</div>
             <Button size="icon" variant="ghost" className={iconClass} aria-label={`Corregir ${row.name}`} title="Corregir lectura" disabled={Boolean(busy)} onClick={() => setEditing({ ...row })}><Pencil className="h-4 w-4" /></Button></div>
           {row.pageIds.length > 0 ? <details className="mt-1"><summary className="min-h-[44px] cursor-pointer py-[8px] text-xs text-slate-500">Ver el texto original de la carta</summary>{readingDetails(row)}</details>
             : <p className="mt-2 break-words text-xs text-slate-500">{row.sourceText}</p>}
-          {row.availability && row.availability !== 'unknown' && <p className="mt-1 text-sm text-amber-800">{row.availability === 'unavailable' ? 'No disponible según la lectura' : row.availability === 'coming_soon' ? 'Próximamente · no entra en los maridajes' : 'Pregunta si está disponible'}</p>}
+          {row.availability && row.availability !== 'unknown' && <p className="mt-1 text-sm text-amber-800">{row.availability === 'available' ? 'Tú dices que hoy lo tienen' : row.availability === 'unavailable' ? 'No disponible según la lectura' : row.availability === 'coming_soon' ? 'Próximamente · no entra en los maridajes' : 'Pregunta si está disponible'}</p>}
           <div className="mt-3 flex flex-wrap gap-2"><Button variant="outline" className={actionClass} disabled={Boolean(busy)} onClick={() => { if (row.kind === 'food') { setSelectedFood(row.id); setSelectedWine(''); } else { setSelectedWine(row.id); setSelectedFood(''); } setTab('pairs'); }}>
             {row.kind === 'food' ? <Wine className="h-4 w-4 shrink-0" /> : <ChefHat className="h-4 w-4 shrink-0" />}{row.kind === 'food' ? 'Vinos para este plato' : 'Platos para este vino'}</Button>
             {row.kind === 'wine' && <Button variant="ghost" className={actionClass} disabled={Boolean(busy)} onClick={() => void inspectWine(row)}><ExternalLink className="h-4 w-4 shrink-0" />¿Me gustará?</Button>}</div>
@@ -481,10 +495,26 @@ const RestaurantSession = ({ owner }: { owner: string }) => {
       </>}
     </TabsContent>
     </Tabs>
-    <Dialog open={Boolean(editing)} onOpenChange={open => { if (!open) setEditing(null); }}><DialogContent className="max-h-[85dvh] overflow-y-auto [overflow-wrap:anywhere]"><DialogHeader><DialogTitle>Corregir lectura</DialogTitle><DialogDescription className="sr-only">Cambios en el borrador de este dispositivo. Las lecturas originales se conservan.</DialogDescription></DialogHeader>{editing && <form onSubmit={event => { event.preventDefault(); if (!editing.name.trim()) return; mutate(current => editRestaurantRow91(current, editing.id, { name: editing.name.trim(), producer: editing.producer || undefined, vintage: editing.vintage || undefined, description: editing.description || undefined })); if (sheetRow === editing.id) setSheet(null); setEditing(null); }} className="space-y-4">
+    <Dialog open={Boolean(editing)} onOpenChange={open => { if (!open) setEditing(null); }}><DialogContent className="max-h-[85dvh] overflow-y-auto [overflow-wrap:anywhere]"><DialogHeader><DialogTitle>Corregir lectura</DialogTitle><DialogDescription className="sr-only">Cambios en el borrador de este dispositivo. Las lecturas originales se conservan.</DialogDescription></DialogHeader>{editing && <form onSubmit={event => { event.preventDefault(); if (!editing.name.trim()) return; { const shown = activeRestaurantRows91(stateRef.current).find(row => row.id === editing.id);
+        const priceChanged = editing.kind === 'wine' && (editing.price !== shown?.price || editing.currency !== shown?.currency || editing.service !== shown?.service);
+        const price = editing.price !== undefined && Number.isFinite(editing.price) && editing.price > 0 && editing.price <= 100000 ? editing.price : undefined;
+        mutate(current => editRestaurantRow91(current, editing.id, { name: editing.name.trim(), producer: editing.producer || undefined, vintage: editing.vintage || undefined, description: editing.description || undefined,
+          // 179: price, currency and format only travel as «yours» when you changed them here.
+          ...(priceChanged ? { price, currency: price !== undefined ? editing.currency || 'EUR' : undefined, service: price !== undefined ? editing.service ?? 'unknown' : editing.service } : {}),
+          ...(editing.availability !== shown?.availability ? { availability: editing.availability } : {}) })); } if (sheetRow === editing.id) setSheet(null); setEditing(null); }} className="space-y-4">
       <label className="block text-sm">Nombre<Input value={editing.name} maxLength={200} required onChange={event => setEditing({ ...editing, name: event.target.value })} className="mt-1 h-auto min-h-11" /></label>
       {editing.kind === 'wine' && <><label className="block text-sm">Bodega<Input value={editing.producer ?? ''} maxLength={160} onChange={event => setEditing({ ...editing, producer: event.target.value })} className="mt-1 h-auto min-h-11" /></label><label className="block text-sm">Añada<Input value={editing.vintage ?? ''} maxLength={4} inputMode="numeric" pattern="(19|20)[0-9]{2}|" onChange={event => setEditing({ ...editing, vintage: event.target.value || undefined })} className="mt-1 h-auto min-h-11" /></label></>}
       <label className="block text-sm">Descripción aportada por ti<Input value={editing.description ?? ''} maxLength={1000} onChange={event => setEditing({ ...editing, description: event.target.value })} className="mt-1 h-auto min-h-11" /></label>
+      {native && editing.kind === 'wine' && <div className="grid grid-cols-2 gap-3" data-testid="restaurant-price179">
+        <label className="block text-sm">Precio<Input value={priceDraft179} inputMode="decimal" maxLength={9} placeholder="No lo pone" onChange={event => { const text = event.target.value; setPriceDraft179(text);
+          const value = /^\d+(?:[.,]\d{1,2})?$/.test(text.trim()) ? Number(text.trim().replace(',', '.')) : undefined; setEditing({ ...editing, price: value }); }} className="mt-1 h-auto min-h-11" /></label>
+        <label className="block text-sm">Moneda<select aria-label="Moneda del vino" value={editing.currency ?? 'EUR'} onChange={event => setEditing({ ...editing, currency: event.target.value })} className="mt-1 min-h-11 w-full rounded-md border border-slate-300 bg-white p-2">{[...new Set(['EUR', 'USD', 'GBP', 'CHF', 'MXN', 'JPY', editing.currency ?? 'EUR'])].map(code => <option key={code}>{code}</option>)}</select></label>
+        <label className="col-span-2 block text-sm">Ese precio es de<select aria-label="Copa o botella de este vino" value={editing.service ?? 'unknown'} onChange={event => setEditing({ ...editing, service: event.target.value as NonNullable<SourcedRestaurantRow91['service']> })} className="mt-1 min-h-11 w-full rounded-md border border-slate-300 bg-white p-2"><option value="unknown">No lo pone</option><option value="glass">Copa</option><option value="bottle">Botella</option></select></label>
+      </div>}
+      {(() => { const read = restaurantRowPolicy91({ sourceText: editing.sourceText });
+        return native && (!read.pairingAllowed || read.availability === 'conditional') && <label className="flex min-h-11 items-center gap-3 text-sm" data-testid="restaurant-available179">
+          <input type="checkbox" className="h-5 w-5 shrink-0" checked={editing.availability === 'available'} onChange={event => setEditing({ ...editing, availability: event.target.checked ? 'available' : read.availability })} />
+          <span>{read.availability === 'coming_soon' ? 'La carta dice «próximamente», pero hoy sí lo tienen' : read.availability === 'unavailable' ? 'La carta dice que no está, pero hoy sí lo tienen' : 'Hoy sí lo tienen'}</span></label>; })()}
       <p className="text-sm text-slate-500">Lectura original conservada: {editing.sourceText}</p>
       {editing.pageIds.length > 0 && <details><summary className="min-h-11 cursor-pointer py-2 text-sm">Todas las lecturas originales</summary>{readingDetails(editing)}</details>}
       <DialogFooter className="gap-2"><Button type="button" variant="outline" className={actionClass} onClick={() => { mutate(current => discardRestaurantRow91(current, editing.id)); setEditing(null); }}><Trash2 className="h-4 w-4" />Descartar</Button><Button type="submit" className={actionClass}><Check className="h-4 w-4" />Guardar corrección</Button></DialogFooter>

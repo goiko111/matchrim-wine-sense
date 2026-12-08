@@ -9,10 +9,13 @@ export type RestaurantRow91 = {
   price?: number;
   currency?: string;
   service?: 'glass' | 'bottle' | 'unknown';
-  availability?: 'unknown' | 'unavailable' | 'coming_soon' | 'conditional';
+  // 179: 'available' only ever comes from the person («sí lo tienen hoy») on a reviewed/manual row, never from a reading.
+  availability?: 'unknown' | 'unavailable' | 'coming_soon' | 'conditional' | 'available';
   notes?: string[];
   reviewed?: boolean;
   manual?: boolean;
+  // 179: price, currency and service were typed by the person; they are user data, not evidence from the source.
+  priceByUser?: boolean;
 };
 
 export interface RestaurantPair91 {
@@ -154,9 +157,11 @@ const document = (raw: unknown): Object91 => {
 
 // Same source-only safeguards as foodRowPolicy90; kept runtime-neutral because
 // Edge Functions cannot import the browser's src alias or deployment-external files.
-export const restaurantRowPolicy91 = (row: Pick<RestaurantRow91, 'sourceText'>): {
+export const restaurantRowPolicy91 = (row: Pick<RestaurantRow91, 'sourceText'> & Partial<Pick<RestaurantRow91, 'availability' | 'reviewed' | 'manual'>>): {
   availability: NonNullable<RestaurantRow91['availability']>; pairingAllowed: boolean;
 } => {
+  // 179: the person says the restaurant has it today. It is their statement, not proof of stock.
+  if (row.availability === 'available' && (row.reviewed === true || row.manual === true)) return { availability: 'available', pairingAllowed: true };
   const text = row.sourceText.normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
   if (/\bcoming\s+soon\b|\bproximamente\b/.test(text)) return { availability: 'coming_soon', pairingAllowed: false };
   if (/\bask\s*us\b|\bconsult(?:a|ar|anos)\b|\bpreguntanos\b/.test(text)) return { availability: 'unknown', pairingAllowed: false };
@@ -194,7 +199,10 @@ const parseRow = (raw: unknown, kind: RestaurantRow91['kind'], code: ErrorCode91
       if (value[key] !== undefined && typeof value[key] !== 'boolean') fail(code, 'invalid_review_metadata');
       if (value[key] === true) row[key] = true;
     }
+    if (value.priceByUser !== undefined && (typeof value.priceByUser !== 'boolean' || (value.priceByUser && !userIdentity))) fail(code, 'invalid_review_metadata');
   }
+  const priceByUser = userIdentity && value.priceByUser === true;
+  if (priceByUser) row.priceByUser = true;
   if (!userIdentity && !includesLiteral(row.sourceText, row.name)) fail(code, 'name_without_source');
   for (const key of ['producer', 'vintage', 'description'] as const) {
     if (value[key] === undefined) continue;
@@ -211,23 +219,25 @@ const parseRow = (raw: unknown, kind: RestaurantRow91['kind'], code: ErrorCode91
   if (value.price !== undefined) {
     if (typeof value.price !== 'number' || !Number.isFinite(value.price) || value.price < 0 || value.price > 1000000) fail(code, 'invalid_price');
     const amounts = row.sourceText.match(/\d+(?:[.,]\d+)*/g) ?? [];
-    if (!amounts.some((amount) => sourceNumber(amount) === value.price)) fail(code, 'price_without_source');
+    if (priceByUser ? !((value.price as number) > 0 && (value.price as number) <= 100000) : !amounts.some((amount) => sourceNumber(amount) === value.price)) fail(code, priceByUser ? 'invalid_price' : 'price_without_source');
     row.price = value.price;
   }
   if (value.currency !== undefined) {
     row.currency = currency(value.currency, code);
     const symbol = row.currency === 'EUR' ? '\u20ac' : row.currency === 'GBP' ? '\u00a3' : null;
-    if (!new RegExp(`\\b${row.currency}\\b`, 'i').test(row.sourceText) && !(symbol && row.sourceText.includes(symbol))) fail(code, 'currency_without_source');
+    if (!priceByUser && !new RegExp(`\\b${row.currency}\\b`, 'i').test(row.sourceText) && !(symbol && row.sourceText.includes(symbol))) fail(code, 'currency_without_source');
   }
   if (value.service !== undefined) {
     if (!['glass', 'bottle', 'unknown'].includes(value.service as string)) fail(code, 'invalid_service');
     row.service = value.service as RestaurantRow91['service'];
     const source = normalized(row.sourceText);
-    if (row.service === 'glass' && !/\b(?:glass|copa|coupe|verre)\b/.test(source)) fail(code, 'service_without_source');
-    if (row.service === 'bottle' && !/\b(?:bottle|botella|bouteille)\b/.test(source)) fail(code, 'service_without_source');
+    if (!priceByUser && row.service === 'glass' && !/\b(?:glass|copa|coupe|verre)\b/.test(source)) fail(code, 'service_without_source');
+    if (!priceByUser && row.service === 'bottle' && !/\b(?:bottle|botella|bouteille)\b/.test(source)) fail(code, 'service_without_source');
   }
-  if (row.price !== undefined && !priceContextGrounded(row)) fail(code, 'ambiguous_price_context');
-  if (value.availability !== undefined && !['unknown', 'unavailable', 'coming_soon', 'conditional'].includes(value.availability as string)) fail(code, 'invalid_availability');
+  if (row.price !== undefined && !priceByUser && !priceContextGrounded(row)) fail(code, 'ambiguous_price_context');
+  if (value.availability !== undefined && !['unknown', 'unavailable', 'coming_soon', 'conditional'].includes(value.availability as string)
+    && !(userIdentity && value.availability === 'available')) fail(code, 'invalid_availability');
+  if (userIdentity && value.availability === 'available') row.availability = 'available';
   row.availability = restaurantRowPolicy91(row).availability;
   if (value.notes !== undefined) {
     row.notes = strings(value.notes, 8, 300, code);
@@ -393,6 +403,10 @@ export const parseRestaurantPairs91 = (
     if (food!.reviewed || food!.manual || wine!.reviewed || wine!.manual) {
       missing = mergeMissing(missing, 'Nombre, productor, anada o descripcion declarados por el usuario; no verificados en los pixeles.');
     }
+    if (wine!.priceByUser) missing = mergeMissing(missing, 'Precio y formato indicados por el usuario; no leidos en la carta.');
+    if (food!.availability === 'available' || wine!.availability === 'available') {
+      missing = mergeMissing(missing, 'El usuario indica que hoy lo tienen; confirmar con el restaurante.');
+    }
     return { foodId, wineId, band, positives, frictions, missing, evidence: 'model_inference' };
   });
   return { pairs, warnings: mergeWarnings(warnings, candidates.warnings) };
@@ -430,6 +444,7 @@ Cada pareja usa un foodId y wineId de las listas elegibles; no repitas parejas. 
 positives, frictions y missing son listas de hasta 6 textos de 400 caracteres. En el conjunto de la explicacion cita literalmente el nombre de AMBAS filas, vinculando las razones a sus sourceText. No basta una afirmacion generica. strong requiere apoyo culinario y de vino explicito en ambas fuentes; possible es hipotesis limitada; uncertain cuando falta informacion relevante. No porcentajes, scores, vectores sensoriales, garantias alimentarias ni afirmaciones de existencias. warnings: hasta 12 textos de 300 caracteres.
 El vino seleccionado puede ser una entrada MANUAL ajena a la carta. Ninguna fila ni ID demuestra que el restaurante lo venda. No lo presentes como vino de la carta o disponible; la UI conserva esa procedencia. No consultes perfiles de usuario.
 reviewed/manual identifican declaraciones del usuario, no prueba de lectura ni de pixeles; conserva esa distincion al explicar nombres, productores, anadas o descripciones corregidos. No convierten precios, monedas o servicios en verificados. Incluye esa limitacion en missing si los usas.
+priceByUser indica que precio, moneda y servicio los escribio el usuario: se comparan con el presupuesto como dato suyo, no leido en la carta. availability "available" es su afirmacion de que hoy lo tienen, no prueba de existencias: no la conviertas en una garantia.
 El filtro service es independiente del presupuesto: glass o bottle solo permiten ese servicio literal; any no impone formato y nunca supone botella. No recuperes filas excluidas por formato desconocido aunque no haya presupuesto.
 El presupuesto se compara SOLO para misma moneda y el servicio solicitado (any no impone formato ni supone botella), sin cambio de divisa ni equivalencias copa/botella. El servidor ya excluyo los precios/monedas desconocidos y servicios no comparables; no los recuperes ni inventes precios. Nunca prometas stock ni uses precios de comida para el presupuesto de vino.
 <untrusted_restaurant_rank_json>${untrustedData({ ...candidates, ...checkedFocus })}</untrusted_restaurant_rank_json>`;

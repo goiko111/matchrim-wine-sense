@@ -62,9 +62,21 @@ const rowKey = (row: RestaurantRow91) => JSON.stringify([
 // Keep local provenance out of the wire contract, but retain user-declared flags.
 export const restaurantRowForRequest91 = (row: RestaurantRow91): RestaurantRow91 => {
   const { id, kind, name, sourceText, producer, vintage, description, price, currency,
-    service, availability, notes, reviewed, manual } = row;
+    service, availability, notes, reviewed, manual, priceByUser } = row;
   return { id, kind, name, sourceText, producer, vintage, description, price, currency,
-    service, availability, notes: notes?.slice(), reviewed, manual };
+    service, availability, notes: notes?.slice(), reviewed, manual, ...(priceByUser ? { priceByUser: true } : {}) };
+};
+// 179: the person may type the price and the format, and say «hoy sí lo tienen». A server that does not know those
+// fields rejects the whole request, so the same row can also travel as it was read (price and availability of the
+// reading, or none for a wine added by hand).
+export const restaurantRowHasUserFacts179 = (row: RestaurantRow91) => row.priceByUser === true || row.availability === 'available';
+export const restaurantRowAsRead179 = (row: SourcedRestaurantRow91): RestaurantRow91 => {
+  const request = restaurantRowForRequest91(row);
+  if (!restaurantRowHasUserFacts179(row)) return request;
+  const read = row.manual ? undefined : row.origins?.[0]?.row;
+  const { priceByUser: _byUser, ...rest } = request;
+  return { ...rest, ...(row.priceByUser ? { price: read?.price, currency: read?.currency, service: read?.service } : {}),
+    ...(row.availability === 'available' ? { availability: read?.availability ?? 'unknown' } : {}) };
 };
 type Origin91 = NonNullable<SourcedRestaurantRow91['origins']>[number];
 export const restaurantRowOrigins91 = (row: SourcedRestaurantRow91): Origin91[] => row.origins
@@ -95,7 +107,8 @@ const materialize91 = (origins: Origin91[], protectedRow?: SourcedRestaurantRow9
   } : undefined);
   const corrected = { ...reading, ...correction };
   for (const key of ['price', 'currency', 'service'] as const) {
-    if (correction?.[key] !== undefined && correction[key] !== reading[key]) Object.assign(corrected, { [key]: undefined });
+    // 179: unless the person typed them: then they travel marked as theirs (priceByUser).
+    if (!correction?.priceByUser && correction?.[key] !== undefined && correction[key] !== reading[key]) Object.assign(corrected, { [key]: undefined });
   }
   return { ...corrected, id: ordered[0].row.id, kind: reading.kind,
     sourceText: reading.sourceText, reviewed: Boolean(protectedRow?.reviewed), manual: protectedRow?.manual,
@@ -217,6 +230,13 @@ export const editRestaurantRow91 = (state: RestaurantSession91, id: string, patc
   const correction = { ...row.correction };
   for (const key of ['name', 'producer', 'vintage', 'description', 'price', 'currency', 'service', 'availability', 'notes'] as const) {
     if (Object.prototype.hasOwnProperty.call(patch, key)) Object.assign(correction, { [key]: patch[key] });
+  }
+  // 179: once the person has typed a price, currency or format, the three are theirs.
+  // Typing again exactly what the carta says is not a statement of theirs: that price still depends on its source.
+  if ((['price', 'currency', 'service'] as const).some(key => Object.prototype.hasOwnProperty.call(patch, key))) {
+    const read: Partial<RestaurantRow91> = row.manual ? {} : representative91(restaurantRowOrigins91(row));
+    Object.assign(correction, { priceByUser: correction.price !== undefined
+      && (['price', 'currency', 'service'] as const).some(key => correction[key] !== undefined && correction[key] !== read[key]) });
   }
   const edited = { ...row, ...correction, correction, id: row.id, kind: row.kind, reviewed: true };
   if (row.manual) return { ...invalidate(state), rows: state.rows.map(item => item.id === id ? edited : item) };

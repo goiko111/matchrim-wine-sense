@@ -489,7 +489,7 @@ check('Offline ranking sender receives only wire rows, once, with corrected coun
 
 check('Restaurant UI uses the whitelist and shows every original reading', () => {
   const source = readFileSync('src/pages/Restaurant.tsx', 'utf8');
-  assert.match(source, /planRestaurantRanking91\(foods\.map\(restaurantRowForRequest91\), wines\.map\(restaurantRowForRequest91\)/);
+  assert.match(source, /planRestaurantRanking91\(foods\.map\(asRead \? restaurantRowAsRead179 : restaurantRowForRequest91\), wines\.map\(asRead \? restaurantRowAsRead179 : restaurantRowForRequest91\)/);
   assert.match(source, /restaurantRowOrigins91\(row\)\.map/);
   assert.match(source, /origin\.row\.sourceText/);
   assert.match(source, /origin\.row\.price/);
