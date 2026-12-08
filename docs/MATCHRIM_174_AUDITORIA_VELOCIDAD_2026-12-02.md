@@ -280,3 +280,25 @@ Detalle y tabla en `docs/MATCHRIM_178_PROPUESTAS_SERVIDOR_2026-12-07.md`.
 - Ya fallaban antes y siguen igual (instantáneas congeladas): `cloud-snapshot`, `consumer95-personas`,
   `feedback-server96`, `food-summary96`, `openai92-routing`, `special-moments95`.
 - Sin verificar: el modelo real con cualquiera de los cuatro cambios; letra máxima en el diálogo nuevo; iPhone real.
+
+## La 178 en el iPhone de Goiko (8-dic) y lo que cambia en la 179
+
+Recorrido con la cuenta de pruebas y el servidor real (`~/ClaudeCode/vivino-walk/runs/` z01–z17).
+
+Bien: el chat entiende una corrección («prefiero tinto» mantuvo la paella); Restaurante enseña los tres pasos cuando
+está vacío; la ficha de vino se lee bien.
+
+| Visto en la 178 | En la 179 |
+|---|---|
+| Foto sin platos: «Hemos leído 0 platos… comprueba que estén todos» | «No hemos visto platos en esta foto…» y «Elegir otra foto» |
+| Con una respuesta en el chat desaparecen ejemplos y consultas guiadas, sin vuelta | Botón «Empezar otra conversación» |
+| La respuesta recomendaba blanco y los vinos sugeridos eran un tinto y rosados | Los sugeridos siguen el color de la respuesta |
+| «La confianza es media porque…» en la respuesta del chat | Se pide al modelo que no la califique; sin verificar con el modelo real |
+| Ficha de PSI 2023 con textos de la añada 2021 | Sin arreglar: es dato del catálogo |
+
+No probado en el móvil: motivos del formulario guiado, foto real de un menú, rechazo de una estimación de tienda,
+etiqueta no encontrada.
+
+Candidata: `candidate179-r2` (commit `cc6ee77`), pruebas nativas r344–r347, `archive179-r2`. Simulador con la web de
+la rama: ux179 25 ok, ux176 13, ux178 18, j08 4/4. Carpeta `qa-artifacts/testflight179-20261208/RELEASE.json`;
+falta `HUMAN-AUTHORIZATION.json` (sí expreso del propietario). La `candidate179-r1` (`b7b9f3a`) queda sin usar.
