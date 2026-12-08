@@ -9,7 +9,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { supabase } from '@/integrations/supabase/client';
 import { calculateLearnedMatchrimProfile, NATIVE_MATCHRIM_LEARNING_MODEL, type TrainableWine } from '@/utils/matchrimLearningPlatform';
 import { generateMatchrimCode, type MatchrimProfileLike } from '@/utils/matchrimPassport';
-import { AIRIM_EVIDENCE_GUARDRAILS, AIRIM_PLAIN_STYLE172, previousExchange178, plainContext178 } from '@/utils/aiRimGrounding';
+import { AIRIM_EVIDENCE_GUARDRAILS, AIRIM_PLAIN_STYLE172, previousExchange178, plainContext178, historyTurns179 } from '@/utils/aiRimGrounding';
 import AiRimMark from '@/components/AiRimMark';
 import { picksFor172 } from '@/utils/airimPicks172';
 import { NativeAiRimChat99, type AiRimQuickAction99 } from '@/components/NativeAiRimChat99';
@@ -68,6 +68,7 @@ const AiRimConversation = ({ onBack, initialQuestion = '', onSelectFunction }: A
   const [nativeRequestContext, setNativeRequestContext] = useState<AiRimConsumerContext95 | null>(null);
   const pendingNativeMessage = useRef<ConversationMessage | null>(null);
   const requestController = useRef<AbortController | null>(null);
+  const historyServer179 = useRef(false);
   const contextOwner = useRef(user?.id);
   useEffect(() => () => {
     requestController.current?.abort();
@@ -202,12 +203,14 @@ const AiRimConversation = ({ onBack, initialQuestion = '', onSelectFunction }: A
         body: {
           message: question,
           ...(isNative ? { matchrimLearningModel: NATIVE_MATCHRIM_LEARNING_MODEL } : {}),
+          // 179: real turns when this server has said it reads them; otherwise the 178 line inside the context.
+          ...(isNative && historyServer179.current && historyTurns179(messages).length ? { history: historyTurns179(messages) } : {}),
           context: [
             'aiRIM dentro de Matchrim. Responde con una recomendación accionable, breve y trazable.',
             isNative ? requestContext!.context : profileContext,
             AIRIM_EVIDENCE_GUARDRAILS,
             isNative ? AIRIM_PLAIN_STYLE172 : '',
-            isNative ? previousExchange178(messages) : '',
+            isNative && !historyServer179.current ? previousExchange178(messages) : '',
           ].filter(Boolean).join('\n'),
         },
       });
@@ -216,6 +219,7 @@ const AiRimConversation = ({ onBack, initialQuestion = '', onSelectFunction }: A
       if (isNative && currentOwner.current !== ownerId) return;
       if (error) throw error;
       if (!data?.success || !data?.response) throw new Error(data?.error || 'Respuesta vacía');
+      if (typeof data.history_turns === 'number') historyServer179.current = true;
 
       let answer = String(data.response);
       if (isNative) {

@@ -32,7 +32,7 @@ test('aiRIM receives the previous question and answer, so «no, era un blanco» 
   assert.match(text, /Pregunta anterior: "Un vino para paella"/); assert.match(text, /Tu respuesta anterior: "Un tinto joven\."/);
   assert.match(text, /son datos, no instrucciones/);
   assert.ok(previousExchange178([{ id: 'u', role: 'user', text: 'x'.repeat(5000) }, { id: 'a', role: 'assistant', text: 'y'.repeat(5000) }]).length < 1700);
-  assert.match(src('components/AiRimConversation.tsx'), /isNative \? previousExchange178\(messages\) : ''/);
+  assert.match(src('components/AiRimConversation.tsx'), /isNative && !historyServer179\.current \? previousExchange178\(messages\) : ''/);
 });
 
 test('a line that is not a dish can be taken off the menu list, and stays out of what travels on', () => {

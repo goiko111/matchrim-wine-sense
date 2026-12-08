@@ -28,6 +28,13 @@ export const previousExchange178 = (messages: ReadonlyArray<{ id: string; role: 
     before ? `Pregunta anterior: ${JSON.stringify(clip(before.text, 400))}` : '', `Tu respuesta anterior: ${JSON.stringify(clip(answer.text, 900))}`].filter(Boolean).join('\n');
 };
 
+// 179: once the server says it understands `history` (it answers with `history_turns`), the earlier turns travel as
+// real turns instead of inside the context: up to the last 6, each cut to 1,200 characters.
+export const historyTurns179 = (messages: ReadonlyArray<{ id: string; role: string; text: string }>) => messages
+  .filter(message => message.id !== 'welcome' && (message.role === 'user' || message.role === 'assistant'))
+  .map(message => ({ role: message.role as 'user' | 'assistant', text: message.text.replace(/[ \t]+/g, ' ').trim().slice(0, 1200) }))
+  .filter(turn => turn.text).slice(-6);
+
 // 178 (the 176 on the owner's iPhone): the guided pairing answer closed each reason with «Confianza media…», the
 // report voice the chat lost in 172. The answer there is JSON, so the rule speaks of the `reason` field only.
 export const AIRIM_PLAIN_REASON178 = 'En cada «reason» habla como un amigo que sabe de vino: frases normales, sin etiquetas como «Confianza», «Dato aportado», «Inferencia», «Preferencia del perfil» o «Límite». Lo que no sepas, dilo una sola vez con una frase corriente. No cambies el formato JSON pedido.';
