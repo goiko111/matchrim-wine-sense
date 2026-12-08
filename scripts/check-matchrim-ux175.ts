@@ -31,7 +31,7 @@ console.log(`check-matchrim-ux175: ${n}/5`);
 // 176: the dish/menu result on iOS in plain words (seen on the owner's iPhone with build 175).
 {
   const page = src('components/wine-import/FoodPairingScanner.tsx');
-  assert.match(page, /isNative \? \(mode === 'dish' && result\.dishes\.length === 1 \? 'Esto es lo que vemos en tu foto\.'/);
+  assert.match(page, /: mode === 'dish' && result\.dishes\.length === 1 \? 'Esto es lo que vemos en tu foto\.'/);
   assert.match(page, /Ideas de vino para acompañar, sin nota para ti/);
   assert.match(page, /isNative \? 'Por qué puede ir bien' : 'Hipótesis de maridaje del modelo'/);
   assert.match(page, /\{!isNative && result\.coverage\?\.estimated_visible_dishes != null/);

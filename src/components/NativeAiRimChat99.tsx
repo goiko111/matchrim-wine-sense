@@ -21,6 +21,7 @@ interface Props {
   /** 166: asks a suggested question at once. */
   onAsk?: (text: string) => void;
   onCancel: () => void;
+  onRestart?: () => void;
   onBack: () => void;
   onProfile: () => void;
   onScan: () => void;
@@ -104,6 +105,10 @@ export const NativeAiRimChat99 = (props: Props) => {
         <Button type="button" variant="ghost" className="min-h-11" onClick={props.onCancel}>Cancelar consulta</Button>
       </div>}
     </section>
+    {/* 179 (the 178 on the owner's iPhone): after the first question the examples, the restaurant, «Encontrar vino» and the
+        guided questions were gone for good, with no way back to them. */}
+    {props.onRestart && !props.loading && props.messages.some(message => message.id !== 'welcome') && <Button type="button" variant="outline" data-testid="airim-restart179"
+      className="mt-3 min-h-11 w-full whitespace-normal bg-white" onClick={props.onRestart}>Empezar otra conversación</Button>}
     {/* 137: an empty chat gave no idea what to ask; a tap writes the example so the person can edit or send it. */}
     {props.messages.every(message => message.id === 'welcome') && !props.input.trim() && <div className="mt-3" data-testid="airim-examples137">
       <p className="text-lg font-bold text-stone-950">Toca una pregunta o escribe la tuya abajo</p>

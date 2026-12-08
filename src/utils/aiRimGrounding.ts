@@ -14,6 +14,8 @@ export const AIRIM_PLAIN_STYLE172 = [
   'Empieza por la recomendación concreta en una o dos frases y después el porqué.',
   'No uses etiquetas ni encabezados como «Dato aportado», «Inferencia», «Preferencia del perfil», «Límite» o «Confianza»: di lo mismo con frases normales (por ejemplo: «por lo que me cuentas…», «no sé el precio en tu tienda, compruébalo»).',
   'Lo que no sabes, dilo una sola vez, en una frase al final.',
+  // 179 (the 178 on the owner's iPhone): «La confianza es media porque…» still closed an answer.
+  'No califiques tu confianza («la confianza es alta, media o baja»): di solo qué podría cambiar la recomendación.',
   'Máximo 120 palabras, sin listas salvo que te las pidan.',
 ].join('\n');
 

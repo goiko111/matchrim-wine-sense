@@ -10,10 +10,16 @@ const plain = (text: string) => text.normalize('NFD').replace(/[̀-ͯ]/g, '').to
 export const askedColour172 = (question: string): 'espumoso' | 'rosado' | 'blanco' | 'tinto' | null => { const text = plain(question);
   return /\b(espumoso|cava|champan|champagne|burbujas?)\b/.test(text) ? 'espumoso' : /\brosados?\b/.test(text) ? 'rosado'
     : /\bblancos?\b/.test(text) ? 'blanco' : /\btintos?\b/.test(text) ? 'tinto' : null; };
+/** The first colour an answer names, or null. */
+export const firstColour179 = (answer: string): ReturnType<typeof askedColour172> => { const text = plain(answer);
+  const found = [...text.matchAll(/\b(espumosos?|cavas?|champan|champagne|rosados?|blancos?|tintos?)\b/g)][0]?.[1];
+  return found ? askedColour172(found) ?? (/^(espumoso|cava)/.test(found) ? 'espumoso' : null) : null; };
 /** Up to three of the remembered wines for a question about choosing a wine; none for any other question. */
-export const picksFor172 = (ownerId: string | null, question: string): AiRimPick172[] => {
+export const picksFor172 = (ownerId: string | null, question: string, answer = ''): AiRimPick172[] => {
   if (!kept || kept.ownerId !== ownerId) return [];
-  const colour = askedColour172(question);
-  if (!colour && !/\b(vinos?|botellas?)\b/.test(plain(question))) return [];
+  // 179 (the 178 on the owner's iPhone): asked for «un vino para una paella», the answer said white and the wines under
+  // it were a red and two rosés. When the question names no colour, the one the answer recommends first decides.
+  const colour = askedColour172(question) ?? firstColour179(answer);
+  if (!askedColour172(question) && !/\b(vinos?|botellas?)\b/.test(plain(question))) return [];
   return kept.picks.filter(pick => pick.score >= 65 && (!colour || plain(pick.type).includes(colour))).sort((a, b) => b.score - a.score).slice(0, 3);
 };

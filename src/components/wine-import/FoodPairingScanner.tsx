@@ -629,7 +629,8 @@ const FoodPairingScannerSession = ({ initialMode = "menu", restaurantName, lockM
                 {/* 176 (the 175 on the owner's iPhone): the result spoke like a log — «1 lecturas devueltas», «El detector
                     estima 1 platos visibles; ha devuelto 1», «Hipótesis de maridaje del modelo». On iOS it says the same
                     in plain words, and says once (not on every card) that these are kinds of wine, not bottles. */}
-                <p className="mt-1 text-sm leading-6 text-slate-600" data-testid="food-summary176">{isNative ? (mode === 'dish' && result.dishes.length === 1 ? 'Esto es lo que vemos en tu foto.'
+                <p className="mt-1 text-sm leading-6 text-slate-600" data-testid="food-summary176">{isNative ? (result.dishes.length === 0 ? (mode === 'dish' ? 'No hemos visto un plato en esta foto. Prueba con otra, más cerca y con buena luz.' : 'No hemos visto platos en esta foto. Si es el menú, prueba con otra foto más cerca y con buena luz.')
+                  : mode === 'dish' && result.dishes.length === 1 ? 'Esto es lo que vemos en tu foto.'
                   : `Hemos leído ${result.dishes.length - removed178.size} ${result.dishes.length - removed178.size === 1 ? 'plato' : 'platos'}. Comprueba con el menú que estén todos.`) : result.summary}</p>
                 {!isNative && <p className="mt-2 text-sm text-amber-800">Tus gustos en vino no determinan tus preferencias de comida.</p>}
                 {isNative && result.coverage?.estimated_visible_dishes != null && result.coverage.estimated_visible_dishes > result.dishes.length && (
@@ -638,12 +639,14 @@ const FoodPairingScannerSession = ({ initialMode = "menu", restaurantName, lockM
                 {!isNative && result.coverage?.estimated_visible_dishes != null && (
                   <p className="mt-2 text-sm text-stone-600">El detector estima {result.coverage.estimated_visible_dishes} platos visibles; ha devuelto {result.dishes.length}.</p>
                 )}
-                {result.coverage?.truncated && <p className="mt-2 font-medium text-amber-800">{isNative ? 'Puede que falte algún plato: no hemos podido leer todo el menú.' : 'Lectura parcial o sin verificar; revisa la carta original.'}</p>}
+                {/* 179 (the 178 on the owner's iPhone): a photo that was not a menu said «Hemos leído 0 platos. Comprueba con el menú que estén todos». */}
+                {result.coverage?.truncated && !(isNative && result.dishes.length === 0) && <p className="mt-2 font-medium text-amber-800">{isNative ? 'Puede que falte algún plato: no hemos podido leer todo el menú.' : 'Lectura parcial o sin verificar; revisa la carta original.'}</p>}
               </div>
             </div>
           </div>
 
-          <div className={isNative ? 'min-w-0 border-y border-amber-200 bg-amber-50 py-[12px] text-sm leading-6 text-amber-950 [overflow-wrap:anywhere]' : "rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm leading-6 text-amber-950"}>
+          {isNative && result.dishes.length === 0 ? <Button type="button" className="min-h-[44px] w-full bg-red-900 hover:bg-red-950" data-testid="food-none179" onClick={clearScan}>Elegir otra foto</Button>
+          : <div className={isNative ? 'min-w-0 border-y border-amber-200 bg-amber-50 py-[12px] text-sm leading-6 text-amber-950 [overflow-wrap:anywhere]' : "rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm leading-6 text-amber-950"}>
 {isNative ? <>
               <p className="font-semibold">Ideas de vino para acompañar, sin nota para ti</p>
               <p className="mt-1">Son tipos de vino que suelen ir bien con el plato, no botellas concretas; por eso no llevan tu nota. Para saber qué botella pedir aquí, fotografía la carta de vinos.</p>
@@ -657,7 +660,7 @@ const FoodPairingScannerSession = ({ initialMode = "menu", restaurantName, lockM
               Si no hemos escaneado una carta de vinos concreta, estas tarjetas son ideas de estilo, uva o región. Para convertirlas en una botella real del restaurante, escanea su carta de vinos.
             </p>
             </>}
-          </div>
+          </div>}
 
           {result.dishes.map((readDish, dishIndex) => {
             const fixed176 = isNative ? corrected176[dishIndex] : undefined;
@@ -825,7 +828,7 @@ const FoodPairingScannerSession = ({ initialMode = "menu", restaurantName, lockM
             );
           })}
 
-          {!(isNative && result.dishes.filter((dish) => foodRowPolicy90(dish).pairingAllowed).length === 1) && <Button
+          {!(isNative && (result.dishes.length === 0 || result.dishes.filter((dish) => foodRowPolicy90(dish).pairingAllowed).length === 1)) && <Button
             type="button"
             variant="outline"
             className={isNative ? 'min-h-[44px] w-full min-w-0 gap-[12px] whitespace-normal bg-white px-[12px] py-[10px] [&_svg]:shrink-0' : "w-full gap-2 bg-white"}
