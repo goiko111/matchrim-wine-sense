@@ -51,8 +51,8 @@ assert.notEqual(reason(() => rank([wine({ availability: 'available' })])), 'acce
 // The pairing says whose data it is.
 { const wines = (rank([wine({ reviewed: true, priceByUser: true, price: 32, currency: 'EUR', service: 'bottle', availability: 'available' })]) as { wines: RestaurantRow91[] }).wines;
   const result = parseRestaurantPairs91(JSON.stringify({ pairs: [{ foodId: 'f1', wineId: 'w1', band: 'possible', positives: ['Chuleton con Muga Crianza'], frictions: [], missing: [], evidence: 'model_inference' }], warnings: [] }), [food], wines);
-  assert(result.pairs[0].missing.some(text => /Precio y formato indicados por el usuario/.test(text)));
-  assert(result.pairs[0].missing.some(text => /hoy lo tienen; confirmar/.test(text)));
+  assert(result.pairs[0].missing.some(text => /los has puesto tú; no salen de la carta/.test(text)));
+  assert(result.pairs[0].missing.some(text => /Has dicho que hoy lo tienen; confírmalo al pedir/.test(text)));
   assert.match(buildRestaurantRankPrompt91([food], wines), /priceByUser indica que precio, moneda y servicio los escribio el usuario/); ok(); }
 
 // App session: editing the price marks it as the person's; the same row can travel as it was read.

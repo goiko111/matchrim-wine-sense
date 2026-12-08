@@ -1,6 +1,21 @@
 # Matchrim: propuestas de servidor pendientes (7-dic-2026)
 
-Nada de esto está aplicado. Cada una necesita el OK de Goiko, y otro OK justo antes de desplegar.
+**Estado a 8-dic-2026.** Goiko dio el OK a las propuestas 1, 2, 3 y 4 («ok a todo»). Están escritas y comprobadas en la
+rama (`codex/matchrim82-cloud-integration-20261013`), **sin desplegar**: el servidor de producción sigue igual. Falta su OK
+justo antes de desplegar cada función. La 5 queda aparcada: antes hay que decidir qué significa para las recomendaciones.
+
+| Propuesta | Función de servidor | Comprobación (sin red ni modelos) | La app sin el despliegue |
+|---|---|---|---|
+| 1. Rehacer ideas al corregir un plato | `scan-food-pairing` (versión `…correction179-v12`) | `check-matchrim-food-correction179.ts` | quedan los dos botones de la 176 |
+| 2. Precio, copa/botella y «hoy sí lo tienen» | `restaurant-workspace91` (módulo `_shared/matchrim-restaurant91.ts`) | `check-matchrim-restaurant-user179.ts` | compara con lo que pone la carta y lo dice |
+| 3. «Región nueva» sin repetir las probadas | `analyze-shop-link` | `check-matchrim-server179.ts` | igual que hoy |
+| 4. Historial real en el chat | `ai-wine-chat` | `check-matchrim-server179.ts` | sigue la línea de la 178 dentro del contexto |
+
+Lo que estas comprobaciones no dicen: cómo responde el modelo real. Eso solo se ve tras desplegar.
+
+Orden de despliegue recomendado: las cuatro funciones son independientes y cada una es compatible con la app de hoy
+(178) y con la siguiente (179), así que se pueden desplegar una a una y en cualquier orden.
+
 Todas nacen de la misma regla: lo que la IA lee o deduce, la persona debe poder corregirlo y lo corregido debe usarse.
 
 ## 1. Rehacer las ideas de vino al corregir un plato

@@ -403,9 +403,9 @@ export const parseRestaurantPairs91 = (
     if (food!.reviewed || food!.manual || wine!.reviewed || wine!.manual) {
       missing = mergeMissing(missing, 'Nombre, productor, anada o descripcion declarados por el usuario; no verificados en los pixeles.');
     }
-    if (wine!.priceByUser) missing = mergeMissing(missing, 'Precio y formato indicados por el usuario; no leidos en la carta.');
+    if (wine!.priceByUser) missing = mergeMissing(missing, 'El precio y si es copa o botella los has puesto t\u00fa; no salen de la carta.');
     if (food!.availability === 'available' || wine!.availability === 'available') {
-      missing = mergeMissing(missing, 'El usuario indica que hoy lo tienen; confirmar con el restaurante.');
+      missing = mergeMissing(missing, 'Has dicho que hoy lo tienen; conf\u00edrmalo al pedir.');
     }
     return { foodId, wineId, band, positives, frictions, missing, evidence: 'model_inference' };
   });

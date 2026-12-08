@@ -262,3 +262,21 @@ Propuestas de servidor (sin aplicar): `docs/MATCHRIM_178_PROPUESTAS_SERVIDOR_202
   `qa-artifacts/testflight178-20261207/HUMAN-AUTHORIZATION.json` (commit leído de `candidate178-r1/preparation.json`).
 - `export178-r1` y `upload178-r1`: Apple aceptó la subida. Que aparezca instalable en TestFlight no está comprobado.
 - La 177 no se subió; la 178 la incluye. Siguiente compilación: 179.
+
+## Trabajo hacia la 179 (8-dic) — en la rama, sin candidata; servidor sin desplegar
+
+Goiko aprobó las propuestas de servidor 1–4 («ok a todo») y retirar `check-matchrim-native-airim99.ts` (retirada).
+Detalle y tabla en `docs/MATCHRIM_178_PROPUESTAS_SERVIDOR_2026-12-07.md`.
+
+- **Plato corregido:** al guardar la corrección la app pide las ideas de nuevo y las cambia en la misma pantalla
+  («Buscando vino para tu plato…»). Con el servidor de hoy quedan los dos botones de la 176.
+- **Restaurante, «Corregir lectura» (iOS):** precio, moneda, copa/botella y «hoy sí lo tienen». Solo se marca como de
+  la persona lo que difiere de la carta. Si el servidor lo rechaza, compara con lo leído y lo dice.
+- **Chat:** turnos reales (`history`) solo cuando el servidor ha respondido con `history_turns`.
+- **«Encontrar vino»:** solo servidor (regiones ya valoradas).
+- Comprobaciones nuevas: `check-matchrim-food-correction179.ts`, `check-matchrim-restaurant-user179.ts`,
+  `check-matchrim-server179.ts`. Simulador (`harness/ux179.mjs`, servidor simulado antiguo y propuesto): 22 ok;
+  ux176 13, ux178 18, j11 9/9, j08 4/4 sobre el binario de la 178 con la web de la rama.
+- Ya fallaban antes y siguen igual (instantáneas congeladas): `cloud-snapshot`, `consumer95-personas`,
+  `feedback-server96`, `food-summary96`, `openai92-routing`, `special-moments95`.
+- Sin verificar: el modelo real con cualquiera de los cuatro cambios; letra máxima en el diálogo nuevo; iPhone real.
