@@ -354,3 +354,9 @@ Hecho sin el iPhone, todo en el simulador con el servidor de pruebas. Nada de es
 
 Sin verificar: nada de lo anterior se ha visto en un iPhone real; los cambios de servidor de la 182 no están
 desplegados y sus reglas nuevas para el modelo no se han probado contra el modelo real.
+
+### Candidata 182 preparada, sin subir (9/12, 23:19)
+
+Código: commit 8c888f0. Compilación `compile182-r1`, cuatro pruebas nativas `native220-r356` a `r359` (etiqueta y
+catálogo, letra normal y máxima) aprobadas, archivo `archive182-r1` firmado. No se ha exportado ni subido: falta el
+sí expreso de Goiko (`HUMAN-AUTHORIZATION.json`). Script listo: `~/ClaudeCode/matchrim-build182/upload182.sh`.
