@@ -193,3 +193,30 @@ deshacer. No toca los rasgos aprendidos.
 - Nombres sin punto final ni añada repetida. Páginas de hasta 120 líneas solo si la app envía `rowLimit181` (build 181).
 - Probado en el iPhone con la 180 (carta de Asia, 9/12 19:50–20:00): de 53 vinos sin precio a 0; de 2 maridajes en unos 2 minutos a 12 en menos de 30 segundos, todos «Muy buena pareja», con una frase concreta cada uno.
 - Queda: los 12 salen con la misma etiqueta; la frase repite plato y vino al empezar (el servidor exige los dos nombres literales); los platos leídos antes del despliegue conservan el punto final hasta que se vuelva a leer la página; la página sigue cortada en 60 vinos hasta la 181.
+
+
+## 182 — pendiente de OK (9/12 noche, sin desplegar)
+
+Dos funciones, ninguna toca la web, secretos ni migraciones.
+
+**restaurant-workspace91** (`_shared/matchrim-restaurant91.ts`):
+- Maridajes: `strong` solo para los mejores (con seis o más parejas, como mucho la mitad); el resto `possible`. En el
+  iPhone los 12 salieron «Muy buena pareja».
+- La frase ya no debe empezar con «Plato. Con Vino: …» como título; los dos nombres van dentro de la frase.
+- Lectura: se descartan los comentarios del modelo sobre su propia lectura («Limite de 60 filas alcanzado; la cobertura
+  de la pagina no esta confirmada», «No se han leido filas con evidencia suficiente»). Se conservan los avisos de la
+  carta («los arroces son para dos personas») y los nuestros.
+- Compatible con las apps 179, 180 y 181: solo cambian textos y se envían menos avisos.
+- Sin verificar: cómo responde el modelo real a las instrucciones nuevas.
+
+**restaurant-import91** (`_shared/matchrim-restaurant-url-transport91.ts`, `_shared/matchrim-restaurant-import91.ts`):
+- Importar por enlace daba «HTTP 404» en producción con dos PDF públicos (neo2.com y covermanager.com). El mismo código
+  del servidor, ejecutado en el Mac con Deno contra esos dos enlaces, los descarga bien. La diferencia que queda es
+  desde dónde se pide: una dirección de nube y una petición sin `User-Agent`, que es lo que muchos cortafuegos de webs
+  rechazan. Ahora la petición se identifica (`User-Agent: Mozilla/5.0 (compatible; Matchrim/1.0; …)`).
+- Si la web se niega igualmente, el mensaje dice qué hacer («Abre el enlace en el navegador, guarda el PDF y súbelo con
+  «Foto o PDF guardado»») y la función deja en su registro el código y el host, para ver la causa la próxima vez.
+- Sin verificar: que con esto la web deje de responder 404 desde producción. Si sigue, el registro dirá por qué.
+
+**Siguen sin desplegar de antes:** `ai-wine-chat` (historial de la conversación, 179) y `analyze-shop-link` (no proponer
+como nueva una región ya valorada, 179).

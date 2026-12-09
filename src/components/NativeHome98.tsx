@@ -78,8 +78,17 @@ export const NativeHome98 = ({ ownerId, hasProfile, loading, unavailable, exhaus
     navigate(ownerId ? '/my-wines/add' : buildAuthRedirectPath('/my-wines/add'), ownerId ? { state: createNativeWineDraft98(draft, ownerId) } : undefined);
   };
   // 136: one row renderer for Home and the full list ("Ver todos" used to jump to the restaurant screen).
+  // 182: the three cards of «Para tu paladar» carried the same two sentences (the best wines for one palate match on
+  // the same traits). Each card says what the ones above it have not said yet; with nothing new, zone and grapes do.
+  const reasons182 = useMemo(() => { const said = new Set<string>(), out = new Map<string, string>();
+    recommendations.slice(0, 3).forEach(wine => { const { result } = buildNativeRecommendation95(wine, profile);
+      if (result.state !== 'ready' || result.score < 65) return;
+      const fresh = result.matches.filter(text => !said.has(text)).slice(0, 2); fresh.forEach(text => said.add(text));
+      out.set(String(wine.id), fresh.join(' ')); });
+    return out; }, [recommendations, profile]);
   const renderWine = (wine: WinerimWineWithMatch, fromList = false) => {
     const { result } = buildNativeRecommendation95(wine, profile);
+    const own182 = fromList ? undefined : reasons182.get(String(wine.id));
     return <button key={String(wine.id)} type="button" className={`grid w-full min-w-0 grid-cols-[5.5rem_minmax(0,1fr)] items-center gap-4 p-3 text-left active:bg-stone-50 [html.matchrim-accessibility-text_&]:grid-cols-1 ${card150}`} onClick={event => { if (fromList) setAllOpen(false); onSelect(wine, fromList ? allButton.current ?? undefined : event?.currentTarget); }}
       aria-label={`Ver por qué ${wine.name}${result.state === 'ready' ? `. Afinidad orientativa ${result.score} de 100` : '. Afinidad pendiente'}`}>
       <NativeWinePhoto98 src={wine.photo} name={wine.name} type={wine.type} className="h-32 w-[5.5rem] !rounded-xl" />
@@ -93,9 +102,11 @@ export const NativeHome98 = ({ ownerId, hasProfile, loading, unavailable, exhaus
           <span className="min-w-0">{result.state === 'ready' ? result.title : 'Afinidad por calcular'}</span></span>
         {(() => { const hint = result.state === 'ready' ? leaning172(rated168, wine).hint : null;
           return hint && <span className="mt-1.5 block text-[13px] font-medium leading-5 text-emerald-800" data-testid="home-liked172">{hint}</span>; })()}
-        <span className="mt-1.5 block text-[13px] leading-5 text-stone-600">{result.state === 'ready'
-          ? (result.score >= 65 ? result.matches.slice(0, 2).join(' ') : '') || result.caution || result.matches[0] || 'El encaje depende del conjunto de sus rasgos.'
-          : result.reason === 'profile' ? 'Falta conocer tus gustos.' : 'Revisa qué datos faltan en su ficha.'}</span>
+        {(() => { const text = result.state === 'ready'
+          ? (own182 !== undefined ? own182 || result.caution || ''
+            : (result.score >= 65 ? result.matches.slice(0, 2).join(' ') : '') || result.caution || result.matches[0] || 'El encaje depende del conjunto de sus rasgos.')
+          : result.reason === 'profile' ? 'Falta conocer tus gustos.' : 'Revisa qué datos faltan en su ficha.';
+          return text && <span className="mt-1.5 block text-[13px] leading-5 text-stone-600" data-testid="home-reason182">{text}</span>; })()}
       </span>
     </button>;
   };

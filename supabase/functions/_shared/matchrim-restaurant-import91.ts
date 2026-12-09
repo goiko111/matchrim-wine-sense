@@ -267,7 +267,11 @@ export async function importRestaurantResource91(
       }
       if (!response.ok) {
         void response.body?.cancel().catch(() => undefined);
-        throw new RestaurantImportError91('upstream_blocked', `La web no permite importar este recurso (HTTP ${response.status}). Sube el archivo directamente.`, 422);
+        // 182: which site and which answer, for the function log; the person gets a next step, not an HTTP code alone.
+        console.warn(`restaurant-import91 upstream ${response.status} host=${url.hostname} address=${addresses[0]}`);
+        throw new RestaurantImportError91('upstream_blocked', [404, 410].includes(response.status)
+          ? `Esa web dice que el archivo no está en ese enlace (HTTP ${response.status}). Abre el enlace en el navegador, guarda el PDF y súbelo con «Foto o PDF guardado».`
+          : `Esa web no nos deja descargar la carta (HTTP ${response.status}). Abre el enlace en el navegador, guarda el PDF y súbelo con «Foto o PDF guardado».`, 422);
       }
       const contentType = response.headers.get('content-type') ?? '';
       const mime = contentType.split(';')[0].trim().toLowerCase();

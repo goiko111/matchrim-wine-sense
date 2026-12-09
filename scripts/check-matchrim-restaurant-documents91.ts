@@ -503,6 +503,7 @@ await check('pinned transport connects only validated IP, verifies original-host
   assert.deepEqual(fixture.calls, ['connect-ip', 'tls-hostname', 'handshake']);
   assert.ok(fixture.written().startsWith('GET /menu HTTP/1.1\r\nHost: menus.example.com\r\n'));
   assert.ok(fixture.written().includes('Accept-Encoding: identity'));
+  assert.ok(/\r\nUser-Agent: Mozilla\/5\.0 \(compatible; Matchrim\/1\.0[^\r\n]*\)\r\n/.test(fixture.written()));
   assert.ok(!/Authorization|Cookie|must-not-forward/.test(fixture.written()));
   assert.ok(fixture.closed() > 0);
 });
