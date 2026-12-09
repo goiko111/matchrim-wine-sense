@@ -49,10 +49,10 @@ const json = (payload: unknown, status = 200, code?: string) => new Response(JSO
 
 const errorResponse = (status: number, code: string, reason: string) => json({
   error: code, reason,
-  message: status === 401 ? 'Inicia sesion para analizar la carta.'
-    : status === 429 ? 'Demasiadas solicitudes. Vuelve a intentarlo manualmente mas tarde.'
-    : status === 400 ? 'Revisa las fuentes y opciones de la solicitud.'
-    : 'No se pudo completar un analisis valido. Puedes volver a intentarlo manualmente.',
+  message: status === 401 ? 'Inicia sesión para analizar la carta.'
+    : status === 429 ? 'Demasiadas solicitudes. Vuelve a intentarlo más tarde.'
+    : status === 400 ? 'Revisa las cartas y las opciones antes de volver a intentarlo.'
+    : 'No hemos podido leer bien esta página. Vuelve a intentarlo.',
   recoverable: true, retryable: false,
 }, status, code);
 
@@ -175,7 +175,7 @@ export const handleRequest = async (
         throw new RestaurantContractError91('invalid_model_response', 'source_not_in_page');
       }
     }
-    return json(restaurantLegacyPrices180(read));
+    return json(input.clientRules180 ? read : restaurantLegacyPrices180(read));
   } catch (error) {
     if (error instanceof RestaurantContractError91) return errorResponse(error.code === 'invalid_request' ? 400 : 502, error.code, error.reason);
     if (error instanceof WorkspaceError91) return errorResponse(error.status, error.code, error.reason);
