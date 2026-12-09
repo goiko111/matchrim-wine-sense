@@ -144,7 +144,7 @@ const columnPriceGrounded180 = (row: RestaurantRow91, amountIndex: number, curre
   const column = (row.service === 'glass') === glassFirst ? 0 : 1;
   return at + row.name.length + priced[column].index! === amountIndex;
 };
-const priceContextGrounded = (row: RestaurantRow91) => {
+const priceContextGrounded = (row: RestaurantRow91, allowColumns = true) => {
   const amounts = [...row.sourceText.matchAll(/\d+(?:[.,]\d+)*/g)].filter((match) => sourceNumber(match[0]) === row.price);
   const bothServices = new RegExp(`\\b${glassPattern}\\b`, 'i').test(row.sourceText) && new RegExp(`\\b${bottlePattern}\\b`, 'i').test(row.sourceText);
   const currencies = new Set((row.sourceText.match(/\b(?:EUR|USD|GBP|CAD|AUD|NZD|CHF|JPY|CNY|SEK|NOK|DKK)\b|\u20ac|\u00a3/gi) ?? [])
@@ -159,7 +159,7 @@ const priceContextGrounded = (row: RestaurantRow91) => {
     if (currencies.size > 1 && !hasCurrency) return false;
     if (!bothServices) return true;
     if (!row.service || row.service === 'unknown') return false;
-    if (columnPriceGrounded180(row, match.index!, currencies)) return true;
+    if (allowColumns && columnPriceGrounded180(row, match.index!, currencies)) return true;
     const service = row.service === 'glass' ? glassPattern : bottlePattern;
     return new RegExp(`\\b${service}\\s*[:=-]?\\s*$`, 'i').test(before)
       || new RegExp(`^\\s*(?:${row.currency ? currencyPattern(row.currency) : '[A-Z]{3}\\b|[\u20ac\u00a3$]'})?\\s*(?:[/()-]|per|por)?\\s*${service}\\b`, 'i').test(after);
@@ -275,6 +275,20 @@ const parseRow = (raw: unknown, kind: RestaurantRow91['kind'], code: ErrorCode91
   }
   if (userIdentity) row.notes = [...new Set([...(row.notes ?? []), userIdentityNote])].slice(-8);
   return row;
+};
+
+// 180: apps up to 179 re-check every reading with their own bundled copy of these rules, which lack column prices; a row
+// they reject fails the whole page there. Until those apps are gone the server keeps only prices the old rules accept.
+export const restaurantLegacyPrices180 = (read: RestaurantReadResponse91): RestaurantReadResponse91 => {
+  let dropped = 0;
+  const rows = read.rows.map((row) => {
+    if (row.price === undefined || row.priceByUser || priceContextGrounded(row, false)) return row;
+    dropped++;
+    const { price: _price, currency: _currency, service: _service, ...rest } = row;
+    return rest as RestaurantRow91;
+  });
+  if (!dropped) return read;
+  return { ...read, rows, warnings: mergeWarnings(read.warnings, [`${dropped} vinos tienen el precio en columnas de copa y botella; esta versión de la app aún no los usa. Si quieres filtrar por precio, ponlo con el lápiz.`]) };
 };
 
 export const parseRestaurantRead91 = (raw: unknown, kind: RestaurantRow91['kind'], pageId: string): RestaurantReadResponse91 => {
