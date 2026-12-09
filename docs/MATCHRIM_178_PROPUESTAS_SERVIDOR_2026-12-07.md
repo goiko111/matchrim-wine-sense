@@ -26,6 +26,18 @@ a `main` (commit `9ffbef8`) y un mensaje en Lovable; confirmación 09/12/2026 05
 - Lovable añadió a `main` dos commits propios (`8df538a`, `0610511`) que tocan `package.json`, `bun.lock`,
   `src/integrations/supabase/previewAuthStorage.ts` y `types.ts`. Sin restaurar; la web no se ha publicado.
 
+**Arreglo v13 (9-dic-2026, con el OK de Goiko).** Texto de instrucciones propio y corto para el plato corregido sin
+foto, más margen de salida, lectura tolerante del objeto solo en ese camino (las cartas siguen con el analizador
+estricto) y un diagnóstico sin contenido si falla. `index.ts` a `main` (`bacca44`), redesplegado por Lovable;
+confirmación 09/12/2026 09:41:47 UTC. Producción responde `…correction179-v13`:
+
+- «Pimientos del piquillo rellenos de bacalao» y «Cochinillo asado», sin foto: 200, el nombre es el de la persona y
+  llegan dos ideas de vino coherentes.
+- Lectura normal con foto: igual que antes.
+- Esta vez Lovable no añadió commits a `main`.
+
+Propuesta 1: **desplegada y funcionando**. Falta verla en la app 179 en un iPhone.
+
 Orden de despliegue recomendado: las cuatro funciones son independientes y cada una es compatible con la app de hoy
 (178) y con la siguiente (179), así que se pueden desplegar una a una y en cualquier orden.
 
