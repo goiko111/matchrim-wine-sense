@@ -55,6 +55,16 @@ vinos de Asia Restaurant), cargadas con «Foto o PDF guardado»: 20 platos y 60 
 - **Los 60 vinos salen con «Precio no leído»** aunque la carta trae precio de copa y botella en cada línea
   (formato «6,20 € 23,00 €»). Con eso el filtro de precio máximo no sirve en esta carta. Sin investigar.
 
+**Prueba con la 179 instalada (9-dic, 12:00–12:11): la corrección funciona.** Codorniu Clásico corregido a 15 € ·
+Botella → la tarjeta muestra «15,00 € · Botella · precio puesto por ti». Maridaje con máximo 20 € y botella: sale
+solo el Codorniu (con el precio puesto por la persona) y aparece la nota «El precio y si es copa o botella los has
+puesto tú; no salen de la carta.» Los otros 59 vinos quedan fuera por no tener precio leído (fallo anterior).
+«Hoy sí lo tienen» no aparece en este vino porque la carta no dice nada de disponibilidad (correcto).
+
+Fallo nuevo: **el texto del maridaje enseña jerga interna** a la persona: «presupuesto de 20 EUR para bottle»,
+«el sourceText muestra…», «Se conservan las exclusiones recibidas: 59 vinos… 9 filas…», «no verificados en los
+píxeles». Hay que pedir al modelo lenguaje de cliente o filtrar esas notas antes de mostrarlas.
+
 Orden de despliegue recomendado: las cuatro funciones son independientes y cada una es compatible con la app de hoy
 (178) y con la siguiente (179), así que se pueden desplegar una a una y en cualquier orden.
 
