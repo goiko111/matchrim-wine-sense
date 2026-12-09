@@ -89,7 +89,7 @@ export const NativeHome98 = ({ ownerId, hasProfile, loading, unavailable, exhaus
   const renderWine = (wine: WinerimWineWithMatch, fromList = false) => {
     const { result } = buildNativeRecommendation95(wine, profile);
     const own182 = fromList ? undefined : reasons182.get(String(wine.id));
-    return <button key={String(wine.id)} type="button" className={`grid w-full min-w-0 grid-cols-[5.5rem_minmax(0,1fr)] items-center gap-4 p-3 text-left active:bg-stone-50 [html.matchrim-accessibility-text_&]:grid-cols-1 ${card150}`} onClick={event => { if (fromList) setAllOpen(false); onSelect(wine, fromList ? allButton.current ?? undefined : event?.currentTarget); }}
+    return <button key={String(wine.id)} type="button" className={`grid w-full min-w-0 grid-cols-[5.5rem_minmax(0,1fr)] items-center gap-4 p-3 text-left active:bg-stone-50 [html.matchrim-accessibility-text_&]:grid-cols-1 [html.matchrim-accessibility-text_&]:p-[14px] ${card150}`} onClick={event => { if (fromList) setAllOpen(false); onSelect(wine, fromList ? allButton.current ?? undefined : event?.currentTarget); }}
       aria-label={`Ver por qué ${wine.name}${result.state === 'ready' ? `. Afinidad orientativa ${result.score} de 100` : '. Afinidad pendiente'}`}>
       <NativeWinePhoto98 src={wine.photo} name={wine.name} type={wine.type} className="h-32 w-[5.5rem] !rounded-xl" />
       <span className="block min-w-0">
@@ -210,14 +210,14 @@ export const NativeHome98 = ({ ownerId, hasProfile, loading, unavailable, exhaus
       </button>}
     </main>
     <Dialog.Root open={allOpen} onOpenChange={setAllOpen}>
-      <Dialog.Portal><Dialog.Overlay className="fixed inset-0 z-50 bg-black/40" /><Dialog.Content className="fixed inset-0 z-50 mx-auto flex w-full max-w-xl flex-col bg-[#f3efe9] px-4 pb-[calc(1rem+var(--matchrim-safe-bottom))] pt-[calc(1rem+var(--matchrim-safe-top))]">
+      <Dialog.Portal><Dialog.Overlay className="fixed inset-0 z-50 bg-black/40" /><Dialog.Content className="fixed inset-0 z-50 mx-auto flex w-full max-w-xl flex-col bg-[#f3efe9] px-4 [html.matchrim-accessibility-text_&]:px-[14px] pb-[calc(1rem+var(--matchrim-safe-bottom))] pt-[calc(1rem+var(--matchrim-safe-top))]">
         <div className="mb-2 flex shrink-0 items-center justify-between gap-3"><Dialog.Title className="text-lg font-semibold">Para tu paladar</Dialog.Title><Dialog.Close className="flex h-11 w-11 items-center justify-center" aria-label="Cerrar lista"><X className="h-5 w-5" /></Dialog.Close></div>
         <Dialog.Description className="text-sm text-stone-600">{`${recommendations.length} vinos del catálogo Winerim que aún no tienes, ordenados por afinidad.`}</Dialog.Description>
         <div className="mt-3 min-h-0 flex-1 space-y-3 overflow-y-auto pb-2" data-testid="native-home-all136">{recommendations.map(wine => renderWine(wine, true))}</div>
       </Dialog.Content></Dialog.Portal>
     </Dialog.Root>
     <Dialog.Root open={searchOpen} onOpenChange={setSearchOpen}>
-      <Dialog.Portal><Dialog.Overlay className="fixed inset-0 z-50 bg-black/40" /><Dialog.Content className="fixed inset-0 z-50 mx-auto flex w-full max-w-xl flex-col bg-[#f3efe9] px-4 pb-[calc(1rem+var(--matchrim-safe-bottom))] pt-[calc(1rem+var(--matchrim-safe-top))]">
+      <Dialog.Portal><Dialog.Overlay className="fixed inset-0 z-50 bg-black/40" /><Dialog.Content className="fixed inset-0 z-50 mx-auto flex w-full max-w-xl flex-col bg-[#f3efe9] px-4 [html.matchrim-accessibility-text_&]:px-[14px] pb-[calc(1rem+var(--matchrim-safe-bottom))] pt-[calc(1rem+var(--matchrim-safe-top))]">
         <div className="mb-4 flex shrink-0 items-center justify-between gap-3"><Dialog.Title className="text-lg font-semibold">Buscar vino</Dialog.Title><Dialog.Close className="flex h-11 w-11 items-center justify-center" aria-label="Cerrar búsqueda"><X className="h-5 w-5" /></Dialog.Close></div>
         <Dialog.Description className="sr-only">Busca un vino y mira cuánto encaja con tus gustos.</Dialog.Description>
         <div className="min-h-0 overflow-y-auto"><NativeStoreSearch139 profile={profile} onManualEntry={name => {

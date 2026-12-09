@@ -119,7 +119,7 @@ export const WhyLines144 = ({ dimensions, note }: { dimensions: Parameters<typeo
   const group = (title: string, items: typeof lines) => items.length > 0 && <div>
     <h4 className="pt-2 text-base font-semibold text-stone-950">{title}</h4>
     <ul className="divide-y divide-stone-100">{items.map(line => { const [Face, tone] = faces[line.face];
-      return <li key={line.key} className="flex items-center gap-3 py-3 text-sm leading-5 text-stone-900"><Face className={`h-5 w-5 shrink-0 ${tone}`} aria-hidden="true" />{line.text}</li>; })}</ul>
+      return <li key={line.key} className="flex items-center gap-3 py-3 text-sm leading-5 text-stone-900 [html.matchrim-accessibility-text_&]:gap-[8px] [html.matchrim-accessibility-text_&]:leading-[1.3]"><Face className={`h-5 w-5 shrink-0 [html.matchrim-accessibility-text_&]:h-[24px] [html.matchrim-accessibility-text_&]:w-[24px] ${tone}`} aria-hidden="true" />{line.text}</li>; })}</ul>
   </div>;
   // 172: a wine that fits in everything listed five lines saying the same («El cuerpo es como te gusta», «La frescura es como te gusta»…). One line says it.
   const nouns: Record<string, string> = { potente: 'cuerpo', acidez: 'frescura', dulce: 'dulzor', tanico: 'taninos', afrutado: 'fruta' };
@@ -127,7 +127,7 @@ export const WhyLines144 = ({ dimensions, note }: { dimensions: Parameters<typeo
   const names = fits.map(line => line.key === 'tanico' && soft178 ? 'suavidad en boca' : nouns[line.key]).filter(Boolean);
   if (rest.length === 0 && names.length >= 3 && names.length === fits.length) { const [Face, tone] = faces.good;
     return <><div data-testid="why-all172"><h4 className="pt-2 text-base font-semibold text-stone-950">Por qué encaja contigo</h4>
-      <p className="flex items-center gap-3 py-3 text-sm leading-5 text-stone-900"><Face className={`h-5 w-5 shrink-0 ${tone}`} aria-hidden="true" /><span>Es como te gusta en todo: {names.slice(0, -1).join(', ')} y {names[names.length - 1]}.</span></p></div>
+      <p className="flex items-center gap-3 py-3 text-sm leading-5 text-stone-900 [html.matchrim-accessibility-text_&]:gap-[8px] [html.matchrim-accessibility-text_&]:leading-[1.3]"><Face className={`h-5 w-5 shrink-0 [html.matchrim-accessibility-text_&]:h-[24px] [html.matchrim-accessibility-text_&]:w-[24px] ${tone}`} aria-hidden="true" /><span>Es como te gusta en todo: {names.slice(0, -1).join(', ')} y {names[names.length - 1]}.</span></p></div>
       <p className="pb-2 pt-1 text-xs leading-5 text-stone-500">{note}</p></>; }
   return <>{group('Por qué encaja contigo', fits)}{group('Lo que podría gustarte menos', rest)}<p className="pb-2 pt-1 text-xs leading-5 text-stone-500">{note}</p></>;
 };

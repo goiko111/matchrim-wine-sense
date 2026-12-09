@@ -163,11 +163,11 @@ const NativeAppHome = ({
         <DialogPrimitive.Content aria-describedby="home-wine98-description" onCloseAutoFocus={event => {
           if (selection?.trigger?.isConnected) { event.preventDefault(); selection.trigger.focus(); }
         }} className="fixed inset-x-0 bottom-0 z-50 mx-auto flex max-h-[94dvh] w-full max-w-xl flex-col overflow-hidden rounded-t-lg bg-white text-stone-950">
-          <div className="flex shrink-0 items-center justify-between gap-3 border-b border-stone-200 px-4 py-2">
+          <div className="flex shrink-0 items-center justify-between gap-3 border-b border-stone-200 px-4 py-2 [html.matchrim-accessibility-text_&]:px-[14px] [html.matchrim-accessibility-text_&]:py-[6px]">
             <DialogPrimitive.Title className="text-base font-semibold">El vino y tú</DialogPrimitive.Title>
             <DialogPrimitive.Close className="flex h-11 w-11 items-center justify-center" aria-label="Cerrar explicación del vino"><X className="h-5 w-5" aria-hidden="true" /></DialogPrimitive.Close>
           </div>
-          <div className="min-h-0 overflow-y-auto px-4 pb-[calc(1rem+var(--matchrim-safe-bottom))]">
+          <div className="min-h-0 overflow-y-auto px-4 [html.matchrim-accessibility-text_&]:px-[10px] pb-[calc(1rem+var(--matchrim-safe-bottom))]">
             <DialogPrimitive.Description id="home-wine98-description" className="sr-only">La botella, su ficha y cómo encaja con tus gustos.</DialogPrimitive.Description>
             {selectedWine && <WineCard wine={selectedWine} index={0} profile={shownProfile148} />}
           </div>

@@ -2733,7 +2733,7 @@ const WineMenuScannerSession = ({
               {renderProfileRecovery()}
             </div>
             <div className="flex flex-wrap gap-2">
-              {isNative && <Button variant="outline" className="min-h-11 whitespace-normal" onClick={() => {
+              {isNative && <Button variant="outline" className="min-h-11 whitespace-normal [html.matchrim-accessibility-text_&]:h-auto [html.matchrim-accessibility-text_&]:w-full [html.matchrim-accessibility-text_&]:justify-start [html.matchrim-accessibility-text_&]:px-[14px] [html.matchrim-accessibility-text_&]:py-[10px] [html.matchrim-accessibility-text_&]:text-left" onClick={() => {
                 const context = readRestaurantCarry(location.state, user?.id ?? null);
                 const wineMenu = scannedWines.map(wine => wine.texto_fuente?.trim()
                   || [wine.nombre, wine.productor, wine.anada].filter(Boolean).join(' \u00b7 ')).join('\n').slice(0, 12000);
@@ -2742,7 +2742,7 @@ const WineMenuScannerSession = ({
                     restaurantName: restaurantName || context.restaurantName }),
                 });
               }}>
-                <ChefHat className="mr-2 h-4 w-4" />Maridar con la carta de comida
+                <ChefHat className="mr-2 h-4 w-4 shrink-0" />Maridar con la carta de comida
               </Button>}
               {isNative && <SaveMenu162 key={scannedWines.length} ownerId={user?.id ?? null} wines={scannedWines as unknown as Record<string, unknown>[]} restaurantName={restaurantName || opened163?.place.name} place={opened163?.place ?? null} />}
               {!hasProfile && !isNative && (

@@ -85,11 +85,37 @@ export const loadAiRimConsumer95 = async (
   }
 };
 
+// 182: a sentence ends at . ! ? … followed by a space or the end, or at a line break; «12.5 %» stays whole.
+const sentences182 = (text: string): string[] => {
+  const parts: string[] = []; let from = 0;
+  for (let at = 0; at < text.length; at += 1) {
+    const char = text[at], next = text[at + 1];
+    if (char === '\n' || (/[.!?\u2026]/.test(char) && (next === undefined || /\s/.test(next)))) { parts.push(text.slice(from, at + 1)); from = at + 1; }
+  }
+  if (from < text.length) parts.push(text.slice(from));
+  return parts;
+};
+// 182: «un oporto ronda el 20 % de alcohol» or «80 % tempranillo» is a fact about wine, not a note for the person.
+// A percentage counts as a personal claim only when its sentence speaks of the person or of fit.
+const personalPercent182 = (response: string) => sentences182(response).some(sentence => /\d\s*%/.test(sentence)
+  && /\b(?:afinidad|encaj\w*|compatib\w*|coincid\w*|match\w*|probabil\w*|gust\w*|paladar|perfil|t[u\u00fa]|tus|ti|te|contigo)\b/i.test(sentence));
+
 export const assertAiRimConsumerAnswer95 = (response: string): string => {
   // These entry points have no verified bottle attributes or local personal score.
-  if (/\d\s*(?:%|\/\s*(?:5|10|100)\b|(?:de|sobre)\s*100\b)|(?:afinidad|matchrim|puntuaci[o\u00f3]n)[^\n.!?]{0,40}\d|\b(?:potencia|acidez|dulzor|taninos?|fruta)\s*[:=]\s*\d/i.test(response)
+  if (personalPercent182(response)
+    || /\d\s*(?:\/\s*(?:5|10|100)\b|(?:de|sobre)\s*100\b)|(?:afinidad|matchrim|puntuaci[o\u00f3]n)[^\n.!?]{0,40}\d|\b(?:potencia|acidez|dulzor|taninos?|fruta)\s*[:=]\s*\d/i.test(response)
     || /\b(?:encaja(?: mucho| perfectamente)? contigo|(?:perfect[oa]|ideal) para (?:ti|tu perfil)|he (?:catado|probado)|en mi experiencia|ficha (?:sensorial )?(?:verificada|original)|atributos verificados)\b/i.test(response)) {
     throw new Error('Unverifiable personal wine claim');
   }
   return response;
+};
+
+export const AIRIM_UNVERIFIABLE_FALLBACK182 = 'Sin una ficha sensorial contrastada no puedo afirmar una afinidad personal con ese vino. Podr\u00eda orientarte de forma general seg\u00fan el plato y la preparaci\u00f3n. Escanea la etiqueta o carta para contrastar la referencia.';
+// 182: one sentence that claims too much no longer costs the whole answer: only that sentence goes. If too little
+// is left to be an answer, the person reads the plain explanation as before.
+export const safeAiRimAnswer182 = (response: string): string => {
+  try { return assertAiRimConsumerAnswer95(response); } catch { /* keep what can be said */ }
+  const kept = sentences182(response).filter(sentence => { try { assertAiRimConsumerAnswer95(sentence); return true; } catch { return false; } }).join('').replace(/[ \t]+\n/g, '\n').trim();
+  try { if (kept.replace(/\s+/g, ' ').length >= 60) return assertAiRimConsumerAnswer95(kept); } catch { /* fall through */ }
+  return AIRIM_UNVERIFIABLE_FALLBACK182;
 };

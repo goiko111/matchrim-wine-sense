@@ -335,3 +335,22 @@ falta `HUMAN-AUTHORIZATION.json` (sí expreso del propietario). La `candidate179
   nombra tipos de vino concretos; «Zonas que suelen encajarte» en el perfil; pestañas de Mis vinos más compactas).
 - Servidor: restaurant-workspace91 desplegado a las 18:43:16 UTC (main 6181c29) y probado en el iPhone con la 180.
 - Sin verificar: la 181 en un iPhone real; el límite de 120 líneas y el aiRIM nuevo contra el servidor y el modelo reales.
+
+## Trabajo hacia la 182 (noche del 9/12) — en la rama, sin candidata; servidor sin desplegar
+
+Hecho sin el iPhone, todo en el simulador con el servidor de pruebas. Nada de esto está en ninguna build.
+
+- Restaurante: nombres sin punto final, frase del maridaje sin el título «Plato. Con Vino:», avisos de lectura en
+  palabras de cliente, «Buena opción» para la pareja correcta, nota personal para las 12 parejas, mensaje claro cuando
+  una web no deja descargar la carta.
+- Inicio: las tres tarjetas de «Para tu paladar» ya no repiten la misma frase.
+- Mis vinos: el mismo vino escaneado dos veces queda una sola vez.
+- aiRIM: una respuesta ya no se sustituye entera por un texto genérico porque mencione un porcentaje de alcohol o de
+  uva; si una frase afirma de más, se quita solo esa frase.
+- Letra al máximo de iOS: recorridas 16 pantallas, los resultados de los tres escaneos, fichas, diálogos, formularios
+  y pantallas sin sesión. Arreglado: botón «+» de Mis vinos fuera de pantalla (también falla en la 180 y la 181),
+  nombre del vino recomendado de la carta con una letra por línea, ficha de vino de Inicio, privacidad y términos,
+  cuadro de escribir de aiRIM, avisos con icono, buscador del resultado de etiqueta.
+
+Sin verificar: nada de lo anterior se ha visto en un iPhone real; los cambios de servidor de la 182 no están
+desplegados y sus reglas nuevas para el modelo no se han probado contra el modelo real.

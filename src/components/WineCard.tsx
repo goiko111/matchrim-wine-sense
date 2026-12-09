@@ -37,9 +37,10 @@ const WineCard: React.FC<WineCardProps> = ({ wine, index, isHighlighted = false,
       <details open={compact ? undefined : true} ref={(node) => setWineRef?.(wine.id, node as unknown as HTMLDivElement | null)}
         data-testid="native-recommendation-card"
         className={`group min-w-0 text-left ${card150} ${isHighlighted ? 'ring-2 ring-red-800' : ''}`}>
-        <summary className="flex min-w-0 cursor-pointer list-none items-center gap-3 p-3 [&::-webkit-details-marker]:hidden" aria-label={`Ver ${wine.name}${ready ? `. Afinidad orientativa ${ready.score} de 100` : ''}`}>
+        <summary className="flex min-w-0 cursor-pointer list-none items-center gap-3 p-3 [html.matchrim-accessibility-text_&]:flex-wrap [html.matchrim-accessibility-text_&]:gap-[10px] [html.matchrim-accessibility-text_&]:p-[12px] [&::-webkit-details-marker]:hidden" aria-label={`Ver ${wine.name}${ready ? `. Afinidad orientativa ${ready.score} de 100` : ''}`}>
           <NativeWinePhoto98 src={wine.photo} name={wine.name} type={wine.type} identity={{ name: wine.name, producer: wine.winery, vintage: wine.vintage }} resolveMissing className="h-[104px] w-[72px] !rounded-xl !bg-stone-100" />
-          <span className="min-w-0 flex-1" aria-hidden="true">
+          {/* 182: at the largest text the name sat in what the bottle left and broke inside the words. */}
+          <span className="min-w-0 flex-1 [html.matchrim-accessibility-text_&]:basis-full" aria-hidden="true">
             <span className="block break-words text-xs leading-5 text-stone-600">{wine.winery}</span>
             <span className="block break-words text-base font-semibold leading-6 text-stone-950">{wine.name}</span>
             <span className="flex min-w-0 items-center gap-1.5 break-words text-xs leading-5 text-stone-500"><TypeDot150 type={wine.type} />{[wine.type ? formatWineType(wine.type) : '', wine.vintage, wine.region].filter(Boolean).join(' · ')}</span>
@@ -48,7 +49,7 @@ const WineCard: React.FC<WineCardProps> = ({ wine, index, isHighlighted = false,
           </span>
           {compact && <ChevronDown className="h-5 w-5 shrink-0 text-stone-400 transition-transform group-open:rotate-180" aria-hidden="true" />}
         </summary>
-        <div className="border-t border-stone-100 px-3 pb-4 pt-1">
+        <div className="border-t border-stone-100 px-3 pb-4 pt-1 [html.matchrim-accessibility-text_&]:px-[12px]">
         <div className="mt-3"><NativeAffinitySummary result={evidence.result} /></div>
         {/* 144: the same three choices as every other wine sheet («Guardar en Mis vinos» opened a ten-field form). */}
         <div className="mt-4"><NativeSaveChoice142 wine={{ name: wine.name, producer: wine.winery, vintage: wine.vintage, region: wine.region, country: wine.country, photo: wine.photo }} /></div>

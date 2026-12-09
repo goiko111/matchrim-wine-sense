@@ -26,7 +26,7 @@ export const NativeAffinitySummary = (input: ConsumerAffinityInput & { result?: 
   return (
     <section className="min-w-0 space-y-4 border-y border-stone-200 py-4" aria-label="Cuánto encaja contigo" data-testid="native-affinity-summary">
       {/* 144: the catalogue verdict looks like every other wine sheet: the number, the answer, and why in two short lists. */}
-      <div className="rounded-2xl bg-gradient-to-b from-stone-200 to-stone-50 px-4 py-5 text-center">
+      <div className="rounded-2xl bg-gradient-to-b from-stone-200 to-stone-50 px-4 py-5 text-center [html.matchrim-accessibility-text_&]:px-[12px]">
         {!personalTitle && <p className={`text-5xl font-bold tabular-nums leading-none ${result.score >= 65 ? 'text-emerald-800' : 'text-stone-800'}`} aria-label={`Afinidad orientativa: ${result.score} de 100`}>
           <span aria-hidden="true">{result.score}<span className="text-lg font-semibold text-stone-500">/100</span></span></p>}
         <h4 className="mt-2 text-lg font-semibold leading-6 text-slate-950">{personalTitle ?? (input.personalHistoryUnavailable ? 'Comparación de estilo provisional' : result.title)}</h4>
@@ -37,7 +37,7 @@ export const NativeAffinitySummary = (input: ConsumerAffinityInput & { result?: 
         {personalTitle && <p>Tu valoración tiene prioridad sobre la comparación de estilo.</p>}
         {personalTitle && input.evolutionAdvice && <p className="font-semibold text-stone-900" data-testid="native-evolution164">{input.evolutionAdvice}</p>}
         {input.personalHistoryUnavailable && !personalTitle && <p role="status">No se pudieron consultar tus valoraciones guardadas. Tu experiencia previa puede cambiar esta recomendación.</p>}
-        {!personalTitle && <div className="rounded-2xl border border-stone-200 bg-white px-4 py-2">
+        {!personalTitle && <div className="rounded-2xl border border-stone-200 bg-white px-4 py-2 [html.matchrim-accessibility-text_&]:px-[12px]">
           <WhyLines144 dimensions={result.dimensions} note="Compara el estilo con tus gustos. No es una garantía ni una nota de calidad." /></div>}
       </div>
       <details className="min-w-0 border-t border-stone-200 pt-3 text-sm" data-testid="native-affinity-details">

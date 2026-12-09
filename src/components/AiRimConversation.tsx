@@ -15,7 +15,7 @@ import { picksFor172 } from '@/utils/airimPicks172';
 import { NativeAiRimChat99, type AiRimQuickAction99 } from '@/components/NativeAiRimChat99';
 import { cellarTrainingRows } from '@/utils/bodegaAffinity';
 import { loadMatchrimScanProfile } from '@/services/matchrimScanProfile';
-import { aiRimRequestContext95, assertAiRimConsumerAnswer95, buildAiRimConsumer95, loadAiRimConsumer95, pendingAiRimConsumer95, type AiRimConsumerContext95 } from '@/utils/aiRimConsumer95';
+import { aiRimRequestContext95, safeAiRimAnswer182, buildAiRimConsumer95, loadAiRimConsumer95, pendingAiRimConsumer95, type AiRimConsumerContext95 } from '@/utils/aiRimConsumer95';
 
 type ConversationMessage = {
   id: string;
@@ -223,8 +223,7 @@ const AiRimConversation = ({ onBack, initialQuestion = '', onSelectFunction }: A
 
       let answer = String(data.response);
       if (isNative) {
-        try { answer = assertAiRimConsumerAnswer95(answer); }
-        catch { answer = 'Sin una ficha sensorial contrastada no puedo afirmar una afinidad personal con ese vino. Podría orientarte de forma general según el plato y la preparación. Escanea la etiqueta o carta para contrastar la referencia.'; }
+        answer = safeAiRimAnswer182(answer);
         pendingNativeMessage.current = null;
       }
       setMessages((current) => [...current, {
