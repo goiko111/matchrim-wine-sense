@@ -26,6 +26,7 @@ export type Database = {
           updated_at: string
           user_id: string | null
         }
+        ComputedFields: never
         Insert: {
           completed_at?: string | null
           created_at?: string
@@ -56,17 +57,18 @@ export type Database = {
           created_at: string
           event_name: string
           id: string
-          metadata: Json
+          metadata: NonNullable<Json>
           platform: string | null
           route: string | null
           user_id: string | null
         }
+        ComputedFields: never
         Insert: {
           app_version?: string | null
           created_at?: string
           event_name: string
           id?: string
-          metadata?: Json
+          metadata?: NonNullable<Json>
           platform?: string | null
           route?: string | null
           user_id?: string | null
@@ -76,7 +78,7 @@ export type Database = {
           created_at?: string
           event_name?: string
           id?: string
-          metadata?: Json
+          metadata?: NonNullable<Json>
           platform?: string | null
           route?: string | null
           user_id?: string | null
@@ -96,6 +98,7 @@ export type Database = {
           taninos: number
           wine_id: string | null
         }
+        ComputedFields: never
         Insert: {
           acidez: number
           afrutado: number
@@ -139,6 +142,7 @@ export type Database = {
           phone_number: string
           restaurant_name: string
         }
+        ComputedFields: never
         Insert: {
           contact_name: string
           created_at?: string
@@ -166,6 +170,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           dietary_restrictions?: string[] | null
@@ -202,6 +207,7 @@ export type Database = {
           response_summary: string | null
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           completion_tokens?: number | null
           context?: string | null
@@ -254,6 +260,7 @@ export type Database = {
           tanico: number
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           acidez: number
           afrutado: number
@@ -301,6 +308,7 @@ export type Database = {
           terms_accepted: boolean | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           birth_date?: string | null
           created_at?: string
@@ -343,6 +351,7 @@ export type Database = {
           tanico: number
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           acidez: number
           afrutado: number
@@ -373,7 +382,7 @@ export type Database = {
           id: string
           is_winerim_restaurant: boolean
           matchrim_code: string
-          matchrim_profile: Json
+          matchrim_profile: NonNullable<Json>
           menu_scan_used: boolean
           restaurant_address: string | null
           restaurant_name: string
@@ -382,12 +391,13 @@ export type Database = {
           user_id: string | null
           wines_detected: number | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
           is_winerim_restaurant?: boolean
           matchrim_code: string
-          matchrim_profile?: Json
+          matchrim_profile?: NonNullable<Json>
           menu_scan_used?: boolean
           restaurant_address?: string | null
           restaurant_name: string
@@ -401,7 +411,7 @@ export type Database = {
           id?: string
           is_winerim_restaurant?: boolean
           matchrim_code?: string
-          matchrim_profile?: Json
+          matchrim_profile?: NonNullable<Json>
           menu_scan_used?: boolean
           restaurant_address?: string | null
           restaurant_name?: string
@@ -419,6 +429,7 @@ export type Database = {
           role: Database["public"]["Enums"]["app_role"]
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -463,6 +474,7 @@ export type Database = {
           user_id: string
           vintage: number | null
         }
+        ComputedFields: never
         Insert: {
           alcohol_content?: number | null
           consumption_date?: string | null
@@ -542,6 +554,7 @@ export type Database = {
           user_id: string
           wine_types: string[] | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           experience_type?: string[] | null
@@ -577,6 +590,7 @@ export type Database = {
           wine_type: string
           winery: string
         }
+        ComputedFields: never
         Insert: {
           compatibility_score: number
           country: string
@@ -624,6 +638,7 @@ export type Database = {
           tanico: number
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           acidez: number
           afrutado: number
@@ -674,6 +689,7 @@ export type Database = {
           updated_at: string | null
           vintage: number | null
         }
+        ComputedFields: never
         Insert: {
           acidez: number
           afrutado: number
