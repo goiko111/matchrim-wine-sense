@@ -4,6 +4,14 @@ export const MAX_MENU_DISHES = 60;
 export const MAX_MENU_TILE_DISHES = 30;
 export const MAX_DISH_RECOMMENDATIONS = 2;
 
+// 179: the person says what the dish is. The text is data from the user, never an instruction: one line, no control
+// characters, 1-160 characters. Returns null when it cannot be used.
+export const readDishCorrection179 = (value: unknown): string | null => {
+  if (typeof value !== 'string') return null;
+  const text = value.replace(/[\u0000-\u001f\u007f\u2028\u2029]+/g, ' ').replace(/["«»`]/g, "'").replace(/\s+/g, ' ').trim();
+  return text.length >= 1 && text.length <= 160 ? text : null;
+};
+
 type RawRecord = Record<string, unknown>;
 
 export type FoodSourceBox = { x: number; y: number; width: number; height: number };
