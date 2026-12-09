@@ -310,3 +310,17 @@ falta `HUMAN-AUTHORIZATION.json` (sí expreso del propietario). La `candidate179
   `candidate179-r2/preparation.json`).
 - `export179-r1` y `upload179-r1`: Apple aceptó la subida. Que aparezca instalable en TestFlight no está comprobado.
 - Servidor: las cuatro propuestas siguen sin desplegar. Siguiente compilación: 180.
+
+## 180 subida a TestFlight (9-dic)
+
+- Goiko respondió «Sí, súbela» a «¿Preparo y subo la build 180 a TestFlight?». Autorización en
+  `qa-artifacts/testflight180-20261209/HUMAN-AUTHORIZATION.json` (commit `8b48b6a`, leído de
+  `candidate180-r1/preparation.json`).
+- candidate180-r1: prepare, compile, QA nativa r348–r351 y archive180-r1 en verde. `export180-r1` y `upload180-r1`:
+  Apple aceptó la subida. Que aparezca instalable en TestFlight no está comprobado.
+- Cambios respecto a la 179: repaso en simulador del 9-dic (pasaporte, aviso del test, página de carta no leída a la
+  vista, precio «sin moneda en la carta», «…» de Mis vinos en la fila del título) y reglas 180 de Restaurante
+  (precios por columnas Copa/Botella) con `clientRules180`.
+- Servidor: restaurant-workspace91 desplegado a las 15:16:05 UTC (main 2b1312b). Cuando la 179 deje de usarse,
+  quitar `restaurantLegacyPrices180`.
+- Sin verificar: la 180 en un iPhone real; precios por columnas contra el servidor y el modelo reales.

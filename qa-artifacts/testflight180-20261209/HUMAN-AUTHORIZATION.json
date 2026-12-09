@@ -1,0 +1,26 @@
+{
+  "build": 180,
+  "sourceCommit": "8b48b6ab85713cf9c2f86a0f3289a53660d5379d",
+  "privateBetaOnly": true,
+  "humanExplicitUpload": true,
+  "knownLimitationsAccepted": true,
+  "exactHumanReply": "Sí, súbela",
+  "questionAnswered": "«¿Preparo y subo la build 180 a TestFlight? Responde «Sí, súbela» o «Ahora no».»",
+  "humanRequestDate": "2026-12-09",
+  "acceptanceBasis": "candidate180-r1 passed prepare, compile, native QA (r348, r349, r350, r351) and the signed archive180-r1. Simulator with the branch web on the compile179-r2 binary: 17 journeys green (j01-j12, ux175, ux176, ux178, ux179, ux180; 149 checks) before the cellar toolbar change, j02 and j07 rerun after it. Server checks: workspace91 171, columns180 10.",
+  "productChangeFrom179": "Simulator review of 9-dic: passport without the gap under the code and with a chevron on «Rasgos del test»; plain-language note on the test result; a restaurant page that could not be read says so outside «Ver páginas» with our wording; a price with no currency reads «16,00 · sin moneda en la carta»; the «…» menu of Mis vinos sits in the title row. The app bundles the 180 restaurant rules (Copa/Botella column prices) and tells the server so (clientRules180).",
+  "limits": [
+    "No web/main/backend publication",
+    "No additional paid calls or budget",
+    "No claim that upload receipt proves installability",
+    "Internal/private TestFlight only; no external review submission"
+  ],
+  "knownLimitations": [
+    "Build 180 itself not exercised on a real iPhone",
+    "Column prices (Copa/Botella) with the 180 app against the real server and model are not verified",
+    "The simulator battery ran on the 179 binary with the branch web, not on the 180 binary",
+    "The changed screens were not checked at the largest text size beyond the four focal native QA runs",
+    "check-matchrim-menu-reading96 fails on a whole-file comparison that already failed before these changes",
+    "Link import of a public PDF still answers 404 (server, not investigated)"
+  ]
+}
