@@ -142,8 +142,9 @@ export const NativeAiRimChat99 = (props: Props) => {
     <label htmlFor="airim-question" className="sr-only">Pregunta para aiRIM</label>
     <Textarea id="airim-question" value={props.input} onChange={event => props.onInput(event.target.value)}
       onKeyDown={event => { if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) { event.preventDefault(); props.onSend(); } }}
-      placeholder="Escribe aquí tu pregunta: un plato, un vino, una ocasión…" disabled={props.loading}
-      className="h-[72px] min-h-[64px] max-h-[22dvh] resize-none rounded-2xl border border-stone-300 bg-stone-50 px-4 py-3 text-base shadow-none placeholder:text-stone-500 focus-visible:border-red-900 focus-visible:ring-0" />
+      /* 182: at the largest text the box (rem paddings, a three-line placeholder) took the room the answer needs. */
+      placeholder={typeof document !== 'undefined' && document.documentElement.classList.contains('matchrim-accessibility-text') ? 'Tu pregunta' : 'Escribe aquí tu pregunta: un plato, un vino, una ocasión…'} disabled={props.loading}
+      className="h-[72px] min-h-[64px] max-h-[22dvh] resize-none rounded-2xl border border-stone-300 bg-stone-50 px-4 py-3 text-base shadow-none placeholder:text-stone-500 focus-visible:border-red-900 focus-visible:ring-0 [html.matchrim-accessibility-text_&]:h-[92px] [html.matchrim-accessibility-text_&]:px-[12px] [html.matchrim-accessibility-text_&]:py-[8px] [html.matchrim-accessibility-text_&]:leading-[1.25]" />
     <div className="flex min-h-[44px] items-center justify-end gap-3">
       {!props.canSend && !props.loading && <p role="status" className="min-w-0 flex-1 text-xs text-stone-600">{props.memoryLabel}</p>}
       <Button type="button" size="icon" onClick={props.onSend} disabled={!props.input.trim() || props.loading || !props.canSend}

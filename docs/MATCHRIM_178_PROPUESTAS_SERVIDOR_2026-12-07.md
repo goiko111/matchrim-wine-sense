@@ -202,7 +202,9 @@ Dos funciones, ninguna toca la web, secretos ni migraciones.
 **restaurant-workspace91** (`_shared/matchrim-restaurant91.ts`):
 - Maridajes: `strong` solo para los mejores (con seis o más parejas, como mucho la mitad); el resto `possible`. En el
   iPhone los 12 salieron «Muy buena pareja».
-- La frase ya no debe empezar con «Plato. Con Vino: …» como título; los dos nombres van dentro de la frase.
+- La frase que empieza con «Plato. Con Vino: …» NO se toca en el servidor: las apps instaladas exigen los dos nombres
+  literales y pedir al modelo que los meta dentro de la frase arriesga que los cambie y se pierdan parejas. La app 182
+  quita ese título al mostrarla.
 - Lectura: se descartan los comentarios del modelo sobre su propia lectura («Limite de 60 filas alcanzado; la cobertura
   de la pagina no esta confirmada», «No se han leido filas con evidencia suficiente»). Se conservan los avisos de la
   carta («los arroces son para dos personas») y los nuestros.

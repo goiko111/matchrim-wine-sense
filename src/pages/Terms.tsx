@@ -40,7 +40,7 @@ const Terms = ({ embedded = false, onOpenPrivacy }: { embedded?: boolean; onOpen
   <div className={embedded ? 'bg-stone-50' : 'min-h-screen bg-stone-50'}>
     {!embedded && <Header />}
 
-    <main className={embedded ? 'mx-auto max-w-4xl pb-6' : 'mx-auto max-w-4xl px-4 py-10'}>
+    <main className={embedded ? 'mx-auto max-w-4xl pb-6' : 'mx-auto max-w-4xl px-4 py-10 [html.matchrim-accessibility-text_&]:px-[10px]'}>
       {!embedded && <Button asChild variant="ghost" className="mb-6 gap-2 text-red-900">
         <Link to="/">
           <ArrowLeft className="h-4 w-4" />
@@ -48,14 +48,14 @@ const Terms = ({ embedded = false, onOpenPrivacy }: { embedded?: boolean; onOpen
         </Link>
       </Button>}
 
-      <section className="rounded-lg bg-red-950 px-6 py-8 text-white shadow-elegant">
+      <section className="rounded-lg bg-red-950 px-6 py-8 text-white shadow-elegant [html.matchrim-accessibility-text_&]:px-[14px] [html.matchrim-accessibility-text_&]:py-[20px]">
         <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-md bg-white text-red-950">
           <FileText className="h-6 w-6" />
         </div>
         <p className="text-sm font-semibold uppercase tracking-wide text-white/60">
           Última actualización: 9 de junio de 2026
         </p>
-        <h1 className="mt-3 text-3xl font-bold">Términos de uso</h1>
+        <h1 className="mt-3 text-3xl font-bold [html.matchrim-accessibility-text_&]:text-[1.15rem] [html.matchrim-accessibility-text_&]:leading-tight">Términos de uso</h1>
         <p className="mt-4 max-w-3xl text-sm leading-6 text-white/80">
           Estos términos resumen las condiciones de uso de la app Winerim y de sus funciones
           para perfil sensorial, cartas de vino, escaneo y colección personal.
@@ -64,14 +64,14 @@ const Terms = ({ embedded = false, onOpenPrivacy }: { embedded?: boolean; onOpen
 
       <section className="mt-8 space-y-5">
         {sections.map((section) => (
-          <div key={section.title} className="rounded-lg border border-stone-200 bg-white p-5">
-            <h2 className="text-xl font-semibold text-slate-950">{section.title}</h2>
+          <div key={section.title} className="rounded-lg border border-stone-200 bg-white p-5 [html.matchrim-accessibility-text_&]:p-[14px]">
+            <h2 className="text-xl font-semibold text-slate-950 [html.matchrim-accessibility-text_&]:text-[1rem] [html.matchrim-accessibility-text_&]:leading-tight">{section.title}</h2>
             <p className="mt-3 text-sm leading-6 text-slate-600">{section.body}</p>
           </div>
         ))}
 
-        <div className="rounded-lg border border-stone-200 bg-white p-5">
-          <h2 className="text-xl font-semibold text-slate-950">Privacidad</h2>
+        <div className="rounded-lg border border-stone-200 bg-white p-5 [html.matchrim-accessibility-text_&]:p-[14px]">
+          <h2 className="text-xl font-semibold text-slate-950 [html.matchrim-accessibility-text_&]:text-[1rem] [html.matchrim-accessibility-text_&]:leading-tight">Privacidad</h2>
           <p className="mt-3 text-sm leading-6 text-slate-600">
             El tratamiento de datos personales se explica en la{' '}
             {embedded ? <button type="button" className="font-medium text-red-800 hover:underline" onClick={onOpenPrivacy}>

@@ -225,14 +225,14 @@ export const CandidateRecovery286 = ({ candidate, contextKey, profile, disabled,
       <ul className="min-w-0 space-y-2">{more.map(value => card(value, 'Es este'))}</ul>
     </details>}
     {!busy && none157 && more.length > 0 && <KeepUnlisted156 reading={reading} onSaved={onKept} labelPhoto={labelPhoto} />}
-    {!searching150 && <form className="min-w-0 space-y-2 rounded-2xl bg-stone-100 p-3" onSubmit={event => {
+    {!searching150 && <form className="min-w-0 space-y-2 rounded-2xl bg-stone-100 p-3 [html.matchrim-accessibility-text_&]:p-[10px]" onSubmit={event => {
       event.preventDefault(); const query = typed.trim(); if (query.length >= 2) void find(query);
     }}>
       <label htmlFor="candidate-search286" className="text-sm font-medium text-stone-800">
         {shown.length ? '¿No está? Busca por nombre o bodega' : 'Busca por nombre o bodega'}</label>
-      <div className="flex min-w-0 gap-2">
+      <div className="flex min-w-0 gap-2 [html.matchrim-accessibility-text_&]:flex-wrap">
         <Input id="candidate-search286" value={typed} maxLength={100} disabled={disabled}
-          onChange={event => setTyped(event.target.value)} className="min-h-11 min-w-0 flex-1 bg-white" autoComplete="off" />
+          onChange={event => setTyped(event.target.value)} className="min-h-11 min-w-0 flex-1 bg-white [html.matchrim-accessibility-text_&]:basis-full" autoComplete="off" />
         <Button type="submit" variant="outline" disabled={disabled || busy || typed.trim().length < 2} className="min-h-11 gap-2 bg-white font-semibold text-red-900">
           <Search aria-hidden="true" className="h-4 w-4" /> Buscar
         </Button>

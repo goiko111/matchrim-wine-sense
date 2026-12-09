@@ -488,11 +488,11 @@ const FoodPairingScannerSession = ({ initialMode = "menu", restaurantName, lockM
       )}
 
       <div className={isNative ? 'min-w-0 border-y border-stone-200 bg-white py-[16px]' : "rounded-lg border border-stone-200 bg-white p-4 shadow-sm"}>
-        <div className="mb-4 flex items-start gap-3">
-          <div className="flex h-10 w-10 items-center justify-center rounded-md bg-red-50 text-red-900">
+        <div className="mb-4 flex items-start gap-3 [html.matchrim-accessibility-text_&]:flex-wrap [html.matchrim-accessibility-text_&]:gap-[8px]">
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md bg-red-50 text-red-900 [html.matchrim-accessibility-text_&]:h-[44px] [html.matchrim-accessibility-text_&]:w-[44px] [html.matchrim-accessibility-text_&]:[&>svg]:h-[22px] [html.matchrim-accessibility-text_&]:[&>svg]:w-[22px]">
             {mode === "menu" ? <BookOpen className="h-5 w-5" /> : <Utensils className="h-5 w-5" />}
           </div>
-          <div>
+          <div className="min-w-0 [html.matchrim-accessibility-text_&]:basis-full">
             <h3 className="font-semibold text-slate-950">
               {mode === "menu" ? (isNative ? "Vino para cada plato del menú" : "Escaneo del menú") : (isNative ? "Vino para este plato" : "Foto del plato")}
             </h3>

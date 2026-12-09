@@ -79,7 +79,7 @@ const PrivacyPolicy = ({ embedded = false }: { embedded?: boolean } = {}) => {
   <div className={embedded ? 'bg-stone-50' : 'min-h-screen bg-stone-50'}>
     {!embedded && <Header />}
 
-    <main className={embedded ? 'mx-auto max-w-4xl pb-6' : isNative ? 'mx-auto max-w-4xl pl-[calc(1rem+var(--matchrim-safe-left))] pr-[calc(1rem+var(--matchrim-safe-right))] pb-[calc(8rem+var(--matchrim-safe-bottom))] pt-[calc(1rem+var(--matchrim-safe-top))]' : 'mx-auto max-w-4xl px-4 py-10'}>
+    <main className={embedded ? 'mx-auto max-w-4xl pb-6' : isNative ? 'mx-auto max-w-4xl pl-[calc(1rem+var(--matchrim-safe-left))] pr-[calc(1rem+var(--matchrim-safe-right))] [html.matchrim-accessibility-text_&]:pl-[calc(10px+var(--matchrim-safe-left))] [html.matchrim-accessibility-text_&]:pr-[calc(10px+var(--matchrim-safe-right))] pb-[calc(8rem+var(--matchrim-safe-bottom))] pt-[calc(1rem+var(--matchrim-safe-top))]' : 'mx-auto max-w-4xl px-4 py-10 [html.matchrim-accessibility-text_&]:px-[10px]'}>
       {!embedded && <Button asChild variant="ghost" className="mb-6 gap-2 text-red-900">
         <Link to="/">
           <ArrowLeft className="h-4 w-4" />
@@ -87,14 +87,14 @@ const PrivacyPolicy = ({ embedded = false }: { embedded?: boolean } = {}) => {
         </Link>
       </Button>}
 
-      <section className="rounded-lg bg-red-950 px-6 py-8 text-white shadow-elegant">
+      <section className="rounded-lg bg-red-950 px-6 py-8 text-white shadow-elegant [html.matchrim-accessibility-text_&]:px-[14px] [html.matchrim-accessibility-text_&]:py-[20px]">
         <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-md bg-white text-red-950">
           <ShieldCheck className="h-6 w-6" />
         </div>
         <p className="text-sm font-semibold uppercase tracking-wide text-white/60">
           {isNative ? 'Última actualización: 21 de octubre de 2026' : 'Última actualización: 26 de agosto de 2026'}
         </p>
-        <h1 className="mt-3 text-3xl font-bold">Política de privacidad</h1>
+        <h1 className="mt-3 text-3xl font-bold [html.matchrim-accessibility-text_&]:text-[1.15rem] [html.matchrim-accessibility-text_&]:leading-tight">Política de privacidad</h1>
         <p className="mt-4 max-w-3xl text-sm leading-6 text-white/80">
           Esta política explica cómo Matchrim, operado por Winerim, trata los datos necesarios para
           crear tu perfil sensorial, analizar imágenes de vino y guardar tus decisiones.
@@ -102,8 +102,8 @@ const PrivacyPolicy = ({ embedded = false }: { embedded?: boolean } = {}) => {
       </section>
 
       <section className="mt-8 space-y-6">
-        <div className="rounded-lg border border-stone-200 bg-white p-5">
-          <h2 className="text-xl font-semibold text-slate-950">Responsable</h2>
+        <div className="rounded-lg border border-stone-200 bg-white p-5 [html.matchrim-accessibility-text_&]:p-[14px]">
+          <h2 className="text-xl font-semibold text-slate-950 [html.matchrim-accessibility-text_&]:text-[1rem] [html.matchrim-accessibility-text_&]:leading-tight">Responsable</h2>
           <p className="mt-3 text-sm leading-6 text-slate-600">
             Winerim es el responsable del tratamiento de los datos asociados a Matchrim.
             Para consultas de privacidad, escribe a{' '}
@@ -115,11 +115,11 @@ const PrivacyPolicy = ({ embedded = false }: { embedded?: boolean } = {}) => {
         </div>
 
         {displayedSections.map((section) => (
-          <div key={section.title} className="rounded-lg border border-stone-200 bg-white p-5">
-            <h2 className="text-xl font-semibold text-slate-950">{section.title}</h2>
+          <div key={section.title} className="rounded-lg border border-stone-200 bg-white p-5 [html.matchrim-accessibility-text_&]:p-[14px]">
+            <h2 className="text-xl font-semibold text-slate-950 [html.matchrim-accessibility-text_&]:text-[1rem] [html.matchrim-accessibility-text_&]:leading-tight">{section.title}</h2>
             <ul className="mt-4 space-y-3 text-sm leading-6 text-slate-600">
               {section.items.map((item) => (
-                <li key={item} className="flex gap-3">
+                <li key={item} className="flex gap-3 [html.matchrim-accessibility-text_&]:gap-[8px]">
                   <span className="mt-2 h-1.5 w-1.5 flex-none rounded-full bg-red-800" />
                   <span>{item}</span>
                 </li>
@@ -128,8 +128,8 @@ const PrivacyPolicy = ({ embedded = false }: { embedded?: boolean } = {}) => {
           </div>
         ))}
 
-        <div className="rounded-lg border border-stone-200 bg-white p-5">
-          <h2 className="flex items-center gap-2 text-xl font-semibold text-slate-950">
+        <div className="rounded-lg border border-stone-200 bg-white p-5 [html.matchrim-accessibility-text_&]:p-[14px]">
+          <h2 className="flex items-center gap-2 text-xl font-semibold text-slate-950 [html.matchrim-accessibility-text_&]:text-[1rem] [html.matchrim-accessibility-text_&]:leading-tight">
             <Mail className="h-5 w-5 text-red-800" />
             Contacto
           </h2>
