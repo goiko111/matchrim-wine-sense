@@ -65,7 +65,7 @@ Fallo nuevo: **el texto del maridaje enseña jerga interna** a la persona: «pre
 «el sourceText muestra…», «Se conservan las exclusiones recibidas: 59 vinos… 9 filas…», «no verificados en los
 píxeles». Hay que pedir al modelo lenguaje de cliente o filtrar esas notas antes de mostrarlas.
 
-**Arreglo 180 (en la rama, sin desplegar).** Solo `restaurant-workspace91` (código compartido
+**Arreglo 180 (desplegado 9-dic 11:53:54 UTC por Lovable, main 81f395c; sin probar aún en el iPhone).** Solo `restaurant-workspace91` (código compartido
 `_shared/matchrim-restaurant91.ts`); la app no cambia.
 
 - *Precios por columnas.* Causa: con «Copa/Glass Botella/Bottle» de cabecera y «6,20 € 23,00 €» al final de la línea,
