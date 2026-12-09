@@ -432,7 +432,7 @@ assert.equal(normalizeScanPrice(null), null);
 assert.equal(normalizeScanPrice(''), null);
 assert.equal(normalizeScanPrice(-4), null);
 assert.ok(formatScanPrice(12.5, 'GBP')?.includes('GBP'));
-assert.ok(formatScanPrice(12.5, null)?.includes('moneda pendiente'));
+assert.ok(formatScanPrice(12.5, null)?.includes('sin moneda en la carta'));
 assert.deepEqual(getRightFocusMenuScanTile().box, { x: 64, y: 0, width: 36, height: 100 });
 const portraitTiles = buildMenuScanTiles(1200, 1800);
 assert.deepEqual(portraitTiles.map((tile) => tile.id), ['top', 'bottom']);

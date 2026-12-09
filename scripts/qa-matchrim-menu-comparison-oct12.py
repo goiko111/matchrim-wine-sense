@@ -164,7 +164,7 @@ with sync_playwright() as pw:
                 budget = section.locator('#comparison-budget')
                 if variant == 'recorded':
                     check('No implicit currency inferred from Spanish menu', not budget.is_enabled())
-                    check('Source numbers remain currency-pending', all('moneda pendiente' in x or x == 'Sin precio' for x in money_rows()['prices']), money_rows())
+                    check('Source numbers remain currency-pending', all('sin moneda en la carta' in x or x == 'Sin precio' for x in money_rows()['prices']), money_rows())
                     data = money_rows()
                     check('Inferred service does not become confirmed availability', data['service'][data['names'].index(names[3])] == 'Sin confirmar', data)
                 if variant in ['units', 'prices']:

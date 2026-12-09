@@ -8,7 +8,8 @@ export const formatScanPrice = (value: unknown, currency: unknown): string | nul
   const code = normalizeScanCurrency(currency);
   return code
     ? new Intl.NumberFormat('es-ES', { style: 'currency', currency: code }).format(price)
-    : `${price.toFixed(2)} \u00b7 moneda pendiente`;
+    // 180: never assume a currency the carta does not show, but say it in plain words and with a decimal comma.
+    : `${price.toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2, useGrouping: false })} \u00b7 sin moneda en la carta`;
 };
 
 export const singlePriceCurrency = (wines: Array<{ price?: number | null; currency?: string | null }>): string | null => {

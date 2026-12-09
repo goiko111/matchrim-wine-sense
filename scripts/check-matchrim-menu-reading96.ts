@@ -38,7 +38,7 @@ check('Takeaway is presentation only, with exact104, zero, decimals and missing-
   assert.equal(nativeMenuTakeawayText96(base), 'Para llevar 104,00\u00a0€');
   assert.equal(nativeMenuTakeawayText96({ ...base, precios: { llevar: 0 } }), 'Para llevar 0,00\u00a0€');
   assert.equal(nativeMenuTakeawayText96({ ...base, precios: { llevar: 4.75 } }), 'Para llevar 4,75\u00a0€');
-  assert.equal(nativeMenuTakeawayText96({ ...base, moneda: null }), 'Para llevar 104.00 · moneda pendiente');
+  assert.equal(nativeMenuTakeawayText96({ ...base, moneda: null }), 'Para llevar 104,00 · sin moneda en la carta');
   assert.equal(nativeMenuTakeawayText96({ ...base, precios: { llevar: 4.755 } }), 'Para llevar 4.755 EUR · precisión pendiente');
   const evidence = menuWinePriceEvidence(base);
   assert.deepEqual(evidence.prices, { glass: null, bottle: 130 });

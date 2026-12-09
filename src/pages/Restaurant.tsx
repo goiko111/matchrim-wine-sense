@@ -53,6 +53,10 @@ const message = (error: unknown) => {
     public_egress_unverified: 'La importación por URL aún no está habilitada. Puedes añadir el PDF o las imágenes.',
   };
   if (error.message.includes('MATCHRIM_RESTAURANT_PUBLIC_EGRESS_VERIFIED')) return friendly.public_egress_unverified;
+  // 180: the server's own message is unaccented and technical; the code tells us which of ours to show.
+  const coded = error as Error & { errorCode?: string | null; code?: unknown };
+  const code = coded.errorCode ?? (typeof coded.code === 'string' ? coded.code : undefined);
+  if (code && friendly[code]) return friendly[code];
   return friendly[error.message] ?? error.message;
 };
 const stopped = (signal: AbortSignal) => { if (signal.aborted) throw new DOMException('Cancelado', 'AbortError'); };
@@ -222,7 +226,7 @@ const RestaurantSession = ({ owner }: { owner: string }) => {
             input = { image: prepared.dataUrl };
           }
           check(controller);
-          const raw = await invokeEdgeFunction<unknown>('restaurant-workspace91', { operation: 'read', kind, pageId: page.id, ...input }, timeout.signal);
+          const raw = await invokeEdgeFunction<unknown>('restaurant-workspace91', { operation: 'read', kind, pageId: page.id, clientRules180: true, ...input }, timeout.signal);
           check(controller); stopped(timeout.signal);
           const parsed = parseRestaurantRead91(raw, kind, page.id);
           mutate(current => completeRestaurantPage91(current, page.id, parsed.rows, parsed.partial, parsed.warnings));
@@ -430,6 +434,9 @@ const RestaurantSession = ({ owner }: { owner: string }) => {
               {page.error && <p className="w-full text-red-800">{page.error}</p>}{page.warnings.map((warning, index) => <p key={index} className="w-full text-xs text-amber-800">{warning}</p>)}
             </li>)}</ul>
           </details>
+          {(() => { const failed = state.pages.filter(page => page.documentId === doc.id && page.enabled && page.status === 'error');
+            return failed.length > 0 && <p className="mt-2 text-sm text-red-800" data-testid="restaurant-page-errors180">
+              {failed.length === 1 ? `La página ${failed[0].number} no se ha podido leer.` : `Las páginas ${failed.map(page => page.number).join(', ')} no se han podido leer.`} {failed[0].error ? `${failed[0].error.split(/(?<=\.)\s/)[0]} ` : ''}Pulsa «Leer la carta» para intentarlo otra vez.</p>; })()}
         </li>)}</ul>
         <div className={(tab === 'food' ? foods : wines).length || state.documents.some(doc => doc.kind === tab) ? 'mt-5 border-b border-slate-200 pb-3' : 'hidden'}><h2 className="text-base font-semibold">{tab === 'food' ? 'Platos leídos' : 'Vinos leídos'}</h2>
           {(tab === 'food' ? foods : wines).length > 0 && <p className="mt-1 text-sm text-slate-500">Si algún nombre está mal leído, corrígelo con el lápiz.</p>}

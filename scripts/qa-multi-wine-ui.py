@@ -1021,7 +1021,7 @@ def run_menu_money_qa(browser, results, console_errors):
             comparison.get_by_text("Elección para servir", exact=True).wait_for()
             assert "7,50" in comparison.inner_text()
         else:
-            assert "moneda pendiente" in text
+            assert "sin moneda en la carta" in text
             assert budget.is_disabled()
         assert_no_horizontal_overflow(page, f"money {currency}")
         page.screenshot(path=str(ARTIFACTS / f"wine-menu-money-{currency or 'unknown'}-mobile.png"), full_page=True)

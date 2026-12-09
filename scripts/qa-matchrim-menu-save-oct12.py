@@ -178,7 +178,7 @@ with sync_playwright() as pw:
                         text = price_group.inner_text()
                         check('Pending or legacy amount remains visibly unconfirmed', ('pendiente' in text.lower() or 'sin confirmar' in text.lower()) if pending or scenario == 'legacy' else True, text)
                         if wine.get('moneda') == 'GBP': check('Foreign amount retained without EUR conversion', ('GBP' in text or '£' in text) and '€' not in text, text)
-                        if wine.get('moneda') is None: check('Missing currency stays pending, not EUR', 'moneda pendiente' in text and '€' not in text, text)
+                        if wine.get('moneda') is None: check('Missing currency stays pending, not EUR', 'sin moneda en la carta' in text and '€' not in text, text)
                         check('Price lines fit group without overlaps', price_group.evaluate('el=>{const box=el.getBoundingClientRect();const lines=[...el.querySelectorAll("p")].map(p=>p.getBoundingClientRect());return lines.every((r,i)=>r.left>=box.left&&r.right<=box.right+1&&(i===0||r.top>=lines[i-1].bottom));}'))
                         price_group.screenshot(path=str(args.output / (case.replace(':', '-') + '-read.png')))
                     if action == 'tasted':

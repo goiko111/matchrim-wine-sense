@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { parseRestaurantPairs91, parseRestaurantRead91, restaurantLegacyPrices180, restaurantRankCandidates91, type RestaurantRow91 } from '../supabase/functions/_shared/matchrim-restaurant91';
+import { parseRestaurantPairs91, parseRestaurantRead91, parseRestaurantRequest91, restaurantLegacyPrices180, restaurantRankCandidates91, type RestaurantRow91 } from '../supabase/functions/_shared/matchrim-restaurant91';
 
 // 180: Asia Restaurant wine list (public PDF used on the iPhone on 9-dic): «Copa/Glass Botella/Bottle» heading, then
 // one line per wine with a glass price and a bottle price. Before 180 none of these prices could be grounded.
@@ -75,5 +75,11 @@ check('Server output stays acceptable to apps up to 179 (no column-only prices)'
   assert.equal(legacy.rows[1].price, 28);
   assert.ok(legacy.warnings.some((note) => note.includes('columnas de copa y botella')));
   assert.deepEqual(restaurantLegacyPrices180(legacy), legacy);
+});
+check('Apps from 180 say they know column prices; older requests stay valid', () => {
+  const base = { operation: 'read', kind: 'wine', pageId: 'p', text: asia };
+  assert.equal((parseRestaurantRequest91(base) as { clientRules180?: boolean }).clientRules180, undefined);
+  assert.equal((parseRestaurantRequest91({ ...base, clientRules180: true }) as { clientRules180?: boolean }).clientRules180, true);
+  assert.throws(() => parseRestaurantRequest91({ ...base, clientRules180: 'yes' }));
 });
 console.log(JSON.stringify({ checks, passed: true, remoteCalls: 0, scope: 'restaurant 180: column prices (Copa/Botella) and plain-language pairing texts; no model behaviour verified' }));

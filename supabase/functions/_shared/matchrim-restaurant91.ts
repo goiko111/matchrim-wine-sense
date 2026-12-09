@@ -35,7 +35,8 @@ export type RestaurantFocus91 = {
   service?: 'any' | 'glass' | 'bottle';
   budget?: RestaurantBudget91;
 };
-type ReadInput91 = { kind: RestaurantRow91['kind']; image?: string; text?: string; pageId: string };
+// 180: clientRules180 = the app re-checks readings with rules that know column prices (apps from 180 on).
+type ReadInput91 = { kind: RestaurantRow91['kind']; image?: string; text?: string; pageId: string; clientRules180?: boolean };
 export type RestaurantReadRequest91 = ReadInput91 & (
   { operation: 'read'; op?: 'read' } | { op: 'read'; operation?: 'read' }
 );
@@ -345,7 +346,7 @@ export const parseRestaurantRequest91 = (raw: unknown): RestaurantRequest91 => {
   if (value.op !== undefined && value.operation !== undefined && value.op !== value.operation) fail('invalid_request', 'conflicting_operation');
   const operation = value.operation ?? value.op;
   if (operation === 'read') {
-    keys(value, ['op', 'operation', 'kind', 'image', 'text', 'pageId'], 'invalid_request');
+    keys(value, ['op', 'operation', 'kind', 'image', 'text', 'pageId', 'clientRules180'], 'invalid_request');
     if (value.kind !== 'food' && value.kind !== 'wine') fail('invalid_request', 'invalid_kind');
     const input: RestaurantReadRequest91 = { operation: 'read', kind: value.kind as RestaurantRow91['kind'], pageId: page(value.pageId, 'invalid_request') };
     if (value.text !== undefined) input.text = string(value.text, RESTAURANT_MAX_TEXT_CHARS91, 'invalid_request');
@@ -355,6 +356,8 @@ export const parseRestaurantRequest91 = (raw: unknown): RestaurantRequest91 => {
       if (!data || data[1].length % 4 !== 0) fail('invalid_request', 'invalid_image');
       input.image = image;
     }
+    if (value.clientRules180 !== undefined && typeof value.clientRules180 !== 'boolean') fail('invalid_request', 'invalid_client_rules');
+    if (value.clientRules180 === true) input.clientRules180 = true;
     if (!input.image && !input.text) fail('invalid_request', 'missing_source');
     return input;
   }

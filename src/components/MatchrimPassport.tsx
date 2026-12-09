@@ -4,7 +4,7 @@ import { useNavigate } from 'react-router-dom';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
-import { Copy, ExternalLink, QrCode, ScanLine, Share2, Wine } from 'lucide-react';
+import { ChevronDown, Copy, ExternalLink, QrCode, ScanLine, Share2, Wine } from 'lucide-react';
 import { toast } from 'sonner';
 import { buildLocalMatchrimQr } from '@/utils/matchrimLocalQr';
 import {
@@ -95,7 +95,7 @@ const MatchrimPassport: React.FC<MatchrimPassportProps> = ({
               <p className={native ? 'text-sm font-medium text-stone-600' : 'text-sm font-medium uppercase tracking-wide text-red-700'}>
                 {native ? 'Tu código Matchrim' : 'Tu código para filtrar cartas'}
               </p>
-              <div className={native ? 'mt-[8px] grid min-w-0 grid-cols-1 gap-[8px]' : 'mt-2 flex flex-wrap items-center gap-3'}>
+              <div className={native ? 'mt-[8px] flex min-w-0 items-center justify-between gap-[8px]' : 'mt-2 flex flex-wrap items-center gap-3'}>
                 <h3 className={native ? 'min-w-0 break-words text-lg font-bold leading-relaxed text-red-950 [overflow-wrap:anywhere]' : 'text-3xl font-bold text-red-950'}>{code}</h3>
                 <Button variant="outline" size="icon" onClick={native ? nativeCopyCode : copyCode} aria-label="Copiar código Matchrim" title={native ? 'Copiar código Matchrim' : undefined} className={native ? 'h-[44px] w-[44px] shrink-0 justify-self-end p-0' : 'h-11 w-11'}>
                   <Copy className={native ? 'h-[20px] w-[20px]' : 'h-4 w-4'} />
@@ -115,7 +115,7 @@ const MatchrimPassport: React.FC<MatchrimPassportProps> = ({
             </div>
 
             {native ? <details className="min-w-0 border-y border-stone-200 py-2">
-              <summary className="flex min-h-[44px] cursor-pointer items-center text-sm font-medium text-slate-800">Rasgos del test</summary>
+              <summary className="flex min-h-[44px] cursor-pointer items-center justify-between gap-2 text-sm font-medium text-slate-800">Rasgos del test<ChevronDown aria-hidden="true" className="h-[20px] w-[20px] shrink-0" /></summary>
               <dl className="min-w-0 divide-y divide-stone-100 text-sm">
                 {[['Potencia', profile.potente], ['Acidez', profile.acidez], ['Dulzor', profile.dulce], ['Tanino', profile.tanico], ['Fruta', profile.afrutado]].map(([label, value]) =>
                   <div className="flex min-w-0 flex-wrap justify-between gap-2 py-2" key={label}><dt>{label}</dt><dd className="tabular-nums text-stone-600">{value}/5</dd></div>)}
