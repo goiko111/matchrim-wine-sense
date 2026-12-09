@@ -184,3 +184,12 @@ deshacer. No toca los rasgos aprendidos.
 - Mensajes de error del servidor con tildes.
 - `clientRules180`: la app 180 avisa de que entiende precios por columnas; a esas peticiones el servidor no les quita precios. La 179 no lo envía y sigue recibiendo la lectura recortada (`restaurantLegacyPrices180`).
 - Sin probar aún en el iPhone.
+
+
+## 180e (9/12, desplegado 18:43:16 UTC, main 6181c29; rama 1eada41)
+
+- Una línea con un solo importe bajo la cabecera «Copa … Botella» conserva el precio (sin decir copa o botella).
+- Maridajes: el modelo usa lo que se sabe de uva, zona y tipo de vino; reparte entre platos; una pareja con texto no permitido se deja fuera en vez de tirar toda la respuesta.
+- Nombres sin punto final ni añada repetida. Páginas de hasta 120 líneas solo si la app envía `rowLimit181` (build 181).
+- Probado en el iPhone con la 180 (carta de Asia, 9/12 19:50–20:00): de 53 vinos sin precio a 0; de 2 maridajes en unos 2 minutos a 12 en menos de 30 segundos, todos «Muy buena pareja», con una frase concreta cada uno.
+- Queda: los 12 salen con la misma etiqueta; la frase repite plato y vino al empezar (el servidor exige los dos nombres literales); los platos leídos antes del despliegue conservan el punto final hasta que se vuelva a leer la página; la página sigue cortada en 60 vinos hasta la 181.
