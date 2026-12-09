@@ -177,3 +177,10 @@ deshacer. No toca los rasgos aprendidos.
 - Línea «Confianza media…» en la respuesta guiada de aiRIM: la app pide ahora frases normales en cada motivo (178).
   Sin verificar con el servidor real.
 - «Taninos» en la ficha de un blanco: con el tanino al mínimo la app habla de suavidad en boca (178).
+
+
+## 180d (9/12, desplegado 15:16:05 UTC, main 2b1312b)
+
+- Mensajes de error del servidor con tildes.
+- `clientRules180`: la app 180 avisa de que entiende precios por columnas; a esas peticiones el servidor no les quita precios. La 179 no lo envía y sigue recibiendo la lectura recortada (`restaurantLegacyPrices180`).
+- Sin probar aún en el iPhone.
