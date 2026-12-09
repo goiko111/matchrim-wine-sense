@@ -3,7 +3,7 @@ import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.7.1';
 import { runMatchrimAi } from '../_shared/matchrim-ai-provider.ts';
 import {
   buildRestaurantReadPrompt91, buildRestaurantRankPrompt91,
-  parseRestaurantRequest91, parseRestaurantRead91, parseRestaurantPairs91,
+  parseRestaurantRequest91, parseRestaurantRead91, parseRestaurantPairs91, restaurantLegacyPrices180,
   restaurantRankCandidates91, RestaurantContractError91,
 } from '../_shared/matchrim-restaurant91.ts';
 
@@ -175,7 +175,7 @@ export const handleRequest = async (
         throw new RestaurantContractError91('invalid_model_response', 'source_not_in_page');
       }
     }
-    return json(read);
+    return json(restaurantLegacyPrices180(read));
   } catch (error) {
     if (error instanceof RestaurantContractError91) return errorResponse(error.code === 'invalid_request' ? 400 : 502, error.code, error.reason);
     if (error instanceof WorkspaceError91) return errorResponse(error.status, error.code, error.reason);

@@ -89,6 +89,18 @@ columnas (el de copa sigue en el texto original). En una lectura, si un precio n
 precio (y su moneda y copa/botella), con aviso a la persona, en vez de perder la página. Lo que la app envía al
 pedir maridaje sigue siendo estricto.
 
+**180b desplegado (12:57:05 UTC, main b40b298) y vuelve a fallar en el iPhone (14:05–14:13, con vídeo).** Causa
+real: la app 179 vuelve a comprobar cada lectura con su propia copia de estas reglas (la antigua, sin precios por
+columnas). El servidor acepta el precio de columna, la app lo rechaza y marca toda la página como error. Confirmado
+pasando la salida del servidor por las reglas del commit cc6ee77 (la 179): sin arreglo, la rechaza.
+
+**Arreglo 180c (rama, sin desplegar).** El servidor quita, antes de responder, los precios que las reglas de la 179 no
+aceptan, con aviso («N vinos tienen el precio en columnas de copa y botella; esta versión de la app aún no los usa…»).
+Así la 179 vuelve a leer la carta como antes (vinos sin precio en cartas por columnas). Los precios por columnas
+llegarán con la próxima build de la app (180), que lleva las reglas nuevas; entonces se quita este recorte del servidor.
+Lección: cualquier cambio en `_shared/matchrim-restaurant91.ts` que acepte algo nuevo rompe las apps ya publicadas,
+porque lo validan con su copia.
+
 Orden de despliegue recomendado: las cuatro funciones son independientes y cada una es compatible con la app de hoy
 (178) y con la siguiente (179), así que se pueden desplegar una a una y en cualquier orden.
 
