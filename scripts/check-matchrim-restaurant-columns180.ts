@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { parseRestaurantPairs91, parseRestaurantRead91, parseRestaurantRequest91, restaurantLegacyPrices180, restaurantRankCandidates91, type RestaurantRow91 } from '../supabase/functions/_shared/matchrim-restaurant91';
+import { parseRestaurantPairs91, parseRestaurantRead91, parseRestaurantRequest91, restaurantLegacyPrices180, restaurantRankCandidates91, buildRestaurantReadPrompt91, RESTAURANT_MAX_ROWS181, type RestaurantRow91 } from '../supabase/functions/_shared/matchrim-restaurant91';
 
 // 180: Asia Restaurant wine list (public PDF used on the iPhone on 9-dic): «Copa/Glass Botella/Bottle» heading, then
 // one line per wine with a glass price and a bottle price. Before 180 none of these prices could be grounded.
@@ -81,5 +81,42 @@ check('Apps from 180 say they know column prices; older requests stay valid', ()
   assert.equal((parseRestaurantRequest91(base) as { clientRules180?: boolean }).clientRules180, undefined);
   assert.equal((parseRestaurantRequest91({ ...base, clientRules180: true }) as { clientRules180?: boolean }).clientRules180, true);
   assert.throws(() => parseRestaurantRequest91({ ...base, clientRules180: 'yes' }));
+});
+// 180e: what the 180 on the iPhone got on 9-dic for 53 of 60 wines of the same carta.
+const lone = 'Copa/Glass Botella/Bottle Aire Rosé Brut Nature (Pinot Noir, Xarel-lo) 39,00 €';
+check('One amount under a Copa/Botella heading keeps the price, without saying glass or bottle', () => {
+  const parsed = parseRestaurantRead91(read([{ name: 'Aire Rosé Brut Nature', sourceText: lone, price: 39, currency: 'EUR', service: 'bottle' }]), 'wine', 'p');
+  assert.equal(parsed.rows[0].price, 39); assert.equal(parsed.rows[0].currency, 'EUR'); assert.equal(parsed.rows[0].service, undefined);
+  assert.equal(parsed.rows[0].sourceText, 'Aire Rosé Brut Nature (Pinot Noir, Xarel-lo) 39,00 €');
+  assert.ok(!parsed.warnings.some((note) => note.includes('no cuadraban')));
+  // The 179 keeps it too: the legacy filter has nothing to remove, and the row survives a second parse (what each app does).
+  assert.deepEqual(restaurantLegacyPrices180(parsed), parsed);
+  assert.equal(parseRestaurantRead91(JSON.stringify({ rows: parsed.rows.map(({ id: _id, kind: _kind, availability: _a, ...rest }) => rest), partial: false, warnings: [] }), 'wine', 'p').rows[0].price, 39);
+});
+check('The lone amount is not kept when it is not the price given, the heading has amounts, or a literal lives only in the heading', () => {
+  rejects(() => parseRestaurantRead91(read([{ name: 'Aire Rosé Brut Nature', sourceText: lone.replace('39,00 €', '2023 39,00 €'), price: 2023, currency: 'EUR', service: 'bottle' }]), 'wine', 'p'), 'ambiguous_price_context');
+  rejects(() => parseRestaurantRead91(read([{ name: 'Aire Rosé Brut Nature', sourceText: 'Copa 6 € Botella ' + lone.slice(26), price: 39, currency: 'EUR', service: 'bottle' }]), 'wine', 'p'), 'ambiguous_price_context');
+  rejects(() => parseRestaurantRead91(read([{ name: 'Aire Rosé Brut Nature', sourceText: 'CAVA ' + lone, producer: 'CAVA', price: 39, currency: 'EUR', service: 'bottle' }]), 'wine', 'p'), 'ambiguous_price_context');
+});
+check('Names lose the final dot and a repeated vintage; they stay literal', () => {
+  const food = parseRestaurantRead91(read([{ name: 'Tempura de Verduras.', sourceText: 'Tempura de Verduras. Calabacín, espárrago 12,00 €' }]), 'food', 'p').rows[0];
+  assert.equal(food.name, 'Tempura de Verduras');
+  const wineRow = parseRestaurantRead91(read([{ name: 'Martín Códax 2024', vintage: '2024', sourceText: 'Martín Códax 2024 (Albariño) 28,00 €', price: 28, currency: 'EUR' }]), 'wine', 'p').rows[0];
+  assert.equal(wineRow.name, 'Martín Códax'); assert.equal(wineRow.vintage, '2024');
+  assert.equal(parseRestaurantRead91(read([{ name: '2024', vintage: '2024', sourceText: '2024 tinto 10,00 €' }]), 'wine', 'p').rows[0].name, '2024');
+});
+check('Apps from 181 can ask for pages of up to 120 lines; others stay at 60', () => {
+  const many = (n: number) => read(Array.from({ length: n }, (_, i) => ({ name: `Vino ${i + 1}`, sourceText: `Vino ${i + 1} tinto` })));
+  assert.throws(() => parseRestaurantRead91(many(61), 'wine', 'p'));
+  assert.equal(parseRestaurantRead91(many(61), 'wine', 'p', RESTAURANT_MAX_ROWS181).rows.length, 61);
+  assert.throws(() => parseRestaurantRead91(many(121), 'wine', 'p', RESTAURANT_MAX_ROWS181));
+  assert.throws(() => parseRestaurantRead91(many(10), 'wine', 'p', 500));
+  const full = parseRestaurantRead91(many(60), 'wine', 'p');
+  assert.ok(full.partial && full.warnings.some((note) => note.includes('solo hemos leído las 60 primeras')));
+  assert.ok(buildRestaurantReadPrompt91({ kind: 'wine' }).includes('Maximo 60 filas'));
+  assert.ok(buildRestaurantReadPrompt91({ kind: 'wine', rowLimit181: true }).includes('Maximo 120 filas'));
+  const base = { operation: 'read', kind: 'wine', pageId: 'p', text: asia };
+  assert.equal((parseRestaurantRequest91({ ...base, rowLimit181: true }) as { rowLimit181?: boolean }).rowLimit181, true);
+  assert.throws(() => parseRestaurantRequest91({ ...base, rowLimit181: 1 }));
 });
 console.log(JSON.stringify({ checks, passed: true, remoteCalls: 0, scope: 'restaurant 180: column prices (Copa/Botella) and plain-language pairing texts; no model behaviour verified' }));

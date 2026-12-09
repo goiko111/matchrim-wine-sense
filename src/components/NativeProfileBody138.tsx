@@ -87,7 +87,9 @@ export const NativeProfileBody138 = ({ sentence, mainStyle, rows, baseValues, le
     </section>}
 
     {regions.length > 0 && <section aria-labelledby="profile-regions138">
-      <h2 id="profile-regions138" className={heading}>Regiones para explorar</h2>
+      {/* 181: «para explorar» listed Rioja right under a map saying the person had already tried two Riojas. */}
+      <h2 id="profile-regions138" className={heading}>Zonas que suelen encajarte</h2>
+      <p className="mt-1 text-sm leading-6 text-stone-600">Son las zonas de los vinos que más encajan contigo. Puede que alguna ya la conozcas.</p>
       <ul className="mt-3 flex flex-wrap gap-2">{regions.map(region => <li key={region} className={chip}>{region}</li>)}</ul>
     </section>}
 

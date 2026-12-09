@@ -14,7 +14,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { invokeEdgeFunction } from '@/utils/invokeEdgeFunction';
 import { prepareImageForAnalysis } from '@/utils/imageAnalysis';
 import { inspectRestaurantFile, renderRestaurantPage, importRestaurantUrl91 } from '@/utils/restaurantDocuments91';
-import { parseRestaurantRead91, restaurantRowPolicy91 } from '../../supabase/functions/_shared/matchrim-restaurant91';
+import { parseRestaurantRead91, restaurantRowPolicy91, RESTAURANT_MAX_ROWS181 } from '../../supabase/functions/_shared/matchrim-restaurant91';
 import { planRestaurantRanking91, runRestaurantRanking91 } from '@/utils/restaurantRanking91';
 import {
   activeRestaurantRows91, addRestaurantDocument91, completeRestaurantPage91, createRestaurantSession91, discardRestaurantRow91, editRestaurantRow91,
@@ -102,6 +102,8 @@ const RestaurantSession = ({ owner }: { owner: string }) => {
   const [preview, setPreview] = useState<{ name: string; image?: string; text?: string } | null>(null);
   const [sheet, setSheet] = useState<OriginalSheet | null>(null);
   const [profile, setProfile] = useState<ScanProfileSnapshot | null>(null);
+  // 181: the answer to «¿Me gustará?» when there is no sheet goes next to the wine, not at the top of a long list.
+  const [sheetNote181, setSheetNote181] = useState<{ id: string; text: string } | null>(null);
   const [personal138, setPersonal138] = useState<Record<string, 'loading' | (ReturnType<typeof buildConsumerAffinity> & { estimated?: boolean })>>({});
   const [sheetRow, setSheetRow] = useState('');
   const request = useRef<AbortController | null>(null);
@@ -226,9 +228,9 @@ const RestaurantSession = ({ owner }: { owner: string }) => {
             input = { image: prepared.dataUrl };
           }
           check(controller);
-          const raw = await invokeEdgeFunction<unknown>('restaurant-workspace91', { operation: 'read', kind, pageId: page.id, clientRules180: true, ...input }, timeout.signal);
+          const raw = await invokeEdgeFunction<unknown>('restaurant-workspace91', { operation: 'read', kind, pageId: page.id, clientRules180: true, rowLimit181: true, ...input }, timeout.signal);
           check(controller); stopped(timeout.signal);
-          const parsed = parseRestaurantRead91(raw, kind, page.id);
+          const parsed = parseRestaurantRead91(raw, kind, page.id, RESTAURANT_MAX_ROWS181);
           mutate(current => completeRestaurantPage91(current, page.id, parsed.rows, parsed.partial, parsed.warnings));
         } catch (failure) {
           check(controller);
@@ -283,7 +285,7 @@ const RestaurantSession = ({ owner }: { owner: string }) => {
       mutate(current => ({ ...current, pairs: parsed.pairs, pairWarnings: parsed.warnings }));
       // 136: at large text the results rendered below the fold and looked like nothing happened.
       if (parsed.pairs.length) requestAnimationFrame(() => { pairsList.current?.scrollIntoView({ block: 'start', behavior: 'smooth' }); pairsList.current?.focus({ preventScroll: true }); });
-      if (!parsed.pairs.length) setError('No hay combinaciones justificadas con estas lecturas. Revisa platos, vinos y datos faltantes.');
+      if (!parsed.pairs.length) setError('No hemos encontrado ninguna pareja que recomendar con estas cartas. Prueba con un plato concreto o revisa que los vinos estén bien leídos.');
     } catch (failure) {
       if (mounted.current) setError(controller.signal.aborted ? 'Análisis cancelado o tiempo agotado. Puedes intentarlo de nuevo.' : message(failure));
     } finally { finish(controller); }
@@ -298,11 +300,19 @@ const RestaurantSession = ({ owner }: { owner: string }) => {
   };
   const inspectWine = async (row: SourcedRestaurantRow91) => {
     const controller = start('Contrastando ficha Winerim'); if (!controller) return;
-    setSheet(null); setProfile(null); setSheetRow(row.id);
+    setSheet(null); setProfile(null); setSheetRow(row.id); setSheetNote181(null);
     try {
       const found = await lookupWinerimOriginalSheet({ name: row.name, producer: row.producer, vintage: row.vintage }, controller.signal);
       check(controller);
-      if (found.status !== 'verified') { setError('No hay una ficha original inequívoca para esta bodega, vino y añada. Afinidad pendiente.'); return; }
+      if (found.status !== 'verified') {
+        if (native) { const mine = personal138[row.id];
+          // An estimate shown on the pair must not turn into «no lo sabemos» one tap later.
+          setSheetNote181({ id: row.id, text: mine && mine !== 'loading' && mine.state === 'ready'
+            ? `Para ti: ${mine.title.toLowerCase()} · ≈${mine.score}/100 (estimación). Es una estimación por vinos parecidos: no tenemos la ficha completa de este para darte más detalle.`
+            : 'No tenemos la ficha de este vino en Winerim, así que no podemos decirte si te gustará. Si el nombre está mal leído, corrígelo con el lápiz y vuelve a probar.' }); }
+        else setError('No hay una ficha original inequívoca para esta bodega, vino y añada. Afinidad pendiente.');
+        return;
+      }
       const snapshot = await loadMatchrimScanProfile(user?.id ?? null, controller.signal); check(controller);
       const currentRow = activeRestaurantRows91(stateRef.current).find(item => item.id === row.id && item.kind === 'wine');
       if (native && (!currentRow || !isVerifiedWinerimSheetForIdentity(currentRow, found.sheet))) {
@@ -437,6 +447,8 @@ const RestaurantSession = ({ owner }: { owner: string }) => {
           {(() => { const failed = state.pages.filter(page => page.documentId === doc.id && page.enabled && page.status === 'error');
             return failed.length > 0 && <p className="mt-2 text-sm text-red-800" data-testid="restaurant-page-errors180">
               {failed.length === 1 ? `La página ${failed[0].number} no se ha podido leer.` : `Las páginas ${failed.map(page => page.number).join(', ')} no se han podido leer.`} {failed[0].error ? `${failed[0].error.split(/(?<=\.)\s/)[0]} ` : ''}Pulsa «Leer la carta» para intentarlo otra vez.</p>; })()}
+          {(() => { const notes = [...new Set(state.pages.filter(page => page.documentId === doc.id && page.enabled && page.status !== 'error').flatMap(page => page.warnings))].slice(0, 3);
+            return notes.length > 0 && <div className="mt-2 space-y-1 text-sm text-amber-800" data-testid="restaurant-page-warnings181">{notes.map((note, index) => <p key={index}>{note}</p>)}</div>; })()}
         </li>)}</ul>
         <div className={(tab === 'food' ? foods : wines).length || state.documents.some(doc => doc.kind === tab) ? 'mt-5 border-b border-slate-200 pb-3' : 'hidden'}><h2 className="text-base font-semibold">{tab === 'food' ? 'Platos leídos' : 'Vinos leídos'}</h2>
           {(tab === 'food' ? foods : wines).length > 0 && <p className="mt-1 text-sm text-slate-500">Si algún nombre está mal leído, corrígelo con el lápiz.</p>}
@@ -445,7 +457,7 @@ const RestaurantSession = ({ owner }: { owner: string }) => {
           onClick={() => { const toPairs = tab === 'wine'; setTab(toPairs ? 'pairs' : 'wine'); setLinks([]); setUrl(''); setError(''); window.scrollTo({ top: 0 });
             if (toPairs && foods.length && wines.length && !state.pairs.length) void compare(); }}>
           {tab === 'food' ? (wines.length ? 'Siguiente: revisar los vinos' : 'Siguiente: añadir la carta de vinos') : foods.length ? 'Siguiente: ver los maridajes' : 'Ver maridajes'}<ArrowRight className="h-4 w-4 shrink-0" /></Button>}
-        <ul className={native ? 'mt-3 space-y-2' : 'divide-y divide-slate-200'}>{(tab === 'food' ? foods : wines).map(row => <li key={row.id} className={native ? `${card150} p-4 [html.matchrim-accessibility-text_&]:p-[12px]` : 'py-4'}>
+        <ul className={native ? 'mt-3 space-y-2' : 'divide-y divide-slate-200'}>{(tab === 'food' ? foods : wines).map(row => <li key={row.id} id={`restaurant-row-${row.id}`} className={native ? `${card150} scroll-mt-24 p-4 [html.matchrim-accessibility-text_&]:p-[12px]` : 'py-4'}>
           <div className="flex items-start justify-between gap-2"><div className="min-w-0"><h3 className="break-words font-semibold">{row.name}</h3>
             <p className="mt-1 text-sm text-slate-600">{[row.price != null ? (native && row.currency ? formatScanPrice(row.price, row.currency) : null) ?? `${row.price} ${row.currency || ''}`.trim() : null, row.service === 'glass' ? 'Copa' : row.service === 'bottle' ? 'Botella' : null, row.priceByUser ? 'precio puesto por ti' : null].filter(Boolean).join(' · ') || 'Precio no leído'}</p>
             {(row.manual || row.reviewed) && <p className="mt-1 text-xs text-slate-500">{row.manual ? 'Vino añadido por ti · puede no estar en la carta' : 'Corregido por ti'}</p>}</div>
@@ -456,6 +468,7 @@ const RestaurantSession = ({ owner }: { owner: string }) => {
           <div className="mt-3 flex flex-wrap gap-2"><Button variant="outline" className={actionClass} disabled={Boolean(busy)} onClick={() => { if (row.kind === 'food') { setSelectedFood(row.id); setSelectedWine(''); } else { setSelectedWine(row.id); setSelectedFood(''); } setTab('pairs'); }}>
             {row.kind === 'food' ? <Wine className="h-4 w-4 shrink-0" /> : <ChefHat className="h-4 w-4 shrink-0" />}{row.kind === 'food' ? 'Vinos para este plato' : 'Platos para este vino'}</Button>
             {row.kind === 'wine' && <Button variant="ghost" className={actionClass} disabled={Boolean(busy)} onClick={() => void inspectWine(row)}><ExternalLink className="h-4 w-4 shrink-0" />¿Me gustará?</Button>}</div>
+          {sheetNote181?.id === row.id && <p role="status" className="mt-3 rounded-xl bg-stone-100 px-3 py-2 text-sm text-stone-700" data-testid="restaurant-sheet-note181">{sheetNote181.text}</p>}
           {sheetRow === row.id && sheet && (native ? <>
             <NativeAffinitySummary result={nativeRestaurantAffinity95(row, sheet, profile?.profile ?? null)} />
             {isVerifiedWinerimSheetForIdentity(row, sheet) && <details className="mt-3 min-w-0 text-sm" data-testid="restaurant-original-details">
@@ -484,7 +497,7 @@ const RestaurantSession = ({ owner }: { owner: string }) => {
         <ol ref={pairsList} tabIndex={-1} aria-label="Combinaciones" className={native ? 'mt-5 space-y-3 focus:outline-none' : 'mt-5 divide-y divide-slate-200 border-t border-slate-200 focus:outline-none'}>{orderedPairs138.map((pair, index) => {
           const food = foods.find(row => row.id === pair.foodId), wine = wines.find(row => row.id === pair.wineId);
           if (!food || !wine) return null;
-          return <li key={`${pair.foodId}-${pair.wineId}`} className={native ? `${card150} p-4` : 'py-5'}><p className={native ? `inline-block rounded-full px-2.5 py-1 text-xs font-semibold ${pair.band === 'strong' ? 'bg-emerald-700 text-white' : pair.band === 'possible' ? 'bg-amber-100 text-amber-900' : 'bg-stone-200 text-stone-700'}` : 'text-xs font-semibold text-red-900'}>{index + 1} · {pair.band === 'strong' ? 'Muy buena pareja' : pair.band === 'possible' ? 'Puede funcionar' : 'Faltan datos para valorarlo'}</p><h2 className="mt-2 break-words text-lg font-semibold">{food.name}</h2><p className="mt-1 break-words font-medium text-slate-700">{wine.name}{wine.vintage ? ` · ${wine.vintage}` : ''}</p>
+          return <li key={`${pair.foodId}-${pair.wineId}`} className={native ? `${card150} p-4` : 'py-5'}><p className={native ? `inline-block rounded-full px-2.5 py-1 text-xs font-semibold ${pair.band === 'strong' ? 'bg-emerald-700 text-white' : pair.band === 'possible' ? 'bg-amber-100 text-amber-900' : 'bg-stone-200 text-stone-700'}` : 'text-xs font-semibold text-red-900'}>{index + 1} · {pair.band === 'strong' ? 'Muy buena pareja' : pair.band === 'possible' ? 'Puede funcionar' : 'Faltan datos para valorarlo'}</p><h2 className="mt-2 break-words text-lg font-semibold">{food.name}</h2><p className="mt-1 break-words font-medium text-slate-700">{wine.name}{wine.vintage && !wine.name.includes(wine.vintage) ? ` · ${wine.vintage}` : ''}</p>
             {native && (() => { const mine = personal138[wine.id];
               return <p className={`mt-3 rounded-xl px-3 py-2 text-sm ${mine && mine !== 'loading' && mine.state === 'ready' && mine.score >= 65 ? 'bg-emerald-50 font-semibold text-emerald-900' : 'bg-stone-100 text-stone-700'}`} data-testid="restaurant-personal138">
                 {!mine ? 'Para ti: toca «¿Me gustará este vino?» para saberlo.' : mine === 'loading' ? 'Para ti: mirando si encaja con tus gustos…'
@@ -496,7 +509,11 @@ const RestaurantSession = ({ owner }: { owner: string }) => {
             {pair.frictions.length > 0 && <><h3 className="mt-3 text-sm font-semibold">A tener en cuenta</h3><ul className="mt-1 list-disc space-y-1 pl-5 text-sm text-slate-700">{pair.frictions.map((text, i) => <li key={i}>{text}</li>)}</ul></>}
             {pair.missing.length > 0 && <p className="mt-3 text-sm text-amber-800">Falta confirmar: {pair.missing.join(' · ')}</p>}
             <details className="mt-3"><summary className="min-h-11 cursor-pointer py-2 text-xs text-slate-500">Ver el texto original de la carta</summary><p className="mb-2 text-sm font-semibold">Comida</p>{readingDetails(food)}<p className="mb-2 mt-3 text-sm font-semibold">Vino</p>{wine.manual ? <p className="break-words text-sm text-slate-600">{wine.sourceText}</p> : readingDetails(wine)}</details>
-            <Button variant="outline" className={`${actionClass} mt-3`} disabled={Boolean(busy)} onClick={() => { setTab('wine'); void inspectWine(wine); }}><ExternalLink className="h-4 w-4 shrink-0" />¿Me gustará este vino?</Button>
+            {(() => { const mine = native ? personal138[wine.id] : undefined; const known = mine && mine !== 'loading' ? mine : null;
+              // 181: when we already know there is no sheet (or no test) the line above says it; the button led nowhere.
+              if (known && known.state !== 'ready') return null;
+              return <Button variant="outline" className={`${actionClass} mt-3`} disabled={Boolean(busy)} onClick={() => { setTab('wine'); void inspectWine(wine);
+                requestAnimationFrame(() => requestAnimationFrame(() => document.getElementById(`restaurant-row-${wine.id}`)?.scrollIntoView({ block: 'start' }))); }}><ExternalLink className="h-4 w-4 shrink-0" />{known ? 'Ver por qué encaja contigo' : '¿Me gustará este vino?'}</Button>; })()}
           </li>;
         })}</ol>
       </>}

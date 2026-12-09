@@ -4,6 +4,7 @@ import { runMatchrimAi } from '../_shared/matchrim-ai-provider.ts';
 import {
   buildRestaurantReadPrompt91, buildRestaurantRankPrompt91,
   parseRestaurantRequest91, parseRestaurantRead91, parseRestaurantPairs91, restaurantLegacyPrices180,
+  RESTAURANT_MAX_ROWS91, RESTAURANT_MAX_ROWS181,
   restaurantRankCandidates91, RestaurantContractError91,
 } from '../_shared/matchrim-restaurant91.ts';
 
@@ -166,7 +167,7 @@ export const handleRequest = async (
     }
     if (result.complete !== true) throw new RestaurantContractError91('invalid_model_response', 'incomplete_response');
     if (input.operation === 'rank') return json(parseRestaurantPairs91(result.text, input.foods, input.wines, input));
-    const read = parseRestaurantRead91(result.text, input.kind, input.pageId);
+    const read = parseRestaurantRead91(result.text, input.kind, input.pageId, input.rowLimit181 ? RESTAURANT_MAX_ROWS181 : RESTAURANT_MAX_ROWS91);
     // Text-only extraction can be checked against the actual submitted source.
     // Image OCR remains explicitly a model reading, not verified pixel accuracy.
     if (!input.image && input.text) {

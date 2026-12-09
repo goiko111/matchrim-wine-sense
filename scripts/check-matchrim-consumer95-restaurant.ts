@@ -143,7 +143,7 @@ async function main() {
       user: { id: 'synthetic-only' }, lookupWinerimOriginalSheet: lookup, loadMatchrimScanProfile: load,
       activeRestaurantRows91, isVerifiedWinerimSheetForIdentity,
       message: (error: Error) => error.message, stopped: (signal: AbortSignal) => { if (signal.aborted) throw new DOMException('Cancelled', 'AbortError'); },
-      setBusy: () => {}, setProgress: () => {}, setSheetRow: () => {}, setError: (s: string) => errors.push(s),
+      setBusy: () => {}, setProgress: () => {}, setSheetRow: () => {}, setSheetNote181: () => {}, setError: (s: string) => errors.push(s),
       setSheet: (s: unknown) => commits.push(s), setProfile: (p: unknown) => profileCommits.push(p) });
     vm.runInContext(compile(['start', 'finish', 'check', 'inspectWine'].map(name => local.get(name)!.getText(ast)).join('\n')
       + '\nglobalThis.inspect = inspectWine;'), c);

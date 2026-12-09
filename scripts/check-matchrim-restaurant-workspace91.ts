@@ -202,10 +202,14 @@ check('Unknown and wrong-kind references rejected', () => {
 });
 check('Duplicate pairs fail the whole output', () => rejects(() => contract.parseRestaurantPairs91(ranked([pair(), pair()]), [food], [wine]), 'duplicate_pair'));
 for (const patch of [{ score: 99 }, { affinity: 100 }, { sensory: [1, 2] }]) check('Numerical output field rejected', () => rejects(() => contract.parseRestaurantPairs91(ranked([{ ...pair(), ...patch }]), [food], [wine]), 'unknown_field'));
-check('Ungrounded generic pair text rejected', () => rejects(() => contract.parseRestaurantPairs91(ranked([{ ...pair(), positives: ['A good match.'] }]), [food], [wine]), 'ungrounded_pair'));
+check('Ungrounded generic pair text is left out', () => assert.equal(contract.parseRestaurantPairs91(ranked([{ ...pair(), positives: ['A good match.'] }]), [food], [wine]).pairs.length, 0));
 check('Wrong evidence rejected', () => rejects(() => contract.parseRestaurantPairs91(ranked([{ ...pair(), evidence: 'verified' }]), [food], [wine]), 'invalid_pair_evidence'));
 for (const text of ['safe for allergies', 'apto para celiacos', 'en stock', 'disponible hoy', 'your palate', 'te encantara', '99%', 'acidity: 8', '10/10']) {
-  check('Unsupported claim blocked: ' + text, () => rejects(() => contract.parseRestaurantPairs91(ranked([{ ...pair(), frictions: [text] }]), [food], [wine]), 'unsupported_claim'));
+  check('Unsupported claim blocked: ' + text, () => {
+    // 180e: the pair with the claim is left out; a clean pair in the same answer stays.
+    assert.equal(contract.parseRestaurantPairs91(ranked([{ ...pair(), frictions: [text] }]), [food], [wine]).pairs.length, 0);
+    assert.deepEqual(contract.parseRestaurantPairs91(ranked([{ ...pair(), frictions: [text] }, pair(food, wine2)]), [food], [wine, wine2]).pairs.map((item: { wineId: string }) => item.wineId), [wine2.id]);
+  });
 }
 check('Selected wine constrains every returned pair', () => rejects(() => contract.parseRestaurantPairs91(ranked([pair(), pair(food, wine2)]), [food], [wine, wine2], { selectedWineId: wine.id }), 'unknown_or_excluded_reference'));
 check('Selected food constrains every returned pair', () => rejects(() => contract.parseRestaurantPairs91(ranked([pair(), pair(food2, wine)]), [food, food2], [wine], { selectedFoodId: food.id }), 'unknown_or_excluded_reference'));
