@@ -1,0 +1,65 @@
+import assert from 'node:assert/strict';
+import { parseRestaurantPairs91, parseRestaurantRead91, restaurantRankCandidates91, type RestaurantRow91 } from '../supabase/functions/_shared/matchrim-restaurant91';
+
+// 180: Asia Restaurant wine list (public PDF used on the iPhone on 9-dic): «Copa/Glass Botella/Bottle» heading, then
+// one line per wine with a glass price and a bottle price. Before 180 none of these prices could be grounded.
+let checks = 0;
+const check = (name: string, run: () => void) => { run(); checks++; console.log(`PASS ${name}`); };
+const rejects = (run: () => unknown, reason: string) => assert.throws(run, (error: unknown) => (error as { reason?: string }).reason === reason);
+const asia = 'CAVA Copa/Glass Botella/Bottle Codorniu Clásico (Macabeo, Xarel.lo, Parellada) 6,20 € 23,00 €';
+const read = (rows: unknown[]) => JSON.stringify({ rows, partial: false, warnings: [] });
+const wine = (patch: Record<string, unknown>) => ({ name: 'Codorniu Clásico', sourceText: asia, currency: 'EUR', ...patch });
+
+check('Column heading grounds the glass price (first column)', () => {
+  const rows = parseRestaurantRead91(read([wine({ price: 6.2, service: 'glass' })]), 'wine', 'p').rows;
+  assert.equal(rows[0].price, 6.2);
+});
+check('Column heading grounds the bottle price (second column)', () => {
+  const rows = parseRestaurantRead91(read([wine({ price: 23, service: 'bottle' })]), 'wine', 'p').rows;
+  assert.equal(rows[0].price, 23);
+});
+check('One row per column price, both kept', () => {
+  const rows = parseRestaurantRead91(read([wine({ price: 6.2, service: 'glass' }), wine({ price: 23, service: 'bottle' })]), 'wine', 'p').rows;
+  assert.deepEqual(rows.map((row) => [row.price, row.service]), [[6.2, 'glass'], [23, 'bottle']]);
+});
+check('Swapped column is still rejected', () => {
+  rejects(() => parseRestaurantRead91(read([wine({ price: 23, service: 'glass' })]), 'wine', 'p'), 'ambiguous_price_context');
+  rejects(() => parseRestaurantRead91(read([wine({ price: 6.2, service: 'bottle' })]), 'wine', 'p'), 'ambiguous_price_context');
+});
+check('Heading order Botella then Copa maps the other way', () => {
+  const text = 'TINTOS Botella Copa Roda Reserva 42,00 € 8,50 €';
+  const row = { name: 'Roda Reserva', sourceText: text, currency: 'EUR' };
+  assert.equal(parseRestaurantRead91(read([{ ...row, price: 42, service: 'bottle' }]), 'wine', 'p').rows[0].price, 42);
+  rejects(() => parseRestaurantRead91(read([{ ...row, price: 42, service: 'glass' }]), 'wine', 'p'), 'ambiguous_price_context');
+});
+check('Three amounts or interleaved headings are not guessed', () => {
+  const three = { name: 'Roda Reserva', sourceText: 'Copa Botella Roda Reserva 8,50 € 42,00 € 80,00 €', currency: 'EUR', price: 42, service: 'bottle' };
+  rejects(() => parseRestaurantRead91(read([three]), 'wine', 'p'), 'ambiguous_price_context');
+  const mixed = { name: 'Roda Reserva', sourceText: 'Copa Botella Copa Roda Reserva 8,50 € 42,00 €', currency: 'EUR', price: 42, service: 'bottle' };
+  rejects(() => parseRestaurantRead91(read([mixed]), 'wine', 'p'), 'ambiguous_price_context');
+});
+check('Budget by bottle now keeps the wine', () => {
+  const wines = parseRestaurantRead91(read([wine({ price: 6.2, service: 'glass' }), wine({ price: 23, service: 'bottle' })]), 'wine', 'w').rows;
+  const foods: RestaurantRow91[] = [{ id: 'f', kind: 'food', name: 'Pluma ibérica', sourceText: 'CARNES Pluma ibérica 19,50 €' }];
+  const candidates = restaurantRankCandidates91(foods, wines, { service: 'bottle', budget: { amount: 30, currency: 'EUR', service: 'bottle' } });
+  assert.deepEqual(candidates.wines.map((row) => row.price), [23]);
+});
+check('Pairing texts reach the person without internal field names', () => {
+  const wines: RestaurantRow91[] = [{ id: 'w', kind: 'wine', name: 'Codorniu Clásico', sourceText: asia, price: 23, currency: 'EUR', service: 'bottle' }];
+  const foods: RestaurantRow91[] = [{ id: 'f', kind: 'food', name: 'Pluma ibérica', sourceText: 'CARNES Pluma ibérica 19,50 €' }];
+  const raw = JSON.stringify({
+    pairs: [{ foodId: 'f', wineId: 'w', band: 'possible', evidence: 'model_inference',
+      positives: ['Pluma ibérica con Codorniu Clásico: la burbuja limpia la grasa.'],
+      frictions: ['El sourceText no describe la acidez del vino.'],
+      missing: ['Precio de 23 EUR por bottle.', 'Se conservan las exclusiones recibidas: 9 filas.'] }],
+    warnings: ['El dato priceByUser no aplica.', 'Confirma alergias con el restaurante.'],
+  });
+  const result = parseRestaurantPairs91(raw, foods, wines);
+  const texts = [...result.pairs[0].positives, ...result.pairs[0].frictions, ...result.pairs[0].missing, ...result.warnings];
+  assert.ok(texts.every((text) => !/sourceText|priceByUser|bottle|EUR|exclusiones|filas/.test(text)), texts.join(' | '));
+  assert.ok(result.pairs[0].frictions.includes('La carta no describe la acidez del vino.'));
+  assert.ok(result.pairs[0].missing.includes('Precio de 23 € por botella.'));
+  assert.ok(result.warnings.includes('Confirma alergias con el restaurante.'));
+});
+
+console.log(JSON.stringify({ checks, passed: true, remoteCalls: 0, scope: 'restaurant 180: column prices (Copa/Botella) and plain-language pairing texts; no model behaviour verified' }));

@@ -65,6 +65,20 @@ Fallo nuevo: **el texto del maridaje enseña jerga interna** a la persona: «pre
 «el sourceText muestra…», «Se conservan las exclusiones recibidas: 59 vinos… 9 filas…», «no verificados en los
 píxeles». Hay que pedir al modelo lenguaje de cliente o filtrar esas notas antes de mostrarlas.
 
+**Arreglo 180 (en la rama, sin desplegar).** Solo `restaurant-workspace91` (código compartido
+`_shared/matchrim-restaurant91.ts`); la app no cambia.
+
+- *Precios por columnas.* Causa: con «Copa/Glass Botella/Bottle» de cabecera y «6,20 € 23,00 €» al final de la línea,
+  el servidor solo aceptaba un precio si la palabra copa o botella iba pegada al importe, así que la lectura los omitía.
+  Ahora, si la cabecera nombra los dos servicios en dos grupos sin importes propios y la línea trae exactamente un
+  importe con moneda por columna, el k-ésimo importe es del k-ésimo servicio. Tres importes, cabeceras mezcladas o
+  columna cambiada se siguen rechazando. La lectura pide una fila por importe (mismo vino en copa y en botella).
+- *Lenguaje de cliente.* Avisos fijos reescritos («12 vinos no entran porque no sabemos su precio. Si lo ves en la
+  carta, ponlo con el lápiz.»); ya no se pasan al modelo, que los repetía; el modelo recibe la orden de escribir para
+  el cliente; y un filtro final cambia `sourceText`→«la carta», bottle/glass→botella/copa, EUR→€ y descarta las frases
+  que aún traigan jerga.
+- Pruebas: `check-matchrim-restaurant-columns180.ts` (8, con la línea real de la carta) y `workspace91` ajustada.
+
 Orden de despliegue recomendado: las cuatro funciones son independientes y cada una es compatible con la app de hoy
 (178) y con la siguiente (179), así que se pueden desplegar una a una y en cualquier orden.
 

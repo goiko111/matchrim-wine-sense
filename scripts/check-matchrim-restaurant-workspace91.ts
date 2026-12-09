@@ -160,7 +160,7 @@ check('Reviewed name/producer/vintage/description corrections are labeled and re
   assert.ok(corrected.notes?.some(note => note.includes('usuario')));
   assert.deepEqual(contract.parseRestaurantRequest91(request), request);
   const parsed = contract.parseRestaurantPairs91(ranked([pair(food, corrected)]), request.foods, request.wines);
-  assert.ok(parsed.pairs[0].missing.some(note => note.includes('pixeles')));
+  assert.ok(parsed.pairs[0].missing.some(note => note.includes('has corregido tú')));
   assert.deepEqual(contract.parseRestaurantPairs91(parsed, request.foods, request.wines), parsed);
 });
 check('Unreviewed corrections still need literal evidence', () => rejects(() => contract.parseRestaurantRequest91(rankRequest({ wines: [{ ...wine, name: 'Roda I' }] })), 'name_without_source', 'invalid_request'));
@@ -172,7 +172,7 @@ const manualWine = { ...row('wine', 'Roda I', 'Roda I', 'manual:roda'), manual: 
 check('Manual selected wine outside menu is supported with explicit uncertainty', () => {
   const parsed = contract.parseRestaurantPairs91(ranked([pair(food, manualWine)]), [food], [manualWine], { selectedWineId: manualWine.id });
   assert.equal(parsed.pairs[0].wineId, manualWine.id);
-  assert.ok(parsed.pairs[0].missing.some(note => note.includes('usuario')));
+  assert.ok(parsed.pairs[0].missing.some(note => note.includes('añadido tú')));
 });
 check('120 foods and wines supported', () => {
   const foods = Array.from({ length: 120 }, (_, index) => row('food', `Food ${index}`));
@@ -214,7 +214,7 @@ for (const name of ['Cerveza', 'Beer', 'Whisky', 'Whiskey', 'Gin', 'Ginebra', 'V
     assert.equal(reading.rows[0].sourceText, beverage.sourceText);
     const candidates = contract.restaurantRankCandidates91([food], [beverage]);
     assert.deepEqual(candidates.wines, []);
-    assert.ok(candidates.warnings.some(note => note.includes('categoria distinta de vino')));
+    assert.ok(candidates.warnings.some(note => note.includes('no son vino')));
     rejects(() => contract.parseRestaurantPairs91(ranked([pair(food, beverage)]), [food], [beverage]), 'unknown_or_excluded_reference');
   });
 }
@@ -248,7 +248,7 @@ check('Known non-wine rows are absent from the prompt and exclusions survive rep
   const prompt = contract.buildRestaurantRankPrompt91([food], [wine, spirit]);
   assert.doesNotMatch(prompt, /Whisky/);
   const result = contract.parseRestaurantPairs91(ranked(), [food], [wine, spirit]);
-  assert.ok(result.warnings.some(note => note.includes('categoria distinta de vino')));
+  assert.ok(result.warnings.some(note => note.includes('no son vino')));
   assert.deepEqual(contract.parseRestaurantPairs91(result, [food], [wine, spirit]), result);
 });
 check('Conditional rows downgrade strong and do not duplicate missing notes', () => {
@@ -264,8 +264,8 @@ check('Service filter applies without any budget', () => {
   const focus: RestaurantFocus91 = { service: 'glass' };
   const candidates = contract.restaurantRankCandidates91([food], [wine, wine2, unknownWine], focus);
   assert.deepEqual(candidates.wines.map(item => item.id), [wine2.id]);
-  assert.ok(candidates.warnings.some(note => note.includes('sin evidencia literal')));
-  assert.ok(candidates.warnings.some(note => note.includes('distinto')));
+  assert.ok(candidates.warnings.some(note => note.includes('no dice si su precio es de copa o de botella')));
+  assert.ok(candidates.warnings.some(note => note.includes('distinta a la que pides')));
   rejects(() => contract.parseRestaurantPairs91(ranked(), [food], [wine, wine2], focus), 'unknown_or_excluded_reference');
 });
 check('Any service never implicitly selects bottle', () => {
@@ -277,8 +277,8 @@ check('Budget any accepts grounded price/currency without inventing service', ()
   const focus: RestaurantFocus91 = { budget: { amount: 15, currency: 'EUR', service: 'any' } };
   const candidates = contract.restaurantRankCandidates91([food], [wine, wine2, unknownWine, priceOnlyWine], focus);
   assert.deepEqual(candidates.wines.map(item => item.id), [wine2.id, priceOnlyWine.id]);
-  assert.ok(candidates.warnings.some(note => note.includes('sin evidencia comparable')));
-  assert.ok(candidates.warnings.some(note => note.includes('superior')));
+  assert.ok(candidates.warnings.some(note => note.includes('no sabemos su precio')));
+  assert.ok(candidates.warnings.some(note => note.includes('pasan de tu precio máximo')));
 });
 check('Budget exact service excludes unknown and does not convert bottle/glass', () => {
   const focus: RestaurantFocus91 = { budget: { amount: 100, currency: 'EUR', service: 'glass' } };
@@ -448,7 +448,7 @@ await checkAsync('Empty eligible set skips provider and discloses unknown budget
   assert.equal(response.status, 200);
   const data = await response.json();
   assert.deepEqual(data.pairs, []);
-  assert.ok(data.warnings.some((note: string) => note.includes('sin evidencia comparable')));
+  assert.ok(data.warnings.some((note: string) => note.includes('no sabemos su precio')));
   assert.equal(aiCalls, before);
 });
 await checkAsync('Handler skips AI for all non-wine names and rejects non-wine output from a mixed list', async () => {
@@ -458,7 +458,7 @@ await checkAsync('Handler skips AI for all non-wine names and rejects non-wine o
   assert.equal(empty.status, 200);
   const emptyBody = await empty.json();
   assert.deepEqual(emptyBody.pairs, []);
-  assert.ok(emptyBody.warnings.some((note: string) => note.includes('categoria distinta de vino')));
+  assert.ok(emptyBody.warnings.some((note: string) => note.includes('no son vino')));
   assert.equal(aiCalls, before);
   aiOutput = JSON.stringify(ranked([pair(food, spirit)]));
   const rejected = await handler(request(rankRequest({ wines: [wine, spirit] })));
@@ -472,7 +472,7 @@ await checkAsync('Handler filters service without budget before and after AI', a
   assert.equal(response.status, 200);
   assert.doesNotMatch(capturedPrompt, /Brisa Blanca|Desconocido/);
   const data = await response.json();
-  assert.ok(data.warnings.some((note: string) => note.includes('sin evidencia literal')));
+  assert.ok(data.warnings.some((note: string) => note.includes('no dice si su precio es de copa o de botella')));
   assert.equal(data.pairs[0].wineId, wine2.id);
   aiOutput = JSON.stringify(ranked());
   assert.equal((await handler(request(rankRequest({ wines: [wine, wine2], service: 'glass' })))).status, 502);
@@ -482,7 +482,7 @@ await checkAsync('Handler enforces manual focus in every model pair', async () =
   const response = await handler(request(rankRequest({ wines: [manualWine, wine], selectedWineId: manualWine.id })));
   assert.equal(response.status, 200);
   assert.doesNotMatch(capturedPrompt, /Brisa Blanca/);
-  assert.ok((await response.json()).pairs[0].missing.some((note: string) => note.includes('pixeles')));
+  assert.ok((await response.json()).pairs[0].missing.some((note: string) => note.includes('añadido tú')));
   aiOutput = JSON.stringify(ranked());
   assert.equal((await handler(request(rankRequest({ wines: [manualWine, wine], selectedWineId: manualWine.id })))).status, 502);
 });
