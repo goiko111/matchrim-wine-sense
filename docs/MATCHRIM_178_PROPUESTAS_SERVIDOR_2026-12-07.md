@@ -45,6 +45,16 @@ sesión. Sin sesión responde 401, como debe. **Sin probar con el modelo real**:
 prueba es en el iPhone con la 179 y una carta de platos y otra de vinos. Lovable añadió a `main` `92c014b`
 (`.lovable/north-star/north-star.md`, sin efecto en la app).
 
+**Intento de prueba en el iPhone (9-dic).** Cartas públicas en iCloud Drive («Matchrim pruebas»: platos de Goleta,
+vinos de Asia Restaurant), cargadas con «Foto o PDF guardado»: 20 platos y 60 vinos leídos. Tres hallazgos:
+
+- La app instalada **no es la 179**: el diálogo «Corregir lectura» no trae precio, copa/botella ni «hoy sí lo tienen».
+  Falta que Goiko instale la 179 desde TestFlight.
+- **Importar por enlace falla en producción** con «HTTP 404» para dos PDF públicos distintos (neo2.com y
+  covermanager.com) que se descargan bien desde fuera, también con la petición exacta del servidor. Causa sin ver.
+- **Los 60 vinos salen con «Precio no leído»** aunque la carta trae precio de copa y botella en cada línea
+  (formato «6,20 € 23,00 €»). Con eso el filtro de precio máximo no sirve en esta carta. Sin investigar.
+
 Orden de despliegue recomendado: las cuatro funciones son independientes y cada una es compatible con la app de hoy
 (178) y con la siguiente (179), así que se pueden desplegar una a una y en cualquier orden.
 
