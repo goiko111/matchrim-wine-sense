@@ -38,6 +38,13 @@ confirmación 09/12/2026 09:41:47 UTC. Producción responde `…correction179-v1
 
 Propuesta 1: **desplegada y funcionando**. Falta verla en la app 179 en un iPhone.
 
+**Despliegue de la propuesta 2 (9-dic-2026, con el OK de Goiko).** `restaurant-workspace91/index.ts` y
+`_shared/matchrim-restaurant91.ts` a `main` (`f41fa2f`), desplegada por Lovable; confirmación 09/12/2026 09:58:55 UTC
+(huella del paquete `0aae0610…fcb9c5c`). Lovable comprobó que el módulo solo lo usa esta función y que sigue exigiendo
+sesión. Sin sesión responde 401, como debe. **Sin probar con el modelo real**: exige una cuenta con sesión, así que la
+prueba es en el iPhone con la 179 y una carta de platos y otra de vinos. Lovable añadió a `main` `92c014b`
+(`.lovable/north-star/north-star.md`, sin efecto en la app).
+
 Orden de despliegue recomendado: las cuatro funciones son independientes y cada una es compatible con la app de hoy
 (178) y con la siguiente (179), así que se pueden desplegar una a una y en cualquier orden.
 
