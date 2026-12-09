@@ -13,6 +13,19 @@ justo antes de desplegar cada función. La 5 queda aparcada: antes hay que decid
 
 Lo que estas comprobaciones no dicen: cómo responde el modelo real. Eso solo se ve tras desplegar.
 
+**Despliegue de la propuesta 1 (9-dic-2026).** Con el OK de Goiko: `index.ts` y `contract.ts` de `scan-food-pairing`
+a `main` (commit `9ffbef8`) y un mensaje en Lovable; confirmación 09/12/2026 05:48:48 UTC. Producción responde
+`…correction179-v12`. Pruebas reales (5 llamadas, clave pública, sin cuenta):
+
+- Lectura normal con foto: funciona como antes.
+- Plato corregido **con** foto: funciona (nombre de la persona, ideas nuevas).
+- Plato corregido **sin** foto, que es lo que envía la app 179: falla dos veces con `invalid_model_response`,
+  motivo `invalid_json`. La app cae entonces en los dos botones de la 176, así que nadie ve un error, pero la función
+  no hace todavía lo prometido. Causa no vista (sin acceso a registros): el camino sin imagen usa el nivel «quality»
+  y un texto de instrucciones pensado para una foto.
+- Lovable añadió a `main` dos commits propios (`8df538a`, `0610511`) que tocan `package.json`, `bun.lock`,
+  `src/integrations/supabase/previewAuthStorage.ts` y `types.ts`. Sin restaurar; la web no se ha publicado.
+
 Orden de despliegue recomendado: las cuatro funciones son independientes y cada una es compatible con la app de hoy
 (178) y con la siguiente (179), así que se pueden desplegar una a una y en cualquier orden.
 
