@@ -79,6 +79,16 @@ píxeles». Hay que pedir al modelo lenguaje de cliente o filtrar esas notas ant
   que aún traigan jerga.
 - Pruebas: `check-matchrim-restaurant-columns180.ts` (8, con la línea real de la carta) y `workspace91` ajustada.
 
+**Prueba de 180 en el iPhone (9-dic, 13:45–13:52, con vídeo): falla.** Al volver a leer la carta de Asia, la
+página 1 da «Error» («No se pudo completar un analisis valido») y la 2, 0 vinos. Antes la página 1 daba 60 vinos
+(el máximo): al pedir una fila por precio salen ~120, el servidor rechaza la respuesta entera, y además un solo
+precio dudoso basta para tumbar toda la página.
+
+**Arreglo 180b (rama, sin desplegar).** Una sola fila por vino con el precio de botella cuando la carta tiene
+columnas (el de copa sigue en el texto original). En una lectura, si un precio no cuadra con su línea se quita ese
+precio (y su moneda y copa/botella), con aviso a la persona, en vez de perder la página. Lo que la app envía al
+pedir maridaje sigue siendo estricto.
+
 Orden de despliegue recomendado: las cuatro funciones son independientes y cada una es compatible con la app de hoy
 (178) y con la siguiente (179), así que se pueden desplegar una a una y en cualquier orden.
 

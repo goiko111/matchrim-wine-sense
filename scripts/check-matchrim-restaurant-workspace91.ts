@@ -42,6 +42,12 @@ check('Complete fenced JSON is supported but not repaired', () => {
 for (const raw of ['', '{', 'null', '[]', '{} {}', 'prefix {} suffix', '```json\n{}']) {
   check('Reject malformed JSON ' + raw, () => assert.throws(() => contract.parseRestaurantRead91(raw, 'wine', 'p')));
 }
+// 180: on a model reading, an unbacked price/currency/service is dropped from that row (with a warning), never the page.
+const dropsPrice = (raw: string, kind: 'wine' | 'food' = 'wine') => {
+  const parsed = contract.parseRestaurantRead91(raw, kind, 'p');
+  assert.ok(parsed.rows.every((item) => item.price === undefined && item.currency === undefined && item.service === undefined));
+  assert.ok(parsed.warnings.some((note) => note.includes('no cuadraban')));
+};
 check('Bounded JSON', () => rejects(() => contract.parseRestaurantRead91(' '.repeat(contract.RESTAURANT_MAX_JSON_CHARS91 + 1), 'wine', 'p'), 'response_too_large'));
 check('Missing source evidence', () => rejects(() => contract.parseRestaurantRead91(read([{ name: 'Roda I' }]), 'wine', 'p'), 'invalid_text'));
 for (const [patch, reason] of [
@@ -52,18 +58,20 @@ for (const [patch, reason] of [
   [{ notes: ['invented context'] }, 'notes_without_source'], [{ sensory: { acidity: 5 } }, 'unknown_field'],
   [{ canonicalId: 'catalogue-1' }, 'unknown_field'], [{ reviewed: true }, 'unknown_field'], [{ kind: 'food' }, 'invalid_kind'],
 ] as const) {
-  check('Read evidence: ' + reason, () => rejects(() => contract.parseRestaurantRead91(read([{ ...wine, ...patch }]), 'wine', 'p'), reason));
+  check('Read evidence: ' + reason, () => ['price_without_source', 'currency_without_source', 'service_without_source'].includes(reason)
+    ? dropsPrice(read([{ ...wine, ...patch }]))
+    : rejects(() => contract.parseRestaurantRead91(read([{ ...wine, ...patch }]), 'wine', 'p'), reason));
 }
-check('A dollar symbol does not establish USD', () => rejects(() => contract.parseRestaurantRead91(read([{ ...row('wine', 'Roda', 'Roda $20'), price: 20, currency: 'USD' }]), 'wine', 'p'), 'currency_without_source'));
+check('A dollar symbol does not establish USD', () => dropsPrice(read([{ ...row('wine', 'Roda', 'Roda $20'), price: 20, currency: 'USD' }])));
 check('Never coerce null, strings or nonfinite prices', () => {
   for (const price of [null, '', '28', true, -1, Infinity]) rejects(() => contract.parseRestaurantRead91(read([{ ...wine, price }]), 'wine', 'p'), 'invalid_price');
 });
-check('A vintage number alone is not a grounded price', () => rejects(() => contract.parseRestaurantRead91(read([{ ...row('wine', 'Roda', 'Roda 2022'), vintage: '2022', price: 2022 }]), 'wine', 'p'), 'ambiguous_price_context'));
+check('A vintage number alone is not a grounded price', () => dropsPrice(read([{ ...row('wine', 'Roda', 'Roda 2022'), vintage: '2022', price: 2022 }])));
 check('A vintage cannot borrow the currency from another bottle price', () => {
   const sourceText = 'Roda I 2020 Botella 70 EUR';
   for (const currency of ['EUR', undefined]) {
     const invented = { ...row('wine', 'Roda I', sourceText), vintage: '2020', price: 2020, currency, service: 'bottle' };
-    rejects(() => contract.parseRestaurantRead91(read([invented]), 'wine', 'p'), 'ambiguous_price_context');
+    dropsPrice(read([invented]));
     rejects(() => contract.parseRestaurantRequest91(rankRequest({ wines: [{ ...invented, reviewed: true }] })), 'ambiguous_price_context', 'invalid_request');
   }
   const correct = { ...row('wine', 'Roda I', sourceText), vintage: '2020', price: 70, currency: 'EUR', service: 'bottle' };
@@ -106,12 +114,12 @@ check('Locale decimal and thousands prices remain exact', () => {
 });
 check('Do not combine one serving price with another serving label', () => {
   const dual = { ...row('wine', 'Roda', 'Roda copa 7 EUR / botella 28 EUR'), price: 28, currency: 'EUR', service: 'glass' };
-  rejects(() => contract.parseRestaurantRead91(read([dual]), 'wine', 'p'), 'ambiguous_price_context');
+  dropsPrice(read([dual]));
   assert.equal(contract.parseRestaurantRead91(read([{ ...dual, service: 'bottle' }]), 'wine', 'p').rows[0].price, 28);
 });
 check('Do not combine one currency price with another currency label', () => {
   const dual = { ...row('wine', 'Roda', 'Roda botella 7 USD / 28 EUR'), price: 7, currency: 'EUR', service: 'bottle' };
-  rejects(() => contract.parseRestaurantRead91(read([dual]), 'wine', 'p'), 'ambiguous_price_context');
+  dropsPrice(read([dual]));
 });
 check('Control characters rejected, normal source whitespace preserved', () => {
   rejects(() => contract.parseRestaurantRead91(read([{ ...wine, sourceText: wine.sourceText + '\u0000' }]), 'wine', 'p'), 'invalid_text');
@@ -403,9 +411,18 @@ await checkAsync('Image source is passed to provider without fabricated text ver
   assert.equal((await handler(request({ ...validRead, text: undefined, image }))).status, 200);
   assert.equal(capturedImage, image);
 });
-await checkAsync('Year-as-price and invalid vintage are typed model failures', async () => {
+await checkAsync('Year-as-price keeps the page but drops the price (180)', async () => {
   const sourceText = 'Roda I 2020 Botella 70 EUR';
-  for (const [patch, reason] of [[{ vintage: '2020', price: 2020, currency: 'EUR', service: 'bottle' }, 'ambiguous_price_context'], [{ vintage: 'abc' }, 'invalid_vintage']] as const) {
+  aiOutput = JSON.stringify(read([{ ...row('wine', 'Roda I', sourceText), vintage: '2020', price: 2020, currency: 'EUR', service: 'bottle' }]));
+  const response = await handler(request({ op: 'read', kind: 'wine', pageId: 'p', text: sourceText }));
+  assert.equal(response.status, 200);
+  const body = await response.json();
+  assert.equal(body.rows[0].price, undefined);
+  assert.equal(body.rows[0].vintage, '2020');
+});
+await checkAsync('Invalid vintage is a typed model failure', async () => {
+  const sourceText = 'Roda I 2020 Botella 70 EUR';
+  for (const [patch, reason] of [[{ vintage: 'abc' }, 'invalid_vintage']] as const) {
     aiOutput = JSON.stringify(read([{ ...row('wine', 'Roda I', sourceText), ...patch }]));
     const response = await handler(request({ op: 'read', kind: 'wine', pageId: 'p', text: sourceText }));
     assert.equal(response.status, 502);

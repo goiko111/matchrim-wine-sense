@@ -5,7 +5,12 @@ import { parseRestaurantPairs91, parseRestaurantRead91, restaurantRankCandidates
 // one line per wine with a glass price and a bottle price. Before 180 none of these prices could be grounded.
 let checks = 0;
 const check = (name: string, run: () => void) => { run(); checks++; console.log(`PASS ${name}`); };
-const rejects = (run: () => unknown, reason: string) => assert.throws(run, (error: unknown) => (error as { reason?: string }).reason === reason);
+// A reading whose price the line does not back up keeps the wine and loses only the price.
+const rejects = (run: () => { rows: RestaurantRow91[]; warnings: string[] }, _reason: string) => {
+  const parsed = run();
+  assert.equal(parsed.rows[0].price, undefined);
+  assert.ok(parsed.warnings.some((note) => note.includes('no cuadraban')));
+};
 const asia = 'CAVA Copa/Glass Botella/Bottle Codorniu Clásico (Macabeo, Xarel.lo, Parellada) 6,20 € 23,00 €';
 const read = (rows: unknown[]) => JSON.stringify({ rows, partial: false, warnings: [] });
 const wine = (patch: Record<string, unknown>) => ({ name: 'Codorniu Clásico', sourceText: asia, currency: 'EUR', ...patch });
