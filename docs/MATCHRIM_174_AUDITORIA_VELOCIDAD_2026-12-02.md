@@ -324,3 +324,14 @@ falta `HUMAN-AUTHORIZATION.json` (sí expreso del propietario). La `candidate179
 - Servidor: restaurant-workspace91 desplegado a las 15:16:05 UTC (main 2b1312b). Cuando la 179 deje de usarse,
   quitar `restaurantLegacyPrices180`.
 - Sin verificar: la 180 en un iPhone real; precios por columnas contra el servidor y el modelo reales.
+
+## Build 181 subida a TestFlight (9/12, commit 9dd03bf)
+
+- Autorización: «Sí, súbela» a «¿Preparo la build 181 y la subo a TestFlight?».
+- candidate181-r1: prepare, compile, QA nativa r352–r355 y archive181-r1 en verde. `export181-r1` y `upload181-r1`:
+  Apple aceptó la subida. Que aparezca instalable en TestFlight no está comprobado.
+- Cambios respecto a la 180: repaso en el iPhone del 9-dic («¿Me gustará este vino?» lleva a la fila del vino y responde
+  junto a él; avisos de lectura a la vista; páginas de hasta 120 líneas con `rowLimit181`; añada sin repetir; aiRIM
+  nombra tipos de vino concretos; «Zonas que suelen encajarte» en el perfil; pestañas de Mis vinos más compactas).
+- Servidor: restaurant-workspace91 desplegado a las 18:43:16 UTC (main 6181c29) y probado en el iPhone con la 180.
+- Sin verificar: la 181 en un iPhone real; el límite de 120 líneas y el aiRIM nuevo contra el servidor y el modelo reales.

@@ -1,0 +1,29 @@
+{
+  "build": 181,
+  "sourceCommit": "9dd03bf468895ec548e3dff06edac66a82641a25",
+  "privateBetaOnly": true,
+  "humanExplicitUpload": true,
+  "knownLimitationsAccepted": true,
+  "exactHumanReply": "Sí, súbela",
+  "questionAnswered": "«¿Preparo la build 181 y la subo a TestFlight? Responde «Sí, súbela» o «Ahora no».»",
+  "humanRequestDate": "2026-12-09",
+  "acceptanceBasis": "candidate181-r1 passed prepare, compile, native QA (r352, r353, r354, r355) and the signed archive181-r1. Simulator with the branch web on the compile179-r2 binary: 18 journeys green (j01-j12, ux175, ux176, ux178, ux179, ux180, ux181; 158 checks). Server checks: workspace91 171, columns180 14. The server side (restaurant-workspace91, main 6181c29) was exercised on the owner's iPhone with build 180: 60 wines read with price, 12 pairings in under 30 seconds.",
+  "productChangeFrom180": "iPhone review of 9-dic: «¿Me gustará este vino?» on a pairing goes to that wine's row and the answer shows next to it, and the button is hidden when there is no sheet; reading warnings (long page, prices left out) show outside «Ver páginas»; wine pages up to 120 lines (rowLimit181); the vintage is not repeated after a name that already has it; aiRIM is told to name concrete wine types and drop filler caution; profile says «Zonas que suelen encajarte»; Mis vinos tabs slightly narrower.",
+  "limits": [
+    "No web/main/backend publication",
+    "No additional paid calls or budget",
+    "No claim that upload receipt proves installability",
+    "Internal/private TestFlight only; no external review submission"
+  ],
+  "knownLimitations": [
+    "Build 181 itself not exercised on a real iPhone",
+    "The 120-line page limit and the new aiRIM guidance are not verified against the real server and model",
+    "The simulator battery ran on the 179 binary with the branch web, not on the 181 binary",
+    "The changed screens were not checked at the largest text size beyond the four focal native QA runs",
+    "Label scanning, link import, landscape and airplane mode were not covered on the iPhone in the 180 review",
+    "The aiRIM restaurant button keeps an accessible name different from its visible text",
+    "All pairings come back with the same band; the explanation starts by repeating dish and wine",
+    "check-matchrim-menu-reading96 fails on a whole-file comparison that already failed before these changes",
+    "Link import of a public PDF still answers 404 (server, not investigated)"
+  ]
+}
