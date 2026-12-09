@@ -302,3 +302,11 @@ etiqueta no encontrada.
 Candidata: `candidate179-r2` (commit `cc6ee77`), pruebas nativas r344–r347, `archive179-r2`. Simulador con la web de
 la rama: ux179 25 ok, ux176 13, ux178 18, j08 4/4. Carpeta `qa-artifacts/testflight179-20261208/RELEASE.json`;
 falta `HUMAN-AUTHORIZATION.json` (sí expreso del propietario). La `candidate179-r1` (`b7b9f3a`) queda sin usar.
+
+## 179 subida a TestFlight (9-dic)
+
+- Goiko respondió «Sí, sube la 179» a «¿Subo la 179 a TestFlight?». Autorización en
+  `qa-artifacts/testflight179-20261208/HUMAN-AUTHORIZATION.json` (commit `cc6ee77`, leído de
+  `candidate179-r2/preparation.json`).
+- `export179-r1` y `upload179-r1`: Apple aceptó la subida. Que aparezca instalable en TestFlight no está comprobado.
+- Servidor: las cuatro propuestas siguen sin desplegar. Siguiente compilación: 180.
