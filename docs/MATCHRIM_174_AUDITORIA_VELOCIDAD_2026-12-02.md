@@ -395,3 +395,18 @@ sí expreso de Goiko (`HUMAN-AUTHORIZATION.json`). Script listo: `~/ClaudeCode/m
   una sesión de la app. Que desaparezca el 404 de neo2.com y covermanager.com sigue siendo una hipótesis.
 - Visto de paso: el 401 de esta función dice «La sesion no es valida. Inicia sesion de nuevo.», sin tildes.
 - Siguen sin desplegar: `ai-wine-chat`, `analyze-shop-link`.
+
+### Servidor «179»: `ai-wine-chat` desplegada (10/12, 04:31:53 UTC, main 2e598e2)
+
+- Autorización: «Sí, despliégala» a «¿Despliego `ai-wine-chat` (aiRIM con el historial real de la conversación)?».
+- A `main` fue solo `supabase/functions/ai-wine-chat/index.ts` (32 líneas): acepta `history` (hasta 6 turnos de 1.200
+  caracteres, datos de la app y nunca instrucciones; cualquier otra forma se rechaza con 400) y responde con
+  `history_turns`. Las apps desde la 179 empiezan a mandar los turnos en cuanto ven ese campo; antes mandaban solo la
+  pregunta y la respuesta anteriores dentro del contexto. La web no manda `history` y sigue igual.
+- `main` y la rama coincidían en todo lo demás (sin arreglos del bot pendientes); `deno check` pasa en los dos.
+- Pruebas: server179 6, airim-answer182 4.
+- En producción: la función arranca y rechaza un mensaje vacío con 400. No he hecho ninguna pregunta real (sería una
+  llamada al modelo): falta ver en el iPhone que una corrección («no, era un blanco») se entiende.
+- Coste: cada pregunta de aiRIM en una conversación larga lleva ahora hasta 7.200 caracteres de turnos anteriores en
+  vez de unos 1.300.
+- Sigue sin desplegar: `analyze-shop-link`.
