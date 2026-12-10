@@ -423,3 +423,38 @@ sí expreso de Goiko (`HUMAN-AUTHORIZATION.json`). Script listo: `~/ClaudeCode/m
   una llamada al modelo): falta ver en la app que «probar una región nueva» no repite regiones ya valoradas.
 - Con esto no queda ninguna función de servidor pendiente de desplegar de las preparadas para 179–182.
 - Visto de paso: el mensaje de petición vacía dice «Escribe que vino buscas», sin tilde.
+
+### Build 182 en el iPhone real (10/12, 05:53–06:17) con el servidor desplegado hoy
+
+Cuenta de pruebas, runner `~/ClaudeCode/vivino-walk` (pasadas w01–w33). `devicectl` confirma Matchrim 1.0 (182).
+
+Lo que pasa:
+- **Carta de vinos** («Asia vinos.pdf», releída desde Archivos): 74 vinos con precio en la página 1 (con la 180 eran
+  60 por el tope de líneas); 31 s hasta tener la página 1. El aviso que sale es el de la carta («Todos los precios
+  incluyen IVA»); ya no aparece texto sobre filas, cobertura o límites.
+- **Maridajes**: 12 parejas, 6 «Muy buena pareja» y 6 «Buena opción» (antes las 12 iguales). Platos sin punto final,
+  la frase no repite «Plato. Con Vino:», nota personal en las 12 (7 con estimación, 5 «no tenemos la ficha»), aviso de
+  la carta sobre los arroces. No medí el tiempo exacto (menos de 95 s).
+- **Importar por enlace**: el PDF de neo2.com (Santerra) que daba 404 se añade con sus 2 páginas; el de
+  restaurante.covermanager.com (Goleta) se descarga y la app lo reconoce como ya añadido.
+- **aiRIM**: «¿Qué vino pido con un entrecot?» → tipos concretos (Mencía joven del Bierzo, Garnacha fresca,
+  Tempranillo crianza). «No, al final será lubina al horno» → Godello de Valdeorras o Albariño, sin repetir lo anterior.
+- **Encontrar vino, región nueva**: propone Bierzo y Méntrida y dice que no figuran entre las ya valoradas.
+- **Inicio**: de las tres tarjetas de «Para tu paladar» solo la primera lleva frase.
+
+Lo que falla o sobra (para la 183):
+1. Página 2 de «Asia vinos.pdf» (cervezas, licores, refrescos): dice «No hemos encontrado líneas que se lean bien en
+   esta página». La página se lee bien; lo que no tiene es vino. Texto del servidor (`matchrim-restaurant91.ts:345`).
+2. Con «Ver páginas» abierto, los avisos salen bajo cada página y otra vez en el resumen del documento.
+3. «Eliminar <carta>» borra el documento y sus 74 vinos al primer toque, sin confirmar ni deshacer.
+4. Enlace a un PDF servido como `application/octet-stream` (covermanager.com/files/CartaTamarine2023.pdf, 10,7 MB):
+   «La URL no devuelve HTML, PDF o una imagen compatible». No miramos si el contenido empieza por `%PDF`.
+5. La lista de maridajes (`<ol tabIndex={-1} aria-label="Combinaciones">`) queda como un único elemento enfocado en
+   el árbol de accesibilidad: las tarjetas no aparecen. Posible problema con VoiceOver; sin comprobar con VoiceOver.
+6. aiRIM: bajo la respuesta del entrecot, «Del catálogo de Winerim, para tu paladar» propone un clarete y un cava
+   rosado: son los tres de Inicio, no tienen que ver con la pregunta.
+7. Mensajes del servidor sin tildes: «La sesion no es valida» (import91), «Escribe que vino buscas» (shop-link).
+8. El visor de página abre con el anillo de foco marcado sobre la cruz de cerrar.
+
+Sin comprobar: letra máxima en el iPhone (hay que cambiar un ajuste de iOS), escaneo de etiqueta, horizontal, modo
+avión. Capturas con avisos de otras apps, no enviar ni copiar: `runs/w21` (c04, c05, sheet0) y `runs/w28/a.png`.
