@@ -82,7 +82,7 @@ export async function fetchPinnedRestaurantUrl91(
     }
     // Must complete CA/hostname verification BEFORE transmitting the request path or headers.
     await restaurantAbortable91((connection as TlsConnection91).handshake(), signal);
-    const request = new TextEncoder().encode(`GET ${url.pathname}${url.search} HTTP/1.1\r\nHost: ${url.hostname}\r\nAccept: application/pdf,image/jpeg,image/png,image/webp,image/gif,image/avif,image/heic,image/heif,text/html\r\nAccept-Encoding: identity\r\nConnection: close\r\n\r\n`);
+    const request = new TextEncoder().encode(`GET ${url.pathname}${url.search} HTTP/1.1\r\nHost: ${url.hostname}\r\nAccept: application/pdf,image/jpeg,image/png,image/webp,image/gif,image/avif,image/heic,image/heif,text/html\r\nAccept-Encoding: identity\r\nUser-Agent: Mozilla/5.0 (compatible; Matchrim/1.0; carta pedida por un cliente)\r\nAccept-Language: es-ES,es;q=0.9,en;q=0.5\r\nConnection: close\r\n\r\n`);
     for (let offset = 0; offset < request.length;) {
       const written = await restaurantAbortable91(connection.write(request.subarray(offset)), signal);
       if (!Number.isInteger(written) || written <= 0 || written > request.length - offset) throw new Error('Invalid TLS write');
