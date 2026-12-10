@@ -369,3 +369,16 @@ sí expreso de Goiko (`HUMAN-AUTHORIZATION.json`). Script listo: `~/ClaudeCode/m
 - Servidor sin cambios: `restaurant-workspace91` y `restaurant-import91` «182», `ai-wine-chat` y `analyze-shop-link`
   siguen sin desplegar (cada uno con su resumen y su OK).
 - Aviso de Apple en la subida: desde abril de 2027 habrá que compilar con el SDK de iOS 27 (Xcode 27).
+
+### Servidor «182»: `restaurant-workspace91` desplegada (10/12, 04:07:19 UTC, main a09e341)
+
+- Autorización: «Sí, despliégala» a «¿Despliego `restaurant-workspace91` con los cambios de la 182?».
+- A `main` fue solo `supabase/functions/_shared/matchrim-restaurant91.ts` (10 líneas): las notas del modelo sobre su
+  propia lectura (filas, cobertura, límites) se filtran, el modelo anota solo lo que la carta avisa al cliente, y
+  `strong` queda como mucho para la mitad de las parejas cuando hay seis o más.
+- Antes: workspace91 171, columns180 14, ranking91 13, provider91 55, session91 22, documents91 27, display182 5,
+  user179 6, dedup93 46, y `deno check` de la función.
+- Lovable confirma coincidencia con a09e341 y despliegue solo de esa función, sin publicar la web.
+- En producción: la función arranca y responde su propio 401 sin sesión. No se ha hecho ninguna lectura real ni
+  ninguna llamada al modelo: falta ver en el iPhone que los avisos y las bandas salen como se espera.
+- Siguen sin desplegar: `restaurant-import91`, `ai-wine-chat`, `analyze-shop-link`.
