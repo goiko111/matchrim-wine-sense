@@ -83,8 +83,11 @@ export const NativeHome98 = ({ ownerId, hasProfile, loading, unavailable, exhaus
   const reasons182 = useMemo(() => { const said = new Set<string>(), out = new Map<string, string>();
     recommendations.slice(0, 3).forEach(wine => { const { result } = buildNativeRecommendation95(wine, profile);
       if (result.state !== 'ready' || result.score < 65) return;
-      const fresh = result.matches.filter(text => !said.has(text)).slice(0, 2); fresh.forEach(text => said.add(text));
-      out.set(String(wine.id), fresh.join(' ')); });
+      // 184: the second and third cards had nothing left to say (or only the caution, under «Muy de tu estilo»): the
+      // best wines for one palate share their first two reasons. Each card now takes its next unsaid reasons.
+      const fresh = result.allMatches.filter(text => !said.has(text)).slice(0, 2); fresh.forEach(text => said.add(text));
+      // With every reason already said above, say that instead of nothing.
+      out.set(String(wine.id), fresh.length ? fresh.join(' ') : result.allMatches.length >= 2 ? 'Encaja contigo en lo mismo que los de arriba.' : ''); });
     return out; }, [recommendations, profile]);
   const renderWine = (wine: WinerimWineWithMatch, fromList = false) => {
     const { result } = buildNativeRecommendation95(wine, profile);
@@ -103,7 +106,7 @@ export const NativeHome98 = ({ ownerId, hasProfile, loading, unavailable, exhaus
         {(() => { const hint = result.state === 'ready' ? leaning172(rated168, wine).hint : null;
           return hint && <span className="mt-1.5 block text-[13px] font-medium leading-5 text-emerald-800" data-testid="home-liked172">{hint}</span>; })()}
         {(() => { const text = result.state === 'ready'
-          ? (own182 !== undefined ? own182 || result.caution || ''
+          ? (own182 !== undefined ? own182 || (result.score < 80 ? result.caution : '') || ''
             : (result.score >= 65 ? result.matches.slice(0, 2).join(' ') : '') || result.caution || result.matches[0] || 'El encaje depende del conjunto de sus rasgos.')
           : result.reason === 'profile' ? 'Falta conocer tus gustos.' : 'Revisa qué datos faltan en su ficha.';
           return text && <span className="mt-1.5 block text-[13px] leading-5 text-stone-600" data-testid="home-reason182">{text}</span>; })()}

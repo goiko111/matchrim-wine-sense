@@ -1,6 +1,7 @@
 import { PairingCards162 } from '@/components/PairingCards162';
 import { historyLines157 } from '@/utils/history157';
 import { useRatedWines157 } from '@/hooks/useRatedWines157';
+import { ownRating184, ownRatingText184 } from '@/utils/ownRating184';
 import { EvolutionAdvice166 } from '@/components/EvolutionAdvice166';
 import { FlavourCards157 } from '@/components/FlavourCards157';
 import { loadStyleWord164 } from '@/utils/styleWord164';
@@ -150,7 +151,10 @@ export const WineSheet142 = ({ row, profile, photo, vintage, actions, onRelated,
   useEffect(() => { let live = true; setStyle164(null); void loadStyleWord164(attributes, row.type).then(style => { if (live) setStyle164(style); }); return () => { live = false; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [styleKey164]);
-  const history = historyLines157(useRatedWines157(), { region: row.region, grapes: grapeNames(row) });
+  const rated184 = useRatedWines157();
+  const history = historyLines157(rated184, { region: row.region, grapes: grapeNames(row) });
+  // 184: a wine the person has already rated says so under the verdict; the estimate stays, as what we would have guessed.
+  const own184 = ownRating184(rated184, { name, producer: row.winery });
   return <article className="pb-4 text-stone-950" data-testid="wine-sheet142">
     <header className="-mx-4 grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] items-center gap-2 bg-gradient-to-b from-stone-200 to-stone-50 px-4 pb-4 pt-6 [html.matchrim-accessibility-text_&]:grid-cols-1">
       <NativeWinePhoto98 src={photo || row.photo} ownedCapture={Boolean(photo)} name={name} type={row.type} className="mx-auto h-[260px] w-[130px] !bg-transparent [html.matchrim-accessibility-text_&]:h-[180px] [html.matchrim-accessibility-text_&]:w-[90px]" />
@@ -159,6 +163,7 @@ export const WineSheet142 = ({ row, profile, photo, vintage, actions, onRelated,
           <p className="mt-2 text-lg font-semibold leading-6">{ready.title}</p><p className="mt-1 text-xs text-stone-600">para tu paladar</p></>
           : !profile ? <><p className="text-base font-semibold leading-6">¿Te gustará?</p><a href="/matchrim" className="mt-2 inline-flex min-h-11 items-center rounded-full bg-red-900 px-4 text-sm font-semibold text-white">Haz el test · 2 min</a></>
             : <p className="text-sm leading-6 text-stone-600">Aún no tenemos sus datos de sabor para decirte cuánto encaja contigo.</p>}
+        {own184 && <p className={`mx-auto mt-3 w-fit rounded-full px-3 py-1.5 text-sm font-semibold ${own184 === 'love' ? 'bg-emerald-100 text-emerald-900' : own184 === 'not_for_me' ? 'bg-amber-100 text-amber-900' : 'bg-stone-200 text-stone-800'}`} data-testid="sheet-own184">{ownRatingText184(own184).replace(/^ya/, 'Ya')}</p>}
       </div>
     </header>
     <div className="pt-4">

@@ -27,6 +27,8 @@ export type ConsumerAffinityResult = {
   score: number;
   title: string;
   matches: string[];
+  /** 184: every trait that fits, in the same order as `matches` (which keeps the first two). */
+  allMatches: string[];
   caution: string | null;
   dimensions: AffinityAttributeInsight[];
 };
@@ -86,14 +88,15 @@ export const buildConsumerAffinity = (input: ConsumerAffinityInput): ConsumerAff
   const score = Math.round(input.score);
   const applies = (insight: AffinityAttributeInsight) => !input.notApplicable?.includes(insight.key);
   const mostDifferent = insights.insights.filter(applies).sort((a, b) => b.delta - a.delta)[0];
+  // A very low tannin is true of every white or sparkling wine: say it last, after what sets this wine apart.
+  const fits = insights.positives.filter(applies).sort((a, b) => Number(a.key === 'tanico' && a.wineValue <= 2.3) - Number(b.key === 'tanico' && b.wineValue <= 2.3))
+    .map(insight => aligned[insight.key][level(insight.wineValue)]);
   return {
     state: 'ready', score,
     // 138: the title answers "¿me gustará?" directly; "una opción para explorar" did not.
     title: score >= 80 ? 'Muy de tu estilo' : score >= 65 ? 'Probablemente te guste'
       : score >= 45 ? 'Puede que sí, puede que no' : 'No es tu estilo',
-    // A very low tannin is true of every white or sparkling wine: say it last, after what sets this wine apart.
-    matches: insights.positives.filter(applies).sort((a, b) => Number(a.key === 'tanico' && a.wineValue <= 2.3) - Number(b.key === 'tanico' && b.wineValue <= 2.3))
-      .slice(0, 2).map(insight => aligned[insight.key][level(insight.wineValue)]),
+    matches: fits.slice(0, 2), allMatches: fits,
     caution: mostDifferent && mostDifferent.tone !== 'positive'
       ? (mostDifferent.direction === 'higher' ? higher : lower)[mostDifferent.key] : null,
     dimensions: insights.insights.filter(applies),

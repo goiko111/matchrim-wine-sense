@@ -32,6 +32,8 @@ import { card150, title150 } from '@/components/Relief150';
 import { NativeAffinitySummary } from '@/components/NativeAffinitySummary';
 import { buildConsumerAffinity } from '@/utils/consumerAffinity95';
 import { findStoreEstimate138 } from '@/utils/storeEstimate138';
+import { useRatedWines157 } from '@/hooks/useRatedWines157';
+import { ownRating184, ownRatingText184 } from '@/utils/ownRating184';
 import { storeAffinity139 } from '@/utils/storeListing139';
 import type { ScanProfileSnapshot } from '@/utils/scanProfile';
 import { openCamera133 } from '@/utils/nativeCamera133';
@@ -384,7 +386,11 @@ const RestaurantSession = ({ owner }: { owner: string }) => {
     })();
     return () => controller.abort();
   }, [pairedWineKey, user?.id]);
-  const personalScore138 = (wineId: string) => { const value = personal138[wineId]; return value && value !== 'loading' && value.state === 'ready' ? value.score : -1; };
+  // 184: what the person already said about a wine outranks our estimate: loved first, «no me gustó» last in its band.
+  const rated184 = useRatedWines157(native);
+  const own184 = (wineId: string) => { const wine = state.rows.find(row => row.id === wineId); return wine ? ownRating184(rated184, wine) : null; };
+  const personalScore138 = (wineId: string) => { const own = own184(wineId); if (own === 'love') return 101; if (own === 'not_for_me') return -2;
+    const value = personal138[wineId]; return value && value !== 'loading' && value.state === 'ready' ? value.score : -1; };
   const bandRank138 = (band: string) => band === 'strong' ? 0 : band === 'possible' ? 1 : 2;
   const orderedPairs138 = native ? state.pairs.map((pair, index) => ({ pair, index }))
     .sort((a, b) => bandRank138(a.pair.band) - bandRank138(b.pair.band) || personalScore138(b.pair.wineId) - personalScore138(a.pair.wineId) || a.index - b.index)
@@ -512,15 +518,20 @@ const RestaurantSession = ({ owner }: { owner: string }) => {
         <p className="mt-4 text-sm text-slate-500">{native ? 'Maridajes orientativos hechos con IA. Bajo cada vino te decimos además si encaja con tus gustos, cuando tenemos su ficha. Confirma alergias, precio y disponibilidad con el restaurante.' : 'Maridajes orientativos hechos con IA: dicen qué va bien con el plato, no si el vino te gustará a ti (para eso, toca «¿Me gustará este vino?»). Confirma alergias, precio y disponibilidad con el restaurante.'}</p>
         {state.pairWarnings.map((warning, index) => <p key={index} className="mt-2 text-sm text-amber-800">{warning}</p>)}
         <h3 ref={pairsFocus183} tabIndex={-1} className="sr-only" data-testid="restaurant-pairs-heading183">{orderedPairs138.length === 0 ? 'Aún no hay maridajes' : `${orderedPairs138.length === 1 ? '1 maridaje' : `${orderedPairs138.length} maridajes`}, del mejor al más justo`}</h3>
+        {/* 184: someone who has not done the taste test read «haz el test» on every card with no way to reach it. */}
+        {native && orderedPairs138.some(pair => { const mine = personal138[pair.wineId]; return Boolean(mine) && mine !== 'loading' && mine.state === 'pending' && mine.reason === 'profile'; })
+          && <div className={`mb-3 p-4 text-sm leading-6 text-stone-700 ${card150}`} data-testid="restaurant-test184"><p>Aún no conocemos tus gustos, así que por ahora solo te decimos qué vino va con cada plato. Con el test te diremos además cuál te gustará más a ti. Tus cartas se quedan guardadas.</p>
+            <Link to="/matchrim" className="mt-3 inline-flex min-h-11 items-center rounded-full bg-red-900 px-4 text-sm font-semibold text-white">Hacer el test · 2 min</Link></div>}
         <ol ref={pairsList} aria-label="Combinaciones" className={native ? 'mt-5 space-y-3' : 'mt-5 divide-y divide-slate-200 border-t border-slate-200'}>{orderedPairs138.map((pair, index) => {
           const food = foods.find(row => row.id === pair.foodId), wine = wines.find(row => row.id === pair.wineId);
           if (!food || !wine) return null;
           return <li key={`${pair.foodId}-${pair.wineId}`} className={native ? `${card150} p-4 [html.matchrim-accessibility-text_&]:p-[12px]` : 'py-5'}><p className={native ? `inline-block rounded-full px-2.5 py-1 text-xs font-semibold ${pair.band === 'strong' ? 'bg-emerald-700 text-white' : pair.band === 'possible' ? 'bg-amber-100 text-amber-900' : 'bg-stone-200 text-stone-700'}` : 'text-xs font-semibold text-red-900'}>{index + 1} · {pair.band === 'strong' ? 'Muy buena pareja' : pair.band === 'possible' ? 'Buena opción' : 'Faltan datos para valorarlo'}</p><h2 className="mt-2 break-words text-lg font-semibold">{tidyRestaurantName182(food.name)}</h2><p className="mt-1 break-words font-medium text-slate-700">{wine.name}{wine.vintage && !wine.name.includes(wine.vintage) ? ` · ${wine.vintage}` : ''}</p>
-            {native && (() => { const mine = personal138[wine.id];
+            {native && (() => { const mine = personal138[wine.id], own = ownRating184(rated184, wine);
+              if (own) return <p className={`mt-3 rounded-xl px-3 py-2 text-sm font-semibold [html.matchrim-accessibility-text_&]:px-[10px] ${own === 'love' ? 'bg-emerald-50 text-emerald-900' : own === 'not_for_me' ? 'bg-amber-50 text-amber-900' : 'bg-stone-100 text-stone-700'}`} data-testid="restaurant-personal138" data-own184={own}>Para ti: {ownRatingText184(own)}.</p>;
               return <p className={`mt-3 rounded-xl px-3 py-2 text-sm [html.matchrim-accessibility-text_&]:px-[10px] ${mine && mine !== 'loading' && mine.state === 'ready' && mine.score >= 65 ? 'bg-emerald-50 font-semibold text-emerald-900' : 'bg-stone-100 text-stone-700'}`} data-testid="restaurant-personal138">
                 {!mine ? 'Para ti: toca «¿Me gustará este vino?» para saberlo.' : mine === 'loading' ? 'Para ti: mirando si encaja con tus gustos…'
                   : mine.state === 'ready' ? `Para ti: ${mine.title.toLowerCase()} · ≈${mine.score}/100${mine.estimated ? ' (estimación)' : ''}`
-                    : mine.reason === 'profile' ? 'Para ti: haz el test de gustos y te diremos si te gustará.'
+                    : mine.reason === 'profile' ? 'Para ti: aún no conocemos tus gustos.'
                       : 'Para ti: no tenemos la ficha de este vino, así que no podemos saberlo.'}</p>; })()}
             {wine.manual && <p className="mt-2 text-xs text-slate-500">Vino añadido por ti; puede no estar en la carta.</p>}
             <h3 className="mt-4 text-sm font-semibold">Por qué van bien juntos</h3><ul className="mt-1 list-disc space-y-1 pl-5 text-sm text-slate-700">{pair.positives.map((text, i) => <li key={i}>{pairReason182(text, food.name, wine.name)}</li>)}</ul>
@@ -531,7 +542,7 @@ const RestaurantSession = ({ owner }: { owner: string }) => {
               // 181: when we already know there is no sheet (or no test) the line above says it; the button led nowhere.
               if (known && known.state !== 'ready') return null;
               return <Button variant="outline" className={`${actionClass} mt-3`} disabled={Boolean(busy)} onClick={() => { setTab('wine'); void inspectWine(wine);
-                requestAnimationFrame(() => requestAnimationFrame(() => document.getElementById(`restaurant-row-${wine.id}`)?.scrollIntoView({ block: 'start' }))); }}><ExternalLink className="h-4 w-4 shrink-0" />{known ? 'Ver por qué encaja contigo' : '¿Me gustará este vino?'}</Button>; })()}
+                requestAnimationFrame(() => requestAnimationFrame(() => document.getElementById(`restaurant-row-${wine.id}`)?.scrollIntoView({ block: 'start' }))); }}><ExternalLink className="h-4 w-4 shrink-0" />{ownRating184(rated184, wine) ? 'Ver la ficha del vino' : known ? 'Ver por qué encaja contigo' : '¿Me gustará este vino?'}</Button>; })()}
           </li>;
         })}</ol>
       </>}

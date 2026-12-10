@@ -562,3 +562,46 @@ Visto y sin tocar:
 - El visor de página muestra la hoja entera muy pequeña; no se probó si se puede ampliar.
 
 Sin verificar: estos dos arreglos en un iPhone (hace falta la 184); escaneo de etiqueta, horizontal y modo avión.
+
+### Cinco perfiles de gusto con las mismas cuatro tareas (10/12, hacia la 184)
+
+Objetivo: comprobar si la app responde distinto, y con sentido, a personas con gustos distintos. Simulador con el
+binario 183 y la web de la rama; perfiles sembrados en el backend falso (`harness/personas184.mjs` y
+`personas184-lib.mjs`; resultado en `personas184.json`). Sin lecturas de IA ni iPhone. Se añadió un sexto caso,
+«memoria»: alguien que ya había valorado tres vinos que luego vuelven a salir en la búsqueda y en la carta.
+
+| Perfil | Inicio | Ficha del mismo vino | Carta del restaurante | aiRIM |
+|---|---|---|---|---|
+| Recién llegado (sin test) | Primeros pasos, el test primero: bien | «Haz el test · 2 min»: bien | Antes: «haz el test» en cada tarjeta y ningún botón. Ahora: un aviso con botón al test | Respuesta general, lo dice |
+| Tintos potentes | 20 de 20 tintos, 86: bien | Vega Sicilia 78; pero un albariño 73 y un cava 78 «probablemente te guste» tras rechazar 3 blancos | Ardanza ≈76, albariño ≈72 «probablemente» | Perfil ajustado en el contexto (potencia 5, taninos 4,6) |
+| Blancos frescos | Blancos 87: bien | Albariño 81, Vega 52: bien | Albariño ≈85 primero; Ardanza ≈66 «probablemente» tras rechazar 4 tintos | Personalizado |
+| Solo dulces / espumosos | Dulces y generosos, ningún tinto: bien | Vega 44 «No es tu estilo»: bien; cava 65 | Notas personales con sentido | Personalizado |
+| Experto (160 vinos) | Bien; «Ver todos» solo 5 (efecto del simulador) | Un albariño 85 por encima de Imperial 73 y Vega 64, con 45 tintos finos queridos | Igual que los demás | Personalizado |
+| Memoria (ya valoró) | Bien | Antes: Imperial 62 como si no lo conociera. Ahora: «Ya lo probaste y no te gustó» | Antes: Ardanza «probablemente te guste» tras «no me gustó». Ahora lo dice y baja al final de su banda | — |
+
+Medido sobre todo el catálogo con el código de la app (6.283 vinos): con la regla de la decisión 145 (tanino 0 = no
+aplica), un amante de tintos ve el 68 % de los blancos y el 60 % de los espumosos como «probablemente te guste»;
+contando el tanino serían el 1 % y el 8 %. El experto ve el 76 % de los blancos «muy de tu estilo» (3 % contando
+el tanino) frente al 29 % de los tintos. Lo que la persona valora «no es para mí» sigue saliendo 57–67 (tintos) o
+56–77 (experto). La app no aprende el tipo de vino (blanco, tinto) de las valoraciones. Cambiar esto es decisión
+de producto de Goiko: queda en su lista.
+
+Arreglado en la rama:
+- Lo que la persona ya dijo de un vino manda sobre la estimación: maridajes del restaurante («Para ti: ya lo
+  probaste y no te gustó», los queridos primero y los rechazados al final de su banda), ficha «El vino y tú» y fila
+  de la carta de vinos (`ownRating184.ts`, mismo criterio que `ratingFor168`: nombre y bodega, la añada da igual).
+- Inicio: la segunda y tercera tarjeta se quedaban sin frase o solo con la pega bajo «Muy de tu estilo». Ahora cada
+  una dice sus siguientes rasgos aún no dichos (`allMatches`), nunca solo la pega por encima de 80 y, si ya no queda
+  nada nuevo, «Encaja contigo en lo mismo que los de arriba.»
+- Restaurante sin test: un aviso con botón «Hacer el test · 2 min» en lugar de la frase en cada tarjeta.
+- Comprobación `scripts/check-matchrim-personas184.ts` (17). Todas: 229 bien, los mismos 121 fallos de antes.
+  ux183 8/8, ux184 3/3, j01, j02 11/11, j03 15/15, j11.
+
+Visto y sin tocar: el orden de los maridajes es el mismo para todos (banda del servidor; solo cambia la nota
+personal dentro de cada banda); las tres tarjetas de Inicio llevan siempre la misma nota; las notas van de 44 a 91
+(poca distancia); el contexto de aiRIM lleva reglas que se contradicen («Separa explícitamente dato… / Expresa la
+confianza…» frente a «No uses etiquetas… / No califiques tu confianza»). En iOS manda la segunda, pero cuesta
+tokens y confunde; se deja hasta probar respuestas reales.
+
+Sin verificar: respuestas reales de aiRIM y maridajes con otro perfil en el iPhone (hace falta el teléfono libre y
+permiso para cambiar el perfil de la cuenta de pruebas).

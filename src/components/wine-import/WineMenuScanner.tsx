@@ -39,6 +39,8 @@ import { Loader2, Upload, Camera, X, CheckCircle, AlertCircle, Sparkles, Bookmar
 import { supabase } from "@/integrations/supabase/client";
 import type { Json } from "@/integrations/supabase/types";
 import { useAuth } from "@/contexts/AuthContext";
+import { useRatedWines157 } from "@/hooks/useRatedWines157";
+import { ownRating184, ownRatingText184 } from "@/utils/ownRating184";
 import { buildAuthRedirectPath } from "@/utils/navigation";
 import { trackAppEvent } from "@/lib/analytics";
 import { toast } from "sonner";
@@ -274,6 +276,8 @@ const WineMenuScannerSession = ({
   const navigate = useNavigate();
   const location = useLocation();
   const isNative = Capacitor.isNativePlatform();
+  // 184: a wine of this list the person has already rated says so on its row.
+  const rated184 = useRatedWines157(isNative);
   const [loading, setLoading] = useState(false);
   const [preview, setPreview] = useState<string | null>(null);
   const [scannedWines, setScannedWines] = useState<ScannedWine[]>([]);
@@ -2979,6 +2983,8 @@ const WineMenuScannerSession = ({
                                 {renderNativeTakeawayPrice(wine, requestedServiceFormat === 'any' ? null : requestedServiceFormat)}
                                 <span hidden={!answer} className={`mt-1 flex items-center gap-2 whitespace-normal break-words text-sm ${menuVerdictCertain140(verdict) || verdict.kind === 'range' ? 'text-stone-800' : 'text-stone-500'}`} data-testid="native-menu-verdict139">
                                   {verdict.kind === 'loading' && <Loader2 className="h-3 w-3 shrink-0 animate-spin" aria-hidden="true" />}{answer}</span>
+                                {(() => { const own = ownRating184(rated184, { name: shown.name, producer: wine.productor });
+                                  return own && <span className={`mt-1 block whitespace-normal break-words text-sm font-semibold ${own === 'love' ? 'text-emerald-800' : own === 'not_for_me' ? 'text-amber-900' : 'text-stone-700'}`} data-testid="native-menu-own184">{ownRatingText184(own).replace(/^ya/, 'Ya')}</span>; })()}
                               </span>
                               {choices.length === 0 && score}
                               {choices.length === 0 && <ChevronRight aria-hidden="true" className="mt-1 shrink-0 text-stone-400 [html.matchrim-accessibility-text_&]:hidden" style={{ width: 20, height: 20 }} />}

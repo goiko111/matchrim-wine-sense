@@ -1,0 +1,18 @@
+import { ratingFor168 } from './evolution164';
+
+// 184 (five people with different tastes, 10-dic): a wine the person had rated «No me gustó» came back on a
+// restaurant carta as «Para ti: probablemente te guste» and in the search as if they had never met it. What they
+// said about a wine outranks what we estimate about it, wherever that wine turns up again.
+export type OwnRating184 = 'love' | 'ok' | 'not_for_me';
+type Rated184 = ReadonlyArray<{ rating?: string | null; name?: string | null; producer?: string | null }>;
+
+/** The person's own rating of this wine (same name and winery; the year may differ or be written after the name). */
+export const ownRating184 = (rows: Rated184, wine: { name?: string | null; producer?: string | null }): OwnRating184 | null => {
+  const direct = ratingFor168(rows, wine);
+  if (direct) return direct;
+  const name = String(wine.name ?? ''), bare = name.replace(/[\s,·-]+(?:19|20)\d{2}\.?$/, '').trim();
+  return bare && bare !== name.trim() ? ratingFor168(rows, { name: bare, producer: wine.producer }) : null;
+};
+
+export const ownRatingText184 = (rating: OwnRating184) => rating === 'love' ? 'ya lo probaste y te encantó'
+  : rating === 'ok' ? 'ya lo probaste y te pareció correcto' : 'ya lo probaste y no te gustó';
