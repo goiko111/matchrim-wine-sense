@@ -484,3 +484,32 @@ j11-restaurant 9/9, ux179 25, ux180 4/4, ux181 8/8, ux182 9/9.
 Sin verificar: nada de esto en un iPhone (hace falta la build 183); que el título enfocado resuelva lo que se vio en
 el árbol de accesibilidad; el enlace de Tamarine contra el servidor real. Pendiente de decisión de Goiko: las
 sugerencias de catálogo bajo una respuesta de aiRIM que no tienen que ver con la pregunta (punto 6).
+
+### Nivel 2 confirmado y servidor de la 183 desplegado (10/12)
+
+Goiko confirmó en esta sesión, con «Sí, sin preguntar», que las builds de Matchrim suben a TestFlight y las funciones
+de servidor se despliegan en Lovable sin preguntar cuando pasan las comprobaciones, con aviso después. Siguen fuera:
+la web, los testers externos, la revisión beta de Apple, envíos a terceros y cualquier gasto.
+
+- main `f4da832` (sobre `70abb50`): solo cuatro archivos (`_shared/matchrim-restaurant-import91.ts`,
+  `_shared/matchrim-restaurant91.ts`, `restaurant-import91/index.ts`, `analyze-shop-link/index.ts`), idénticos a la
+  rama en `4aa451a`. `deno check` de las tres funciones sobre una copia fuera del repositorio.
+- Lovable: un mensaje; confirmación del lote para `restaurant-import91`, `restaurant-workspace91` y
+  `analyze-shop-link` el 10/12/2026 a las 05:49:33 UTC. Web sin publicar.
+- Arranque en producción, sin llamadas al modelo: workspace91 `{}` → 401 con nuestro mensaje; import91 → 401 «La
+  sesión no es válida. Inicia sesión de nuevo.»; analyze-shop-link `{}` → 400 «Escribe qué vino buscas…» (los dos
+  textos con tilde prueban que corre el código nuevo).
+- Sin verificar: el enlace de Tamarine (PDF servido como descarga genérica) contra el servidor real; hace falta una
+  sesión de la app.
+
+### Build 183 subida a TestFlight (10/12, 07:00)
+
+- Fuente `4aa451a`. candidate183-r1: prepare, compile, QA nativo r360–r363 y archive183-r1 firmado, todo en verde.
+- Simulador sobre el binario 183 (web de la rama): ux183 8/8, j11-restaurant 9/9, ux179 25, ux180 4/4, ux181 8/8,
+  ux182 9/9, j01-home 4/4, j08-airim 4/4. No se repitió la batería entera de 20.
+- `qa-artifacts/testflight183-20261210/`: RELEASE.json, HUMAN-AUTHORIZATION.json (cita «Sí, sin preguntar» y la
+  pregunta), export183-r1 y upload183-r1. Apple acusó recibo de la subida; que sea instalable no está confirmado.
+- Beta privada. Sin testers externos ni revisión beta. Web sin publicar.
+- Sin verificar: la 183 en un iPhone real (instalarla es cosa de Goiko); el foco de la lista de maridajes con
+  VoiceOver; el enlace de Tamarine contra el servidor real; letra máxima, escaneo de etiqueta, horizontal y modo
+  avión en el iPhone.

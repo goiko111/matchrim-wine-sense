@@ -1,0 +1,28 @@
+{
+  "build": 183,
+  "sourceCommit": "4aa451a8f2b69937343791ac608136f4b8acbb64",
+  "privateBetaOnly": true,
+  "humanExplicitUpload": true,
+  "knownLimitationsAccepted": true,
+  "exactHumanReply": "Sí, sin preguntar",
+  "questionAnswered": "«¿Subo las builds de Matchrim a TestFlight sin preguntarte cuando pasen las pruebas («Sí, sin preguntar») o prefieres que te pregunte cada una («Pregúntame cada build»)?» — the message before it said that with a yes to both things (uploading builds and deploying server functions without asking once the checks pass) build 183 would be uploaded when its QA finished and the three functions deployed, with a notice afterwards.",
+  "humanRequestDate": "2026-12-10",
+  "standingAuthorization": "Autonomy level 2 chosen by the owner on 2026-12-10: Matchrim builds go to TestFlight without asking once the checks pass, with a notice afterwards. Relayed twice by the control-tower session and confirmed by the owner in this session with the reply quoted above.",
+  "acceptanceBasis": "candidate183-r1 passed prepare, compile, native QA (r360, r361, r362, r363) and the signed archive183-r1. Simulator with the branch web on the compile183-r1 binary: ux183 8/8 (new), j11-restaurant 9/9, ux179 25, ux180 4/4, ux181 8/8, ux182 9/9, j01-home 4/4, j08-airim 4/4. Full sweep of scripts/check-matchrim*: 228 pass, and the 121 that fail already failed on the 182 source (8c888f0).",
+  "productChangeFrom182": "Restaurant: the bin of a carta that has read lines asks first and says how many wines or dishes go with it; with «Ver páginas» open each reading note shows once, under its page; a page with nothing of its kind says «En esta página no hemos visto vinos/platos»; after comparing, the focus goes to a heading with the number of pairings instead of the whole list; the page viewer opens without a ring on its close button; a link that is not a carta shows our own message with the next step.",
+  "limits": [
+    "No web publication",
+    "No additional paid calls or budget",
+    "No claim that upload receipt proves installability",
+    "Internal/private TestFlight only; no external review submission"
+  ],
+  "knownLimitations": [
+    "Build 183 itself not exercised on a real iPhone",
+    "On the 183 binary only the restaurant, Home and aiRIM journeys were repeated in the simulator, not the whole battery of 20",
+    "Whether the focused heading fixes what the accessibility tree showed on the iPhone (pairings exposed as one element) is not verified; VoiceOver was not used",
+    "The server side of 183 (restaurant-import91 accepting a PDF served as a plain download, restaurant-workspace91 page-without-rows note, accents) was deployed on 2026-12-10 05:49 UTC and only its start-up was checked; the Tamarine link was not retried against the real server",
+    "aiRIM still shows the three Home wines under an answer about a specific dish; product decision pending",
+    "Largest text size was not checked on a real iPhone; label scanning, landscape and airplane mode were not covered on the iPhone since the 180 review",
+    "Checks that already failed on the 182 source still fail (among them check-matchrim-ux148, check-matchrim-consumer95-cellar-dialog, check-matchrim-menu-reading96)"
+  ]
+}
