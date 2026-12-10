@@ -604,7 +604,12 @@ confianza…» frente a «No uses etiquetas… / No califiques tu confianza»). 
 tokens y confunde; se deja hasta probar respuestas reales.
 
 Sin verificar: respuestas reales de aiRIM y maridajes con otro perfil en el iPhone (hace falta el teléfono libre y
-permiso para cambiar el perfil de la cuenta de pruebas).
+permiso para cambiar el perfil de la cuenta de pruebas). No hay atajo: en el servidor (`ai-wine-chat`, aprendizaje
+native-v2) solo cuenta el perfil que el servidor carga de la cuenta (test y valoraciones); el perfil que la app
+escribe en el contexto se trata como texto no verificado, y sin sesión la respuesta es general a propósito
+(`buildNativeRequestContext96`). Llamar a la función con perfiles inventados, como hace
+`scripts/qa-airim-persona-responses.mjs`, ya no mide la personalización. Tampoco se puede usar una segunda cuenta
+(no se crean cuentas). Lo que sí está medido: la app envía a aiRIM la pregunta y el perfil ajustado de cada persona.
 
 ### Build 184 subida a TestFlight (10/12, 11:3x)
 
