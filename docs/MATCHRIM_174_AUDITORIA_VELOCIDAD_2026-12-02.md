@@ -513,3 +513,23 @@ la web, los testers externos, la revisión beta de Apple, envíos a terceros y c
 - Sin verificar: la 183 en un iPhone real (instalarla es cosa de Goiko); el foco de la lista de maridajes con
   VoiceOver; el enlace de Tamarine contra el servidor real; letra máxima, escaneo de etiqueta, horizontal y modo
   avión en el iPhone.
+
+### Build 183 en el iPhone real (10/12, 07:29–07:35)
+
+Instalada por Goiko desde TestFlight (devicectl: Matchrim 1.0 (183)). Recorridos `vivino-walk/runs/x01…x09`, cuenta de
+pruebas, servidor de hoy (`f4da832`).
+
+- El borrador de la 182 sigue ahí tras actualizar: 39 platos, 74 vinos.
+- Avisos: con «Ver páginas» cerrado, una vez fuera; abierto, solo bajo su página. La página 2 de la carta de vinos
+  dice «En esta página no hemos visto vinos. Si los hay, haz una foto más de cerca.» (era una lectura guardada con el
+  texto antiguo).
+- Visor de página: abre sin recuadro en la cruz.
+- Papelera de «Asia vinos.pdf»: pregunta «¿Quitar «Asia vinos.pdf»? Se quitan también los 74 vinos leídos en ella y lo
+  que hayas corregido.»; «Cancelar» conserva los 74 vinos.
+- Maridajes: 12, con el título «12 maridajes, del mejor al más justo»; el árbol de accesibilidad expone ya cada
+  tarjeta con su plato, vino, nota personal, motivo y botones (en la 182 era un solo elemento).
+- Enlace `covermanager.com/files/CartaTamarine2023.pdf` (PDF servido como descarga genérica, 10,7 MB): entra como
+  «CartaTamarine2023.pdf · 14 páginas». No se leyó; al quitarlo sin leer no pregunta y el borrador queda como estaba.
+
+Sin verificar: VoiceOver de verdad (solo el árbol de accesibilidad); el mensaje propio cuando el enlace no es una
+carta; letra máxima, escaneo de etiqueta, horizontal y modo avión.
