@@ -160,9 +160,10 @@ export const NativeHome98 = ({ ownerId, hasProfile, loading, unavailable, exhaus
         </div>}
       </div>}
       <section aria-labelledby="home-wines98-title">
-        <div className="mb-3 flex items-center justify-between gap-3">
+        {/* 184: at the largest iOS text «Ver todos» broke letter by letter beside the title; it now drops below it whole. */}
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-x-3">
           <h2 id="home-wines98-title" className={title150}>{hasProfile || loading ? 'Para tu paladar' : 'Primero, tus gustos'}</h2>
-          {hasProfile && recommendations.length > 3 && <button ref={allButton} type="button" className="min-h-11 text-sm font-semibold text-red-900" onClick={() => setAllOpen(true)}>Ver todos</button>}
+          {hasProfile && recommendations.length > 3 && <button ref={allButton} type="button" className="min-h-11 shrink-0 whitespace-nowrap text-sm font-semibold text-red-900" onClick={() => setAllOpen(true)}>Ver todos</button>}
         </div>
         {loading ? <div role="status" className="space-y-4" aria-label="Cargando vinos">
           {[0, 1].map(key => <div key={key} className="flex gap-4"><div className="h-36 w-24 shrink-0 rounded-md bg-stone-100 motion-safe:animate-pulse" /><div className="flex-1 space-y-3 py-4"><div className="h-4 w-3/4 rounded bg-stone-100" /><div className="h-4 w-1/2 rounded bg-stone-100" /></div></div>)}

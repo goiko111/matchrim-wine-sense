@@ -533,3 +533,32 @@ pruebas, servidor de hoy (`f4da832`).
 
 Sin verificar: VoiceOver de verdad (solo el árbol de accesibilidad); el mensaje propio cuando el enlace no es una
 carta; letra máxima, escaneo de etiqueta, horizontal y modo avión.
+
+### Build 183 con la letra máxima en el iPhone real (10/12, 08:13–08:26)
+
+Con permiso expreso de Goiko («Sí, cámbialo») se cambió el tamaño de letra de iOS: estaba en «Tamaños más grandes»
+apagado y control al 50 %; se puso encendido y al 100 %, y al terminar se devolvió a apagado y 50 % (comprobado en
+el árbol de Ajustes). Recorridos `vivino-walk/runs/y01…y05, z01…z14`. No enviar ni copiar `runs/z02/e1.png`,
+`runs/z02/sheet0.jpg`, `runs/z04/p2.png`, `runs/z04/p3.png` ni `runs/z04/sheet0.jpg` (llevan avisos de otras apps);
+`runs/z01` lleva el correo de la cuenta en Perfil.
+
+Bien con letra máxima: Inicio, Escanear, Mis vinos (el «+» en pantalla), Perfil, la ficha «El vino y tú», aiRIM,
+Restaurante (pestañas apiladas, carta de vinos, avisos una sola vez, visor de página, pregunta de la papelera con
+«Quitar» y «Cancelar» apilados) y los 12 maridajes con su nota personal. Ningún texto cortado ni letra a letra,
+salvo lo de abajo.
+
+Visto y corregido en la rama (hacia la 184):
+- Inicio: «Ver todos» junto a «Para tu paladar» se partía «Ver / todo / s». Ahora baja entero bajo el título
+  (`NativeHome98.tsx`; lo mismo en «Estilos que te van» de Perfil, `NativeProfileBody138.tsx`).
+- «Ver páginas»: «Página 1 · Leída» ocupaba tres líneas junto al icono de releer. Con letra de accesibilidad la
+  etiqueta toma el ancho entero (`Restaurant.tsx`).
+- Simulador sobre el binario 183, web de la rama: `ux184` 3/3 a letra normal y 3/3 a letra máxima; ux183 8/8,
+  j01-home 4/4, j11-restaurant 9/9, ux181 8/8.
+
+Visto y sin tocar:
+- aiRIM con letra máxima: el título y la bienvenida ocupan más de dos pantallas antes de los ejemplos; la caja de
+  pregunta sigue siempre a la vista.
+- Tras cancelar la pregunta de la papelera, el botón queda con el círculo gris de foco.
+- El visor de página muestra la hoja entera muy pequeña; no se probó si se puede ampliar.
+
+Sin verificar: estos dos arreglos en un iPhone (hace falta la 184); escaneo de etiqueta, horizontal y modo avión.

@@ -67,8 +67,8 @@ export const NativeProfileBody138 = ({ sentence, mainStyle, rows, baseValues, le
     {ratedZones && ratedZones.length > 0 && <TastedMap164 wines={ratedZones} />}
 
     {styles.length > 0 && <section aria-labelledby="profile-styles138">
-      <div className="flex items-center justify-between gap-3"><h2 id="profile-styles138" className={heading}>Estilos que te van</h2>
-        <button type="button" className="min-h-11 text-sm font-semibold text-red-900" onClick={onAllStyles}>Ver todos</button></div>
+      <div className="flex flex-wrap items-center justify-between gap-x-3"><h2 id="profile-styles138" className={heading}>Estilos que te van</h2>
+        <button type="button" className="min-h-11 shrink-0 whitespace-nowrap text-sm font-semibold text-red-900" onClick={onAllStyles}>Ver todos</button></div>
       <ul className={`mt-1 divide-y divide-stone-100 ${card150}`}>
         {styles.map((style, index) => <li key={style.id}>
           <button type="button" className="flex min-h-14 w-full items-center gap-3 px-4 py-3 text-left" onClick={() => onStyle(style.name)}>
