@@ -1,0 +1,27 @@
+{
+  "build": 184,
+  "sourceCommit": "316326e1e76a671db33332726d50f7fc33ebbd89",
+  "privateBetaOnly": true,
+  "humanExplicitUpload": true,
+  "knownLimitationsAccepted": true,
+  "exactHumanReply": "Sí, sin preguntar",
+  "questionAnswered": "«¿Subo las builds de Matchrim a TestFlight sin preguntarte cuando pasen las pruebas («Sí, sin preguntar») o prefieres que te pregunte cada una («Pregúntame cada build»)?» — the message before it said that with a yes to both things (uploading builds and deploying server functions without asking once the checks pass) builds would be uploaded when their QA finished, with a notice afterwards.",
+  "humanRequestDate": "2026-12-10",
+  "standingAuthorization": "Autonomy level 2 chosen by the owner on 2026-12-10 and confirmed in this session with the reply quoted above: Matchrim builds go to TestFlight without asking once the checks pass, with a notice afterwards.",
+  "acceptanceBasis": "candidate184-r1 (316326e) passed prepare, compile, native QA (r364, r365, r366, r367) and the signed archive184-r1. Simulator with the branch web on the compile183-r1 binary: ux183 8/8, ux184 3/3 (normal and largest text), j01-home, j02-cellar 11/11, j03-home-search 15/15, j11-restaurant, personas184 (six taste profiles). Full sweep of scripts/check-matchrim*: 229 pass (new check-matchrim-personas184, 17), and the 121 that fail already failed before.",
+  "productChangeFrom183": "Home: «Ver todos» drops whole under the title with large text; the second and third cards say their own reasons (never only a caution under «Muy de tu estilo»). Restaurant: «Página 1 · Leída» takes the full width with large text; a wine the person already rated says so on its pairing («ya lo probaste y no te gustó») and loved ones go first in their band; without the taste test one notice with a button to it. Wine sheet and wine-list rows say when the person already rated that wine. No server change.",
+  "limits": [
+    "No web publication",
+    "No additional paid calls or budget",
+    "No claim that upload receipt proves installability",
+    "Internal/private TestFlight only; no external review submission"
+  ],
+  "knownLimitations": [
+    "Build 184 itself not exercised on a real iPhone; the largest-text fixes were seen only in the simulator",
+    "Real aiRIM answers and pairings with another taste profile not tried on the iPhone (needs the phone free and permission to change the test account's profile)",
+    "With the tannin-not-applicable rule (decision 145) whites, rosés and sparkling score high for people who rejected them; wine type is not learned from ratings. Product decision pending",
+    "The aiRIM context still carries contradictory style lines (labels/confidence vs plain style); on iOS the plain style wins",
+    "aiRIM still shows the three Home wines under an answer about a specific dish; product decision pending",
+    "Checks that already failed before still fail (121)"
+  ]
+}

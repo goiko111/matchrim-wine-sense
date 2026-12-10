@@ -605,3 +605,10 @@ tokens y confunde; se deja hasta probar respuestas reales.
 
 Sin verificar: respuestas reales de aiRIM y maridajes con otro perfil en el iPhone (hace falta el teléfono libre y
 permiso para cambiar el perfil de la cuenta de pruebas).
+
+### Build 184 subida a TestFlight (10/12, 11:3x)
+
+Nivel 2 («Sí, sin preguntar»). Fuente 316326e (los arreglos de letra máxima de 79a3036 y los de los cinco
+perfiles). candidate184-r1, compile184-r1, QA nativo r364–r367 bien, archive184-r1 firmado; exportada y recibida
+por Apple (`qa-artifacts/testflight184-20261210/upload184-r1`). Sin cambios de servidor: nada que desplegar en
+Lovable. Sin publicar la web. Que se pueda instalar en TestFlight no está confirmado hasta que Apple la procese.
