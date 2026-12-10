@@ -52,6 +52,9 @@ const message = (error: unknown) => {
     provider_error: 'El análisis no está disponible ahora. Las páginas ya leídas se conservan.',
     analysis_timeout: 'El análisis agotó su tiempo. Puedes volver a intentarlo.',
     public_egress_unverified: 'La importación por URL aún no está habilitada. Puedes añadir el PDF o las imágenes.',
+    // 183: the iPhone showed the server's own «La URL no devuelve HTML, PDF o una imagen compatible».
+    unsupported_content_type: 'Ese enlace no lleva a un PDF, una foto ni una página web. Abre el enlace en el navegador, guarda el archivo y súbelo con «Foto o PDF guardado».',
+    content_type_mismatch: 'Ese enlace no devuelve el archivo que anuncia. Abre el enlace en el navegador, guarda el archivo y súbelo con «Foto o PDF guardado».',
   };
   if (error.message.includes('MATCHRIM_RESTAURANT_PUBLIC_EGRESS_VERIFIED')) return friendly.public_egress_unverified;
   // 180: the server's own message is unaccented and technical; the code tells us which of ours to show.
@@ -116,6 +119,9 @@ const RestaurantSession = ({ owner }: { owner: string }) => {
   const fileInput = useRef<HTMLInputElement>(null);
   const cameraInput = useRef<HTMLInputElement>(null);
   const pairsList = useRef<HTMLOListElement>(null);
+  // 183: on the iPhone the focused <ol> was exposed to accessibility as one element, without its cards. The focus
+  // after a new comparison goes to a short heading in front of the list instead.
+  const pairsFocus183 = useRef<HTMLHeadingElement>(null);
   const mutate = (change: (current: RestaurantSession91) => RestaurantSession91) => {
     const next = change(stateRef.current);
     setSavingDraft(true);
@@ -288,7 +294,7 @@ const RestaurantSession = ({ owner }: { owner: string }) => {
       if (stateRef.current.revision !== revision) throw new Error('Las cartas han cambiado. Vuelve a combinar.');
       mutate(current => ({ ...current, pairs: parsed.pairs, pairWarnings: parsed.warnings }));
       // 136: at large text the results rendered below the fold and looked like nothing happened.
-      if (parsed.pairs.length) requestAnimationFrame(() => { pairsList.current?.scrollIntoView({ block: 'start', behavior: 'smooth' }); pairsList.current?.focus({ preventScroll: true }); });
+      if (parsed.pairs.length) requestAnimationFrame(() => { pairsList.current?.scrollIntoView({ block: 'start', behavior: 'smooth' }); pairsFocus183.current?.focus({ preventScroll: true }); });
       if (!parsed.pairs.length) setError('No hemos encontrado ninguna pareja que recomendar con estas cartas. Prueba con un plato concreto o revisa que los vinos estén bien leídos.');
     } catch (failure) {
       if (mounted.current) setError(controller.signal.aborted ? 'Análisis cancelado o tiempo agotado. Puedes intentarlo de nuevo.' : message(failure));
@@ -439,21 +445,27 @@ const RestaurantSession = ({ owner }: { owner: string }) => {
         {!state.documents.some(doc => doc.kind === tab) && <p className="py-8 text-sm text-slate-500">{tab === 'food' ? 'Aún no has añadido la carta de platos.' : 'Aún no has añadido la carta de vinos.'}</p>}
         <ul className={native ? 'mt-3 space-y-2 empty:hidden' : 'mt-3 divide-y divide-slate-200 border-y border-slate-200'}>{state.documents.filter(doc => doc.kind === tab).map(doc => <li key={doc.id} className={native ? `${card150} px-4 py-3` : 'py-3'}>
           <div className="flex items-start justify-between gap-2"><div className="min-w-0"><h3 className="break-words text-sm font-semibold">{doc.name}</h3><p className="text-xs text-slate-500">{doc.pageCount} {doc.pageCount === 1 ? 'página' : 'páginas'}</p></div>
-            <Button size="icon" variant="ghost" className={iconClass} title="Eliminar archivo" aria-label={`Eliminar ${doc.name}`} disabled={Boolean(busy)} onClick={() => mutate(current => removeRestaurantDocument91(current, doc.id))}><Trash2 className="h-4 w-4" /></Button></div>
-          <details className="mt-2"><summary className="flex min-h-11 cursor-pointer items-center gap-2 text-sm"><ChevronDown className="h-4 w-4" />Ver páginas</summary>
+            <Button size="icon" variant="ghost" className={iconClass} title="Eliminar archivo" aria-label={`Eliminar ${doc.name}`} disabled={Boolean(busy)} onClick={async () => {
+              // 183: one tap on the bin took the file and its 74 read wines (and the corrections made on them) with it.
+              const lost = state.rows.length - removeRestaurantDocument91(state, doc.id).rows.length;
+              const what = doc.kind === 'wine' ? (lost === 1 ? 'el vino leído' : `los ${lost} vinos leídos`) : (lost === 1 ? 'el plato leído' : `los ${lost} platos leídos`);
+              if (lost > 0 && !(await confirm135(`¿Quitar «${doc.name}»? Se quitan también ${what} en ella y lo que hayas corregido.`, { ok: 'Quitar', destructive: true }))) return;
+              mutate(current => removeRestaurantDocument91(current, doc.id));
+            }}><Trash2 className="h-4 w-4" /></Button></div>
+          <details className="peer mt-2"><summary className="flex min-h-11 cursor-pointer items-center gap-2 text-sm"><ChevronDown className="h-4 w-4" />Ver páginas</summary>
             <ul className="space-y-2">{state.pages.filter(page => page.documentId === doc.id).map(page => <li key={page.id} className="flex flex-wrap items-start gap-2 text-sm">
               <label className="flex min-h-11 min-w-0 flex-1 items-center gap-3"><input type="checkbox" checked={page.enabled} disabled={Boolean(busy)} onChange={event => mutate(current => ({ ...current, revision: current.revision + 1, pairs: [], pairWarnings: [], pages: current.pages.map(item => item.id === page.id ? { ...item, enabled: event.target.checked } : item) }))} className="h-5 w-5 shrink-0" />
                 <span>Página {page.number} · {page.status === 'read' ? page.partial ? 'Leída en parte' : 'Leída' : page.status === 'reading' ? 'Leyendo' : page.status === 'error' ? 'Error' : 'Pendiente'}</span></label>
               {page.status === 'read' && <Button size="icon" variant="ghost" className={iconClass} disabled={Boolean(busy)} aria-label={`Volver a analizar página ${page.number} de ${doc.name}`} title="Volver a analizar" onClick={() => mutate(current => ({ ...current, revision: current.revision + 1, pairs: [], pages: current.pages.map(item => item.id === page.id ? { ...item, status: 'queued' } : item) }))}><RefreshCw className="h-4 w-4" /></Button>}
               <Button variant="ghost" className={actionClass} disabled={Boolean(busy)} onClick={() => void previewPage(doc.id, page.number)}>Ver página {page.number}</Button>
-              {page.error && <p className="w-full text-red-800">{page.error}</p>}{pageNotes182(page.warnings).map((warning, index) => <p key={index} className="w-full text-xs text-amber-800">{warning}</p>)}
+              {page.error && <p className="w-full text-red-800">{page.error}</p>}{pageNotes182(page.warnings, doc.kind).map((warning, index) => <p key={index} className="w-full text-xs text-amber-800">{warning}</p>)}
             </li>)}</ul>
           </details>
           {(() => { const failed = state.pages.filter(page => page.documentId === doc.id && page.enabled && page.status === 'error');
             return failed.length > 0 && <p className="mt-2 text-sm text-red-800" data-testid="restaurant-page-errors180">
               {failed.length === 1 ? `La página ${failed[0].number} no se ha podido leer.` : `Las páginas ${failed.map(page => page.number).join(', ')} no se han podido leer.`} {failed[0].error ? `${failed[0].error.split(/(?<=\.)\s/)[0]} ` : ''}Pulsa «Leer la carta» para intentarlo otra vez.</p>; })()}
-          {(() => { const notes = [...new Set(state.pages.filter(page => page.documentId === doc.id && page.enabled && page.status !== 'error').flatMap(page => pageNotes182(page.warnings)))].slice(0, 3);
-            return notes.length > 0 && <div className="mt-2 space-y-1 text-sm text-amber-800" data-testid="restaurant-page-warnings181">{notes.map((note, index) => <p key={index}>{note}</p>)}</div>; })()}
+          {(() => { const notes = [...new Set(state.pages.filter(page => page.documentId === doc.id && page.enabled && page.status !== 'error').flatMap(page => pageNotes182(page.warnings, doc.kind)))].slice(0, 3);
+            return notes.length > 0 && <div className="mt-2 space-y-1 text-sm text-amber-800 peer-open:hidden" data-testid="restaurant-page-warnings181">{notes.map((note, index) => <p key={index}>{note}</p>)}</div>; })()}
         </li>)}</ul>
         <div className={(tab === 'food' ? foods : wines).length || state.documents.some(doc => doc.kind === tab) ? 'mt-5 border-b border-slate-200 pb-3' : 'hidden'}><h2 className="text-base font-semibold">{tab === 'food' ? 'Platos leídos' : 'Vinos leídos'}</h2>
           {(tab === 'food' ? foods : wines).length > 0 && <p className="mt-1 text-sm text-slate-500">Si algún nombre está mal leído, corrígelo con el lápiz.</p>}
@@ -499,7 +511,8 @@ const RestaurantSession = ({ owner }: { owner: string }) => {
         {(restaurantCoverage91(state, 'food').partial || restaurantCoverage91(state, 'wine').partial) && <p className="mt-4 border-l-2 border-amber-500 pl-3 text-sm text-amber-900">Las cartas tienen páginas pendientes o lecturas parciales. Las combinaciones solo cubren lo leído, no toda la oferta.</p>}
         <p className="mt-4 text-sm text-slate-500">{native ? 'Maridajes orientativos hechos con IA. Bajo cada vino te decimos además si encaja con tus gustos, cuando tenemos su ficha. Confirma alergias, precio y disponibilidad con el restaurante.' : 'Maridajes orientativos hechos con IA: dicen qué va bien con el plato, no si el vino te gustará a ti (para eso, toca «¿Me gustará este vino?»). Confirma alergias, precio y disponibilidad con el restaurante.'}</p>
         {state.pairWarnings.map((warning, index) => <p key={index} className="mt-2 text-sm text-amber-800">{warning}</p>)}
-        <ol ref={pairsList} tabIndex={-1} aria-label="Combinaciones" className={native ? 'mt-5 space-y-3 focus:outline-none' : 'mt-5 divide-y divide-slate-200 border-t border-slate-200 focus:outline-none'}>{orderedPairs138.map((pair, index) => {
+        <h3 ref={pairsFocus183} tabIndex={-1} className="sr-only" data-testid="restaurant-pairs-heading183">{orderedPairs138.length === 0 ? 'Aún no hay maridajes' : `${orderedPairs138.length === 1 ? '1 maridaje' : `${orderedPairs138.length} maridajes`}, del mejor al más justo`}</h3>
+        <ol ref={pairsList} aria-label="Combinaciones" className={native ? 'mt-5 space-y-3' : 'mt-5 divide-y divide-slate-200 border-t border-slate-200'}>{orderedPairs138.map((pair, index) => {
           const food = foods.find(row => row.id === pair.foodId), wine = wines.find(row => row.id === pair.wineId);
           if (!food || !wine) return null;
           return <li key={`${pair.foodId}-${pair.wineId}`} className={native ? `${card150} p-4 [html.matchrim-accessibility-text_&]:p-[12px]` : 'py-5'}><p className={native ? `inline-block rounded-full px-2.5 py-1 text-xs font-semibold ${pair.band === 'strong' ? 'bg-emerald-700 text-white' : pair.band === 'possible' ? 'bg-amber-100 text-amber-900' : 'bg-stone-200 text-stone-700'}` : 'text-xs font-semibold text-red-900'}>{index + 1} · {pair.band === 'strong' ? 'Muy buena pareja' : pair.band === 'possible' ? 'Buena opción' : 'Faltan datos para valorarlo'}</p><h2 className="mt-2 break-words text-lg font-semibold">{tidyRestaurantName182(food.name)}</h2><p className="mt-1 break-words font-medium text-slate-700">{wine.name}{wine.vintage && !wine.name.includes(wine.vintage) ? ` · ${wine.vintage}` : ''}</p>
@@ -548,7 +561,7 @@ const RestaurantSession = ({ owner }: { owner: string }) => {
       {editing.pageIds.length > 0 && <details><summary className="min-h-11 cursor-pointer py-2 text-sm">Todas las lecturas originales</summary>{readingDetails(editing)}</details>}
       <DialogFooter className="gap-2"><Button type="button" variant="outline" className={actionClass} onClick={() => { mutate(current => discardRestaurantRow91(current, editing.id)); setEditing(null); }}><Trash2 className="h-4 w-4" />Descartar</Button><Button type="submit" className={actionClass}><Check className="h-4 w-4" />Guardar corrección</Button></DialogFooter>
     </form>}</DialogContent></Dialog>
-    <Dialog open={Boolean(preview)} onOpenChange={open => { if (!open) setPreview(null); }}><DialogContent className={native ? 'max-h-[90dvh] overflow-y-auto [overflow-wrap:anywhere] p-[12px] [&>button:last-child]:right-[12px] [&>button:last-child]:top-[12px] [&>button:last-child]:grid [&>button:last-child]:h-[44px] [&>button:last-child]:w-[44px] [&>button:last-child]:place-items-center [&>button:last-child>svg]:h-[20px] [&>button:last-child>svg]:w-[20px]' : 'max-h-[90dvh] overflow-y-auto [overflow-wrap:anywhere]'}><DialogHeader className={native ? 'min-h-[44px] min-w-0 pr-[56px] text-left' : undefined}><DialogTitle>{preview?.name}</DialogTitle><DialogDescription className="sr-only">Página original del borrador, sin correcciones sobre el archivo.</DialogDescription></DialogHeader>{preview?.image && <img src={preview.image} alt="Página original seleccionada" className="h-auto w-full object-contain" />}{preview?.text && <pre className="whitespace-pre-wrap break-words text-sm">{preview.text}</pre>}</DialogContent></Dialog>
+    <Dialog open={Boolean(preview)} onOpenChange={open => { if (!open) setPreview(null); }}><DialogContent onOpenAutoFocus={event => { event.preventDefault(); (event.target as HTMLElement | null)?.focus?.(); }} className={native ? 'max-h-[90dvh] overflow-y-auto [overflow-wrap:anywhere] p-[12px] [&>button:last-child]:right-[12px] [&>button:last-child]:top-[12px] [&>button:last-child]:grid [&>button:last-child]:h-[44px] [&>button:last-child]:w-[44px] [&>button:last-child]:place-items-center [&>button:last-child>svg]:h-[20px] [&>button:last-child>svg]:w-[20px]' : 'max-h-[90dvh] overflow-y-auto [overflow-wrap:anywhere]'}><DialogHeader className={native ? 'min-h-[44px] min-w-0 pr-[56px] text-left' : undefined}><DialogTitle>{preview?.name}</DialogTitle><DialogDescription className="sr-only">Página original del borrador, sin correcciones sobre el archivo.</DialogDescription></DialogHeader>{preview?.image && <img src={preview.image} alt="Página original seleccionada" className="h-auto w-full object-contain" />}{preview?.text && <pre className="whitespace-pre-wrap break-words text-sm">{preview.text}</pre>}</DialogContent></Dialog>
   </>;
 };
 

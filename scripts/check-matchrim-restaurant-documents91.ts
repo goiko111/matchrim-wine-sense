@@ -317,6 +317,18 @@ await check('blocked resources, unsupported types, spoofed payloads and oversize
     await assert.rejects(backend.importRestaurantResource91(safeUrl, deps), code(expected));
   }
 });
+await check('183: a PDF served as a plain download is accepted by its bytes; a plain download that is something else is not', async () => {
+  const pdf = new TextEncoder().encode('%PDF-1.7\n1 0 obj\n<<>>\nendobj\n');
+  nextResponse = () => new Response(pdf, { headers: { 'content-type': 'application/octet-stream' } });
+  const imported = await backend.importRestaurantResource91(safeUrl, deps);
+  assert.equal(imported.kind, 'file');
+  assert.equal(imported.kind === 'file' && imported.mime, 'application/pdf');
+  assert.match(imported.kind === 'file' ? imported.name : '', /\.pdf$/);
+  nextResponse = () => new Response(pdf);
+  assert.equal((await backend.importRestaurantResource91(safeUrl, deps)).kind, 'file');
+  nextResponse = () => new Response('PK\u0003\u0004 not a carta', { headers: { 'content-type': 'application/octet-stream' } });
+  await assert.rejects(backend.importRestaurantResource91(safeUrl, deps), code('unsupported_content_type'));
+});
 await check('stream byte limit cancels the reader even without Content-Length', async () => {
   let streamCancelled = false;
   const response = new Response(new ReadableStream({

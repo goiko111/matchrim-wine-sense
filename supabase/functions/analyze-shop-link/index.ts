@@ -77,7 +77,7 @@ serve(async (req) => {
 
     if (!url && !intent) {
       return new Response(
-        JSON.stringify({ error: "Escribe que vino buscas o pega un enlace opcional." }),
+        JSON.stringify({ error: "Escribe qué vino buscas o pega un enlace opcional." }),
         { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } },
       );
     }

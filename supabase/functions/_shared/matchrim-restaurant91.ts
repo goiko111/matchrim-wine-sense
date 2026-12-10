@@ -99,6 +99,9 @@ const strings = (value: unknown, maxItems: number, maxLength: number, code: Erro
 };
 const mergeWarnings = (...lists: string[][]) => [...new Set(lists.flat())].slice(-32);
 export const readingJargon182 = /\b(?:filas?|cobertura|evidencia|transcri\w+|columnas?|l[ií]mite|m[aá]ximo de \d+|recort\w+|ilegibles?|p[ií]xel\w*|sourceText|partial)\b/i;
+// 183: a wine carta whose second page is beers and spirits said «No hemos encontrado líneas que se lean bien en esta
+// página». The page reads fine; it has no wine. The note says what was not found and what to do if it is there.
+export const restaurantNoRows183 = (kind: 'food' | 'wine') => `En esta página no hemos visto ${kind === 'wine' ? 'vinos' : 'platos'}. Si los hay, haz una foto más de cerca.`;
 const mergeMissing = (list: string[], item: string) => [...new Set([...list, item])].slice(-8);
 const normalized = (value: string) => value.normalize('NFKC').replace(/\s+/g, ' ').trim().toLowerCase();
 const includesLiteral = (source: string, value: string) => normalized(source).includes(normalized(value));
@@ -342,7 +345,7 @@ export const parseRestaurantRead91 = (raw: unknown, kind: RestaurantRow91['kind'
   const rows = (value.rows as unknown[]).map((row, index) => parseRow(row, kind, 'invalid_model_response', `${pageId}:${index}`, droppedPrices));
   const partial = value.partial || rows.length === maxRows;
   if (rows.length === maxRows) warnings = mergeWarnings(warnings, [`Esta página tiene más de ${maxRows} líneas y solo hemos leído las ${maxRows} primeras. Para leer el resto, haz una foto de la parte que falta.`]);
-  if (!rows.length) warnings = mergeWarnings(warnings, ['No hemos encontrado líneas que se lean bien en esta página.']);
+  if (!rows.length) warnings = mergeWarnings(warnings, [restaurantNoRows183(kind)]);
   if (droppedPrices.length) warnings = mergeWarnings(warnings, [`${droppedPrices.length} precios no cuadraban con la línea de la carta y se han dejado sin poner; si los ves, ponlos con el lápiz.`]);
   return { rows, partial, warnings };
 };

@@ -42,7 +42,7 @@ serve(async (request: Request) => {
       auth: { persistSession: false, autoRefreshToken: false },
     });
     const { data, error } = await restaurantAbortable91(client.auth.getUser(token), controller.signal);
-    if (error || !data?.user?.id) return json({ error: 'La sesion no es valida. Inicia sesion de nuevo.', code: 'unauthorized' }, 401);
+    if (error || !data?.user?.id) return json({ error: 'La sesión no es válida. Inicia sesión de nuevo.', code: 'unauthorized' }, 401);
     if (!request.headers.get('content-type')?.toLowerCase().startsWith('application/json')) return json({ error: 'Se requiere JSON.', code: 'invalid_body' }, 415);
     const bytes = await readRestaurantBody91(new Response(request.body, { headers: request.headers }), RESTAURANT_IMPORT_LIMITS91.requestBytes, controller.signal);
     let body: unknown;

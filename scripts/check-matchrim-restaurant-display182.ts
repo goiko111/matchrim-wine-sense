@@ -35,4 +35,11 @@ check('page notes: what the model says about its own reading is hidden; ours and
     'Los arroces se sirven para un mínimo de dos personas, sin medias raciones.',
     '53 precios no cuadraban con la línea de la carta y se han dejado sin poner; si los ves, ponlos con el lápiz.']);
 });
+check('183: a page with nothing of its kind says so, also for a page read before 183', () => {
+  const old = ['Todos los precios incluyen IVA.', 'No hemos encontrado líneas que se lean bien en esta página.'];
+  assert.deepEqual(pageNotes182(old, 'wine'), ['Todos los precios incluyen IVA.', 'En esta página no hemos visto vinos. Si los hay, haz una foto más de cerca.']);
+  assert.deepEqual(pageNotes182(old, 'food'), ['Todos los precios incluyen IVA.', 'En esta página no hemos visto platos. Si los hay, haz una foto más de cerca.']);
+  assert.deepEqual(pageNotes182(old), old);
+  assert.deepEqual(pageNotes182(['En esta página no hemos visto vinos. Si los hay, haz una foto más de cerca.'], 'wine'), ['En esta página no hemos visto vinos. Si los hay, haz una foto más de cerca.']);
+});
 console.log(JSON.stringify({ checks, passed: true, scope: 'restaurant display 182: pure text helpers; no model behaviour verified' }));

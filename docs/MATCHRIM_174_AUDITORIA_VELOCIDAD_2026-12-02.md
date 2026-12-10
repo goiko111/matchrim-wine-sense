@@ -458,3 +458,29 @@ Lo que falla o sobra (para la 183):
 
 Sin comprobar: letra máxima en el iPhone (hay que cambiar un ajuste de iOS), escaneo de etiqueta, horizontal, modo
 avión. Capturas con avisos de otras apps, no enviar ni copiar: `runs/w21` (c04, c05, sheet0) y `runs/w28/a.png`.
+
+### Trabajo hacia la 183 (10/12, tras la revisión en el iPhone) — sin subir ni desplegar
+
+App (`src/pages/Restaurant.tsx`, `src/utils/restaurantDisplay182.ts`):
+- La papelera de una carta con líneas leídas pregunta antes y dice qué se pierde («¿Quitar «Asia vinos.pdf»? Se
+  quitan también los 74 vinos leídos en ella y lo que hayas corregido»). Una carta sin leer se quita sin preguntar.
+- Con «Ver páginas» abierto, el resumen de avisos del documento se oculta: cada aviso sale una vez, bajo su página.
+- Página sin nada de su tipo: «En esta página no hemos visto vinos (o platos). Si los hay, haz una foto más de
+  cerca.» También para páginas leídas antes, que guardan el texto antiguo.
+- Tras comparar, el foco va a un título («12 maridajes, del mejor al más justo») y no a la lista entera.
+- El visor de página abre con el foco en el diálogo, no en la cruz.
+- Un enlace que no es una carta muestra nuestro mensaje con el siguiente paso, no el texto del servidor.
+
+Servidor, sin desplegar (cada uno con su resumen y su OK):
+- `restaurant-workspace91`: el aviso de página sin filas sale por tipo (`restaurantNoRows183`).
+- `restaurant-import91`: un PDF o una foto servidos como descarga genérica (`application/octet-stream` y parecidos, o
+  sin tipo) se aceptan por su contenido; lo demás se sigue rechazando. Mensaje de sesión con tildes.
+- `analyze-shop-link`: «Escribe qué vino buscas…» con tilde.
+
+Pruebas: documents91 28 (+1), display182 6 (+1), workspace91 171, columns180 14, session91 22, dedup93 46, server179 6,
+qa136 7; `deno check` de las tres funciones. Simulador (web de la rama sobre el binario 182): `ux183` 8/8 nuevo,
+j11-restaurant 9/9, ux179 25, ux180 4/4, ux181 8/8, ux182 9/9.
+
+Sin verificar: nada de esto en un iPhone (hace falta la build 183); que el título enfocado resuelva lo que se vio en
+el árbol de accesibilidad; el enlace de Tamarine contra el servidor real. Pendiente de decisión de Goiko: las
+sugerencias de catálogo bajo una respuesta de aiRIM que no tienen que ver con la pregunta (punto 6).

@@ -277,9 +277,13 @@ export async function importRestaurantResource91(
       const mime = contentType.split(';')[0].trim().toLowerCase();
       const html = mime === 'text/html';
       const allowed = ['application/pdf', 'image/jpeg', 'image/png', 'image/webp', 'image/gif', 'image/avif', 'image/heic', 'image/heif'];
-      if (!html && !allowed.includes(mime)) {
+      // 183: some sites serve the carta's PDF as a plain download (covermanager.com/files/…pdf comes as
+      // application/octet-stream). Then the bytes say what it is; anything that is not a PDF or a photo is still refused.
+      const generic = ['', 'application/octet-stream', 'binary/octet-stream', 'application/x-pdf', 'application/download', 'application/force-download'].includes(mime);
+      const unsupported = () => new RestaurantImportError91('unsupported_content_type', 'Ese enlace no lleva a un PDF, una foto ni una página web. Abre el enlace en el navegador, guarda el archivo y súbelo con «Foto o PDF guardado».', 415);
+      if (!html && !generic && !allowed.includes(mime)) {
         void response.body?.cancel().catch(() => undefined);
-        throw new RestaurantImportError91('unsupported_content_type', 'La URL no devuelve HTML, PDF o una imagen compatible. Sube el archivo directamente.', 415);
+        throw unsupported();
       }
       const bytes = await readRestaurantBody91(response, html ? RESTAURANT_IMPORT_LIMITS91.htmlBytes : RESTAURANT_IMPORT_LIMITS91.fileBytes, signal);
       checkAbort(signal);
@@ -291,6 +295,10 @@ export async function importRestaurantResource91(
         return extractRestaurantHtml91(decoded, url.href);
       }
       const detected = restaurantFileMime91(bytes);
+      if (generic) {
+        if (!detected || !allowed.includes(detected)) throw unsupported();
+        return { kind: 'file', mime: detected, name: fileName91(url, detected), base64: base64File91(bytes), sourceUrl: url.href };
+      }
       if (detected !== mime) throw new RestaurantImportError91('content_type_mismatch', 'El contenido de la URL no corresponde al tipo de archivo anunciado.', 415);
       return { kind: 'file', mime, name: fileName91(url, mime), base64: base64File91(bytes), sourceUrl: url.href };
     }
