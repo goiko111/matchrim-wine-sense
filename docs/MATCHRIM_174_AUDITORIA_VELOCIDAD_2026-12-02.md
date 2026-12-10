@@ -659,3 +659,10 @@ preferido ni qué vinos o regiones conoce ya la persona: para el experto, una «
 ya tiene en la bodega. Queda anotado; cambiarlo es ampliar lo que el servidor lee de la cuenta.
 
 Sin verificar: cómo responde el modelo de verdad a cada perfil (hace falta el iPhone con la cuenta de pruebas).
+
+Desplegado (Nivel 2): main `28afac2` (sobre `f4da832`) con solo `_shared/matchrim-profile95.ts` y
+`_shared/matchrim-fit-v4.ts`, idénticos a la rama en `34e3a23`. Todas las comprobaciones: 230 bien, los mismos 121
+fallos de antes. Lovable verificó la coincidencia byte a byte y confirmó el lote `ai-wine-chat` + `scan-food-pairing`
+el 10/12/2026 a las 12:22:43 UTC, sin tocar archivos ni publicar la web. Arranque en producción, sin llamadas al
+modelo: ai-wine-chat `{}` → 400 «message o functionType son obligatorios»; scan-food-pairing `{}` → 422
+`invalid_request` (v13). Afecta a todas las builds nativas instaladas, que ya calculaban native-v4 en la app.
