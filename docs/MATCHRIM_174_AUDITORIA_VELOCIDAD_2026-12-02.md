@@ -360,3 +360,12 @@ desplegados y sus reglas nuevas para el modelo no se han probado contra el model
 Código: commit 8c888f0. Compilación `compile182-r1`, cuatro pruebas nativas `native220-r356` a `r359` (etiqueta y
 catálogo, letra normal y máxima) aprobadas, archivo `archive182-r1` firmado. No se ha exportado ni subido: falta el
 sí expreso de Goiko (`HUMAN-AUTHORIZATION.json`). Script listo: `~/ClaudeCode/matchrim-build182/upload182.sh`.
+
+### Build 182 subida a TestFlight (10/12, 04:52, commit 8c888f0)
+
+- Autorización: «Sí, súbela» a «¿Subo la build 182 a TestFlight («Sí, súbela») o prefieres probar antes la 181?».
+- `export182-r1` y `upload182-r1` aprobados; Apple acusó recibo («Upload succeeded», el paquete queda procesándose).
+- No confirmado: que TestFlight ya la ofrezca para instalar, ni nada en un iPhone real.
+- Servidor sin cambios: `restaurant-workspace91` y `restaurant-import91` «182», `ai-wine-chat` y `analyze-shop-link`
+  siguen sin desplegar (cada uno con su resumen y su OK).
+- Aviso de Apple en la subida: desde abril de 2027 habrá que compilar con el SDK de iOS 27 (Xcode 27).

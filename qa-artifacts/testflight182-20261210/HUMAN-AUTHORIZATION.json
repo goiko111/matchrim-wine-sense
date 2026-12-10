@@ -1,0 +1,30 @@
+{
+  "build": 182,
+  "sourceCommit": "8c888f014592ff7fa0ef9b72782307392b6d2fa6",
+  "privateBetaOnly": true,
+  "humanExplicitUpload": true,
+  "knownLimitationsAccepted": true,
+  "exactHumanReply": "Sí, súbela",
+  "questionAnswered": "«¿Subo la build 182 a TestFlight («Sí, súbela») o prefieres probar antes la 181?»",
+  "humanRequestDate": "2026-12-10",
+  "acceptanceBasis": "candidate182-r1 passed prepare, compile, native QA (r356, r357, r358, r359) and the signed archive182-r1. Simulator with the branch web on the compile181-r1 binary: 20 journeys green at normal text (j01-j12, ux175, ux176, ux178, ux179, ux180, ux181, ux182, big182); deep182 (sheets, dialogs, forms, signed-out) 18/18 at the largest text and 17/18 at normal text, the one flag being the intentional two-column grid of aiRIM examples. Full sweep of scripts/check-matchrim*: no check fails that did not already fail on the 181 source (9dd03bf).",
+  "productChangeFrom181": "Restaurant: dish names without a trailing dot, the pairing sentence no longer starts by repeating «Plato. Con Vino:», reading warnings in customer words, the middle band is called «Buena opción», all 12 pairings carry a personal note, the close target of «Corregir lectura» is 44 pt. aiRIM: an answer that mentions a percentage (alcohol, grape share) is no longer replaced wholesale; only the sentence that overclaims is dropped. Home: the three «Para tu paladar» cards no longer repeat the same sentence. Mis vinos: the same wine scanned twice appears once. Largest iOS text: the «+» of Mis vinos stays on screen, the recommended wine of a wine list no longer breaks one letter per line, the Home wine sheet, privacy, terms, the aiRIM text box and several dialogs no longer have narrow columns.",
+  "limits": [
+    "No web/main/backend publication",
+    "No additional paid calls or budget",
+    "No claim that upload receipt proves installability",
+    "Internal/private TestFlight only; no external review submission"
+  ],
+  "knownLimitations": [
+    "Build 182 itself not exercised on a real iPhone; build 181 was not exercised on a real iPhone either",
+    "The simulator battery ran on the 181 binary with the branch web, not on the 182 binary",
+    "The server changes written for 182 (restaurant-workspace91 warnings and bands, restaurant-import91 download headers and messages) are not deployed and not verified against the real model",
+    "ai-wine-chat (real history) and analyze-shop-link (tried regions) remain undeployed since 179",
+    "Link import of a public PDF still answers 404 in production until restaurant-import91 is deployed and checked",
+    "At the largest text size the label-scan result sheet still has tight but readable text; left unchanged",
+    "At the largest text size the photo badges over a scanned wine list sit low and overlap slightly",
+    "The 120-line page limit and the aiRIM guidance of 181 are not verified against the real server and model",
+    "Label scanning, link import, landscape and airplane mode were not covered on the iPhone since the 180 review",
+    "Checks that already failed on the 181 source still fail (among them check-matchrim-ux148, check-matchrim-consumer95-cellar-dialog, check-matchrim-menu-reading96)"
+  ]
+}
