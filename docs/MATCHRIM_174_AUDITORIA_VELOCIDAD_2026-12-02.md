@@ -410,3 +410,16 @@ sí expreso de Goiko (`HUMAN-AUTHORIZATION.json`). Script listo: `~/ClaudeCode/m
 - Coste: cada pregunta de aiRIM en una conversación larga lleva ahora hasta 7.200 caracteres de turnos anteriores en
   vez de unos 1.300.
 - Sigue sin desplegar: `analyze-shop-link`.
+
+### Servidor «179»: `analyze-shop-link` desplegada (10/12, 04:44:22 UTC, main 70abb50)
+
+- Autorización: «Sí, despliégala» a «¿Despliego `analyze-shop-link`?».
+- A `main` fue solo `supabase/functions/analyze-shop-link/index.ts`: con sesión lee las regiones y países de los vinos
+  que la persona ya ha valorado (hasta 300 filas suyas, solo esos dos campos, sin nombres de vino) y pide al modelo que
+  no proponga como nueva ninguna de ellas (hasta 30). Sin sesión, igual que antes.
+- `main` y la rama solo diferían además en tres líneas de estilo (orden de un import, una variable, una línea en
+  blanco), sin efecto. `deno check` pasa; server179 6.
+- En producción: la función arranca y rechaza una petición vacía con 400. No se ha hecho ninguna petición real (sería
+  una llamada al modelo): falta ver en la app que «probar una región nueva» no repite regiones ya valoradas.
+- Con esto no queda ninguna función de servidor pendiente de desplegar de las preparadas para 179–182.
+- Visto de paso: el mensaje de petición vacía dice «Escribe que vino buscas», sin tilde.
