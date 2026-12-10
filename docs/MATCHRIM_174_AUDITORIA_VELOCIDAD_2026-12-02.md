@@ -382,3 +382,16 @@ sí expreso de Goiko (`HUMAN-AUTHORIZATION.json`). Script listo: `~/ClaudeCode/m
 - En producción: la función arranca y responde su propio 401 sin sesión. No se ha hecho ninguna lectura real ni
   ninguna llamada al modelo: falta ver en el iPhone que los avisos y las bandas salen como se espera.
 - Siguen sin desplegar: `restaurant-import91`, `ai-wine-chat`, `analyze-shop-link`.
+
+### Servidor «182»: `restaurant-import91` desplegada (10/12, 04:17:40 UTC, main 8f14e14)
+
+- Autorización: «Sí, despliégala» a «¿Despliego también `restaurant-import91`?».
+- A `main` fueron `_shared/matchrim-restaurant-import91.ts` (mensaje claro y registro del código y el host cuando la
+  web se niega) y `_shared/matchrim-restaurant-url-transport91.ts` (una línea: `User-Agent` y `Accept-Language`).
+- Antes de llevarlo: la rama tenía `chunks: Uint8Array[]` y main `Uint8Array<ArrayBuffer>[]` (arreglo del bot de
+  Lovable del 25/10). Con el tipo de la rama `deno check` fallaba; la rama conserva ahora el de main (50c5670).
+- Pruebas: documents91 27 y `deno check` de la función.
+- En producción: la función arranca y responde su 401 sin sesión. No se ha importado ningún enlace real: hace falta
+  una sesión de la app. Que desaparezca el 404 de neo2.com y covermanager.com sigue siendo una hipótesis.
+- Visto de paso: el 401 de esta función dice «La sesion no es valida. Inicia sesion de nuevo.», sin tildes.
+- Siguen sin desplegar: `ai-wine-chat`, `analyze-shop-link`.
