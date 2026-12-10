@@ -1,3 +1,5 @@
+import { fitMatchrimProfileToRatings } from './matchrim-fit-v4.ts';
+
 export const MATCHRIM_PROFILE95_VERSION = 'matchrim-profile95-strict-0to5-v1';
 export const MATCHRIM_PROFILE95_TRAINING_COLUMNS = 'id, name, producer, vintage, region, country, place_details, rating, sensory_attributes, use_for_profile_training, created_at, updated_at';
 export const NATIVE_MATCHRIM_LEARNING_MODEL = 'native-evidence-strength-v2' as const;
@@ -110,8 +112,20 @@ export const calculateLearnedMatchrimProfile95 = (base: unknown, rows: readonly 
   const consistency = totalAbsolute > 0 ? axes.reduce((sum, key) => sum + Math.abs(deltas[key]), 0) / totalAbsolute : 1;
   const confidence = Math.round(Math.min(1, (strengthAware ? totalWeight : samples) / 12) * (0.55 + 0.45 * consistency)
     * (0.65 + 0.35 * Math.min(1, signatures.size / Math.min(samples, 6))) * 100);
+  if (strengthAware) {
+    // 185: native requests learn with the same fit as the app (native-v4), so aiRIM and the carta read the
+    // profile Home and the sheets show. Weight is recency only; the rating sets the target distance.
+    const fitted = fitMatchrimProfileToRatings(axes.map(key => profile[key]), valid.map(row => {
+      const age = row.timestamp !== null && newest !== null ? Math.max(0, (newest - row.timestamp) / 86_400_000) : 0;
+      return { values: axes.map(key => row.attributes[key]), rating: row.rating,
+        weight: row.timestamp === null ? 1 : 0.2 + 0.8 * Math.pow(0.5, age / 120) };
+    }));
+    axes.forEach((key, index) => { profile[key] = clamp(Math.round(fitted[index] * 10) / 10); });
+    // 136: dislikes alone say what to avoid, not where the taste is.
+    return { profile, samples, confidence: valid.every(row => row.rating === 'not_for_me') ? Math.min(confidence, 40) : confidence };
+  }
   const blend = Math.min(0.9, 0.25 + samples * 0.05);
-  const evidenceDenominator = strengthAware ? samples : totalWeight;
+  const evidenceDenominator = totalWeight;
   for (const key of axes) profile[key] = clamp(Math.round((profile[key] + deltas[key] / evidenceDenominator * blend) * 10) / 10);
   return { profile, samples, confidence };
 };

@@ -16,7 +16,7 @@ export const calculateLearnedMatchrimProfile = (
   options: Omit<MatchrimLearningOptions, 'evidenceStrength'> = {},
 ) => calculatePureLearnedMatchrimProfile(base, wines, {
   ...options,
-  // Native scans fit the profile to the ratings (v4, 132). The server learner, used by chat and
-  // food pairing, still applies native-v2 until its shared copy is updated.
+  // Native scans fit the profile to the ratings (v4, 132). Since 185 the server learner, used by chat and
+  // food pairing, applies the same fit (_shared/matchrim-fit-v4.ts) to native requests.
   evidenceStrength: Capacitor.isNativePlatform() ? 'native-v4' : 'legacy-v1',
 });

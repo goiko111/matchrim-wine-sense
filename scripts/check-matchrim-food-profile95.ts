@@ -454,7 +454,7 @@ await check('Native96 exact model tag selects weak evidence only in the actual a
   const result = await f.run('SYN-AUTH', all(5), undefined, {
     matchrimLearningModel: profile95.NATIVE_MATCHRIM_LEARNING_MODEL, user_id: 'SPOOF-OWNER', profile_source: 'client',
   });
-  assert.equal(result.status, 200); assert.match(profileLine(f.prompts[0])!, /potencia=1\.3, acidez=1\.3/);
+  assert.equal(result.status, 200); assert.match(profileLine(f.prompts[0])!, /potencia=2\.2, acidez=2\.2/); // 185: native fit (v4), the weak «ok» still counts
   assert.deepEqual(f.authTokens, ['SYN-AUTH']); assert.equal(f.queries.length, 2);
   assert(f.queries.every(query => query.filters.some(filter => filter[0] === 'user_id' && filter[1] === 'SYN-OWNER')));
   assert.deepEqual(result.body.profile_context, { version: profile95.MATCHRIM_PROFILE95_VERSION, source: 'auth', status: 'learned', samples: 1 });

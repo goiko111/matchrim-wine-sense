@@ -617,3 +617,45 @@ Nivel 2 («Sí, sin preguntar»). Fuente 316326e (los arreglos de letra máxima 
 perfiles). candidate184-r1, compile184-r1, QA nativo r364–r367 bien, archive184-r1 firmado; exportada y recibida
 por Apple (`qa-artifacts/testflight184-20261210/upload184-r1`). Sin cambios de servidor: nada que desplegar en
 Lovable. Sin publicar la web. Que se pueda instalar en TestFlight no está confirmado hasta que Apple la procese.
+
+### aiRIM con los cinco perfiles en el simulador (10/12, tarde, hacia la 185)
+
+Goiko dio permiso para cambiar el perfil («Sí, cámbialo») pero el iPhone estaba en uso y luego pidió hacerlo en el
+simulador («hazlo en simulador que me voy a llevar el iphone»). En el simulador aiRIM responde un servidor falso con
+frases fijas y no hay sesión de la cuenta de pruebas, así que no hay respuestas reales del modelo. Lo que sí se
+midió, con el código real del servidor (`ai-wine-chat`, sin llamar al modelo), es el mensaje de sistema que el
+modelo recibe para la misma pregunta con cada perfil: el contexto que envió la app en el simulador más el bloque de
+perfil que el servidor calcula del test y las valoraciones (`scratchpad/p184s/server.mts`).
+
+Hallazgo: la app y el servidor aprendían el perfil con fórmulas distintas. Inicio, fichas y el contexto de aiRIM
+usan el ajuste native-v4 (`matchrimLearning.ts`, desde la 132); el servidor, usado por el chat y los maridajes de
+la carta, seguía con native-v2 (el propio código lo apuntaba como pendiente en `matchrimLearningPlatform.ts`). El
+modelo recibía dos juegos de números en el mismo mensaje y debía quedarse con el del servidor:
+
+| Perfil | Test | La app (Inicio, fichas, contexto) | Servidor antes (lo que mandaba) | Servidor ahora |
+|---|---|---|---|---|
+| Recién llegado | — | sin perfil | sin perfil: respuesta general e invita al test | igual |
+| Tintos potentes | 5,2,1,5,3 | 5 · 2.4 · 1 · 4.6 · 3 | 5 · 1.8 · 1 · 5 · 2.7 | igual que la app |
+| Blancos frescos | 2,5,1,1,4 | 2.3 · 4.7 · 1 · 0.4 · 4.1 | 1.6 · 5 · 1 · 0 · 4.2 | igual que la app |
+| Dulces y espumosos | 2,3,5,1,5 | 2.1 · 3.6 · 3.7 · 0.1 · 4.3 | 1.6 · 3.1 · 5 · 0 · 5 | igual que la app |
+| Experto (110 valoraciones) | 3,4,1,3,3 | 2.3 · 4.1 · 0.9 · 2.5 · 3.6 | 3 · 4.1 · 0.7 · 3 · 3 | igual que la app |
+| Ya valoró vinos (dos Riojas no, un albariño sí) | 3,3,1,3,3 | 2.1 · 3.8 · 1 · 0.5 · 3.1 | 2.8 · 3.1 · 1 · 2.5 · 3 | igual que la app |
+
+(potencia · acidez · dulzura · taninos · fruta). El caso más claro: quien rechazó dos Riojas veía en la app que el
+tanino no es lo suyo (0.5) y aiRIM seguía leyendo 2.5, así que podía volver a proponerle un Rioja.
+
+Arreglo: el ajuste native-v4 pasa a `supabase/functions/_shared/matchrim-fit-v4.ts`, que usan la app (sin cambiar
+ni un número: 65 casos idénticos antes y después) y el servidor para las peticiones nativas (`matchrim-profile95.ts`;
+las peticiones sin la marca nativa siguen con el cálculo antiguo). Sirve también para las builds ya instaladas, que
+ya calculaban native-v4 en la app. Comprobación nueva `scripts/check-matchrim-server-fit185.ts`: 200 perfiles al
+azar, app y servidor iguales. Actualizadas `check-matchrim-food-profile95.ts` (un «Bien» débil sobre 1,1,1,1,1 da
+ahora 2.2 en vez de 1.3) y `check-matchrim-learning-lifecycle230.mjs` (compara con native-v4, el de la app).
+`check-matchrim-native-compat186.mjs` registra el cambio: `native-learning186-scope.mjs` lo deshace byte a byte antes
+de la inversa de la 186. `deno check` de `ai-wine-chat` y `scan-food-pairing` sobre una copia de main con el cambio.
+
+Lo que aiRIM recibe por perfil, ya alineado: el recién llegado, orientación general e invitación al test; los
+demás, sus cinco números y «Pondera tus recomendaciones para que encajen con este perfil». No recibe el tipo de vino
+preferido ni qué vinos o regiones conoce ya la persona: para el experto, una «región nueva» no puede evitar lo que
+ya tiene en la bodega. Queda anotado; cambiarlo es ampliar lo que el servidor lee de la cuenta.
+
+Sin verificar: cómo responde el modelo de verdad a cada perfil (hace falta el iPhone con la cuenta de pruebas).

@@ -19,7 +19,7 @@ const wine = (id, n, ratingAt = stamp) => {
   return row;
 };
 const native = (profile, rows) => {
-  const result = calculateLearnedMatchrimProfile(profile, cellarTrainingRows(rows, true), { evidenceStrength: 'native-v2' });
+  const result = calculateLearnedMatchrimProfile(profile, cellarTrainingRows(rows, true), { evidenceStrength: 'native-v4' }); // 185: the server fits like the native app
   return { profile: result.profile, samples: result.samples, confidence: result.confidence };
 };
 globalThis.fetch = async () => { throw new Error('NO_NETWORK_IN_LEARNING230'); };

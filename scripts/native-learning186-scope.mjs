@@ -10,6 +10,12 @@ export function restoreNativeLearning186(file, source) {
   if (file !== 'supabase/functions/_shared/matchrim-profile95.ts') return source;
   const before = 'd1d3ec837920db9ccdd72993e5020bb2dba1ca07c7ca61f4ad8271092c3acfe0';
   if (hash(source) === before) return source;
+  // 185: native requests fit like the app (matchrim-fit-v4.ts); undo exactly that before the 186 inverse.
+  if (hash(source) === '8f01ca5b786a62ca53e08bc859ded3abd2efaf99b45f7e2e66bcdf4cb5636f2e') {
+    source = once(source, "import { fitMatchrimProfileToRatings } from './matchrim-fit-v4.ts';\n\n", '');
+    source = once(source, "  if (strengthAware) {\n    // 185: native requests learn with the same fit as the app (native-v4), so aiRIM and the carta read the\n    // profile Home and the sheets show. Weight is recency only; the rating sets the target distance.\n    const fitted = fitMatchrimProfileToRatings(axes.map(key => profile[key]), valid.map(row => {\n      const age = row.timestamp !== null && newest !== null ? Math.max(0, (newest - row.timestamp) / 86_400_000) : 0;\n      return { values: axes.map(key => row.attributes[key]), rating: row.rating,\n        weight: row.timestamp === null ? 1 : 0.2 + 0.8 * Math.pow(0.5, age / 120) };\n    }));\n    axes.forEach((key, index) => { profile[key] = clamp(Math.round(fitted[index] * 10) / 10); });\n    // 136: dislikes alone say what to avoid, not where the taste is.\n    return { profile, samples, confidence: valid.every(row => row.rating === 'not_for_me') ? Math.min(confidence, 40) : confidence };\n  }\n  const blend = Math.min(0.9, 0.25 + samples * 0.05);\n  const evidenceDenominator = totalWeight;\n",
+      "  const blend = Math.min(0.9, 0.25 + samples * 0.05);\n  const evidenceDenominator = strengthAware ? samples : totalWeight;\n");
+  }
   assert.equal(hash(source), '9339dc69de5fb72a38a7c1af46fa5dad4ff96f0eefce87724d608283a55f27e6');
   source = once(source, 'const readTraining = (value: unknown, native = false): Training95 | null => {',
     'const readTraining = (value: unknown): Training95 | null => {');
