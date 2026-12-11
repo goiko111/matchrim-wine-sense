@@ -666,3 +666,8 @@ fallos de antes. Lovable verificó la coincidencia byte a byte y confirmó el lo
 el 10/12/2026 a las 12:22:43 UTC, sin tocar archivos ni publicar la web. Arranque en producción, sin llamadas al
 modelo: ai-wine-chat `{}` → 400 «message o functionType son obligatorios»; scan-food-pairing `{}` → 422
 `invalid_request` (v13). Afecta a todas las builds nativas instaladas, que ya calculaban native-v4 en la app.
+
+Objetivo de los cinco perfiles cerrado por Goiko («Cerrar así», 11/12) sin respuestas reales del modelo por perfil:
+quedan para cuando el iPhone esté libre (rehacer el test de la cuenta de pruebas, misma pregunta, devolver el
+perfil). Siguen abiertas sus dos decisiones: tanino en blancos y espumosos (A/B/C) y si aiRIM enseña los tres vinos
+de Inicio bajo una respuesta sobre un plato.
