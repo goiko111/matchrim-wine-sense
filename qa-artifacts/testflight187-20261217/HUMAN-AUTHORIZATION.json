@@ -1,0 +1,29 @@
+{
+  "build": 187,
+  "sourceCommit": "d82f9756ac309410f3c641b053201d142348b4ef",
+  "privateBetaOnly": true,
+  "humanExplicitUpload": true,
+  "knownLimitationsAccepted": true,
+  "exactHumanReply": "Sí, sin preguntar",
+  "questionAnswered": "«¿Subo las builds de Matchrim a TestFlight sin preguntarte cuando pasen las pruebas («Sí, sin preguntar») o prefieres que te pregunte cada una («Pregúntame cada build»)?» — the message before it said that with a yes to both things (uploading builds and deploying server functions without asking once the checks pass) builds would be uploaded when their QA finished, with a notice afterwards.",
+  "humanRequestDate": "2026-12-10",
+  "standingAuthorization": "Autonomy level 2 chosen by the owner on 2026-12-10 and confirmed in this session with the reply quoted above: Matchrim builds go to TestFlight without asking once the checks pass, with a notice afterwards. On 2026-12-17 the owner answered «Sí, sigue» to going on with the 187 and later wrote «avísame cuando esté subida la 187».",
+  "acceptanceBasis": "candidate187-r1 (d82f975) passed prepare, compile, native QA (r376, r377, r378, r379) and the signed archive187-r1. Simulator on the compile187-r1 binary: ux187 6/6, ux187b 6/6, ux187c 3/3, ux186 7/7, ux186b 5/5, ux185 16/16, j02-cellar 11/11, j03-home-search 15/15, j10-offline 6/6. check-matchrim-ux187 (5 groups). Full sweep of scripts/check-matchrim*: 233 pass; the same 122 that already failed still fail, none new.",
+  "productChangeFrom186": "Mis vinos: «Buscar en el catálogo» uses the search of Inicio (Winerim's store) and its sheet. A saved wine's vintage can be corrected from «Más opciones»; the sheet then looks for Winerim's row of that vintage. Inicio says when the connection is what is missing. A wine at the dry end of the scale is no longer called «más dulce».",
+  "limits": [
+    "No web publication",
+    "No additional paid calls or budget",
+    "No claim that upload receipt proves installability",
+    "Internal/private TestFlight only; no external review submission"
+  ],
+  "knownLimitations": [
+    "Build 187 itself not exercised on a real iPhone; its changes were seen only in the simulator",
+    "After a vintage correction the wine's verified affinity is no longer shown; the store estimate replaces it only if Winerim lists the wine",
+    "The old cellar search (search-wines) remains on the web",
+    "The aiRIM style rules of the 186 were seen with one real answer only; aiRIM still names grapes without saying they are grapes",
+    "Largest text and no-connection behaviour of the 186 and 187 seen only in the simulator",
+    "With the tannin-not-applicable rule (decision 145) whites, rosés and sparkling score high for people who rejected them; product decision pending",
+    "aiRIM still shows the three Home wines under an answer about a specific dish; product decision pending",
+    "Checks that already failed before still fail (122)"
+  ]
+}
