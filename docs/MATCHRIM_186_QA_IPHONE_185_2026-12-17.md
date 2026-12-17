@@ -60,6 +60,33 @@ búsqueda abre la primera y la comparación por añada se quedaba con la última
 - Sin tocar: la fila de la lista de Mis vinos sigue estimando foto y afinidad con la búsqueda por nombre (una petición
   menos por fila). Sin probar en el simulador ni en el iPhone.
 
+## Segunda pasada: modo oscuro, letra máxima y sin conexión (17/12, 08:15–08:28)
+
+Con permiso de Goiko («Sí, cámbialos»). Ajustes apuntados antes y comprobados después en el árbol de Ajustes: aspecto
+«Claro» con «Automático» apagado; «Tamaños más grandes» apagado y control al 50 %; modo avión apagado. Los tres quedaron
+como estaban. Al cambiar el modo avión el runner pierde la conexión con el teléfono unos segundos (la pasada que lo
+cambia termina en error); la siguiente pasada ya funciona.
+
+| n.º | Gravedad | Qué pasa | Estado |
+|---|---|---|---|
+| 14 | Media | Letra máxima, cata guiada: al contestar o pulsar «Repetir» la tarjeta cambia de alto y la pantalla se queda donde estaba; el título del paso nuevo quedaba hasta dos pantallas más arriba. | Arreglado en la rama |
+| 15 | Baja | Letra máxima, cata guiada: el margen interior de la tarjeta crece con la letra y deja una columna de 298 de 440 puntos. | Arreglado en la rama |
+| 16 | Media | Sin conexión, aiRIM: la pregunta vuelve al campo, desaparecen las preguntas rápidas y a los 8 s no queda ningún mensaje que diga qué ha pasado. | Pendiente |
+| 17 | Media | Sin conexión, Mis vinos: los contadores dicen «En bodega, 0 · Por probar, 0 · Probados, 0» con los vinos guardados en la lista. | Pendiente |
+| 18 | Baja | Sin conexión, Inicio: «No hemos podido cargar tus gustos» sin decir que falta la conexión, y sin las recomendaciones que ya estaban en el teléfono. | Pendiente |
+| 19 | Sin confirmar | Sin conexión, Perfil: a los 3 s seguía en «Cargando tu perfil Matchrim»; la lectura a los 15 s se perdió con el corte del runner. | Por repetir en el simulador |
+| 20 | Mejora | Matchrim no tiene tema oscuro: con el iPhone en oscuro se queda en claro (se lee bien; nada roto). En un restaurante de noche la pantalla blanca molesta. | Propuesta |
+| 21 | Ya conocido | Letra máxima, Inicio: «Botella o carta» y «Comida y vino» ocupan una pantalla cada uno; la primera recomendación está tres pantallas abajo. | Pendiente |
+
+Bien: la búsqueda sin conexión dice «No hemos podido buscar. Comprueba la conexión.» con «Reintentar» y «Añadir a mano»;
+la ficha de un vino guardado abre sin red; al volver la red, Inicio, Mis vinos y Perfil se recuperan solos.
+
+Arreglo de 14 y 15 (`GuidedTasting185.tsx`): tras cada cambio de paso, si el principio de la tarjeta queda fuera de la
+zona que se desplaza, se trae de vuelta; márgenes fijos con la letra de accesibilidad. En el simulador con la 185 la
+prueba nueva `harness/ux186.mjs` daba 2 de 7 con letra máxima; con el arreglo, 7 de 7 a letra máxima y a letra normal,
+y `ux185` sigue en 16 de 16 en las dos.
+
 ## Capturas que no se enseñan
 
-`vivino-walk/runs/k04` (el correo de la cuenta en Perfil) y `runs/k15`–`k17` (selector de fotos y la foto elegida).
+`vivino-walk/runs/k04` y `runs/s13`–`s16` (el correo de la cuenta en Perfil), `runs/k15`–`k17` (selector de fotos y la
+foto elegida) y `runs/s01`–`s02`, `s10`–`s11`, `s15` (pantalla raíz de Ajustes).

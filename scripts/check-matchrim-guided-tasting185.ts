@@ -88,4 +88,12 @@ test('The sheet shows it inside «A qué sabe», with three one-tap answers, a w
   assert.equal((view.match(/min-h-11/g) ?? []).length >= 4, true, 'every control is at least 44 pt tall');
 });
 
+test('186: a new step brings the card back into view, and the card keeps its width with the largest text', () => {
+  const card = fs.readFileSync('src/components/GuidedTasting185.tsx', 'utf8');
+  assert.match(card, /if \(top < 0 \|\| top > view\.height \* 0\.6\) node\.scrollIntoView\(\{ block: 'start' \}\)/);
+  assert.match(card, /const top = node\.getBoundingClientRect\(\)\.top - view\.top;/, 'measured against the scrolling part of the sheet');
+  assert.match(card, /if \(!mounted\.current\) \{ mounted\.current = true; return; \}/, 'opening the sheet does not move it');
+  assert.equal(card.split('<section ref={box} ').length - 1, 2, 'both states of the card can be brought into view');
+  assert.equal(card.split('[html.matchrim-accessibility-text_&]:px-[14px]').length - 1, 2);
+});
 console.log(`check-matchrim-guided-tasting185: ${groups} groups ok`);

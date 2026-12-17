@@ -15,12 +15,28 @@ export const GuidedTasting185 = ({ steps, wineId }: { steps: TastingStep185[]; w
   const title = useRef<HTMLHeadingElement>(null);
   useEffect(() => { setAnswers(readTasting185(wineId)); setAt(null); }, [wineId]);
   // The new step is announced to VoiceOver: focus goes to its title.
-  useEffect(() => { if (at !== null) title.current?.focus({ preventScroll: true }); }, [at]);
+  // 186 (owner's iPhone, largest text): the card changes height with every step (a summary of almost three screens
+  // gives way to a step, a step with a long quote to the next one) and the screen stayed where it was, two screens
+  // below the new title. When the top of the card is out of sight after a change, the card is brought back to it.
+  const box = useRef<HTMLElement>(null), mounted = useRef(false);
+  useEffect(() => {
+    if (at !== null) title.current?.focus({ preventScroll: true });
+    if (!mounted.current) { mounted.current = true; return; }
+    const node = box.current; if (!node) return;
+    // Measured against the part of the sheet that scrolls (it starts below the sheet's own bar), not the window.
+    let view = { top: 0, height: window.innerHeight };
+    for (let up = node.parentElement; up; up = up.parentElement) {
+      const flow = getComputedStyle(up).overflowY;
+      if (flow === 'auto' || flow === 'scroll') { view = up.getBoundingClientRect(); break; }
+    }
+    const top = node.getBoundingClientRect().top - view.top;
+    if (top < 0 || top > view.height * 0.6) node.scrollIntoView({ block: 'start' });
+  }, [at]);
   if (steps.length < 2) return null;
   const save = (next: TastingAnswers185) => { setAnswers(next); writeTasting185(wineId, next); };
   const summary = tastingSummary185(steps, answers), started = steps.some(step => answers[step.id]);
   const first = Math.max(0, steps.findIndex(step => !answers[step.id]));
-  if (at === null) return <section className="mt-4 rounded-2xl bg-stone-100 px-4 py-3" aria-label="Cata guiada" data-testid="guided-tasting185">
+  if (at === null) return <section ref={box} className="mt-4 scroll-mt-[12px] rounded-2xl bg-stone-100 px-4 py-3 [html.matchrim-accessibility-text_&]:px-[14px] [html.matchrim-accessibility-text_&]:py-[12px]" aria-label="Cata guiada" data-testid="guided-tasting185">
     <h5 className="text-base font-semibold text-stone-950">Cata guiada</h5>
     {!started && <p className="mt-1 text-sm leading-6 text-stone-700">{steps.length === 3 ? 'Tres' : 'Dos'} pasos cortos mientras lo bebes: te digo qué buscar y tú me dices si lo notas.</p>}
     {started && <><p className="mt-1 text-sm font-semibold leading-6 text-stone-900" data-testid="guided-summary185">{summary ?? `Llevas ${steps.filter(step => answers[step.id]).length} de ${steps.length} pasos.`}</p>
@@ -37,7 +53,7 @@ export const GuidedTasting185 = ({ steps, wineId }: { steps: TastingStep185[]; w
   </section>;
   const step = steps[at], current = answers[step.id];
   const answer = (value: TastingAnswer185) => { save({ ...answers, [step.id]: value }); setAt(at + 1 < steps.length ? at + 1 : null); };
-  return <section className="mt-4 rounded-2xl bg-stone-100 px-4 py-3" aria-label="Cata guiada" data-testid="guided-tasting185">
+  return <section ref={box} className="mt-4 scroll-mt-[12px] rounded-2xl bg-stone-100 px-4 py-3 [html.matchrim-accessibility-text_&]:px-[14px] [html.matchrim-accessibility-text_&]:py-[12px]" aria-label="Cata guiada" data-testid="guided-tasting185">
     <p className="text-xs font-semibold uppercase tracking-wide text-stone-600">Paso {at + 1} de {steps.length}</p>
     <h5 ref={title} tabIndex={-1} className="mt-1 text-xl font-bold text-stone-950 outline-none" data-testid="guided-step185">{step.title}</h5>
     <p className="mt-1 text-sm leading-6 text-stone-700">{step.how}</p>
