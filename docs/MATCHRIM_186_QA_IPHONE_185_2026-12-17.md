@@ -164,6 +164,22 @@ Hallazgos nuevos, arreglados en la rama para la 188:
 Tras guardar la añada, la ficha vuelve arriba (enseña la añada nueva en la cabecera). El vino de prueba se guardó sin
 valorar y se borró al terminar (Probados vuelve a 13).
 
+## La 188: el nivel de la persona (17/12)
+
+Primera parte del bloque D del goal. Perfil pregunta «¿Cuánto sabes de vino?» (Empiezo · Me defiendo · Sé bastante),
+debajo de la frase del paladar. La respuesta se guarda en el teléfono, por cuenta, y no toca el perfil de gustos. Sin
+respuesta, la app habla como hasta ahora.
+
+- Ficha del vino («Por qué encaja contigo»): con «Sé bastante» las mismas líneas y las mismas caras, con palabras de
+  cata («Tiene más tanino…», «Tiene menos acidez…») en vez de «Es más áspero en boca…», «Es menos fresco…».
+- aiRIM: la app añade una instrucción según el nivel (a quien empieza, sin palabras de cata ni uvas sin explicar; a
+  quien sabe, sin simplificar). Sin ver con respuestas reales.
+- Aún no cambia: la cata guiada, la carta del restaurante, ni hay pregunta en la bienvenida (decisión de Goiko).
+
+`check-matchrim-level188` (3 grupos; comprueba que ningún nivel quita una línea ni cambia su cara). Simulador
+`harness/ux188.mjs` 8/8 a letra normal y a la más grande; `ux187b` 6/6 a la más grande con el campo de añada pulido.
+Batería completa: fallan las mismas 122; `check-matchrim-consumer95-airim` puesta al día.
+
 ## Capturas que no se enseñan
 
 `vivino-walk/runs/k04` y `runs/s13`–`s16` (el correo de la cuenta en Perfil), `runs/k15`–`k17` (selector de fotos y la
