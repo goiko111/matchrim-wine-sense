@@ -1,0 +1,30 @@
+{
+  "build": 188,
+  "sourceCommit": "09e2b4d76402a28d6b062d566feb1de184b0f55f",
+  "privateBetaOnly": true,
+  "humanExplicitUpload": true,
+  "knownLimitationsAccepted": true,
+  "exactHumanReply": "Sí, sin preguntar",
+  "questionAnswered": "«¿Subo las builds de Matchrim a TestFlight sin preguntarte cuando pasen las pruebas («Sí, sin preguntar») o prefieres que te pregunte cada una («Pregúntame cada build»)?» — the message before it said that with a yes to both things (uploading builds and deploying server functions without asking once the checks pass) builds would be uploaded when their QA finished, with a notice afterwards.",
+  "humanRequestDate": "2026-12-10",
+  "standingAuthorization": "Autonomy level 2 chosen by the owner on 2026-12-10 and confirmed in this session with the reply quoted above: Matchrim builds go to TestFlight without asking once the checks pass, with a notice afterwards. On 2026-12-17 the owner answered «Ya está instalada» about the 187; that reply did not mention the 188.",
+  "acceptanceBasis": "candidate188-r1 (09e2b4d) passed prepare, compile, native QA (r380, r381, r382, r383) and the signed archive188-r1. Simulator on the compile188-r1 binary: ux188 8/8, ux187 6/6, ux187b 6/6, ux187c 3/3, ux186 7/7, ux186b 5/5, ux185 16/16, j02-cellar 11/11, j03-home-search 15/15, j10-offline 6/6; j08-airim 3/4 with the step that already failed on the 185 binary (the question is not found in the box after leaving and coming back in the mocked chat). With the branch web at the largest text: ux188 8/8, ux187b 6/6. check-matchrim-level188 (3 groups), check-matchrim-ux187 (5). Full sweep of scripts/check-matchrim*: the same 122 that already failed still fail, none new.",
+  "productChangeFrom187": "Perfil asks «¿Cuánto sabes de vino?» (Empiezo, Me defiendo, Sé bastante); the answer stays on the phone and does not change the taste profile. The wine sheet says «Por qué encaja contigo» with tasting words for whoever knows a lot, and aiRIM receives the level with each question. The vintage field of a saved wine selects its year when touched and opens in view.",
+  "limits": [
+    "No web publication",
+    "No additional paid calls or budget",
+    "No claim that upload receipt proves installability",
+    "Internal/private TestFlight only; no external review submission"
+  ],
+  "knownLimitations": [
+    "Build 188 itself not exercised on a real iPhone; its changes were seen only in the simulator",
+    "The level is asked only in Perfil, not in the welcome; owner's decision pending",
+    "The level does not change the guided tasting nor the restaurant list yet",
+    "aiRIM's answers by level were not checked against real answers",
+    "The level is kept on the phone: it does not follow the account to another device",
+    "Largest text and no-connection behaviour of the 186 and 187 seen only in the simulator",
+    "With the tannin-not-applicable rule (decision 145) whites, rosés and sparkling score high for people who rejected them; product decision pending",
+    "aiRIM still shows the three Home wines under an answer about a specific dish; product decision pending",
+    "Checks that already failed before still fail (122)"
+  ]
+}
