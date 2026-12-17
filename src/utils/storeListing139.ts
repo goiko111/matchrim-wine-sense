@@ -49,7 +49,8 @@ export const matchListing139 = (line: ListingLine139, rows: readonly PublicGloba
     const price = (row as { bottlePrice?: number | null }).bottlePrice;
     if (typeof price === 'number') prices.set(id, [...(prices.get(id) ?? []), price]);
     if (row.photo && !photos.has(id)) photos.set(id, row.photo);
-    const better = !previous || (read.vintage && year === read.vintage)
+    // 186: of two rows of the asked vintage the first stays (the store's own order, the row the search list opens).
+    const better = !previous || (read.vintage && year === read.vintage && String(previous.row.vintage ?? '') !== read.vintage)
       || (String(previous.row.vintage ?? '') !== read.vintage && Number(row.vintage ?? 0) > Number(previous.row.vintage ?? 0));
     if (better) wines.set(id, { row, attributes });
   }

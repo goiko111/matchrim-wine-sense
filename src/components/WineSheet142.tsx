@@ -5,6 +5,7 @@ import { ownRating184, ownRatingText184 } from '@/utils/ownRating184';
 import { EvolutionAdvice166 } from '@/components/EvolutionAdvice166';
 import { FlavourCards157 } from '@/components/FlavourCards157';
 import { GuidedTasting185 } from '@/components/GuidedTasting185';
+import { vintageGap186 } from '@/utils/savedWinerimRow186';
 import { guidedTasting185 } from '@/utils/guidedTasting185';
 import { loadStyleWord164 } from '@/utils/styleWord164';
 import { WineOrigin164 } from '@/components/WineMap164';
@@ -43,9 +44,11 @@ export const WinerimRich142 = ({ row, profile, vintage, onRelated }: { row: Publ
   const data = detail?.id === row.id ? detail.data : null;
   const attributes = usableStoreSensory138(row);
   const year = vintage ? String(vintage) : row.vintage ? String(row.vintage) : '';
+  // 186: the bottle is of one vintage and Winerim's data of another: say so, and keep quiet about when to drink it.
+  const gap186 = vintageGap186(vintage, row.vintage);
   const facts: Array<[typeof Wine, string]> = ([[Wine, row.type ? formatWineType(row.type) : ''], [MapPin, [row.region, row.country ? formatCountryName(row.country) : ''].filter(Boolean).join(', ')],
     [Grape, grapeNames(row).join(', ')], [Calendar, year ? `Añada ${year}` : ''], [Thermometer, [data?.temperature ? `Sírvelo a ${data.temperature}` : '', data?.alcohol ?? ''].filter(Boolean).join(' · ')],
-    [Hourglass, data?.drink ?? ''], [Award, data?.classification?.name ?? '']] as Array<[typeof Wine, string]>)
+    [Hourglass, gap186 ? '' : data?.drink ?? ''], [Award, data?.classification?.name ?? '']] as Array<[typeof Wine, string]>)
     .filter(([, value]) => value);
   const pairs = (items: Array<[string, string | null | undefined]>) => items.filter((item): item is [string, string] => Boolean(item[1]));
   const note144 = pairs([['A la vista', data?.appearance], ['En nariz', data?.nose], ['En boca', data?.palate], ['Cuerpo', data?.body], ['Estructura', data?.structure], ['Final', data?.finish]]);
@@ -55,6 +58,7 @@ export const WinerimRich142 = ({ row, profile, vintage, onRelated }: { row: Publ
     {facts.length > 0 && <ul className={`${card} divide-y divide-stone-100 px-4 [html.matchrim-accessibility-text_&]:px-[12px]`} aria-label="Datos del vino" data-testid="winerim-facts140">
       {facts.map(([Icon, value]) => <li key={value} className="flex items-center gap-3 py-3 text-sm text-stone-900 [html.matchrim-accessibility-text_&]:gap-[8px]"><Icon className="h-5 w-5 shrink-0 text-stone-500 [html.matchrim-accessibility-text_&]:h-[24px] [html.matchrim-accessibility-text_&]:w-[24px]" aria-hidden="true" /><span className="min-w-0 [overflow-wrap:anywhere]">{value}</span></li>)}
     </ul>}
+    {gap186 && <p className="-mt-3 px-1 text-xs leading-5 text-stone-600" data-testid="winerim-vintage-gap186">{gap186}</p>}
     {attributes && <section aria-labelledby={`taste142-${row.id}`}>
       <h4 id={`taste142-${row.id}`} className={heading}>Cómo es</h4>
       <div className="mt-3 space-y-2">{axes.filter(([key]) => !(key === 'tannin' && attributes.tannin === 0)).map(([key, mine, low, high]) => {

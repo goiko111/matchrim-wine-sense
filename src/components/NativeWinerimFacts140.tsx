@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { NativeWinePhoto98 } from '@/components/NativeWinePhoto98';
-import { estimateListing139 } from '@/utils/storeListing139';
+import { savedWinerimRow186, type SavedReference186 } from '@/utils/savedWinerimRow186';
 import type { PublicGlobalRow103 } from '@/utils/nativeGlobalCatalogue103';
 import type { MatchrimProfileLike } from '@/utils/matchrimPassport';
 import { WinerimRich142 } from '@/components/WineSheet142';
@@ -12,14 +12,16 @@ export const WinerimFactsList140 = ({ row, vintage, profile }: { row: PublicGlob
 // 140: the scanned-bottle sheet sent people to Safari («Ver ficha original Winerim») and showed no bottle. It now
 // shows, inside the app, the same photo and Winerim data as the search sheet. Renders nothing when the store has no
 // such wine. `part` lets the caller place the photo at the top and the data further down from one lookup each.
-export const NativeWinerimFacts140 = ({ identity, part, profile }: { identity: { name: string; producer?: string | null; vintage?: string | number | null }; part: 'photo' | 'facts' | 'link'; profile?: MatchrimProfileLike | null }) => {
-  const key = JSON.stringify([identity.name, identity.producer]);
+// 186: `saved` is the public row the wine was saved from (Mis vinos): the sheet opens that row, not whichever the
+// name search answers today, and the bottle's vintage now counts when choosing (see savedWinerimRow186).
+export const NativeWinerimFacts140 = ({ identity, part, profile, saved }: { identity: { name: string; producer?: string | null; vintage?: string | number | null }; part: 'photo' | 'facts' | 'link'; profile?: MatchrimProfileLike | null; saved?: SavedReference186 }) => {
+  const key = JSON.stringify([identity.name, identity.producer, identity.vintage ?? null, saved?.id ?? null]);
   const [found, setFound] = useState<{ key: string; row: PublicGlobalRow103 } | null>(null);
   useEffect(() => {
     if (!identity.name?.trim() || !identity.producer?.trim()) return;
     const controller = new AbortController();
-    void estimateListing139({ name: identity.name, producer: identity.producer, vintage: identity.vintage }, controller.signal).then(match => {
-      if (!controller.signal.aborted && match?.kind === 'exact') setFound({ key, row: match.estimate.row });
+    void savedWinerimRow186(identity, saved, controller.signal).then(row => {
+      if (!controller.signal.aborted && row) setFound({ key, row });
     }, () => undefined);
     return () => controller.abort();
     // eslint-disable-next-line react-hooks/exhaustive-deps

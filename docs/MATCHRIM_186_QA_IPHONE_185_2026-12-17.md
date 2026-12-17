@@ -1,0 +1,65 @@
+# Matchrim 185 en el iPhone de Goiko — primera pasada del QA completo (17-dic-2026)
+
+Goiko (17/12): «Tienes la 185 en mi móvil. Puedes hacer QA completo de la App y buscar mejoras, corregir errores o
+ampliar funcionalidades? […] Esta app va enfocada desde los que se introducen en el mundo del vino a hasta aquellos
+que son expertos». Goal propuesto y casillas: `~/ClaudeCode/matchrim-tarde-20261109/GOAL_MATCHRIM_2026-12-17.md`.
+Teléfono libre («Sí, está libre»), cuenta de pruebas, runner `walk.py` (pasadas k01–k25, 07:52–08:1x).
+
+## Recorrido hecho
+
+Inicio · ficha de un vino recomendado · cata guiada entera · Perfil · Mis vinos (bodega y probados) · aiRIM (pregunta
+de quien empieza y pregunta de experta) · búsqueda por nombre · ficha desde la búsqueda · valorar · ficha en Mis vinos ·
+borrar · Escanear (pantalla y selector de fotos) · modo restaurante con la carta guardada (39 platos, 74 vinos) y
+maridajes · guía de ayuda.
+
+Sin hacer en esta pasada: escanear una etiqueta y una carta nuevas (la foto elegida a ciegas no era una botella),
+test de gustos, compartir, estilos, horizontal, letra máxima, modo oscuro y sin conexión (ajustes de iOS: piden permiso).
+
+## Lo que funciona
+
+- **Cata guiada (nueva en la 185)**: aparece en la ficha del catálogo y en la de Mis vinos; tres pasos, «Lo noto / No lo
+  noto / No sé», resumen, «Cambiar» y «Repetir». El paso del final nombra lo que la nota dice que queda.
+- Búsqueda: resultados al momento. Ficha: afinidad, motivos, datos, «Cómo es», maridajes, sabores, cómo se hace, bodega,
+  mapa, vinos parecidos.
+- aiRIM contesta en unos 10 s. Maridajes de la carta: 12 parejas en menos de 20 s, con el motivo en palabras llanas.
+- Guardar como probado, borrar con confirmación, guía de seis pasos.
+
+## Hallazgos
+
+| n.º | Gravedad | Para quién | Qué pasa | Estado |
+|---|---|---|---|---|
+| 1 | Grave | Experta | Roda I Reserva 2020 valorado desde la búsqueda: en Mis vinos la ficha enseñaba el texto, el alcohol (13,5 %) y «Mejor en 2022–2030 (bebible 2017–2034)» de otra añada bajo la etiqueta «Añada 2020». | Arreglado en la rama (abajo) |
+| 2 | Media | Experta | En Mis vinos no se puede corregir la añada de un vino guardado (ni desde «Más opciones»). | Pendiente |
+| 3 | Media | Empieza | aiRIM, a «No sé de vino, ¿por dónde empiezo?»: recomienda «godello» y «mencia» (sin tilde) y habla de taninos y acidez sin explicar nada ni decir qué hacer después. | Pendiente (servidor) |
+| 4 | Media | Todas | aiRIM dice «Por lo que me cuentas, ese estilo parece encajar…» cuando la persona no ha contado nada: lo saca del perfil. | Pendiente (servidor) |
+| 5 | Media | Todas | El texto de aiRIM recomienda godello y mencía y debajo salen tres vinos del catálogo que son otra cosa (clarete, cava rosado, tinto de Conca de Barberà). Ya estaba preguntado a Goiko. | Decisión abierta |
+| 6 | Media | Experta | aiRIM, a «Roda I Reserva 2016 y 2019, ¿en qué se diferencian y cuál abro antes?»: respuesta genérica («el 2016 probablemente más evolucionado»), sin usar las fichas de esas añadas que Winerim sí tiene. | Pendiente (servidor) |
+| 7 | Baja | Experta | La ficha dice «Es más dulce de lo que sueles preferir, por poco» de un tinto seco (dulzor 2 frente a 1). | Pendiente |
+| 8 | Baja | Experta | La búsqueda enseña «T97-Roda I Reserva D.O Rioja»: el código interno de una carta. Además «Roda I» y «Roda I Reserva» salen como dos vinos. | Pendiente (datos de Winerim) |
+| 9 | Baja | Todas | Tras valorar en la ficha de la búsqueda solo queda «Ver mis vinos»: para cambiar la valoración o apuntar la nota hay que salir. | Pendiente |
+| 10 | Baja | Todas | Escanear → «Últimos escaneos» lista consultas de aiRIM («Encontrar vino: Mencía…»), no los escaneos de botellas. | Pendiente |
+| 11 | Baja | Todas | aiRIM: el botón de enviar va en su propia fila bajo el campo y deja una franja vacía. | Pendiente |
+| 12 | Baja | Todas | Perfil dice «ajustados con 2 vinos valorados» y Mis vinos tiene 13 probados: no explica por qué solo cuentan 2. | Pendiente |
+| 13 | Sin confirmar | Todas | Una foto que no era una etiqueta se leyó como vino y la app ofreció guardarla con el texto leído. No sé qué foto era (no la miré). | Por reproducir en el simulador |
+
+## Arreglo del n.º 1 (hacia la 186)
+
+Causa, reproducida fuera del teléfono contra la tienda pública: la ficha de Mis vinos volvía a buscar el vino por
+nombre. La búsqueda por lotes contesta una sola fila (id 209231, añada 2022) y la ficha la enseñaba con la añada de la
+botella encima. Además, la tienda tiene dos filas con añada 2020 (3348 y 4332) con contenidos distintos: la lista de
+búsqueda abre la primera y la comparación por añada se quedaba con la última.
+
+- `src/utils/savedWinerimRow186.ts` (nuevo): la ficha guardada abre la misma fila pública desde la que se guardó
+  (`place_details.winerim_public_catalogue`); si no la hay, la de la añada de la botella; si Winerim no tiene esa añada,
+  lo que estime la búsqueda.
+- `WinerimRich142`: cuando la botella es de una añada y los datos de otra (o de ninguna), lo dice bajo los datos y no
+  enseña la ventana de consumo.
+- `matchListing139`: de dos filas de la añada pedida se queda la primera, la misma que abre la lista.
+- Comprobación: `npx tsx scripts/check-matchrim-saved-row186.ts` (5 grupos). Contra la tienda real: botella 2020 → fila
+  3348; 2016 → 1463; 2012 (Winerim no la tiene) → fila de 2020 con el aviso.
+- Sin tocar: la fila de la lista de Mis vinos sigue estimando foto y afinidad con la búsqueda por nombre (una petición
+  menos por fila). Sin probar en el simulador ni en el iPhone.
+
+## Capturas que no se enseñan
+
+`vivino-walk/runs/k04` (el correo de la cuenta en Perfil) y `runs/k15`–`k17` (selector de fotos y la foto elegida).

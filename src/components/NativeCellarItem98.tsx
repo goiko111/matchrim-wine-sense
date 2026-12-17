@@ -185,7 +185,7 @@ export const NativeCellarItem98 = ({ native, wine, snapshot, resolveImage, sheet
             {sheet?.verified}{reference?.catalogue_vintage === null && <p className="pb-3 text-xs leading-5 text-stone-600">Referencia sin añada. No confirma los datos sensoriales de tu botella.</p>}
           </details>}
           {/* 140: the Winerim sheet is shown here, inside the app; the link that opened Safari is gone. */}
-          <div className="empty:hidden" data-testid="cellar-winerim-facts140"><NativeWinerimFacts140 identity={identity} part="facts" profile={snapshot?.profile ?? null} /></div>
+          <div className="empty:hidden" data-testid="cellar-winerim-facts140"><NativeWinerimFacts140 identity={identity} part="facts" profile={snapshot?.profile ?? null} saved={reference ? { id: reference.id, slug: reference.slug } : null} /></div>
           <details className={`group min-w-0 px-4 ${card143}`} data-testid="native-cellar-more141">
             <summary aria-label="Más opciones" className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 py-3 text-sm font-semibold text-stone-800"><span aria-hidden="true">Más opciones</span><ChevronDown className="h-4 w-4 shrink-0 transition-transform group-open:rotate-180" aria-hidden="true" /></summary>
             {sheet?.more}
