@@ -4,6 +4,8 @@ import { useRatedWines157 } from '@/hooks/useRatedWines157';
 import { ownRating184, ownRatingText184 } from '@/utils/ownRating184';
 import { EvolutionAdvice166 } from '@/components/EvolutionAdvice166';
 import { FlavourCards157 } from '@/components/FlavourCards157';
+import { GuidedTasting185 } from '@/components/GuidedTasting185';
+import { guidedTasting185 } from '@/utils/guidedTasting185';
 import { loadStyleWord164 } from '@/utils/styleWord164';
 import { WineOrigin164 } from '@/components/WineMap164';
 import { useEffect, useState, type ReactNode } from 'react';
@@ -78,6 +80,8 @@ export const WinerimRich142 = ({ row, profile, vintage, onRelated }: { row: Publ
       <h4 id={`note142-${row.id}`} className={heading}>A qué sabe</h4>
       <FlavourCards157 texts={[data.nose, data.palate, data.finish]} wineId={String(row.id)} />
       {data.personality && <p className="mt-2 text-base leading-7 text-stone-800">{data.personality}</p>}
+      {/* 185: the note as up to three steps to follow while drinking (smell, taste, finish), each with a one-tap answer. */}
+      <GuidedTasting185 steps={guidedTasting185(data, attributes)} wineId={String(row.id)} />
       {/* 144: the whole tasting note of Winerim (sight, nose, mouth, body, structure, finish), each part with its name. */}
       {note144.length > 0 && <details className="mt-1"><summary className={more}>Leer la nota de cata</summary>
         <dl className="space-y-3 pb-2 text-sm leading-6 text-stone-700">{note144.map(([label, value]) => <div key={label}><dt className="font-semibold text-stone-950">{label}</dt><dd>{value}</dd></div>)}</dl></details>}

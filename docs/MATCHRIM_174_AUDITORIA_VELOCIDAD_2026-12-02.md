@@ -671,3 +671,17 @@ Objetivo de los cinco perfiles cerrado por Goiko («Cerrar así», 11/12) sin re
 quedan para cuando el iPhone esté libre (rehacer el test de la cuenta de pruebas, misma pregunta, devolver el
 perfil). Siguen abiertas sus dos decisiones: tanino en blancos y espumosos (A/B/C) y si aiRIM enseña los tres vinos
 de Inicio bajo una respuesta sobre un plato.
+
+## Cata guiada en la ficha y consulta «Dónde beber» (17/12, hacia la 185)
+
+Goiko (16/12) propuso dos líneas nuevas y contestó «Sí, las dos» a empezarlas.
+
+**Cata guiada (hecha en la rama, sin build todavía).** Dentro de «A qué sabe», bajo las fotos de aromas, la ficha ofrece hasta tres pasos para seguir mientras se bebe: huele, prueba y el final. Cada paso pide una sola cosa y se contesta con un toque («Lo noto», «No lo noto», «No sé»); al contestar pasa al siguiente y al acabar queda un resumen donde cada respuesta se puede cambiar.
+
+- Solo usa lo que Winerim dice de ese vino: las familias de aromas que nombra la nota (las mismas de las fotos), los números de sabor para la boca (taninos, dulzor, acidez o cuerpo) y la frase del final. Una parte sin datos no da paso; con menos de dos pasos no se ofrece la cata.
+- Las respuestas se guardan en el teléfono por vino (`matchrim.cata185.v1`) y no cambian el perfil de gustos. Si más adelante deben enseñar al perfil, es una decisión aparte.
+- Archivos: `src/utils/guidedTasting185.ts`, `src/components/GuidedTasting185.tsx`, una línea en `WineSheet142.tsx`.
+- Comprobación: `npx tsx scripts/check-matchrim-guided-tasting185.ts` (7 grupos). En el simulador, `harness/ux185.mjs`: 16/16 a letra normal y 16/16 a letra máxima.
+- Sin probar: en el iPhone y con notas reales de Winerim (el simulador usa una nota de prueba).
+
+**«Dónde beber» (pendiente de desarrollo).** Matchrim no puede hoy buscar un vino en varios restaurantes ni tiene un listado de restaurantes con ciudad. Consulta publicada en el tablón: tarea 524, https://tareas.winerim.com/?thread=matchrim-donde-beber-datos-20261217 (consulta vino → restaurantes, recuento por ciudad y cuáles tienen stock por TPV). No se construye nada hasta tener respuesta. Decisión de Goiko para después: si aparecen todos los restaurantes o solo los que acepten.
