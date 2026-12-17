@@ -123,6 +123,25 @@ decisión de producto abierta.
 El vino de prueba se guardó sin valorar y se borró al terminar (Probados vuelve a 13). Las respuestas de la cata
 guiada de ese vino quedan solo en el teléfono. La conversación de aiRIM con la pregunta de prueba sigue en el teléfono.
 
+## Arreglos de la 187 (17/12, 10:30–11:15)
+
+| Hallazgo | Arreglo | Prueba |
+|---|---|---|
+| 22 · el buscador de Mis vinos no encontraba lo que encuentra el de Inicio | Mis vinos usa el buscador de Inicio (tienda de Winerim) y su ficha «El vino y tú»; al guardar desde ella la lista se relee (`NativeCellarSearch187.tsx`). El buscador antiguo queda solo en la web. | `harness/ux187.mjs` 6/6 |
+| 2 · no se podía corregir la añada de un vino guardado | «Más opciones» ofrece «Corregir la añada (2020)» o «Poner la añada»: cuatro cifras entre 1900 y el año en curso, o «No lleva añada» (`CellarVintage187.tsx`). La ficha busca después la fila de Winerim de la añada corregida; la fila guardada solo manda mientras sea de la añada de la botella. | `harness/ux187b.mjs` 6/6 |
+| 18 · Inicio sin conexión no nombraba la conexión | Si el teléfono dice que no hay red: «Parece que no hay conexión. Tus gustos y tus vinos siguen guardados: vuelve a cargar cuando tengas red.» | `harness/ux187c.mjs` 3/3 |
+| 19 · Perfil sin conexión | No era un fallo: a los 35 s termina en «No hemos podido cargar tu test. No necesitas repetirlo. Comprueba la conexión…» con «Reintentar perfil». | `harness/ux187c.mjs` |
+| 7 · «Es más dulce de lo que sueles preferir» en un tinto seco | Un vino en la parte seca de la escala (2 de 5 o menos) se llama seco: «Es seco, aunque algo menos de lo que sueles preferir». | `check-matchrim-ux187` |
+
+Al corregir la añada, la afinidad contrastada del vino (la de la ficha de la añada anterior) deja de enseñarse y pasa a
+la estimación de la tienda si Winerim tiene el vino; si no lo tiene, queda «Aún no tenemos datos de este vino».
+
+`check-matchrim-ux187` 5 grupos. Batería completa del repositorio: 233 pasan y fallan las mismas 122 de antes.
+Simulador con la web de la rama sobre el binario de la 186: ux187 6/6, ux187b 6/6, ux187c 3/3, ux186 7/7, ux186b 5/5,
+ux185 16/16, j02 11/11, j03 15/15, j10 6/6.
+
+Quedan del QA: 5 (decisión abierta), 6 (aiRIM y las añadas), 9, 10, 11, 12, 20 (tema oscuro, propuesta) y 21.
+
 ## Capturas que no se enseñan
 
 `vivino-walk/runs/k04` y `runs/s13`–`s16` (el correo de la cuenta en Perfil), `runs/k15`–`k17` (selector de fotos y la
