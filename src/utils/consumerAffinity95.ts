@@ -58,6 +58,8 @@ const lower: Record<AffinityAttributeInsight['key'], string> = {
   tanico: 'Es más suave en boca (menos taninos) de lo que sueles preferir.',
   afrutado: 'La fruta tiene menos protagonismo del que sueles buscar.',
 };
+/** 189: the sentences above, for whoever rewrites them by level (affinityLevel189). */
+export const AFFINITY_PHRASES95 = { aligned, higher, lower } as const;
 
 export const buildConsumerAffinity = (input: ConsumerAffinityInput): ConsumerAffinityResult => {
   const pending = (reason: 'identity' | 'profile' | 'sensory' | 'score', description: string): ConsumerAffinityResult => ({

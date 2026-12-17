@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Check, HelpCircle, X } from 'lucide-react';
+import type { WineLevel188 } from '@/utils/wineLevel188';
 import { readTasting185, tastingSummary185, writeTasting185, type TastingAnswer185, type TastingAnswers185, type TastingStep185 } from '@/utils/guidedTasting185';
 
 // 185: the guided tasting of a wine sheet (see guidedTasting185.ts). Closed it is one line and a button; open it
@@ -9,7 +10,7 @@ const ANSWERS: [TastingAnswer185, string, typeof Check][] = [['yes', 'Lo noto', 
 const said: Record<TastingAnswer185, string> = { yes: 'Lo notas', no: 'No lo notas', unsure: 'Con dudas' };
 const pill = 'inline-flex min-h-11 items-center justify-center gap-2 rounded-full px-4 text-sm font-semibold [html.matchrim-accessibility-text_&]:w-full';
 
-export const GuidedTasting185 = ({ steps, wineId }: { steps: TastingStep185[]; wineId: string }) => {
+export const GuidedTasting185 = ({ steps, wineId, level = null }: { steps: TastingStep185[]; wineId: string; level?: WineLevel188 | null }) => {
   const [answers, setAnswers] = useState<TastingAnswers185>(() => readTasting185(wineId));
   const [at, setAt] = useState<number | null>(null);
   const title = useRef<HTMLHeadingElement>(null);
@@ -38,7 +39,7 @@ export const GuidedTasting185 = ({ steps, wineId }: { steps: TastingStep185[]; w
   const first = Math.max(0, steps.findIndex(step => !answers[step.id]));
   if (at === null) return <section ref={box} className="mt-4 scroll-mt-[12px] rounded-2xl bg-stone-100 px-4 py-3 [html.matchrim-accessibility-text_&]:px-[14px] [html.matchrim-accessibility-text_&]:py-[12px]" aria-label="Cata guiada" data-testid="guided-tasting185">
     <h5 className="text-base font-semibold text-stone-950">Cata guiada</h5>
-    {!started && <p className="mt-1 text-sm leading-6 text-stone-700">{steps.length === 3 ? 'Tres' : 'Dos'} pasos cortos mientras lo bebes: te digo qué buscar y tú me dices si lo notas.</p>}
+    {!started && <p className="mt-1 text-sm leading-6 text-stone-700">{steps.length === 3 ? 'Tres' : 'Dos'} pasos cortos mientras lo bebes: te digo qué buscar y tú me dices si lo notas.{level === 'starting' ? ' Te explico cómo se hace cada uno. No hay respuestas malas.' : ''}</p>}
     {started && <><p className="mt-1 text-sm font-semibold leading-6 text-stone-900" data-testid="guided-summary185">{summary ?? `Llevas ${steps.filter(step => answers[step.id]).length} de ${steps.length} pasos.`}</p>
       <ul className="mt-1 divide-y divide-stone-200">{steps.map((step, index) => { const answer = answers[step.id];
         return <li key={step.id}><button type="button" className="flex min-h-11 w-full flex-col items-start justify-center gap-1 py-2 text-left text-sm leading-6 text-stone-900" onClick={() => setAt(index)} data-testid={`guided-row185-${step.id}`}>

@@ -106,6 +106,8 @@ import { MenuQuickPreview145 } from '@/components/wine-import/MenuQuickPreview14
 import { EvolutionAdvice166 } from '@/components/EvolutionAdvice166';
 import { clearPendingMenu166, keepPendingMenu166, PENDING_MENU_ID166, PENDING_MENU_RETURN166, readPendingMenu166 } from '@/utils/pendingMenu166';
 import { SaveMenu162, SavedMenus162 } from '@/components/SavedMenus162';
+import { useWineLevel188 } from '@/utils/wineLevel188';
+import { askWaiter189, levelPhrase189, levelPhrases189 } from '@/utils/affinityLevel189';
 import { listSavedMenus162, type SavedMenu162 } from '@/utils/savedMenus162';
 import { NativeWinePhoto98 } from '@/components/NativeWinePhoto98';
 import { estimateListing139, readListingLine139, storeAffinity139, type ListingMatch139 } from '@/utils/storeListing139';
@@ -273,6 +275,7 @@ const WineMenuScannerSession = ({
   onScanComplete,
 }: WineMenuScannerProps = {}) => {
   const { user } = useAuth();
+  const level189 = useWineLevel188(user?.id);
   const navigate = useNavigate();
   const location = useLocation();
   const isNative = Capacitor.isNativePlatform();
@@ -2686,7 +2689,9 @@ const WineMenuScannerSession = ({
                     const result = verdict?.kind === 'estimate' || verdict?.kind === 'likely' ? storeAffinity139(profile139, verdict.estimate.attributes)
                       : nativeMenuWineAffinity(menuDecision.best.wine, scanProfile?.profile ?? null);
                     return <>
-                      {result.state === 'ready' && <p className="text-sm leading-6 text-stone-700">{result.matches.slice(0, 2).join(' ') || result.caution || result.title}</p>}
+                      {result.state === 'ready' && <p className="text-sm leading-6 text-stone-700" data-testid="native-menu-reason189">{levelPhrases189(result.matches.slice(0, 2), level189).join(' ') || (result.caution ? levelPhrase189(result.caution, level189) : '') || result.title}</p>}
+                      {/* 189: «Empiezo» also gets how to ask for it, with the list's own words. */}
+                      {level189 === 'starting' && askWaiter189(menuDecision.best.wine.nombre) && <p className="text-sm leading-6 text-stone-700" data-testid="native-menu-ask189">{askWaiter189(menuDecision.best.wine.nombre)}</p>}
                       {verdict?.kind === 'range' && <p className="text-sm leading-6 text-stone-700">La carta solo indica la bodega: encaja más o menos según cuál de sus vinos sea.</p>}
                       {verdict?.kind === 'likely' && <p className="text-sm leading-6 text-stone-700" data-testid="native-menu-decision-likely140">Probablemente es este vino, por el precio de la carta.</p>}
                       {verdict && verdict.kind !== 'verified' && <p className="text-xs leading-5 text-stone-500" data-testid="native-menu-decision-estimate139">Es una estimación con los datos de la tienda de Winerim.</p>}

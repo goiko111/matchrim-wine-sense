@@ -14,8 +14,11 @@ const key = (ownerId: string | null | undefined) => `matchrim:level188:${ownerId
 const valid = (value: unknown): value is WineLevel188 => value === 'starting' || value === 'some' || value === 'expert';
 
 /** `null` while the person has not answered: the app speaks as it did before the question existed («some»). */
+// 189: the question is also on the first screen of the tour, which can be answered before signing in. That answer
+// (kept under «guest») stands for the account until the account gives its own.
 export const readLevel188 = (ownerId: string | null | undefined): WineLevel188 | null => {
-  try { const value = localStorage.getItem(key(ownerId)); return valid(value) ? value : null; } catch { return null; }
+  try { const value = localStorage.getItem(key(ownerId)); if (valid(value)) return value;
+    const guest = ownerId ? localStorage.getItem(key(null)) : null; return valid(guest) ? guest : null; } catch { return null; }
 };
 export const saveLevel188 = (ownerId: string | null | undefined, level: WineLevel188) => {
   try { localStorage.setItem(key(ownerId), level); window.dispatchEvent(new CustomEvent(EVENT)); } catch { /* the choice lasts while the screen does */ }

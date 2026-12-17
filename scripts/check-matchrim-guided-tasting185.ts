@@ -80,7 +80,7 @@ test('The summary counts what was noticed and never scolds', () => {
 
 test('The sheet shows it inside «A qué sabe», with three one-tap answers, a way back and a way to change each answer', () => {
   const sheet = read('src/components/WineSheet142.tsx'), view = read('src/components/GuidedTasting185.tsx');
-  assert.match(sheet, /<GuidedTasting185 steps=\{guidedTasting185\(data, attributes\)\} wineId=\{String\(row\.id\)\} \/>/);
+  assert.match(sheet, /<GuidedTasting185 steps=\{guidedTasting185\(data, attributes, level189\)\} wineId=\{String\(row\.id\)\} level=\{level189\} \/>/);
   assert(sheet.indexOf('<GuidedTasting185') > sheet.indexOf('>A qué sabe<') && sheet.indexOf('<GuidedTasting185') < sheet.indexOf('Leer la nota de cata'));
   for (const label of ['Lo noto', 'No lo noto', 'No sé', 'Anterior', 'Dejarlo para luego', 'Repetir', 'Cambiar']) assert(view.includes(label), label);
   assert.match(view, /if \(steps\.length < 2\) return null/);

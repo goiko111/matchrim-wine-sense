@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Capacitor } from '@capacitor/core';
 import { ArrowLeft, ArrowRight, Bookmark, Check, CircleHelp, Gauge, MessageCircleMore, ScanLine, Sparkles, UtensilsCrossed, Wine } from 'lucide-react';
 import { TourScene162 } from '@/components/NativeTour162';
+import { WineLevelTour189 } from '@/components/WineLevel188';
 import { useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
@@ -30,6 +31,18 @@ const tour158 = [
   { icon: Bookmark, title: 'Guarda y valora', text: 'Guarda lo que quieres probar, lo que tienes en casa y lo que ya has bebido. Cada vino que valoras afina tu perfil: Matchrim acierta más cuanto más lo usas.' },
   { icon: UtensilsCrossed, title: 'En el restaurante', text: 'Fotografía la carta y di qué vas a comer: verás los vinos ordenados por lo que te gustará y por cómo acompañan al plato. Si tienes una duda, pregunta a aiRIM.' },
 ] as const;
+
+// 189 (found with the largest system text, also on the 188 binary): the card's paddings, the 44-point targets and the
+// width it leaves at the sides are written in rem, and with a 50-pixel rem the two buttons took 870 points of a
+// 557-point card: the text of every screen had zero points left and the tour was two buttons. With that text size
+// the card now scrolls as one column, its paddings and targets stay in points, and each button takes the full width.
+const AX189 = {
+  card: '[html.matchrim-accessibility-text_&]:w-[calc(100%_-_24px)] [html.matchrim-accessibility-text_&]:max-h-[calc(100dvh_-_120px)] [html.matchrim-accessibility-text_&]:gap-[12px] [html.matchrim-accessibility-text_&]:overflow-y-auto [html.matchrim-accessibility-text_&]:p-[16px] [html.matchrim-accessibility-text_&>button:last-child]:h-[44px] [html.matchrim-accessibility-text_&>button:last-child]:w-[44px]',
+  content: '[html.matchrim-accessibility-text_&]:shrink-0 [html.matchrim-accessibility-text_&]:space-y-[12px] [html.matchrim-accessibility-text_&]:overflow-visible',
+  footer: '[html.matchrim-accessibility-text_&]:space-y-[12px] [html.matchrim-accessibility-text_&]:pt-[12px]',
+  row: '[html.matchrim-accessibility-text_&]:flex-col-reverse [html.matchrim-accessibility-text_&]:items-stretch [html.matchrim-accessibility-text_&]:gap-[8px] [html.matchrim-accessibility-text_&>div]:flex [html.matchrim-accessibility-text_&>div>button]:w-full',
+  button: '[html.matchrim-accessibility-text_&]:h-auto [html.matchrim-accessibility-text_&]:min-h-[56px] [html.matchrim-accessibility-text_&]:w-full [html.matchrim-accessibility-text_&]:whitespace-normal [html.matchrim-accessibility-text_&]:px-[14px] [html.matchrim-accessibility-text_&]:py-[10px]',
+};
 
 export default function MatchrimQuickGuide({ existing, ownerId = null, ready = true, hasProfile = false }: { existing: boolean; ownerId?: string | null; ready?: boolean; hasProfile?: boolean }) {
   const native158 = Capacitor.isNativePlatform();
@@ -80,16 +93,18 @@ export default function MatchrimQuickGuide({ existing, ownerId = null, ready = t
       }} aria-label="Ayuda: abrir guía de Matchrim" data-testid="tour-open158"><CircleHelp className="h-5 w-5" />{native158 ? 'Cómo funciona Matchrim' : 'Ayuda'}</Button>
       <Dialog open={open} onOpenChange={(value) => { if (!value) close(); }}>
         <DialogContent
-          className="matchrim-quick-guide flex w-[calc(100%_-_2rem)] max-w-md max-h-[calc(100dvh_-_8rem)] flex-col overflow-hidden rounded-lg p-6 motion-reduce:animate-none [&>button:last-child]:h-11 [&>button:last-child]:w-11 [&>button:last-child]:right-1 [&>button:last-child]:top-1"
+          className={`matchrim-quick-guide flex w-[calc(100%_-_2rem)] max-w-md max-h-[calc(100dvh_-_8rem)] flex-col overflow-hidden rounded-lg p-6 motion-reduce:animate-none [&>button:last-child]:h-11 [&>button:last-child]:w-11 [&>button:last-child]:right-1 [&>button:last-child]:top-1 ${AX189.card}`}
           onOpenAutoFocus={() => { if (!started) { recordOnboardingEvent('started', 0, ownerId); setStarted(true); } }}
           onCloseAutoFocus={(event) => { event.preventDefault(); helpRef.current?.focus(); }}
         >
-          <p className="text-sm font-semibold text-red-800" role="status" aria-live="polite">Matchrim · {step + 1} de {steps.length}</p>
-          <div ref={contentRef} {...swipe162} className="min-h-0 space-y-4 overflow-y-auto overscroll-contain" data-testid="matchrim-guide-content">
+          <p className="text-sm font-semibold text-red-800 [html.matchrim-accessibility-text_&]:pr-[44px]" role="status" aria-live="polite">Matchrim · {step + 1} de {steps.length}</p>
+          <div ref={contentRef} {...swipe162} className={`min-h-0 space-y-4 overflow-y-auto overscroll-contain ${AX189.content}`} data-testid="matchrim-guide-content">
           {/* 162: each step is a small piece of the app that answers to the finger (NativeTour162), not a stock photo. */}
-          {native158 && <div data-testid="tour-hero158" className="h-52 [html.matchrim-accessibility-text_&]:h-auto"><TourScene162 step={step} /></div>}
-          <DialogTitle className="pr-6 text-2xl leading-tight tracking-normal">{steps[step].title}</DialogTitle>
+          {/* 189: with the largest text the little scene took three screens of its own before the title; the text says the same. */}
+          {native158 && <div data-testid="tour-hero158" className="h-52 [html.matchrim-accessibility-text_&]:hidden"><TourScene162 step={step} /></div>}
+          <DialogTitle className="pr-6 text-2xl leading-tight tracking-normal [html.matchrim-accessibility-text_&]:pr-0 [html.matchrim-accessibility-text_&]:text-[1.1rem] [html.matchrim-accessibility-text_&]:[overflow-wrap:anywhere]">{steps[step].title}</DialogTitle>
           <DialogDescription className="text-base leading-6 text-slate-600">{steps[step].text}</DialogDescription>
+          {native158 && step === 0 && <WineLevelTour189 ownerId={ownerId} />}
           {!native158 && step === 0 && (
             <fieldset className="grid gap-2">
               <legend className="sr-only">Primer destino</legend>
@@ -113,12 +128,12 @@ export default function MatchrimQuickGuide({ existing, ownerId = null, ready = t
           {!native158 && step === 4 && <div className="flex items-start gap-3 border-l-2 border-amber-500 pl-3 text-sm leading-6 text-slate-700"><ScanLine className="mt-1 h-5 w-5 shrink-0" /><p>{Capacitor.isNativePlatform() ? 'El análisis con IA envía la foto y sus recortes. El modo local Una etiqueta mantiene la foto en el iPhone y busca solo el texto en Winerim. Puedes cancelar o reintentar.' : 'Antes de analizar, el escáner pide consentimiento para enviar la foto y sus recortes. Si cancelas o falla la conexión, puedes reintentar cuando estés listo.'}</p></div>}
           {!native158 && step === 5 && <div className="flex items-start gap-3 border-l-2 border-red-800 pl-3 text-sm leading-6 text-slate-700"><MessageCircleMore className="mt-1 h-5 w-5 shrink-0" /><p>Si aún no tienes vinos, empieza con una etiqueta o una carta. Revisa la identificación antes de guardar tu primera selección.</p></div>}
           </div>
-          <div className="matchrim-guide-footer shrink-0 space-y-3 border-t border-slate-200 pt-3">
-          <div className="matchrim-guide-primary flex flex-wrap items-center justify-between gap-2">
-            <Button variant="ghost" className="min-h-11" onClick={close}>Saltar guía</Button>
+          <div className={`matchrim-guide-footer shrink-0 space-y-3 border-t border-slate-200 pt-3 ${AX189.footer}`}>
+          <div className={`matchrim-guide-primary flex flex-wrap items-center justify-between gap-2 ${AX189.row}`}>
+            <Button variant="ghost" className={`min-h-11 ${AX189.button}`} onClick={close}>Saltar guía</Button>
             <div className="flex gap-2">
               {step > 0 && !native158 && <Button variant="outline" size="icon" className="h-11 w-11" aria-label="Paso anterior" title="Anterior" onClick={() => setStep(step - 1)}><ArrowLeft className="h-4 w-4" /></Button>}
-              <Button className="min-h-11 gap-2 bg-red-900 hover:bg-red-950" onClick={() => {
+              <Button className={`min-h-11 gap-2 bg-red-900 hover:bg-red-950 ${AX189.button}`} onClick={() => {
                 if (step === steps.length - 1) complete(native158 ? (hasProfile ? '/escanear/etiqueta' : '/matchrim') : target);
                 else { setStep(step + 1); recordOnboardingEvent('step', step + 1, ownerId); }
               }} data-testid="tour-next158">{step === steps.length - 1 ? native158 ? hasProfile ? 'Escanear un vino' : 'Hacer el test' : 'Empezar' : native158 ? 'Siguiente' : 'Continuar'}{!native158 && <ArrowRight className="h-4 w-4" />}</Button>
@@ -126,11 +141,11 @@ export default function MatchrimQuickGuide({ existing, ownerId = null, ready = t
           </div>
           {native158 && <div className="flex flex-col items-center gap-1" data-testid="tour-dots158">
             <div className="flex justify-center">{steps.map((item, index) => <button key={item.title} type="button" aria-label={`Paso ${index + 1} de ${steps.length}: ${item.title}`} aria-current={index === step ? 'step' : undefined}
-              onClick={() => move162(index)} className="flex h-11 w-7 items-center justify-center"><span className={`h-2 rounded-full ${index === step ? 'w-5 bg-red-900' : 'w-2 bg-stone-300'}`} /></button>)}</div>
-            <p className="text-xs text-stone-500" aria-hidden="true">Desliza para pasar de pantalla</p>
+              onClick={() => move162(index)} className="flex h-11 w-7 items-center justify-center [html.matchrim-accessibility-text_&]:h-[44px] [html.matchrim-accessibility-text_&]:w-[32px]"><span className={`h-2 rounded-full [html.matchrim-accessibility-text_&]:h-[10px] ${index === step ? 'w-5 bg-red-900 [html.matchrim-accessibility-text_&]:w-[24px]' : 'w-2 bg-stone-300 [html.matchrim-accessibility-text_&]:w-[10px]'}`} /></button>)}</div>
+            <p className="text-xs text-stone-500 [html.matchrim-accessibility-text_&]:text-center" aria-hidden="true">Desliza para pasar de pantalla</p>
           </div>}
           {!native158 && step === steps.length - 1 && <Button variant="outline" className="min-h-11" onClick={() => complete('/matchrim')}>Crear mi perfil primero</Button>}
-          {native158 && !hasProfile && step === steps.length - 1 && <Button variant="outline" className="min-h-11" onClick={() => complete('/escanear/etiqueta')}>Ahora no: escanear un vino</Button>}
+          {native158 && !hasProfile && step === steps.length - 1 && <Button variant="outline" className={`min-h-11 ${AX189.button}`} onClick={() => complete('/escanear/etiqueta')}>Ahora no: escanear un vino</Button>}
           </div>
         </DialogContent>
       </Dialog>

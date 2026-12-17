@@ -5,6 +5,7 @@
 // the data does not cover gives no step, and a wine with fewer than two steps gives no guided tasting at all.
 // The answers stay on the phone, per wine, and train nothing (like the aromas game of 164).
 import { flavours157, type FlavourId157 } from './flavours157';
+import type { WineLevel188 } from './wineLevel188';
 
 
 export type TastingStepId185 = 'nose' | 'mouth' | 'finish';
@@ -20,7 +21,13 @@ const clean = (text: string | null | undefined) => { const value = (text ?? '').
 
 type Sensory185 = { power: number; acidity: number; sweetness: number; tannin: number } | null | undefined;
 // What to feel in the mouth, from the wine's sensory numbers (0–5). One cue: the one a beginner can check best.
-const mouthCue = (sensory: Sensory185): string | null => !sensory ? null
+// 189: «Sé bastante» gets the same question with the tasting word first and no explanation of it.
+const mouthCue = (sensory: Sensory185, level: WineLevel188 | null = null): string | null => !sensory ? null : level === 'expert'
+  ? (sensory.tannin >= 3.5 ? 'Tanino marcado: ¿te seca las encías?'
+    : sensory.sweetness >= 2.5 ? 'Azúcar residual: ¿lo notas en la punta de la lengua?'
+      : sensory.acidity >= 3.5 ? 'Acidez alta: ¿salivas justo después de tragar?'
+        : sensory.power >= 4 ? 'Cuerpo alto: ¿lo notas denso, con volumen en boca?'
+          : sensory.power <= 2 ? 'Cuerpo ligero: ¿pasa casi sin peso?' : null)
   : sensory.tannin >= 3.5 ? '¿Te deja las encías algo secas, como un té cargado? Eso son los taninos.'
     : sensory.sweetness >= 2.5 ? '¿Notas dulzor en la punta de la lengua?'
       : sensory.acidity >= 3.5 ? '¿Se te hace la boca agua justo después de tragar? Es la acidez, lo que lo hace fresco.'
@@ -39,12 +46,27 @@ const finishCue = (text: string): string | null => { const plain = fold(text), l
   if (/\bfinal medio\b|persistencia media|\bde longitud media\b/.test(plain)) return `La nota habla de un final medio${what}. ¿Dura el sabor tres o cuatro segundos?`;
   return left.length > 0 ? `Busca lo que queda: ${both(left)}.` : null; };
 
-export const guidedTasting185 = (note: { nose?: string | null; palate?: string | null; finish?: string | null }, sensory?: Sensory185): TastingStep185[] => {
+// 189: how each step is done, by level. «Empiezo» is a first tasting: it says how to move the glass, how long to keep
+// the sip and how to count the finish. «Sé bastante» gets the short technical version. The steps, what each one
+// looks for and the quote of the note are the same for everybody (check-matchrim-level189).
+const HOW189: Record<TastingStepId185, { starting: string; expert: string }> = {
+  nose: { starting: 'Apoya la copa en la mesa y hazla girar dos o tres veces. Mete la nariz en la copa y respira despacio. Hazlo dos veces: a la segunda se nota más.',
+    expert: 'Primero a copa parada; después agítala y vuelve a oler.' },
+  mouth: { starting: 'Da un sorbo pequeño y paséalo por toda la boca tres o cuatro segundos antes de tragar. No busques nada más que lo que te pregunto.',
+    expert: 'Un sorbo, pásalo por toda la boca y deja entrar algo de aire.' },
+  finish: { starting: 'Traga y no bebas ni comas nada. Cuenta despacio: uno, dos, tres… hasta que deje de saber.',
+    expert: 'Traga y cuenta los segundos que dura el sabor.' },
+};
+export const guidedTasting185 = (note: { nose?: string | null; palate?: string | null; finish?: string | null }, sensory?: Sensory185, level: WineLevel188 | null = null): TastingStep185[] => {
+  const steps = tastingSteps185(note, sensory, level);
+  return level === 'starting' || level === 'expert' ? steps.map(step => ({ ...step, how: HOW189[step.id][level] })) : steps;
+};
+const tastingSteps185 = (note: { nose?: string | null; palate?: string | null; finish?: string | null }, sensory: Sensory185, level: WineLevel188 | null): TastingStep185[] => {
   const steps: TastingStep185[] = [];
   const nose = named(note.nose);
   if (nose.length > 0) steps.push({ id: 'nose', title: 'Huele', how: 'Mueve la copa, acerca la nariz y respira despacio.', look: `Busca: ${both(nose)}.`, quote: clean(note.nose),
     tip: 'Mueve más la copa y huele con la boca un poco abierta.' });
-  const cue = mouthCue(sensory), palate = named(note.palate, nose.map(item => item.id));
+  const cue = mouthCue(sensory, level), palate = named(note.palate, nose.map(item => item.id));
   if (cue || palate.length > 0) steps.push({ id: 'mouth', title: 'Prueba', how: 'Da un sorbo y pásalo por toda la boca antes de tragar.', look: cue ?? `Busca: ${both(palate)}.`,
     quote: cue ? null : clean(note.palate), tip: 'Prueba con un sorbo más largo y tenlo unos segundos en la boca.' });
   const end = finishText(note.finish, note.palate), endCue = end ? finishCue(end) : null;

@@ -30,8 +30,8 @@ ok('the affinity keeps every fitting trait, the first two as before');
 
 const home = src('components/NativeHome98.tsx');
 assert.match(home, /result\.allMatches\.filter\(text => !said\.has\(text\)\)\.slice\(0, 2\)/); ok('each Home card takes its next unsaid reasons');
-assert.match(home, /fresh\.length \? fresh\.join\(' '\) : result\.allMatches\.length >= 2 \? 'Encaja contigo en lo mismo que los de arriba\.'/); ok('…and with nothing new left, says it fits for the same reasons as the ones above');
-assert.match(home, /own182 \|\| \(result\.score < 80 \? result\.caution : ''\)/); ok('«Muy de tu estilo» is never followed by a caution alone');
+assert.match(home, /fresh\.length \? fresh\.map\(said189\)\.join\(' '\) : result\.allMatches\.length >= 2 \? 'Encaja contigo en lo mismo que los de arriba\.'/); ok('…and with nothing new left, says it fits for the same reasons as the ones above');
+assert.match(home, /own182 \|\| \(result\.score < 80 \? said189\(result\.caution\) : ''\)/); ok('«Muy de tu estilo» is never followed by a caution alone');
 
 const restaurant = src('pages/Restaurant.tsx');
 assert.match(restaurant, /if \(own\) return <p[^>]+data-own184=\{own\}>Para ti: \{ownRatingText184\(own\)\}\.<\/p>/); ok('a pairing with a rated wine says what the person said, not an estimate');

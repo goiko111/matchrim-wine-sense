@@ -5,6 +5,8 @@ import * as Dialog from '@radix-ui/react-dialog';
 import { ArrowRight, Camera, ChevronRight, RefreshCw, Search, UserRound, Utensils, X, ThumbsDown, ThumbsUp } from 'lucide-react';
 import MobileBottomNav from '@/components/MobileBottomNav';
 import MatchrimQuickGuide from '@/components/MatchrimQuickGuide';
+import { useWineLevel188 } from '@/utils/wineLevel188';
+import { levelPhrase189 } from '@/utils/affinityLevel189';
 import { NativeFirstSteps158 } from '@/components/NativeFirstSteps158';
 import { NativeWinePhoto98 } from '@/components/NativeWinePhoto98';
 import { card150, ScorePill150, title150, TypeDot150 } from '@/components/Relief150';
@@ -61,6 +63,8 @@ export const NativeHome98 = ({ ownerId, hasProfile, loading, unavailable, exhaus
   const [liked, setLiked] = useState<{ key: string; ok: boolean } | null>(null);
   // 168: the last scan may already be rated (from the search, from Mis vinos): then Home says so instead of asking again.
   const rated168 = useRatedWines157(Boolean(ownerId));
+  // 189: the reasons of the cards, in the words of the person's level (same reasons, see affinityLevel189).
+  const level189 = useWineLevel188(ownerId); const said189 = (text: string | null | undefined) => text ? levelPhrase189(text, level189) : '';
   // 172: wines with the same note are ordered by the zones and grapes the person has loved or disliked (see recommendOrder172).
   const recommendations = useMemo(() => rated168.length === 0 ? given172 : orderByLeaning172(given172,
     wine => { const { result } = buildNativeRecommendation95(wine, profile); return result.state === 'ready' ? result.score : null; },
@@ -87,8 +91,9 @@ export const NativeHome98 = ({ ownerId, hasProfile, loading, unavailable, exhaus
       // best wines for one palate share their first two reasons. Each card now takes its next unsaid reasons.
       const fresh = result.allMatches.filter(text => !said.has(text)).slice(0, 2); fresh.forEach(text => said.add(text));
       // With every reason already said above, say that instead of nothing.
-      out.set(String(wine.id), fresh.length ? fresh.join(' ') : result.allMatches.length >= 2 ? 'Encaja contigo en lo mismo que los de arriba.' : ''); });
-    return out; }, [recommendations, profile]);
+      // 189: said in the words of the person's level; what counts as «already said» is still the reason, not its wording.
+      out.set(String(wine.id), fresh.length ? fresh.map(said189).join(' ') : result.allMatches.length >= 2 ? 'Encaja contigo en lo mismo que los de arriba.' : ''); });
+    return out; }, [recommendations, profile, level189]); // eslint-disable-line react-hooks/exhaustive-deps -- said189 only depends on level189
   const renderWine = (wine: WinerimWineWithMatch, fromList = false) => {
     const { result } = buildNativeRecommendation95(wine, profile);
     const own182 = fromList ? undefined : reasons182.get(String(wine.id));
@@ -106,8 +111,8 @@ export const NativeHome98 = ({ ownerId, hasProfile, loading, unavailable, exhaus
         {(() => { const hint = result.state === 'ready' ? leaning172(rated168, wine).hint : null;
           return hint && <span className="mt-1.5 block text-[13px] font-medium leading-5 text-emerald-800" data-testid="home-liked172">{hint}</span>; })()}
         {(() => { const text = result.state === 'ready'
-          ? (own182 !== undefined ? own182 || (result.score < 80 ? result.caution : '') || ''
-            : (result.score >= 65 ? result.matches.slice(0, 2).join(' ') : '') || result.caution || result.matches[0] || 'El encaje depende del conjunto de sus rasgos.')
+          ? (own182 !== undefined ? own182 || (result.score < 80 ? said189(result.caution) : '') || ''
+            : (result.score >= 65 ? result.matches.slice(0, 2).map(said189).join(' ') : '') || said189(result.caution) || said189(result.matches[0]) || 'El encaje depende del conjunto de sus rasgos.')
           : result.reason === 'profile' ? 'Falta conocer tus gustos.' : 'Revisa qué datos faltan en su ficha.';
           return text && <span className="mt-1.5 block text-[13px] leading-5 text-stone-600" data-testid="home-reason182">{text}</span>; })()}
       </span>

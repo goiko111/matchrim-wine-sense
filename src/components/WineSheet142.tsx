@@ -45,6 +45,7 @@ export const WinerimRich142 = ({ row, profile, vintage, onRelated }: { row: Publ
   useEffect(() => { let live = true; void loadWinerimDetail142(row.id, row.slugname).then(data => { if (live) setDetail({ id: row.id, data }); }); return () => { live = false; }; }, [row.id, row.slugname]);
   const data = detail?.id === row.id ? detail.data : null;
   const attributes = usableStoreSensory138(row);
+  const { user: user189 } = useAuth(); const level189 = useWineLevel188(user189?.id);
   const year = vintage ? String(vintage) : row.vintage ? String(row.vintage) : '';
   // 186: the bottle is of one vintage and Winerim's data of another: say so, and keep quiet about when to drink it.
   const gap186 = vintageGap186(vintage, row.vintage);
@@ -87,7 +88,7 @@ export const WinerimRich142 = ({ row, profile, vintage, onRelated }: { row: Publ
       <FlavourCards157 texts={[data.nose, data.palate, data.finish]} wineId={String(row.id)} />
       {data.personality && <p className="mt-2 text-base leading-7 text-stone-800">{data.personality}</p>}
       {/* 185: the note as up to three steps to follow while drinking (smell, taste, finish), each with a one-tap answer. */}
-      <GuidedTasting185 steps={guidedTasting185(data, attributes)} wineId={String(row.id)} />
+      <GuidedTasting185 steps={guidedTasting185(data, attributes, level189)} wineId={String(row.id)} level={level189} />
       {/* 144: the whole tasting note of Winerim (sight, nose, mouth, body, structure, finish), each part with its name. */}
       {note144.length > 0 && <details className="mt-1"><summary className={more}>Leer la nota de cata</summary>
         <dl className="space-y-3 pb-2 text-sm leading-6 text-stone-700">{note144.map(([label, value]) => <div key={label}><dt className="font-semibold text-stone-950">{label}</dt><dd>{value}</dd></div>)}</dl></details>}
