@@ -184,3 +184,26 @@ Batería completa: fallan las mismas 122; `check-matchrim-consumer95-airim` pues
 
 `vivino-walk/runs/k04` y `runs/s13`–`s16` (el correo de la cuenta en Perfil), `runs/k15`–`k17` (selector de fotos y la
 foto elegida) y `runs/s01`–`s02`, `s10`–`s11`, `s15` (pantalla raíz de Ajustes).
+
+## La 189: el nivel llega a la bienvenida, la cata guiada, la carta e Inicio
+
+Goiko preguntó «¿tú qué harías?» sobre si la pregunta del nivel debía salir también en la bienvenida. Decidido aquí:
+sí, en la primera pantalla de la guía, con un toque y sin obligación de contestar. Se quita borrando ese bloque.
+
+- **Bienvenida.** «¿Cuánto sabes de vino?» bajo «No hace falta saber de vinos». «Siguiente» y «Saltar guía» siguen
+  igual sin contestar. Lo contestado antes de entrar con la cuenta vale para la cuenta hasta que ella elija.
+- **Cata guiada.** «Empiezo»: cada paso dice cómo se hace (girar la copa, cuánto tener el sorbo, contar el final) y la
+  tarjeta avisa de que no hay respuestas malas. «Sé bastante»: versión corta y la palabra de cata en el paso de boca
+  («Tanino marcado: ¿te seca las encías?»). Los pasos, lo que se busca en nariz y final y la frase de la nota son los
+  mismos para todos.
+- **Carta del restaurante e Inicio.** Las razones de una línea, con palabras de cata para «Sé bastante» («Tanino bajo,
+  como prefieres»). Tabla frase a frase: ningún nivel quita una razón ni añade otra. A «Empiezo» la carta le dice
+  además cómo pedir el vino con las palabras de la carta.
+- **Hallazgo 25 (también en la 188 y anteriores).** Con la letra más grande del sistema la guía de bienvenida eran dos
+  botones sin texto: los márgenes y los botones, escritos en rem, ocupaban 870 puntos de una tarjeta de 557 y al
+  texto le quedaban cero. Ahora la tarjeta se desplaza entera en una columna; la escena de ejemplo no se enseña con
+  esa letra.
+
+Comprobado en el simulador con la web de la rama: batería de la 189 16/16 con letra normal y 16/16 con la máxima;
+guía (158, 159, 162), nivel de la 188 y cata guiada de la 185 sin cambios. Batería del repositorio: 235 bien, las
+mismas 122 de antes fallan. Sin ver en el iPhone. No visto con respuestas reales de aiRIM.
