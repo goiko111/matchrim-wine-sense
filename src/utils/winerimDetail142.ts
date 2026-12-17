@@ -102,6 +102,10 @@ export const compatLines142 = (dimensions: ReadonlyArray<{ key: string; tone: st
     tanico: ['Los taninos', 'Es más áspero en boca', 'Es más suave en boca'], afrutado: ['La fruta', 'Es más afrutado', 'Es menos afrutado'] };
   return dimensions.flatMap((item): Array<{ key: string; face: CompatFace142; text: string }> => { const set = words[item.key]; if (!set) return [];
     if (item.tone === 'positive') return [{ key: item.key, face: 'good' as const, text: item.key === 'tanico' ? (softTannin178(item.wineValue) ? 'Es suave en boca, como te gusta' : 'Los taninos son como te gustan') : `${set[0]} es como te gusta` }]; // 172: «Los taninos es como te gusta» read on the phone
+    // 187 (the 185 on the owner's iPhone): a dry red (2 of 5) read «Es más dulce de lo que sueles preferir» to someone at 1 of 5.
+    // A wine at the dry end is called dry; what differs is how dry.
+    if (item.key === 'dulce' && item.direction === 'higher' && Number.isFinite(item.wineValue) && item.wineValue <= 2)
+      return [{ key: item.key, face: item.tone === 'neutral' ? 'fair' as const : 'far' as const, text: 'Es seco, aunque algo menos de lo que sueles preferir' }];
     const change = item.direction === 'higher' ? set[1] : set[2];
     return [{ key: item.key, face: item.tone === 'neutral' ? 'fair' as const : 'far' as const, text: `${change} de lo que sueles preferir${item.tone === 'neutral' ? ', por poco' : ''}` }]; });
 };

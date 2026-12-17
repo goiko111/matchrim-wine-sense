@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { validVintage187 } from '../src/components/CellarVintage187';
 import { pickSavedRow186 } from '../src/utils/savedWinerimRow186';
+import { compatLines142 } from '../src/utils/winerimDetail142';
 
 let groups = 0;
 const test = (name: string, fn: () => void) => { fn(); groups += 1; console.log(`  ok ${name}`); };
@@ -41,5 +42,14 @@ test('after a correction the sheet looks for Winerim\'s row of the new vintage',
 test('Inicio says the connection is missing when that is the reason', () => {
   const home = read('src/components/NativeHome98.tsx');
   assert.match(home, /navigator\.onLine === false\n\s+\? 'Parece que no hay conexión\. Tus gustos y tus vinos siguen guardados: vuelve a cargar cuando tengas red\.'\n\s+: readError === 'profile'/);
+});
+test('a dry wine is not called sweeter', () => {
+  const line = (wineValue: number, tone = 'neutral', direction = 'higher') => compatLines142([{ key: 'dulce', tone, direction, wineValue }])[0];
+  assert.deepEqual(line(2), { key: 'dulce', face: 'fair', text: 'Es seco, aunque algo menos de lo que sueles preferir' });
+  assert.equal(line(1.5, 'negative').face, 'far');
+  assert.equal(line(3).text, 'Es más dulce de lo que sueles preferir, por poco');
+  assert.equal(line(4, 'negative').text, 'Es más dulce de lo que sueles preferir');
+  assert.equal(line(1, 'neutral', 'lower').text, 'Es más seco de lo que sueles preferir, por poco');
+  assert.equal(line(2, 'positive').text, 'El dulzor es como te gusta');
 });
 console.log(`Matchrim 187 · ${groups} grupos correctos`);
