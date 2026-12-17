@@ -717,3 +717,13 @@ En el simulador sobre el binario compile187-r1: ux187 6/6, ux187b 6/6, ux187c 3/
 j02 11/11, j03 15/15, j10 6/6. Exportada y recibida por Apple (`qa-artifacts/testflight187-20261217/upload187-r1`).
 Sin cambios de servidor ni publicación de la web. Que se pueda instalar no está confirmado hasta que Apple la procese.
 Sin probar en el iPhone.
+
+### Build 188 subida a TestFlight (17/12, 12:58)
+
+Nivel 2 («Sí, sin preguntar»). Fuente 09e2b4d: «¿Cuánto sabes de vino?» en Perfil (palabras de la ficha y aviso a
+aiRIM según el nivel) y campo de añada pulido (detalle en `docs/MATCHRIM_186_QA_IPHONE_185_2026-12-17.md`).
+candidate188-r1, compile188-r1, QA nativo r380–r383 bien, archive188-r1 firmado. En el simulador sobre el binario
+compile188-r1: ux188 8/8, ux187 6/6, ux187b 6/6, ux187c 3/3, ux186 7/7, ux186b 5/5, ux185 16/16, j02 11/11, j03 15/15,
+j10 6/6; j08-airim 3/4 con el mismo paso que ya fallaba en el binario de la 185. Exportada y recibida por Apple
+(`qa-artifacts/testflight188-20261217/upload188-r1`). Sin cambios de servidor ni publicación de la web. Que se pueda
+instalar no está confirmado hasta que Apple la procese. Sin probar en el iPhone.
