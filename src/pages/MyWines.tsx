@@ -4,6 +4,7 @@ import { confirm135 } from '@/utils/nativeConfirm135';
 import { Capacitor } from '@capacitor/core';
 import { CellarWineAffinity } from '@/components/CellarWineAffinity';
 import { NativeCellarToolbar98 } from '@/components/NativeCellarToolbar98';
+import { NativeCellarSearch187 } from '@/components/NativeCellarSearch187';
 import { SavedMenus162 } from '@/components/SavedMenus162';
 import { CellarEvolution164 } from '@/components/CellarEvolution164';
 import { EVOLUTION_KEY164, readEvolution164, type Evolution164 } from '@/utils/evolution164';
@@ -1705,7 +1706,7 @@ const MyWinesForOwner = () => {
             onScanMenu={() => navigate('/escanear/carta-vinos')}
             onAddManually={() => navigate('/my-wines/add')}
             menus={menus163} menusOpen={menusOpen163} onMenus={() => setMenusOpen163(open => !open)}
-            search={<WineSearchBar onSelectWine={handleSearchWineSelect} />} />}
+            search={<NativeCellarSearch187 ownerId={user?.id ?? null} profile={cellarProfile?.profile ?? null} onChanged={() => void loadWines()} />} />}
           {/* 163 (owner: «si he guardado la carta, no sé dónde está»): the lists kept on this phone, also here. */}
           {isNative && menusOpen163 && <SavedMenus162 ownerId={user?.id ?? null} title="Cartas de restaurantes"
             onOpen={menu => navigate(`/escanear/carta-vinos?carta=${encodeURIComponent(menu.id)}`)} />}
