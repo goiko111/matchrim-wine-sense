@@ -1,0 +1,29 @@
+{
+  "build": 186,
+  "sourceCommit": "66d50d59c56e8f59eb22941be4d757f0333643f7",
+  "privateBetaOnly": true,
+  "humanExplicitUpload": true,
+  "knownLimitationsAccepted": true,
+  "exactHumanReply": "Sí, sin preguntar",
+  "questionAnswered": "«¿Subo las builds de Matchrim a TestFlight sin preguntarte cuando pasen las pruebas («Sí, sin preguntar») o prefieres que te pregunte cada una («Pregúntame cada build»)?» — the message before it said that with a yes to both things (uploading builds and deploying server functions without asking once the checks pass) builds would be uploaded when their QA finished, with a notice afterwards.",
+  "humanRequestDate": "2026-12-10",
+  "standingAuthorization": "Autonomy level 2 chosen by the owner on 2026-12-10 and confirmed in this session with the reply quoted above: Matchrim builds go to TestFlight without asking once the checks pass, with a notice afterwards. On 2026-12-17 the owner asked for a full QA of the app with fixes and improvements; that request did not mention a build.",
+  "acceptanceBasis": "candidate186-r2 (66d50d5) passed prepare, compile, native QA (r372, r373, r374, r375) and the signed archive186-r2. Simulator on the compile186-r2 binary: ux186 (guided tasting keeps the step in view) 7/7, ux186b (aiRIM and Mis vinos without connection) 5/5, ux185 16/16, j10-offline 6/6, j02-cellar 11/11. Checks: check-matchrim-saved-row186 (5 groups), check-matchrim-guided-tasting185 (8), check-matchrim-offline186 (3). Full sweep of scripts/check-matchrim* before the last commit: 231 pass; 123 fail, the 122 that already failed on the 185 plus check-matchrim-ux179, updated in the same commit and passing. The first attempt (candidate186-r1) was prepared by mistake from the 185 commit and stopped at compile; nothing from it is used.",
+  "productChangeFrom185": "Mis vinos: the sheet of a saved wine shows Winerim's data of its own vintage, or says which vintage the data is from. Guided tasting: at the largest text the new step stays in view. aiRIM: when a question gets no answer the reason stays written beside the send button. Mis vinos: the tabs show no count until it has been read. aiRIM style rules sent by the app ask for wine words to be explained and for the saved profile not to be called «lo que me cuentas».",
+  "limits": [
+    "No web publication",
+    "No additional paid calls or budget",
+    "No claim that upload receipt proves installability",
+    "Internal/private TestFlight only; no external review submission"
+  ],
+  "knownLimitations": [
+    "Build 186 itself not exercised on a real iPhone; its fixes were seen only in the simulator",
+    "The new aiRIM style rules were not checked against real answers",
+    "A saved wine's vintage still cannot be corrected by the person",
+    "Without connection Home still says it could not load the tastes without naming the connection, and Perfil's offline state was not confirmed",
+    "Winerim's public sheet returns the tasting note only when the request carries a language it has",
+    "With the tannin-not-applicable rule (decision 145) whites, rosés and sparkling score high for people who rejected them; product decision pending",
+    "aiRIM still shows the three Home wines under an answer about a specific dish; product decision pending",
+    "Checks that already failed before still fail (122)"
+  ]
+}
