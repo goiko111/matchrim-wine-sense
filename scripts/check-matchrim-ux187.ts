@@ -25,7 +25,10 @@ test('the vintage of a saved wine can be corrected', () => {
   assert.match(page, /<CellarVintage187 name=\{wine\.name\} vintage=\{wine\.vintage\} busy=\{savingWineActions\.has\(wine\.id\)\} onSave=\{vintage => handleVintage187\(wine\.id, vintage\)\} \/>/);
   assert.match(page, /\.update\(\{ vintage \}\)\.eq\("id", wineId\)\.eq\("user_id", action\.ownerId\)\.select\('id'\)\.single\(\)/, 'only the vintage of the person\'s own wine is written');
   assert.match(page, /setWines\(current => current\.map\(item => item\.id === wineId \? \{ \.\.\.item, vintage \} : item\)\)/);
-  assert.match(field, /disabled=\{busy \|\| !year \|\| year === vintage\}/); assert.match(field, /No lleva añada/); assert.match(field, /inputMode="numeric"/);
+  assert.match(field, /disabled=\{busy \|\| !year \|\| year === vintage\}/);
+  // 188: the form comes into view and touching the field selects the year it holds.
+  assert.match(field, /useEffect\(\(\) => \{ if \(open\) form\.current\?\.scrollIntoView\(\{ block: 'center' \}\); \}, \[open\]\);/);
+  assert.match(field, /onFocus=\{event => pick\(event\.currentTarget\)\}/); assert.match(field, /input\.setSelectionRange\(0, input\.value\.length\)/); assert.match(field, /No lleva añada/); assert.match(field, /inputMode="numeric"/);
 });
 test('after a correction the sheet looks for Winerim\'s row of the new vintage', () => {
   const row = (id: number, vintage: string | null) => ({ id, slugname: `roda-${id}`, name: 'Roda I Reserva', winery: 'Bodegas Roda', vintage, subname: null, type: 'Tinto',

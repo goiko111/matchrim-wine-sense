@@ -142,6 +142,28 @@ ux185 16/16, j02 11/11, j03 15/15, j10 6/6.
 
 Quedan del QA: 5 (decisión abierta), 6 (aiRIM y las añadas), 9, 10, 11, 12, 20 (tema oscuro, propuesta) y 21.
 
+## La 187 en el iPhone (17/12, 11:45–12:00)
+
+Goiko: «Ya está instalada». `devicectl` confirma Matchrim 1.0 (187). Sin cambiar ajustes de iOS.
+
+| Qué | Resultado |
+|---|---|
+| 22 · «Buscar en el catálogo» en Mis vinos con «Roda I Reserva» | Bien: da resultados, abre «El vino y tú», se guarda («Guardado en Probados») y «Ver mis vinos» cierra la ficha con la lista ya actualizada (Probados 14, el vino el primero). |
+| 7 · dulzor de un tinto seco | Bien: «Es seco, aunque algo menos de lo que sueles preferir». |
+| 2 · corregir la añada | Bien: «Más opciones» ofrece «Corregir la añada (2020)». «No lleva añada» deja la ficha general (13,5 %, sin línea de añada). Con 2016 la ficha pasa a «Añada 2016», 14,5 % y «Mejor en 2022–2028 (bebible 2020–2030)», y la afinidad estimada de 74 a 76. |
+
+No comprobado en el iPhone: el aviso de Inicio sin conexión (pide modo avión).
+
+Hallazgos nuevos, arreglados en la rama para la 188:
+
+| n.º | Gravedad | Qué pasa | Estado |
+|---|---|---|---|
+| 23 | Media | Campo de añada con un año ya escrito: al tocarlo y teclear otro año no cambia nada (el campo admite cuatro cifras y ya las tiene). Había que borrar antes. | Arreglado: al tocar el campo se selecciona el año y lo tecleado lo sustituye |
+| 24 | Baja | El formulario de añada se abre pegado al borde inferior de la pantalla; el primer toque en «No lleva añada» no entró. | Arreglado: al abrirse se centra en pantalla |
+
+Tras guardar la añada, la ficha vuelve arriba (enseña la añada nueva en la cabecera). El vino de prueba se guardó sin
+valorar y se borró al terminar (Probados vuelve a 13).
+
 ## Capturas que no se enseñan
 
 `vivino-walk/runs/k04` y `runs/s13`–`s16` (el correo de la cuenta en Perfil), `runs/k15`–`k17` (selector de fotos y la
