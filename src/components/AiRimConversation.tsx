@@ -9,6 +9,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { supabase } from '@/integrations/supabase/client';
 import { calculateLearnedMatchrimProfile, NATIVE_MATCHRIM_LEARNING_MODEL, type TrainableWine } from '@/utils/matchrimLearningPlatform';
 import { generateMatchrimCode, type MatchrimProfileLike } from '@/utils/matchrimPassport';
+import { airimLevelLine188, readLevel188 } from '@/utils/wineLevel188';
 import { AIRIM_EVIDENCE_GUARDRAILS, AIRIM_PLAIN_STYLE172, previousExchange178, plainContext178, historyTurns179 } from '@/utils/aiRimGrounding';
 import AiRimMark from '@/components/AiRimMark';
 import { picksFor172 } from '@/utils/airimPicks172';
@@ -214,6 +215,7 @@ const AiRimConversation = ({ onBack, initialQuestion = '', onSelectFunction }: A
             isNative ? requestContext!.context : profileContext,
             AIRIM_EVIDENCE_GUARDRAILS,
             isNative ? AIRIM_PLAIN_STYLE172 : '',
+            isNative ? airimLevelLine188(readLevel188(user?.id)) : '', // 188: how much the person says they know
             isNative && !historyServer179.current ? previousExchange178(messages) : '',
           ].filter(Boolean).join('\n'),
         },

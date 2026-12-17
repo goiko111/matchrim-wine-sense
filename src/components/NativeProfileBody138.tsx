@@ -5,6 +5,7 @@ import { card150 } from '@/components/Relief150';
 import { ScaleMarks156 } from '@/components/Scale156';
 
 interface TasteRow { key: string; label: string; value: number; description: string }
+import { WineLevelQuestion188 } from '@/components/WineLevel188';
 interface Props {
   /** The sentence that says what this person likes; it carries its own test id. */
   sentence: ReactNode;
@@ -45,6 +46,8 @@ export const NativeProfileBody138 = ({ sentence, mainStyle, rows, baseValues, le
       {mainStyle && <p className="mt-3 text-sm leading-6 text-white/80">Estilos que más te van: <span className="font-semibold text-white">{mainStyle}</span></p>}
       {evolutionNote && <p className="mt-3 text-sm leading-6 text-white/80" data-testid="profile-evolution164">{evolutionNote}</p>}
     </section>
+
+    <WineLevelQuestion188 />
 
     {rows.length > 0 && <section aria-labelledby="profile-traits138">
       <h2 id="profile-traits138" className={heading}>Tus gustos, rasgo a rasgo</h2>

@@ -96,12 +96,16 @@ export type CompatFace142 = 'good' | 'fair' | 'far';
 // 178: a white, a rosé or a sparkling wine has almost no tannin; saying «taninos» about it reads as a mistake (seen
 // on the owner's iPhone with 175). With the tannin at the bottom of the scale the sentence speaks of softness instead.
 export const softTannin178 = (wineValue: number) => Number.isFinite(wineValue) && wineValue <= 1.5;
-export const compatLines142 = (dimensions: ReadonlyArray<{ key: string; tone: string; direction: string; wineValue: number }>): Array<{ key: string; face: CompatFace142; text: string }> => {
-  const words: Record<string, [string, string, string]> = { // [trait as it is, more of it, less of it]
+// 188: `expert` says the same with the words of tasting (taninos, acidez). Same lines, same faces: only the wording.
+export const compatLines142 = (dimensions: ReadonlyArray<{ key: string; tone: string; direction: string; wineValue: number }>, level: 'starting' | 'some' | 'expert' | null = null): Array<{ key: string; face: CompatFace142; text: string }> => {
+  const expert = level === 'expert';
+  const words: Record<string, [string, string, string]> = expert ? {
+    potente: ['El cuerpo', 'Tiene más cuerpo', 'Tiene menos cuerpo'], acidez: ['La acidez', 'Tiene más acidez', 'Tiene menos acidez'], dulce: ['El dulzor', 'Tiene más azúcar', 'Es más seco'],
+    tanico: ['Los taninos', 'Tiene más tanino', 'Tiene menos tanino'], afrutado: ['La fruta', 'Es más afrutado', 'Es menos afrutado'] } : { // [trait as it is, more of it, less of it]
     potente: ['El cuerpo', 'Tiene más cuerpo', 'Es más ligero'], acidez: ['La frescura', 'Es más fresco y ácido', 'Es menos fresco'], dulce: ['El dulzor', 'Es más dulce', 'Es más seco'],
     tanico: ['Los taninos', 'Es más áspero en boca', 'Es más suave en boca'], afrutado: ['La fruta', 'Es más afrutado', 'Es menos afrutado'] };
   return dimensions.flatMap((item): Array<{ key: string; face: CompatFace142; text: string }> => { const set = words[item.key]; if (!set) return [];
-    if (item.tone === 'positive') return [{ key: item.key, face: 'good' as const, text: item.key === 'tanico' ? (softTannin178(item.wineValue) ? 'Es suave en boca, como te gusta' : 'Los taninos son como te gustan') : `${set[0]} es como te gusta` }]; // 172: «Los taninos es como te gusta» read on the phone
+    if (item.tone === 'positive') return [{ key: item.key, face: 'good' as const, text: item.key === 'tanico' ? (softTannin178(item.wineValue) ? (expert ? 'Casi sin tanino, como te gusta' : 'Es suave en boca, como te gusta') : 'Los taninos son como te gustan') : `${set[0]} es como te gusta` }]; // 172: «Los taninos es como te gusta» read on the phone
     // 187 (the 185 on the owner's iPhone): a dry red (2 of 5) read «Es más dulce de lo que sueles preferir» to someone at 1 of 5.
     // A wine at the dry end is called dry; what differs is how dry.
     if (item.key === 'dulce' && item.direction === 'higher' && Number.isFinite(item.wineValue) && item.wineValue <= 2)

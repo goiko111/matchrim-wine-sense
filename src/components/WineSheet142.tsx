@@ -1,4 +1,6 @@
 import { PairingCards162 } from '@/components/PairingCards162';
+import { useAuth } from '@/contexts/AuthContext';
+import { useWineLevel188 } from '@/utils/wineLevel188';
 import { historyLines157 } from '@/utils/history157';
 import { useRatedWines157 } from '@/hooks/useRatedWines157';
 import { ownRating184, ownRatingText184 } from '@/utils/ownRating184';
@@ -124,7 +126,8 @@ const faces = { good: [Smile, 'text-emerald-700'], fair: [Meh, 'text-amber-600']
 // 144: «Por qué encaja contigo» listed, under that one title, also what does not fit. Two short lists now: what
 // fits, and what the person may like less. Every wine sheet of the app (search, scan, saved wine) uses this block.
 export const WhyLines144 = ({ dimensions, note }: { dimensions: Parameters<typeof compatLines142>[0]; note: string }) => {
-  const lines = compatLines142(dimensions), fits = lines.filter(line => line.face === 'good'), rest = lines.filter(line => line.face !== 'good');
+  const { user } = useAuth(); const level188 = useWineLevel188(user?.id);
+  const lines = compatLines142(dimensions, level188), fits = lines.filter(line => line.face === 'good'), rest = lines.filter(line => line.face !== 'good');
   const group = (title: string, items: typeof lines) => items.length > 0 && <div>
     <h4 className="pt-2 text-base font-semibold text-stone-950">{title}</h4>
     <ul className="divide-y divide-stone-100">{items.map(line => { const [Face, tone] = faces[line.face];
