@@ -1,0 +1,28 @@
+{
+  "build": 185,
+  "sourceCommit": "4345427e63ea567fb938d385f78658bfe2c14f2c",
+  "privateBetaOnly": true,
+  "humanExplicitUpload": true,
+  "knownLimitationsAccepted": true,
+  "exactHumanReply": "Sí, sin preguntar",
+  "questionAnswered": "«¿Subo las builds de Matchrim a TestFlight sin preguntarte cuando pasen las pruebas («Sí, sin preguntar») o prefieres que te pregunte cada una («Pregúntame cada build»)?» — the message before it said that with a yes to both things (uploading builds and deploying server functions without asking once the checks pass) builds would be uploaded when their QA finished, with a notice afterwards.",
+  "humanRequestDate": "2026-12-10",
+  "standingAuthorization": "Autonomy level 2 chosen by the owner on 2026-12-10 and confirmed in this session with the reply quoted above: Matchrim builds go to TestFlight without asking once the checks pass, with a notice afterwards. On 2026-12-17 the owner answered «Sí, las dos» to starting the guided tasting in the app and asking development for the restaurant data; that reply did not mention a build.",
+  "acceptanceBasis": "candidate185-r1 (4345427) passed prepare, compile, native QA (r368, r369, r370, r371) and the signed archive185-r1. Simulator: ux185 (guided tasting) 16/16 on the compile185-r1 binary at normal text, and 16/16 at normal and at the largest text with the branch web on the compile184-r1 binary. check-matchrim-guided-tasting185 (7 groups). Guided tasting run on 18 real public sheets of Winerim (read only): 17 carry a note and all 17 get three steps. Full sweep of scripts/check-matchrim* on a996bde: 230 pass; 122 fail, the 121 that already failed plus check-matchrim-restaurant-documents91, whose temporary test dependencies were no longer in the scratch folder (it fails the same way on the 184 source).",
+  "productChangeFrom184": "Wine sheet: inside «A qué sabe», a guided tasting of up to three one-tap steps (smell, taste, finish) built only from Winerim's note and sensory numbers for that wine; answers stay on the phone and do not change the taste profile. The app's profile fit now lives in one shared file also used by the server (deployed on 2026-12-10, same numbers as before in the app).",
+  "limits": [
+    "No web publication",
+    "No additional paid calls or budget",
+    "No claim that upload receipt proves installability",
+    "Internal/private TestFlight only; no external review submission"
+  ],
+  "knownLimitations": [
+    "Build 185 itself not exercised on a real iPhone; the guided tasting was seen only in the simulator",
+    "Winerim's public sheet returns the tasting note only when the request carries a language it has; a phone in a language without notes shows no guided tasting (and no flavour cards, as before)",
+    "The guided-tasting answers train nothing; whether they should is a product decision",
+    "Real aiRIM answers and pairings with another taste profile not tried on the iPhone",
+    "With the tannin-not-applicable rule (decision 145) whites, rosés and sparkling score high for people who rejected them; product decision pending",
+    "aiRIM still shows the three Home wines under an answer about a specific dish; product decision pending",
+    "Checks that already failed before still fail (121), plus restaurant-documents91 for missing temporary test dependencies"
+  ]
+}

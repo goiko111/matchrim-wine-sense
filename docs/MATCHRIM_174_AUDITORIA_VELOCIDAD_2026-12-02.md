@@ -687,3 +687,11 @@ Goiko (16/12) propuso dos líneas nuevas y contestó «Sí, las dos» a empezarl
 - Sin probar: en el iPhone.
 
 **«Dónde beber» (pendiente de desarrollo).** Matchrim no puede hoy buscar un vino en varios restaurantes ni tiene un listado de restaurantes con ciudad. Consulta publicada en el tablón: tarea 524, https://tareas.winerim.com/?thread=matchrim-donde-beber-datos-20261217 (consulta vino → restaurantes, recuento por ciudad y cuáles tienen stock por TPV). Dato añadido a la tarea el mismo día: la búsqueda pública de la tienda ya devuelve una fila por carta (Roda I Reserva: ids, añadas y precios distintos, de 70 a 105 €, con `stock` y `stockId`), pero sin el restaurante. No se construye nada hasta tener respuesta. Decisión de Goiko para después: si aparecen todos los restaurantes o solo los que acepten.
+
+### Build 185 subida a TestFlight (17/12, 06:1x)
+
+Nivel 2 («Sí, sin preguntar»). Fuente 4345427 (cata guiada en la ficha y el ajuste de perfil compartido con el
+servidor, ya desplegado el 10/12). candidate185-r1, compile185-r1, QA nativo r368–r371 bien, archive185-r1 firmado;
+ux185 16/16 sobre el binario compile185-r1. Exportada y recibida por Apple
+(`qa-artifacts/testflight185-20261217/upload185-r1`). Sin cambios de servidor nuevos ni publicación de la web.
+Que se pueda instalar en TestFlight no está confirmado hasta que Apple la procese. Sin probar en el iPhone.
