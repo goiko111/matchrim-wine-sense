@@ -97,6 +97,32 @@ de cata la primera vez, no usarlas con quien dice que no sabe de vino, escribir 
 «por lo que me cuentas» para lo escrito en la conversación. Sin comprobar con respuestas reales: hay que mirarlo en el
 iPhone con la 186.
 
+## La 186 en el iPhone (17/12, 10:05–10:20)
+
+Goiko: «Ya está instalada». `devicectl` confirma Matchrim 1.0 (186) en el teléfono. Sin cambiar ajustes de iOS.
+
+| Qué | Resultado |
+|---|---|
+| Hallazgo 1: Roda I Reserva 2020 guardado desde la búsqueda y abierto en Mis vinos | Bien: «Añada 2020», 14,5 % vol., «Mejor en 2025–2028 (bebible 2024–2030)» y textos de la añada 2020, iguales que en la ficha de la búsqueda. En la 185 daba 13,5 % y 2022–2030. |
+| Hallazgos 3 y 4: aiRIM, «No sé de vino, ¿por dónde empiezo?» | Mejor: dice «Por tu perfil…», escribe «mencía» con tilde y describe a qué sabe sin taninos ni acidez. Sigue nombrando «un godello de Valdeorras» y «un mencía joven del Bierzo» sin decir que son uvas. Una sola respuesta. |
+| Cata guiada a letra normal en el vino guardado | Bien: los tres pasos y el resumen «Has notado 1 de 3» se quedan en el mismo sitio de la pantalla. |
+| Contadores de Mis vinos con red | Bien: 3 · 1 · 13 (14 con el vino de prueba). |
+
+No comprobado en el iPhone con la 186: letra máxima y sin conexión (piden cambiar ajustes de iOS; vistos en el
+simulador).
+
+Hallazgo nuevo:
+
+| n.º | Gravedad | Qué pasa | Estado |
+|---|---|---|---|
+| 22 | Media | Mis vinos, «Buscar en el catálogo»: «Roda I Reserva» da «No se encontraron vinos.»; el buscador de Inicio encuentra tres. Son dos buscadores sobre dos catálogos distintos (`NativeWineSearch97` llama a la función `search-wines`; Inicio busca en la tienda de Winerim). | Pendiente (187) |
+
+Sigue igual el hallazgo 5 (el texto de aiRIM recomienda godello y mencía y la lista de debajo son tres rosados):
+decisión de producto abierta.
+
+El vino de prueba se guardó sin valorar y se borró al terminar (Probados vuelve a 13). Las respuestas de la cata
+guiada de ese vino quedan solo en el teléfono. La conversación de aiRIM con la pregunta de prueba sigue en el teléfono.
+
 ## Capturas que no se enseñan
 
 `vivino-walk/runs/k04` y `runs/s13`–`s16` (el correo de la cuenta en Perfil), `runs/k15`–`k17` (selector de fotos y la
