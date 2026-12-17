@@ -17,7 +17,7 @@ test('A red with a full note: smell, taste and finish, each asking for one thing
   assert.equal(steps[0].look, 'Busca: fruta roja · especias.');
   assert.equal(steps[0].quote, 'Fruta madura, cereza y un fondo especiado de vainilla.', 'the note itself is quoted under the step');
   assert.match(steps[1].look, /encías algo secas.*taninos/);
-  assert.match(steps[2].look, /final largo.*cinco segundos/);
+  assert.equal(steps[2].look, 'La nota habla de un final largo (tostados y café). ¿Sigue el sabor pasados cinco segundos?', 'the finish also names what the note says it leaves');
   assert.equal(steps[2].quote, 'Amplio y sabroso, con recuerdos de cacao y final largo.', 'without a «final» of its own, the finish comes from «en boca»');
 });
 
@@ -35,7 +35,8 @@ test('The mouth step follows the wine: acidity in a fresh white, sweetness in a 
 
 test('The finish says what the note says: long, short, not very long, or the flavour it leaves', () => {
   const finish = (text: string) => guidedTasting185({ nose: 'Cereza y vainilla.', finish: text }, red).find(step => step.id === 'finish')?.look ?? '';
-  assert.match(finish('Final largo y elegante.'), /final largo/);
+  assert.equal(finish('Final largo y elegante.'), 'La nota habla de un final largo. ¿Sigue el sabor pasados cinco segundos?');
+  assert.match(finish('El final es largo y persistente, con un retrogusto afrutado y especiado.'), /final largo \(especias\)/, 'a real note of Winerim (Roda I Reserva)');
   assert.match(finish('Muy persistente.'), /final largo/);
   assert.match(finish('Final corto y limpio.'), /el final es corto/);
   assert.match(finish('Final no muy largo.'), /no es muy largo/);

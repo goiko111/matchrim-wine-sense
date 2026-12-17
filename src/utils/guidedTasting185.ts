@@ -30,12 +30,14 @@ const mouthCue = (sensory: Sensory185): string | null => !sensory ? null
 /** The sentence of the note that speaks of the finish: Winerim's own «final», or the part of «en boca» that names it. */
 const finishText = (finish: string | null | undefined, palate: string | null | undefined) => clean(finish)
   ?? clean((palate ?? '').split(/[.;]\s*/).find(part => /\bfinal\b|posgusto|retrogusto|persisten/.test(fold(part))) ?? null);
-const finishCue = (text: string): string | null => { const plain = fold(text);
-  if (/\b(corto|breve)\b/.test(plain)) return 'La nota dice que el final es corto. ¿Se va el sabor en dos o tres segundos?';
-  if (/poco persistente|no (es )?(muy |demasiado )?(largo|persistente)/.test(plain)) return 'La nota dice que el final no es muy largo. ¿Se va el sabor en dos o tres segundos?';
-  if (/\blarg[oa]\b|persisten|prolongad|duradero|interminable/.test(plain)) return 'La nota habla de un final largo. ¿Sigue el sabor pasados cinco segundos?';
-  if (/\bfinal medio\b|persistencia media|\bde longitud media\b/.test(plain)) return 'La nota habla de un final medio. ¿Dura el sabor tres o cuatro segundos?';
-  const left = named(text); return left.length > 0 ? `Busca lo que queda: ${both(left)}.` : null; };
+// Real notes almost always call the finish long (measured 17-dic on 18 public sheets: 17), so the step also names
+// what the note says the finish leaves; otherwise the third step would read the same on every wine.
+const finishCue = (text: string): string | null => { const plain = fold(text), left = named(text), what = left.length > 0 ? ` (${both(left)})` : '';
+  if (/\b(corto|breve)\b/.test(plain)) return `La nota dice que el final es corto${what}. ¿Se va el sabor en dos o tres segundos?`;
+  if (/poco persistente|no (es )?(muy |demasiado )?(largo|persistente)/.test(plain)) return `La nota dice que el final no es muy largo${what}. ¿Se va el sabor en dos o tres segundos?`;
+  if (/\blarg[oa]\b|persisten|prolongad|duradero|interminable/.test(plain)) return `La nota habla de un final largo${what}. ¿Sigue el sabor pasados cinco segundos?`;
+  if (/\bfinal medio\b|persistencia media|\bde longitud media\b/.test(plain)) return `La nota habla de un final medio${what}. ¿Dura el sabor tres o cuatro segundos?`;
+  return left.length > 0 ? `Busca lo que queda: ${both(left)}.` : null; };
 
 export const guidedTasting185 = (note: { nose?: string | null; palate?: string | null; finish?: string | null }, sensory?: Sensory185): TastingStep185[] => {
   const steps: TastingStep185[] = [];
