@@ -727,3 +727,15 @@ compile188-r1: ux188 8/8, ux187 6/6, ux187b 6/6, ux187c 3/3, ux186 7/7, ux186b 5
 j10 6/6; j08-airim 3/4 con el mismo paso que ya fallaba en el binario de la 185. Exportada y recibida por Apple
 (`qa-artifacts/testflight188-20261217/upload188-r1`). Sin cambios de servidor ni publicación de la web. Que se pueda
 instalar no está confirmado hasta que Apple la procese. Sin probar en el iPhone.
+
+### Build 189 subida a TestFlight (17/12, 17:57)
+
+Nivel 2 («Sí, sin preguntar»). Fuente 3b8cbc4: la pregunta del nivel también en la primera pantalla de la guía de
+bienvenida (opcional), cata guiada y razones de la carta y de Inicio según el nivel, cómo pedir el mejor vino de la
+carta para quien empieza, y la guía legible con la letra más grande del sistema (detalle en
+`docs/MATCHRIM_186_QA_IPHONE_185_2026-12-17.md`). candidate189-r1, compile189-r1, QA nativo r384–r387 bien,
+archive189-r1 firmado. En el simulador sobre el binario compile189-r1: ux189 16/16, ux188 8/8, ux187 6/6, ux187b 6/6,
+ux187c 3/3, ux186 7/7, ux186b 5/5, ux185 16/16, ux158 16/16, ux159 7/7, ux162 17/17, j02 11/11, j03 15/15, j10 6/6.
+Con la web de la rama y la letra máxima, antes de compilar: ux189 16/16. Exportada y recibida por Apple
+(`qa-artifacts/testflight189-20261217/upload189-r1`). Sin cambios de servidor ni publicación de la web. Que se pueda
+instalar no está confirmado hasta que Apple la procese. Sin probar en el iPhone (la 188 tampoco).
