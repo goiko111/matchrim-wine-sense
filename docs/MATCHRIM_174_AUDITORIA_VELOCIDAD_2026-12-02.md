@@ -695,3 +695,14 @@ servidor, ya desplegado el 10/12). candidate185-r1, compile185-r1, QA nativo r36
 ux185 16/16 sobre el binario compile185-r1. Exportada y recibida por Apple
 (`qa-artifacts/testflight185-20261217/upload185-r1`). Sin cambios de servidor nuevos ni publicación de la web.
 Que se pueda instalar en TestFlight no está confirmado hasta que Apple la procese. Sin probar en el iPhone.
+
+### Build 186 subida a TestFlight (17/12, 09:17)
+
+Nivel 2 («Sí, sin preguntar»). Fuente 66d50d5: arreglos del primer QA completo de la 185 en el iPhone (añada del vino
+guardado, cata guiada con letra máxima, aiRIM y Mis vinos sin conexión, estilo de aiRIM para quien empieza; detalle en
+`docs/MATCHRIM_186_QA_IPHONE_185_2026-12-17.md`). candidate186-r2, compile186-r2, QA nativo r372–r375 bien,
+archive186-r2 firmado. El primer intento (candidate186-r1) se preparó por error desde el commit de la 185 y se paró al
+compilar; no se usa. En el simulador sobre el binario compile186-r2: ux186 7/7, ux186b 5/5, ux185 16/16, j10 6/6,
+j02 11/11. Exportada y recibida por Apple (`qa-artifacts/testflight186-20261217/upload186-r1`). Sin cambios de
+servidor ni publicación de la web. Que se pueda instalar no está confirmado hasta que Apple la procese. Sin probar en
+el iPhone; las instrucciones nuevas de aiRIM no se han visto con respuestas reales.
