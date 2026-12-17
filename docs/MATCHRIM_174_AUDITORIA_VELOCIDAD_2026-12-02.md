@@ -706,3 +706,14 @@ compilar; no se usa. En el simulador sobre el binario compile186-r2: ux186 7/7, 
 j02 11/11. Exportada y recibida por Apple (`qa-artifacts/testflight186-20261217/upload186-r1`). Sin cambios de
 servidor ni publicación de la web. Que se pueda instalar no está confirmado hasta que Apple la procese. Sin probar en
 el iPhone; las instrucciones nuevas de aiRIM no se han visto con respuestas reales.
+
+### Build 187 subida a TestFlight (17/12, 11:38)
+
+Nivel 2 («Sí, sin preguntar»). Fuente d82f975: buscador único en Mis vinos, corregir la añada de un vino guardado,
+aviso de Inicio sin conexión y vino seco que ya no sale como «más dulce» (detalle en
+`docs/MATCHRIM_186_QA_IPHONE_185_2026-12-17.md`). candidate187-r1, compile187-r1, QA nativo r376–r379 bien,
+archive187-r1 firmado. Dos intentos anteriores no empezaron porque otra sesión tenía reservado el escritorio del Mac.
+En el simulador sobre el binario compile187-r1: ux187 6/6, ux187b 6/6, ux187c 3/3, ux186 7/7, ux186b 5/5, ux185 16/16,
+j02 11/11, j03 15/15, j10 6/6. Exportada y recibida por Apple (`qa-artifacts/testflight187-20261217/upload187-r1`).
+Sin cambios de servidor ni publicación de la web. Que se pueda instalar no está confirmado hasta que Apple la procese.
+Sin probar en el iPhone.
