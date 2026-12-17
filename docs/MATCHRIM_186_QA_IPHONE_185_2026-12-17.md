@@ -71,8 +71,8 @@ cambia termina en error); la siguiente pasada ya funciona.
 |---|---|---|---|
 | 14 | Media | Letra máxima, cata guiada: al contestar o pulsar «Repetir» la tarjeta cambia de alto y la pantalla se queda donde estaba; el título del paso nuevo quedaba hasta dos pantallas más arriba. | Arreglado en la rama |
 | 15 | Baja | Letra máxima, cata guiada: el margen interior de la tarjeta crece con la letra y deja una columna de 298 de 440 puntos. | Arreglado en la rama |
-| 16 | Media | Sin conexión, aiRIM: la pregunta vuelve al campo, desaparecen las preguntas rápidas y a los 8 s no queda ningún mensaje que diga qué ha pasado. | Pendiente |
-| 17 | Media | Sin conexión, Mis vinos: los contadores dicen «En bodega, 0 · Por probar, 0 · Probados, 0» con los vinos guardados en la lista. | Pendiente |
+| 16 | Media | Sin conexión, aiRIM: la pregunta vuelve al campo, desaparecen las preguntas rápidas y a los 8 s no queda ningún mensaje que diga qué ha pasado. | Arreglado en la rama |
+| 17 | Media | Sin conexión, Mis vinos: los contadores dicen «En bodega, 0 · Por probar, 0 · Probados, 0» con los vinos guardados en la lista. | Arreglado en la rama |
 | 18 | Baja | Sin conexión, Inicio: «No hemos podido cargar tus gustos» sin decir que falta la conexión, y sin las recomendaciones que ya estaban en el teléfono. | Pendiente |
 | 19 | Sin confirmar | Sin conexión, Perfil: a los 3 s seguía en «Cargando tu perfil Matchrim»; la lectura a los 15 s se perdió con el corte del runner. | Por repetir en el simulador |
 | 20 | Mejora | Matchrim no tiene tema oscuro: con el iPhone en oscuro se queda en claro (se lee bien; nada roto). En un restaurante de noche la pantalla blanca molesta. | Propuesta |
@@ -85,6 +85,17 @@ Arreglo de 14 y 15 (`GuidedTasting185.tsx`): tras cada cambio de paso, si el pri
 zona que se desplaza, se trae de vuelta; márgenes fijos con la letra de accesibilidad. En el simulador con la 185 la
 prueba nueva `harness/ux186.mjs` daba 2 de 7 con letra máxima; con el arreglo, 7 de 7 a letra máxima y a letra normal,
 y `ux185` sigue en 16 de 16 en las dos.
+
+Arreglo de 16 (`AiRimConversation.tsx`, `NativeAiRimChat99.tsx`): junto al botón de enviar queda escrito «Sin conexión.
+Tu pregunta sigue escrita: envíala cuando vuelvas a tener red.» o «aiRIM no ha contestado. Tu pregunta sigue escrita:
+prueba a enviarla otra vez.» hasta el siguiente intento. Arreglo de 17 (`MyWines.tsx`): las pestañas no llevan número
+hasta que los contadores se han leído una vez. Prueba nueva en el simulador `harness/ux186b.mjs`: 5 de 5.
+
+Hallazgos 3 y 4 (aiRIM con palabras de experto y «por lo que me cuentas» para lo que sale del perfil): las instrucciones
+de estilo viajan desde la app (`aiRimGrounding.ts`), no desde el servidor. Ahora piden explicar uvas, zonas y palabras
+de cata la primera vez, no usarlas con quien dice que no sabe de vino, escribir los nombres con sus tildes y reservar
+«por lo que me cuentas» para lo escrito en la conversación. Sin comprobar con respuestas reales: hay que mirarlo en el
+iPhone con la 186.
 
 ## Capturas que no se enseñan
 

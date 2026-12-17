@@ -53,7 +53,9 @@ await test('"Guardar afinidad de hoy" uses the verified sheet instead of failing
   assert.match(source, /const verified = isNative && savedDetails\?\.bodega_sensory_evidence \? readCellarSensoryEvidence\(wine, true\) : null;/);
   assert.match(source, /\.catch\(error => \{ if \(!verified\) throw error; return null; \}\)/);
   assert.match(source, /const attributes = verified \?\? \(/);
-  assert.match(source, /countsUnknown=\{wineLoadFailed\}/);
+  // 186: and until the counts have been read once (offline the tabs said «0» over the wines the list still showed).
+  assert.match(source, /countsUnknown=\{wineLoadFailed \|\| !countsRead186\}/);
+  assert.match(source, /rejected: rows\.filter\(\(wine\) => wine\.rating === 'not_for_me'\)\.length,\n      \}\);\n      setCountsRead186\(true\);/);
   assert.match(read('src/components/NativeCellarToolbar98.tsx'), /\{!countsUnknown && <span/);
   assert.match(read('src/components/NativeCellarToolbar98.tsx'), /countsUnknown \? 'Favoritos' : `Favoritos · \$\{counts\.favorites\}`/);
 });

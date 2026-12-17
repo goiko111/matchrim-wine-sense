@@ -364,6 +364,9 @@ const MyWinesForOwner = () => {
   const [manualWineNameConfirmed, setManualWineNameConfirmed] = useState(false);
   const [manualWineSelectedFromResults, setManualWineSelectedFromResults] = useState(false);
   const [sectionCounts, setSectionCounts] = useState<SectionCounts>(emptySectionCounts);
+  // 186 (owner's iPhone, no connection): the tabs said «En bodega, 0 · Probados, 0» over the wines the list still
+  // showed, until the read gave up. A count is shown once it has been read; until then the tabs carry no number.
+  const [countsRead186, setCountsRead186] = useState(false);
 
   // Form state
   const [formData, setFormData] = useState({
@@ -555,6 +558,7 @@ const MyWinesForOwner = () => {
         favorites: rows.filter((wine) => Boolean(wine.is_favorite)).length,
         rejected: rows.filter((wine) => wine.rating === 'not_for_me').length,
       });
+      setCountsRead186(true);
     } catch (error) {
       if (!isCurrent()) return;
       console.error("Error loading wine section counts:", error);
@@ -1695,7 +1699,7 @@ const MyWinesForOwner = () => {
         </div>}
 
         <div className="space-y-6">
-          {isNative && <NativeCellarToolbar98 section={statusFilter} counts={sectionCounts} countsUnknown={wineLoadFailed}
+          {isNative && <NativeCellarToolbar98 section={statusFilter} counts={sectionCounts} countsUnknown={wineLoadFailed || !countsRead186}
             onSectionChange={section => { setMenusOpen163(false); navigateToWineSection(section); setFilterType('all'); }}
             onScanLabel={() => navigate('/escanear/etiqueta')}
             onScanMenu={() => navigate('/escanear/carta-vinos')}

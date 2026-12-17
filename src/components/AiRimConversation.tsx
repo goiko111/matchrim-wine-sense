@@ -62,6 +62,9 @@ const AiRimConversation = ({ onBack, initialQuestion = '', onSelectFunction }: A
   currentOwner.current = ownerId;
   const [input, setInput] = useState(() => initialQuestion || (isNative ? readAiRimDraft136(ownerId) : ''));
   const [isLoading, setIsLoading] = useState(false);
+  // 186 (owner's iPhone, no connection): the question came back to the box and the only explanation was a message
+  // that left by itself. What happened now stays written beside the send button until the next attempt.
+  const [problem186, setProblem186] = useState<string | null>(null);
   const [profileContext, setProfileContext] = useState<string | null>(null);
   const [learningSamples, setLearningSamples] = useState(0);
   const [nativeProfile, setNativeProfile] = useState(() => buildAiRimConsumer95(ownerId, null));
@@ -192,6 +195,7 @@ const AiRimConversation = ({ onBack, initialQuestion = '', onSelectFunction }: A
     };
     setMessages((current) => [...current, userMessage]);
     setInput('');
+    setProblem186(null);
     setIsLoading(true);
     const controller = new AbortController();
     requestController.current = controller;
@@ -239,6 +243,9 @@ const AiRimConversation = ({ onBack, initialQuestion = '', onSelectFunction }: A
       if (controller.signal.aborted) return;
       console.error('Error asking aiRIM:', error);
       toast.error('aiRIM no está disponible ahora. Tu pregunta no se ha perdido.');
+      setProblem186(typeof navigator !== 'undefined' && navigator.onLine === false
+        ? 'Sin conexión. Tu pregunta sigue escrita: envíala cuando vuelvas a tener red.'
+        : 'aiRIM no ha contestado. Tu pregunta sigue escrita: prueba a enviarla otra vez.');
     } finally {
       if (requestController.current === controller && (!isNative || currentOwner.current === ownerId)) {
         requestController.current = null;
@@ -251,7 +258,7 @@ const AiRimConversation = ({ onBack, initialQuestion = '', onSelectFunction }: A
   if (isNative && contextOwner.current !== user?.id) return <p role="status">Actualizando el contexto de esta cuenta...</p>;
 
   if (isNative) return <NativeAiRimChat99 input={input} messages={messages} loading={isLoading} canSend={nativeCanSend}
-    memoryLabel="" notice={plainContext178(sentNativeContext ?? nativeContext)} contextSent={Boolean(sentNativeContext)}
+    memoryLabel="" notice={plainContext178(sentNativeContext ?? nativeContext)} contextSent={Boolean(sentNativeContext)} problem={problem186}
     onInput={setInput} onSend={() => void sendMessage()} onAsk={text => void sendMessage(text)} onCancel={cancelNativeMessage}
     onBack={() => { cancelNativeMessage(); onBack(); }}
     onProfile={() => navigate(user ? '/profile' : '/matchrim')}
@@ -259,7 +266,7 @@ const AiRimConversation = ({ onBack, initialQuestion = '', onSelectFunction }: A
     onRestaurant={() => { cancelNativeMessage(); navigate('/restaurante'); }}
     onSelectFunction={onSelectFunction ? action => { cancelNativeMessage(); onSelectFunction(action); } : undefined}
     picks={!isLoading && messages.at(-1)?.role === 'assistant' && messages.at(-1)?.id !== 'welcome' ? picksFor172(user?.id ?? null, [...messages].reverse().find(message => message.role === 'user')?.text ?? '', messages.at(-1)?.text ?? '') : []}
-    onRestart={() => { cancelNativeMessage(); setMessages([AIRIM_WELCOME]); setInput(''); }}
+    onRestart={() => { cancelNativeMessage(); setMessages([AIRIM_WELCOME]); setInput(''); setProblem186(null); }}
     onFind={() => { cancelNativeMessage(); navigate('/escanear/encontrar-vino'); }}
     onPick={id => navigate('/', { state: { openPick172: id } })} />;
 

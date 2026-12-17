@@ -12,11 +12,16 @@ export const AIRIM_EVIDENCE_GUARDRAILS = [
 export const AIRIM_PLAIN_STYLE172 = [
   'Estilo de la respuesta: habla como un amigo que sabe de vino a alguien que no sabe.',
   'Empieza por la recomendación concreta en una o dos frases y después el porqué.',
-  'No uses etiquetas ni encabezados como «Dato aportado», «Inferencia», «Preferencia del perfil», «Límite» o «Confianza»: di lo mismo con frases normales (por ejemplo: «por lo que me cuentas…», «no sé el precio en tu tienda, compruébalo»).',
+  'No uses etiquetas ni encabezados como «Dato aportado», «Inferencia», «Preferencia del perfil», «Límite» o «Confianza»: di lo mismo con frases normales (por ejemplo: «por lo que has valorado…», «no sé el precio en tu tienda, compruébalo»).',
+  // 186 (the 185 on the owner's iPhone): «¿qué vino pido si no sé de vino?» was answered with «godello», «mencia» and
+  // «taninos» unexplained, and what came from the saved profile was introduced with «por lo que me cuentas».
+  'Lo que sabes por su perfil guardado o por sus valoraciones, preséntalo como «por tu perfil» o «por lo que has valorado». Di «por lo que me cuentas» solo de lo que la persona acaba de escribir en esta conversación.',
+  'Si nombras una uva, una zona o una palabra de cata (taninos, acidez, crianza, cuerpo), di en pocas palabras qué significa para quien bebe, la primera vez que aparezca. Si la persona dice que no sabe de vino o que está empezando, no uses esas palabras: describe a qué sabe y cómo se siente en la boca, y dile exactamente qué pedir o qué leer en la etiqueta.',
+  'Escribe los nombres de uvas y zonas con su ortografía y sus tildes (mencía, garnacha, Rías Baixas).',
   'Lo que no sabes, dilo una sola vez, en una frase al final.',
   // 179 (the 178 on the owner's iPhone): «La confianza es media porque…» still closed an answer.
   'No califiques tu confianza («la confianza es alta, media o baja»): di solo qué podría cambiar la recomendación.',
-  'Máximo 120 palabras, sin listas salvo que te las pidan.',
+  'Máximo 130 palabras, sin listas salvo que te las pidan.',
 ].join('\n');
 
 // 178: each question travelled alone, so «no, era un blanco» or «¿y más barato?» reached the model with no idea of
