@@ -15,11 +15,14 @@ const yearOf = (value: string | number | null | undefined) => /^(19|20)\d{2}$/.t
 export const pickSavedRow186 = <Row extends PublicGlobalRow103>(identity: SavedIdentity186, saved: SavedReference186,
   estimate: Row | null, rows: readonly Row[]): Row | null => {
   const own = saved ? rows.find(row => row.id === saved.id && row.slugname === saved.slug) : undefined;
-  if (own) return own;
   const year = yearOf(identity.vintage);
-  if (!year || !estimate || yearOf(estimate.vintage) === year) return estimate;
+  // 187: the person can now correct the vintage of a saved wine, so the saved row is the answer only while it is of
+  // the bottle's vintage (or one of the two carries none); otherwise the row of the corrected vintage is looked for.
+  if (own && (!year || !yearOf(own.vintage) || yearOf(own.vintage) === year)) return own;
+  if (!own && (!year || !estimate)) return estimate;
+  if (year && estimate && yearOf(estimate.vintage) === year) return estimate;
   const again = matchListing139({ name: identity.name, producer: identity.producer, vintage: year }, rows);
-  return again?.kind === 'exact' && yearOf(again.estimate.row.vintage) === year ? again.estimate.row as Row : estimate;
+  return again?.kind === 'exact' && yearOf(again.estimate.row.vintage) === year ? again.estimate.row as Row : own ?? estimate;
 };
 
 export const savedWinerimRow186 = async (identity: SavedIdentity186, saved: SavedReference186, signal?: AbortSignal): Promise<PublicGlobalRow103 | null> => {

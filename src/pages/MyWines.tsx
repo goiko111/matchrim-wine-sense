@@ -5,6 +5,7 @@ import { Capacitor } from '@capacitor/core';
 import { CellarWineAffinity } from '@/components/CellarWineAffinity';
 import { NativeCellarToolbar98 } from '@/components/NativeCellarToolbar98';
 import { NativeCellarSearch187 } from '@/components/NativeCellarSearch187';
+import { CellarVintage187 } from '@/components/CellarVintage187';
 import { SavedMenus162 } from '@/components/SavedMenus162';
 import { CellarEvolution164 } from '@/components/CellarEvolution164';
 import { EVOLUTION_KEY164, readEvolution164, type Evolution164 } from '@/utils/evolution164';
@@ -1135,6 +1136,26 @@ const MyWinesForOwner = () => {
     } finally { action.finish(); }
   };
 
+  // 187: the person corrects the vintage of a saved wine (see CellarVintage187). The rating and the saved Winerim
+  // reference stay; the sheet then looks for Winerim's row of the corrected vintage (savedWinerimRow186).
+  const handleVintage187 = async (wineId: string, vintage: number | null) => {
+    const action = beginWineAction(wineId);
+    if (!action) return false;
+    try {
+      const { data, error } = await supabase.from("user_wines").update({ vintage }).eq("id", wineId).eq("user_id", action.ownerId).select('id').single();
+      if (!action.isCurrent()) return false;
+      if (error || data?.id !== wineId) throw error ?? new Error('Vintage update not confirmed');
+      setWines(current => current.map(item => item.id === wineId ? { ...item, vintage } : item));
+      toast.success(vintage ? `Añada cambiada a ${vintage}` : 'Añada quitada');
+      return true;
+    } catch (error) {
+      if (!action.isCurrent()) return false;
+      console.error("Error saving vintage:", error);
+      toast.error('No se ha podido guardar la añada. Comprueba la conexión.');
+      return false;
+    } finally { action.finish(); }
+  };
+
   // 164: which way the wine moved in the glass (see evolution164). Merged into place_details; the rating is untouched.
   const handleEvolution164 = async (wineId: string, next: Evolution164 | null) => {
     const action = beginWineAction(wineId);
@@ -1667,6 +1688,7 @@ const MyWinesForOwner = () => {
         <span className="min-w-0">Usar esta valoración para afinar mi perfil</span>
         <Switch id={`cellar-training-${wine.id}`} checked={Boolean(wine.use_for_profile_training)} onCheckedChange={(checked) => handleToggleProfileTraining(wine.id, checked)}
           aria-label={`Usar ${wine.name} para entrenar perfil`} disabled={savingWineActions.has(wine.id)} aria-busy={savingWineActions.has(wine.id)} /></label>}
+      <CellarVintage187 name={wine.name} vintage={wine.vintage} busy={savingWineActions.has(wine.id)} onSave={vintage => handleVintage187(wine.id, vintage)} />
       <Button type="button" variant="outline" className="h-auto min-h-11 justify-start gap-2 whitespace-normal py-2" aria-label={wine.is_favorite ? `Quitar ${wine.name} de favoritos` : `Guardar ${wine.name} en favoritos`}
         disabled={savingFavorites.has(wine.id)} aria-busy={savingFavorites.has(wine.id)} onClick={() => handleToggleFavorite(wine.id, wine.is_favorite)}>
         <Heart className={`h-4 w-4 shrink-0 ${wine.is_favorite ? 'fill-red-500 text-red-500' : ''}`} aria-hidden="true" />{wine.is_favorite ? 'Quitar favorito' : 'Añadir favorito'}</Button>

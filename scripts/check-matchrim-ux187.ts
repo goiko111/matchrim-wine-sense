@@ -1,6 +1,8 @@
 // 187: what the 186 showed on the owner's iPhone (17-dic-2026). Offline. Run: npx tsx scripts/check-matchrim-ux187.ts
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import { validVintage187 } from '../src/components/CellarVintage187';
+import { pickSavedRow186 } from '../src/utils/savedWinerimRow186';
 
 let groups = 0;
 const test = (name: string, fn: () => void) => { fn(); groups += 1; console.log(`  ok ${name}`); };
@@ -14,5 +16,26 @@ test('Mis vinos searches the same catalogue as Inicio and opens the same sheet',
   assert.match(search, /<NativeStoreSearch139 profile=\{profile\} query=\{query\} onQuery=\{setQuery\} onSelect=\{setWine\}/);
   assert.match(search, /<NativeSearchWine138 wine=\{wine\} profile=\{profile\} backLabel="Volver a la búsqueda" onClose=\{\(\) => \{ setWine\(null\); onChanged\(\); \}\} \/>/);
   assert.match(search, /useEffect\(\(\) => \{ if \(open\.current\) \{ setWine\(null\); changed\.current\(\); \} \}, \[location\.key\]\);/, '«Ver mis vinos» closes the sheet and reads the list');
+});
+test('the vintage of a saved wine can be corrected', () => {
+  assert.equal(validVintage187('2019', 2026), 2019); assert.equal(validVintage187(' 1900 ', 2026), 1900);
+  for (const bad of ['', '19', '20199', '1899', '2027', 'abcd']) assert.equal(validVintage187(bad, 2026), null, bad);
+  const page = read('src/pages/MyWines.tsx'), field = read('src/components/CellarVintage187.tsx');
+  assert.match(page, /<CellarVintage187 name=\{wine\.name\} vintage=\{wine\.vintage\} busy=\{savingWineActions\.has\(wine\.id\)\} onSave=\{vintage => handleVintage187\(wine\.id, vintage\)\} \/>/);
+  assert.match(page, /\.update\(\{ vintage \}\)\.eq\("id", wineId\)\.eq\("user_id", action\.ownerId\)\.select\('id'\)\.single\(\)/, 'only the vintage of the person\'s own wine is written');
+  assert.match(page, /setWines\(current => current\.map\(item => item\.id === wineId \? \{ \.\.\.item, vintage \} : item\)\)/);
+  assert.match(field, /disabled=\{busy \|\| !year \|\| year === vintage\}/); assert.match(field, /No lleva añada/); assert.match(field, /inputMode="numeric"/);
+});
+test('after a correction the sheet looks for Winerim\'s row of the new vintage', () => {
+  const row = (id: number, vintage: string | null) => ({ id, slugname: `roda-${id}`, name: 'Roda I Reserva', winery: 'Bodegas Roda', vintage, subname: null, type: 'Tinto',
+    region: 'Rioja', country: 'España', photo: null, tastingAttributes: { power: 4, acidity: 3, sweetness: 1, tannin: 4, fruity: 4 } }) as never;
+  const rows = [row(1, null), row(2, '2016'), row(3, '2020')];
+  const identity = (vintage: number | null) => ({ name: 'Roda I Reserva', producer: 'Bodegas Roda', vintage });
+  const saved = { id: 3, slug: 'roda-3' };
+  assert.equal((pickSavedRow186(identity(2020), saved, rows[0], rows) as { id: number }).id, 3, 'the saved row while it is of the bottle\'s vintage');
+  assert.equal((pickSavedRow186(identity(2016), saved, rows[0], rows) as { id: number }).id, 2, 'the row of the corrected vintage');
+  assert.equal((pickSavedRow186(identity(2012), saved, rows[0], rows) as { id: number }).id, 3, 'no row of that vintage: the saved one stays (the sheet says whose data it is)');
+  assert.equal((pickSavedRow186(identity(null), saved, rows[0], rows) as { id: number }).id, 3, 'no vintage: the saved row');
+  assert.equal((pickSavedRow186(identity(2016), { id: 1, slug: 'roda-1' }, rows[2], rows) as { id: number }).id, 1, 'a saved row without vintage stays');
 });
 console.log(`Matchrim 187 · ${groups} grupos correctos`);
