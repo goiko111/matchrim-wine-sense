@@ -172,7 +172,10 @@ export const NativeHome98 = ({ ownerId, hasProfile, loading, unavailable, exhaus
           {[0, 1].map(key => <div key={key} className="flex gap-4"><div className="h-36 w-24 shrink-0 rounded-md bg-stone-100 motion-safe:animate-pulse" /><div className="flex-1 space-y-3 py-4"><div className="h-4 w-3/4 rounded bg-stone-100" /><div className="h-4 w-1/2 rounded bg-stone-100" /></div></div>)}
         </div> : readError ? <div role="alert" className="border-y border-stone-200 py-5" data-testid="native-home-read-error225">
           <p className="text-base font-semibold">{readError === 'profile' ? 'No hemos podido cargar tus gustos' : 'No hemos podido cargar tu bodega'}</p>
-          <p className="mt-2 text-sm leading-6 text-stone-600">{readError === 'profile'
+          {/* 187 (the 185 on the owner's iPhone in airplane mode): the message did not say the connection was the reason. */}
+          <p className="mt-2 text-sm leading-6 text-stone-600" data-testid="native-home-read-error187">{typeof navigator !== 'undefined' && navigator.onLine === false
+            ? 'Parece que no hay conexión. Tus gustos y tus vinos siguen guardados: vuelve a cargar cuando tengas red.'
+            : readError === 'profile'
             ? 'No necesitas repetir el test. Vuelve a cargarlo para ver recomendaciones para ti.'
             : 'Necesitamos tus vinos y valoraciones para actualizar las recomendaciones.'}</p>
           <button type="button" className="mt-3 inline-flex min-h-11 items-center gap-2 font-semibold text-red-900" onClick={onRetry}>

@@ -38,4 +38,8 @@ test('after a correction the sheet looks for Winerim\'s row of the new vintage',
   assert.equal((pickSavedRow186(identity(null), saved, rows[0], rows) as { id: number }).id, 3, 'no vintage: the saved row');
   assert.equal((pickSavedRow186(identity(2016), { id: 1, slug: 'roda-1' }, rows[2], rows) as { id: number }).id, 1, 'a saved row without vintage stays');
 });
+test('Inicio says the connection is missing when that is the reason', () => {
+  const home = read('src/components/NativeHome98.tsx');
+  assert.match(home, /navigator\.onLine === false\n\s+\? 'Parece que no hay conexión\. Tus gustos y tus vinos siguen guardados: vuelve a cargar cuando tengas red\.'\n\s+: readError === 'profile'/);
+});
 console.log(`Matchrim 187 · ${groups} grupos correctos`);
