@@ -1,0 +1,31 @@
+{
+  "build": 189,
+  "sourceCommit": "3b8cbc44bdc767540dc218cc26b1b55d87f71400",
+  "privateBetaOnly": true,
+  "humanExplicitUpload": true,
+  "knownLimitationsAccepted": true,
+  "exactHumanReply": "Sí, sin preguntar",
+  "questionAnswered": "«¿Subo las builds de Matchrim a TestFlight sin preguntarte cuando pasen las pruebas («Sí, sin preguntar») o prefieres que te pregunte cada una («Pregúntame cada build»)?» — the message before it said that with a yes to both things (uploading builds and deploying server functions without asking once the checks pass) builds would be uploaded when their QA finished, with a notice afterwards.",
+  "humanRequestDate": "2026-12-10",
+  "standingAuthorization": "Autonomy level 2 chosen by the owner on 2026-12-10 and confirmed in this session with the reply quoted above: Matchrim builds go to TestFlight without asking once the checks pass, with a notice afterwards. On 2026-12-17, asked whether the level question should also be in the welcome or only in Perfil, the owner answered «tu que harías?»; that reply asked for a recommendation and did not mention the 189. The recommendation (also in the welcome, optional) was given and built here; it is removable by deleting one block.",
+  "acceptanceBasis": "candidate189-r1 (3b8cbc4) passed prepare, compile, native QA (r384, r385, r386, r387) and the signed archive189-r1. Simulator on the compile189-r1 binary: ux189 16/16, ux188 8/8, ux187 6/6, ux187b 6/6, ux187c 3/3, ux186 7/7, ux186b 5/5, ux185 16/16, ux158 16/16, ux159 7/7, ux162 17/17, j02-cellar 11/11, j03-home-search 15/15, j10-offline 6/6. With the branch web before the build: ux189 16/16 at normal text and 16/16 at the largest text. check-matchrim-level189 (5 groups), check-matchrim-level188 (3). Full repository sweep: 235 pass, the same 122 as before fail, none new.",
+  "productChangeFrom188": "The first screen of the tour also asks «¿Cuánto sabes de vino?» (one tap, optional). The guided tasting tells whoever is starting how each step is done and gives the short version with tasting words to whoever knows a lot. The one-line reasons of the restaurant list and of Inicio use tasting words for «Sé bastante»; «Empiezo» also reads how to ask the waiter for the best wine of the list. With the largest system text the tour shows its text again (it was two buttons and no text, also on earlier builds).",
+  "limits": [
+    "No web publication",
+    "No additional paid calls or budget",
+    "No claim that upload receipt proves installability",
+    "Internal/private TestFlight only; no external review submission"
+  ],
+  "knownLimitations": [
+    "Build 189 itself not exercised on a real iPhone; its changes were seen only in the simulator",
+    "Build 188 was not exercised on a real iPhone either",
+    "The level question in the welcome was this session's recommendation; the owner asked «tu que harías?» and has not confirmed it",
+    "With the largest text the tour does not show its example scene, only the text",
+    "aiRIM's answers by level were not checked against real answers",
+    "The level is kept on the phone: it does not follow the account to another device",
+    "Only the best wine of the restaurant list says how to ask for it, and only for «Empiezo»",
+    "With the tannin-not-applicable rule (decision 145) whites, rosés and sparkling score high for people who rejected them; product decision pending",
+    "aiRIM still shows the three Home wines under an answer about a specific dish; product decision pending",
+    "Checks that already failed before still fail (122)"
+  ]
+}
