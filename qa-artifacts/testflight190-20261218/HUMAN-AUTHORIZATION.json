@@ -1,0 +1,29 @@
+{
+  "build": 190,
+  "sourceCommit": "d9a94ecef0021dfcc4c8064df6f89c1d701f228d",
+  "privateBetaOnly": true,
+  "humanExplicitUpload": true,
+  "knownLimitationsAccepted": true,
+  "exactHumanReply": "Sí, sin preguntar",
+  "questionAnswered": "«¿Subo las builds de Matchrim a TestFlight sin preguntarte cuando pasen las pruebas («Sí, sin preguntar») o prefieres que te pregunte cada una («Pregúntame cada build»)?» — the message before it said that with a yes to both things (uploading builds and deploying server functions without asking once the checks pass) builds would be uploaded when their QA finished, with a notice afterwards.",
+  "humanRequestDate": "2026-12-10",
+  "standingAuthorization": "Autonomy level 2 chosen by the owner on 2026-12-10 and confirmed in this session with the reply quoted above: Matchrim builds go to TestFlight without asking once the checks pass, with a notice afterwards. On 2026-12-18 the owner wrote «Ya está instalada» about the 189; the phone had the 188. That reply did not mention the 190.",
+  "acceptanceBasis": "candidate190-r1 (d9a94ec) passed prepare, compile, native QA (r388, r389, r390, r391) and the signed archive190-r1. Simulator on the compile190-r1 binary with its own web: ux190 17/17, ux189 16/16, ux188 8/8, ux187 6/6, ux187b 6/6, ux187c 3/3, ux186 7/7, ux186b 5/5, ux185 16/16, ux158 16/16, ux159 7/7, ux162 17/17, j02-cellar 11/11, j03-home-search 15/15, j10-offline 6/6. With the branch web before the build: ux190 17/17 at normal text and 17/17 at the largest text. check-matchrim-level190 (6 groups), level189 (5), level188 (3). Full repository sweep: no new failure.",
+  "productChangeFrom189": "From the 188 seen on the owner's iPhone on 2026-12-18. Touching the chosen level again takes it away. The scales of «Cómo es» and of Perfil, the line of a wine that fits in everything and the detail of the affinity follow the level («Acidez baja/alta», «Tanino bajo/alto» for «Sé bastante»; «Sedoso/Áspero» and no «taninos» for «Empiezo»). The other good options of a restaurant list say why they fit and, for «Empiezo», how to ask for them. aiRIM is asked, for «Empiezo», to say what a grape or a zone is and to keep to four short sentences. With the largest text the scales put the words above and the track below (they sat on each other). The wine sheet opened from the search leaves the same space at the top as the one of Inicio.",
+  "limits": [
+    "No web publication",
+    "No additional paid calls or budget",
+    "No claim that upload receipt proves installability",
+    "Internal/private TestFlight only; no external review submission"
+  ],
+  "knownLimitations": [
+    "Build 190 itself not exercised on a real iPhone; its changes were seen only in the simulator",
+    "Build 189 was not exercised on a real iPhone either (the phone had the 188 on 2026-12-18)",
+    "The level question in the welcome was this session's recommendation; the owner asked «tu que harías?» and has not confirmed it",
+    "aiRIM's new instruction for «Empiezo» was not checked against real answers",
+    "The level is kept on the phone: it does not follow the account to another device",
+    "With the tannin-not-applicable rule (decision 145) whites, rosés and sparkling score high for people who rejected them; product decision pending",
+    "aiRIM still shows the three Home wines under an answer about a specific dish; product decision pending",
+    "Checks that already failed before still fail"
+  ]
+}
