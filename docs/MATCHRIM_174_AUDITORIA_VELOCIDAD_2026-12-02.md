@@ -739,3 +739,7 @@ ux187c 3/3, ux186 7/7, ux186b 5/5, ux185 16/16, ux158 16/16, ux159 7/7, ux162 17
 Con la web de la rama y la letra máxima, antes de compilar: ux189 16/16. Exportada y recibida por Apple
 (`qa-artifacts/testflight189-20261217/upload189-r1`). Sin cambios de servidor ni publicación de la web. Que se pueda
 instalar no está confirmado hasta que Apple la procese. Sin probar en el iPhone (la 188 tampoco).
+
+## Build 190 subida a TestFlight (18/12, 10:05)
+
+Fuente d9a94ec. Apple confirmó la recepción; falta que la procese y que el propietario la instale. Lleva lo que enseñó la 188 en el iPhone (hallazgos 26, 27, 28, 30 y 31) y las otras opciones de la carta con su razón. El 18/12 a las 9:00 TestFlight aún no había ofrecido la 189 al teléfono (tenía la 188).
