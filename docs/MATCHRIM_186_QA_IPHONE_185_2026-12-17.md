@@ -207,3 +207,21 @@ sí, en la primera pantalla de la guía, con un toque y sin obligación de conte
 Comprobado en el simulador con la web de la rama: batería de la 189 16/16 con letra normal y 16/16 con la máxima;
 guía (158, 159, 162), nivel de la 188 y cata guiada de la 185 sin cambios. Batería del repositorio: 235 bien, las
 mismas 122 de antes fallan. Sin ver en el iPhone. No visto con respuestas reales de aiRIM.
+
+## La 188 en el iPhone (18/12, 9:00)
+
+El teléfono tenía la 188, no la 189 (pasó de 187 a 188 durante la comprobación). Pasada con la cuenta de pruebas, nivel sin elegir al empezar.
+
+Visto bien:
+- Perfil enseña «¿Cuánto sabes de vino?» con los tres botones y su frase de estado.
+- Ficha de un tinto con crianza: con «Sé bastante» dice «La acidez es como te gusta» y «Tiene más tanino de lo que sueles preferir»; con «Empiezo», «La frescura es como te gusta» y «Es más áspero en boca de lo que sueles preferir». Mismos datos, mismas cifras.
+- aiRIM, misma pregunta («¿Qué vino pido con un entrecot?»): con «Sé bastante» contesta con mencía del Bierzo, taninos, acidez viva y Rioja crianza sin explicar nada; con «Empiezo» explica la acidez («sensación fresca en la boca») y los taninos («que resecan menos») y dice qué pedir.
+
+Hallazgos nuevos:
+- 26. Una vez elegido un nivel no se puede volver a «sin elegir». El teléfono se queda en «Me defiendo», que habla igual que sin elegir.
+- 27. No siguen el nivel: las escalas de «Cómo es» («Sedoso a Tánico», «Suave a Fresco y ácido»), la frase de cuando encaja en todo («cuerpo, frescura, dulzor, taninos y fruta») y los nombres del detalle de afinidad («Frescura»).
+- 28. aiRIM con «Empiezo» contesta más largo que con «Sé bastante» y suelta «mencía» sin decir que es una uva en la primera frase.
+- 29. Dos veces la misma pregunta dieron tres vinos distintos debajo (un rosado y un cava rosado la primera; tres tintos la segunda). Va con la decisión abierta de los tres vinos bajo una respuesta de plato.
+- 30. La ficha abierta desde la búsqueda tiene la cabecera pegada a la barra de estado (20 puntos más arriba que abierta desde Inicio).
+
+Sin ver en el iPhone: todo lo de la 189 (pregunta en la guía, cata guiada, carta e Inicio por nivel) y el campo de añada.
