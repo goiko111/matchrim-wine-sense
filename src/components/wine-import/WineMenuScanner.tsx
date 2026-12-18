@@ -759,6 +759,13 @@ const WineMenuScannerSession = ({
       mediumMatches,
     };
   }, [scannedWines, menuCurrency, listPriceFormat, menuPriceRows, scanMaxPrice, isNative, verdicts139]);
+  // 190: one way to say why a wine of the list fits, for the best one and for the other good options.
+  type Entry190 = NonNullable<NonNullable<typeof menuDecision>['best']>;
+  const affinity190 = (entry: Entry190) => { const verdict = entry.verdict;
+    return verdict?.kind === 'estimate' || verdict?.kind === 'likely' ? storeAffinity139(profile139, verdict.estimate.attributes) : nativeMenuWineAffinity(entry.wine, scanProfile?.profile ?? null); };
+  const reasonText190 = (result: ReturnType<typeof affinity190>) => result.state !== 'ready' ? ''
+    : levelPhrases189(result.matches.slice(0, 2), level189).join(' ') || (result.caution ? levelPhrase189(result.caution, level189) : '') || result.title;
+  const reason190 = (entry: Entry190) => reasonText190(affinity190(entry));
 
   const visibleScannedWines = useMemo(() => {
     const maxPrice = menuCurrency ? parseNullableNumber(scanMaxPrice.replace(',', '.')) : null;
@@ -2686,10 +2693,9 @@ const WineMenuScannerSession = ({
                   {(() => {
                     // 139: the best wine may be a store estimate; say so next to the reason.
                     const verdict = menuDecision.best.verdict;
-                    const result = verdict?.kind === 'estimate' || verdict?.kind === 'likely' ? storeAffinity139(profile139, verdict.estimate.attributes)
-                      : nativeMenuWineAffinity(menuDecision.best.wine, scanProfile?.profile ?? null);
+                    const result = affinity190(menuDecision.best);
                     return <>
-                      {result.state === 'ready' && <p className="text-sm leading-6 text-stone-700" data-testid="native-menu-reason189">{levelPhrases189(result.matches.slice(0, 2), level189).join(' ') || (result.caution ? levelPhrase189(result.caution, level189) : '') || result.title}</p>}
+                      {reasonText190(result) && <p className="text-sm leading-6 text-stone-700" data-testid="native-menu-reason189">{reasonText190(result)}</p>}
                       {/* 189: «Empiezo» also gets how to ask for it, with the list's own words. */}
                       {level189 === 'starting' && askWaiter189(menuDecision.best.wine.nombre) && <p className="text-sm leading-6 text-stone-700" data-testid="native-menu-ask189">{askWaiter189(menuDecision.best.wine.nombre)}</p>}
                       {verdict?.kind === 'range' && <p className="text-sm leading-6 text-stone-700">La carta solo indica la bodega: encaja más o menos según cuál de sus vinos sea.</p>}
@@ -2702,11 +2708,15 @@ const WineMenuScannerSession = ({
                     {[menuDecision.safeAlternative && { entry: menuDecision.safeAlternative, label: 'Otra que encaja contigo' },
                       menuDecision.value && menuDecision.value.index !== menuDecision.safeAlternative?.index && { entry: menuDecision.value, label: 'Por afinidad y precio' }]
                       .filter(option => option && option.entry.index !== menuDecision.best?.index)
-                      .map(option => option && <Button key={option.entry.index} variant="ghost" className="h-auto min-h-11 w-full min-w-0 justify-between gap-3 whitespace-normal px-0 text-left [html.matchrim-accessibility-text_&]:flex-wrap [html.matchrim-accessibility-text_&]:gap-[4px]" onClick={(event) => openWineDetail(option.entry.index, event.currentTarget)}>
+                      .map(option => option && <div key={option.entry.index} data-testid="native-menu-other190"><Button variant="ghost" className="h-auto min-h-11 w-full min-w-0 justify-between gap-3 whitespace-normal px-0 text-left [html.matchrim-accessibility-text_&]:flex-wrap [html.matchrim-accessibility-text_&]:gap-[4px]" onClick={(event) => openWineDetail(option.entry.index, event.currentTarget)}>
                         <span className="min-w-0 [html.matchrim-accessibility-text_&]:basis-full"><span className="block text-xs text-stone-500">{option.label}</span>{shownName140(option.entry.wine, option.entry.verdict).name}</span>
                         <span className="shrink-0 text-right text-red-900">{option.entry.verdict?.kind === 'range' && option.entry.verdict.low !== option.entry.verdict.high
                           ? `${option.entry.verdict.low}–${option.entry.verdict.high}` : `≈${option.entry.score}`}/100{option.entry.verdict && option.entry.verdict.kind !== 'verified' && <span className="block text-xs font-normal text-stone-500">estimación</span>}</span>
-                      </Button>)}
+                      </Button>
+                      {/* 190: the other options say why, as the best one does; «Empiezo» also gets how to ask for them. */}
+                      {reason190(option.entry) && <p className="text-sm leading-6 text-stone-700" data-testid="native-menu-other-reason190">{reason190(option.entry)}</p>}
+                      {level189 === 'starting' && askWaiter189(option.entry.wine.nombre) && <p className="pb-2 text-sm leading-6 text-stone-700" data-testid="native-menu-other-ask190">{askWaiter189(option.entry.wine.nombre)}</p>}
+                      </div>)}
                   </details>}
                   {pendingEstimates139 > 0 && <p role="status" className="flex items-center gap-2 text-xs leading-5 text-stone-500"><Loader2 className="h-3 w-3 shrink-0 animate-spin" aria-hidden="true" />
                     {pendingEstimates139 === 1 ? 'Seguimos buscando 1 vino en Winerim; el orden puede cambiar.' : `Seguimos buscando ${pendingEstimates139} vinos en Winerim; el orden puede cambiar.`}</p>}

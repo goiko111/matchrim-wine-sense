@@ -20,10 +20,11 @@ import { buildConsumerAffinity } from '@/utils/consumerAffinity95';
 import { calculateLocalMatchrimAffinity } from '@/utils/wineAffinityExplanation';
 import { usableStoreSensory138 } from '@/utils/storeEstimate138';
 import { storeAffinity139, storeScore139, type StoreRow140 } from '@/utils/storeListing139';
+import { scaleEnds190, traitNoun190 } from '@/utils/levelWords190';
 import { compatLines142, loadWinerimDetail142, softTannin178, type WinerimDetail142 } from '@/utils/winerimDetail142';
 import { formatCountryName, formatWineType } from '@/utils/wineFormatters';
 import { card150 } from '@/components/Relief150';
-import { ScaleLegend156, ScaleMarks156 } from '@/components/Scale156';
+import { ScaleLegend156, ScaleMarks156, scaleHighAx190, scaleRowAx190 } from '@/components/Scale156';
 
 const grapeNames = (row: PublicGlobalRow103) => [...new Set((row.grapes ?? []).flat(2).flatMap(grape => {
   const name = typeof grape === 'string' ? grape : grape && typeof grape === 'object' ? (grape as { name?: unknown }).name : null;
@@ -64,16 +65,17 @@ export const WinerimRich142 = ({ row, profile, vintage, onRelated }: { row: Publ
     {gap186 && <p className="-mt-3 px-1 text-xs leading-5 text-stone-600" data-testid="winerim-vintage-gap186">{gap186}</p>}
     {attributes && <section aria-labelledby={`taste142-${row.id}`}>
       <h4 id={`taste142-${row.id}`} className={heading}>Cómo es</h4>
-      <div className="mt-3 space-y-2">{axes.filter(([key]) => !(key === 'tannin' && attributes.tannin === 0)).map(([key, mine, low, high]) => {
+      <div className="mt-3 space-y-2">{axes.filter(([key]) => !(key === 'tannin' && attributes.tannin === 0)).map(([key, mine, low0, high0]) => {
+        const [low, high] = scaleEnds190(mine, level189) ?? [low0, high0]; // 190: the ends follow the level
         const you = typeof profile?.[mine] === 'number' ? profile[mine] as number : null;
-        return <div key={key} className="relative flex h-11 items-center justify-between rounded-full border border-stone-200 bg-white px-4 text-sm"
+        return <div key={key} className={`relative flex h-11 items-center justify-between rounded-full border border-stone-200 bg-white px-4 text-sm ${scaleRowAx190}`}
           role="img" aria-label={`${low} a ${high}: este vino ${Number(attributes[key]).toLocaleString('es-ES', { maximumFractionDigits: 1 })} de 5${you !== null ? `, tú ${you.toLocaleString('es-ES', { maximumFractionDigits: 1 })} de 5` : ''}`}>
           <span className={attributes[key] <= 2 ? 'font-semibold text-stone-950' : 'text-stone-500'} aria-hidden="true">{low}</span>
-          <span className={attributes[key] >= 4 ? 'font-semibold text-stone-950' : 'text-stone-500'} aria-hidden="true">{high}</span>
+          <span className={`${attributes[key] >= 4 ? 'font-semibold text-stone-950' : 'text-stone-500'} ${scaleHighAx190}`} aria-hidden="true">{high}</span>
           <ScaleMarks156 wine={attributes[key]} you={you} />
         </div>; })}</div>
-      {data?.agingLevel != null && <div className="relative mt-2 flex h-11 items-center justify-between rounded-full border border-stone-200 bg-white px-4 text-sm" role="img" aria-label={`Joven a con crianza: este vino ${data.agingLevel} de 5`} data-testid="winerim-aging144">
-        <span className={data.agingLevel <= 2 ? 'font-semibold text-stone-950' : 'text-stone-500'} aria-hidden="true">Joven</span><span className={data.agingLevel >= 4 ? 'font-semibold text-stone-950' : 'text-stone-500'} aria-hidden="true">Con crianza</span>
+      {data?.agingLevel != null && <div className={`relative mt-2 flex h-11 items-center justify-between rounded-full border border-stone-200 bg-white px-4 text-sm ${scaleRowAx190}`} role="img" aria-label={`Joven a con crianza: este vino ${data.agingLevel} de 5`} data-testid="winerim-aging144">
+        <span className={data.agingLevel <= 2 ? 'font-semibold text-stone-950' : 'text-stone-500'} aria-hidden="true">Joven</span><span className={`${data.agingLevel >= 4 ? 'font-semibold text-stone-950' : 'text-stone-500'} ${scaleHighAx190}`} aria-hidden="true">Con crianza</span>
         <ScaleMarks156 wine={data.agingLevel} />
       </div>}
       {profile && <ScaleLegend156 />}
@@ -135,9 +137,8 @@ export const WhyLines144 = ({ dimensions, note }: { dimensions: Parameters<typeo
       return <li key={line.key} className="flex items-center gap-3 py-3 text-sm leading-5 text-stone-900 [html.matchrim-accessibility-text_&]:gap-[8px] [html.matchrim-accessibility-text_&]:leading-[1.3]"><Face className={`h-5 w-5 shrink-0 [html.matchrim-accessibility-text_&]:h-[24px] [html.matchrim-accessibility-text_&]:w-[24px] ${tone}`} aria-hidden="true" />{line.text}</li>; })}</ul>
   </div>;
   // 172: a wine that fits in everything listed five lines saying the same («El cuerpo es como te gusta», «La frescura es como te gusta»…). One line says it.
-  const nouns: Record<string, string> = { potente: 'cuerpo', acidez: 'frescura', dulce: 'dulzor', tanico: 'taninos', afrutado: 'fruta' };
   const soft178 = dimensions.some(item => item.key === 'tanico' && softTannin178(item.wineValue));
-  const names = fits.map(line => line.key === 'tanico' && soft178 ? 'suavidad en boca' : nouns[line.key]).filter(Boolean);
+  const names = fits.map(line => line.key === 'tanico' && soft178 ? 'suavidad en boca' : traitNoun190(line.key, level188)).filter(Boolean);
   if (rest.length === 0 && names.length >= 3 && names.length === fits.length) { const [Face, tone] = faces.good;
     return <><div data-testid="why-all172"><h4 className="pt-2 text-base font-semibold text-stone-950">Por qué encaja contigo</h4>
       <p className="flex items-center gap-3 py-3 text-sm leading-5 text-stone-900 [html.matchrim-accessibility-text_&]:gap-[8px] [html.matchrim-accessibility-text_&]:leading-[1.3]"><Face className={`h-5 w-5 shrink-0 [html.matchrim-accessibility-text_&]:h-[24px] [html.matchrim-accessibility-text_&]:w-[24px] ${tone}`} aria-hidden="true" /><span>Es como te gusta en todo: {names.slice(0, -1).join(', ')} y {names[names.length - 1]}.</span></p></div>

@@ -23,6 +23,11 @@ export const readLevel188 = (ownerId: string | null | undefined): WineLevel188 |
 export const saveLevel188 = (ownerId: string | null | undefined, level: WineLevel188) => {
   try { localStorage.setItem(key(ownerId), level); window.dispatchEvent(new CustomEvent(EVENT)); } catch { /* the choice lasts while the screen does */ }
 };
+// 190 (the 188 on the owner's iPhone): once a level was chosen there was no way back to «sin elegir». Touching the
+// chosen one again takes it away, for the account and for the answer given in the tour before signing in.
+export const clearLevel190 = (ownerId: string | null | undefined) => {
+  try { localStorage.removeItem(key(ownerId)); localStorage.removeItem(key(null)); window.dispatchEvent(new CustomEvent(EVENT)); } catch { /* nothing kept, nothing to clear */ }
+};
 export const useWineLevel188 = (ownerId: string | null | undefined): WineLevel188 | null => {
   const [level, setLevel] = useState(() => readLevel188(ownerId));
   useEffect(() => { const sync = () => setLevel(readLevel188(ownerId)); sync(); window.addEventListener(EVENT, sync); return () => window.removeEventListener(EVENT, sync); }, [ownerId]);
@@ -31,7 +36,7 @@ export const useWineLevel188 = (ownerId: string | null | undefined): WineLevel18
 
 /** One more style rule for aiRIM, sent by the app with the question. Nothing for «some» or for no answer. */
 export const airimLevelLine188 = (level: WineLevel188 | null): string => level === 'starting'
-  ? 'La persona ha dicho que está empezando con el vino. No uses palabras de cata ni nombres de uvas sin decir en pocas palabras qué son. Frases cortas. Dile exactamente qué pedir o qué buscar en la etiqueta, y una sola cosa en la que fijarse al probarlo.'
+  ? 'La persona ha dicho que está empezando con el vino. No uses palabras de cata ni nombres de uvas sin decir en pocas palabras qué son. Cuando nombres una uva o una zona, di que lo es («mencía, una uva tinta»; «Bierzo, una zona de León»). Cuatro frases cortas como mucho. Dile exactamente qué pedir o qué buscar en la etiqueta, y una sola cosa en la que fijarse al probarlo.'
   : level === 'expert'
   ? 'La persona ha dicho que sabe bastante de vino. Puedes usar las palabras de cata, las variedades y las zonas sin explicarlas, y dar detalle de elaboración, crianza y añadas cuando lo tengas. No simplifiques. Sigue sin inventar datos que no tienes.'
   : '';

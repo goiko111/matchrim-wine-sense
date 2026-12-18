@@ -20,7 +20,8 @@ test('no level hides a line of the sheet nor changes its face: only the words ch
   for (const tone of ['positive', 'neutral', 'negative']) for (const direction of ['higher', 'lower']) for (const wineValue of [1, 2, 3, 5]) {
     const dimensions = keys.map(key => ({ key, tone, direction, wineValue }));
     const base = compatLines142(dimensions);
-    assert.deepEqual(compatLines142(dimensions, null), base); assert.deepEqual(compatLines142(dimensions, 'some'), base); assert.deepEqual(compatLines142(dimensions, 'starting'), base);
+    assert.deepEqual(compatLines142(dimensions, null), base); assert.deepEqual(compatLines142(dimensions, 'some'), base); // 190: whoever is starting reads the tannin that fits as «aspereza en boca»; every other line is as it was.
+    assert.deepEqual(compatLines142(dimensions, 'starting').map(line => line.text === 'La aspereza en boca es como te gusta' ? { ...line, text: 'Los taninos son como te gustan' } : line), base);
     const expert = compatLines142(dimensions, 'expert');
     assert.deepEqual(expert.map(line => [line.key, line.face]), base.map(line => [line.key, line.face]), `${tone} ${direction} ${wineValue}`);
     for (const line of expert) assert.doesNotMatch(line.text, /áspero|suave en boca|fresco y ácido/, line.text);

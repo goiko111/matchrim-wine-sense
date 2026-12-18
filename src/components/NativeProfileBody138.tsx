@@ -2,10 +2,13 @@ import { TastedMap164 } from '@/components/WineMap164';
 import type { ReactNode } from 'react';
 import { ChevronRight } from 'lucide-react';
 import { card150 } from '@/components/Relief150';
-import { ScaleMarks156 } from '@/components/Scale156';
+import { ScaleMarks156, scaleHighAx190, scaleRowAx190 } from '@/components/Scale156';
 
 interface TasteRow { key: string; label: string; value: number; description: string }
 import { WineLevelQuestion188 } from '@/components/WineLevel188';
+import { useAuth } from '@/contexts/AuthContext';
+import { useWineLevel188 } from '@/utils/wineLevel188';
+import { scaleEnds190 } from '@/utils/levelWords190';
 interface Props {
   /** The sentence that says what this person likes; it carries its own test id. */
   sentence: ReactNode;
@@ -35,7 +38,9 @@ const heading = 'text-[20px] font-bold leading-7 tracking-tight text-stone-950';
 // 138: the iOS profile was seven screens of pastel cards, emoji and «RANGO WINERIM · Pot. Ac. Dul.» scales. It now
 // follows Home: what you like in one sentence, five plain traits, and short lists for styles, grapes and regions.
 export const NativeProfileBody138 = ({ sentence, mainStyle, rows, baseValues, learnedSamples, styles, grapes, regions,
-  wines, learning, passport, profileName, evolutionNote, ratedZones, onStyle, onAllStyles, onRetake }: Props) => (
+  wines, learning, passport, profileName, evolutionNote, ratedZones, onStyle, onAllStyles, onRetake }: Props) => {
+  const { user: user190 } = useAuth(); const level190 = useWineLevel188(user190?.id); // 190: the ends of the scales follow the level
+  return (
   <div className="space-y-8 text-stone-950" data-testid="native-profile138">
     {/* 147: the profile speaks the visual language of the wine sheet (142): soft header, round cards, and the same
         two-ended scales with the «Tú» mark the person sees on every wine. */}
@@ -52,14 +57,14 @@ export const NativeProfileBody138 = ({ sentence, mainStyle, rows, baseValues, le
     {rows.length > 0 && <section aria-labelledby="profile-traits138">
       <h2 id="profile-traits138" className={heading}>Tus gustos, rasgo a rasgo</h2>
       <dl className="mt-3 space-y-2">
-        {rows.map(row => { const base = baseValues?.[row.key], [low, high] = ends147[row.key] ?? ['Menos', 'Más'];
+        {rows.map(row => { const base = baseValues?.[row.key], [low, high] = scaleEnds190(row.key, level190) ?? ends147[row.key] ?? ['Menos', 'Más'];
           return <div key={row.key}>
             <dt className="sr-only">{row.label}</dt>
-            <dd className="relative flex h-11 items-center justify-between rounded-full bg-white px-4 text-sm shadow-[0_1px_2px_rgba(41,37,36,.08)]" role="meter" aria-label={`${row.label}: perfil actual`}
+            <dd className={`relative flex h-11 items-center justify-between rounded-full bg-white px-4 text-sm shadow-[0_1px_2px_rgba(41,37,36,.08)] ${scaleRowAx190}`} role="meter" aria-label={`${row.label}: perfil actual`}
               aria-valuemin={0} aria-valuemax={5} aria-valuenow={row.value}
               aria-valuetext={`${row.description}; ${row.value.toLocaleString('es-ES', { maximumFractionDigits: 1 })} de 5${typeof base === 'number' && learnedSamples > 0 ? `; test inicial: ${base.toLocaleString('es-ES', { maximumFractionDigits: 1 })} de 5` : ''}`}>
               <span className={row.value <= 2 ? 'font-semibold text-stone-950' : 'text-stone-500'} aria-hidden="true">{low}</span>
-              <span className={row.value >= 3.5 ? 'font-semibold text-stone-950' : 'text-stone-500'} aria-hidden="true">{high}</span>
+              <span className={`${row.value >= 3.5 ? 'font-semibold text-stone-950' : 'text-stone-500'} ${scaleHighAx190}`} aria-hidden="true">{high}</span>
               <ScaleMarks156 you={row.value} base={typeof base === 'number' && learnedSamples > 0 && base !== row.value ? base : null} />
             </dd>
           </div>; })}
@@ -106,4 +111,5 @@ export const NativeProfileBody138 = ({ sentence, mainStyle, rows, baseValues, le
 
     <button type="button" className="flex min-h-12 w-full items-center justify-center rounded-full border border-stone-300 bg-white px-4 py-3 text-sm font-semibold text-stone-900" onClick={onRetake}>Repetir el test de gustos</button>
   </div>
-);
+  );
+};

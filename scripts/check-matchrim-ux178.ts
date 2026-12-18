@@ -9,7 +9,7 @@ test('a wine with almost no tannin speaks of softness, not of tannins', () => {
   const line = (wineValue: number) => compatLines142([{ key: 'tanico', tone: 'positive', direction: 'equal', wineValue }])[0].text;
   assert.equal(line(1), 'Es suave en boca, como te gusta');
   assert.equal(line(3), 'Los taninos son como te gustan');
-  assert.match(src('components/WineSheet142.tsx'), /line\.key === 'tanico' && soft178 \? 'suavidad en boca' : nouns\[line\.key\]/);
+  assert.match(src('components/WineSheet142.tsx'), /line\.key === 'tanico' && soft178 \? 'suavidad en boca' : traitNoun190\(line\.key, level188\)/);
 });
 
 test('the button under a menu carries the dish as the person corrected it', () => {

@@ -63,7 +63,7 @@ test('asked on the first screen of the tour, without having to answer; an answer
   assert.equal((guide.match(/WineLevelTour189/g) ?? []).length, 2, 'imported and shown once');
   assert.match(guide, /<Button variant="ghost" className=\{`min-h-11 \$\{AX189\.button\}`\} onClick=\{close\}>Saltar guía<\/Button>/, 'the tour is still skipped with one tap');
   assert.match(question, /data-testid="tour-level189"/); assert.match(question, /No hace falta contestar\./); assert.match(question, /Se cambia cuando quieras en Perfil\./);
-  assert.match(question, /onClick=\{\(\) => saveLevel188\(ownerId, item\.id\)\}/);
+  assert.match(question, /onClick=\{\(\) => level === item\.id \? clearLevel190\(ownerId\) : saveLevel188\(ownerId, item\.id\)\}/); // 190: touching the chosen one takes it away
   assert.match(store, /const guest = ownerId \? localStorage\.getItem\(key\(null\)\) : null; return valid\(guest\) \? guest : null;/);
   assert.doesNotMatch(store, /supabase|fetch\(/);
 });
