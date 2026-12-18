@@ -225,3 +225,16 @@ Hallazgos nuevos:
 - 30. La ficha abierta desde la búsqueda tiene la cabecera pegada a la barra de estado (20 puntos más arriba que abierta desde Inicio).
 
 Sin ver en el iPhone: todo lo de la 189 (pregunta en la guía, cata guiada, carta e Inicio por nivel) y el campo de añada.
+
+## La 190: lo que enseñó la 188 en el iPhone
+
+- **26, quitar el nivel.** Tocar otra vez el nivel elegido lo quita (en Perfil y en la guía). La frase de estado lo dice: «Para quitarla, tócala otra vez».
+- **27, todo sigue el nivel.** Las escalas de «Cómo es» y de Perfil, la frase de cuando encaja en todo y los nombres del detalle de afinidad: «Acidez baja / alta» y «Tanino bajo / alto» para «Sé bastante»; «Sedoso / Áspero», «Suave / Fresco» y ninguna mención a taninos para «Empiezo» («La aspereza en boca es como te gusta»). Sin nivel o con «Me defiendo», como estaba. Tabla única en `src/utils/levelWords190.ts`.
+- **28, aiRIM para quien empieza.** La instrucción pide decir qué es cada uva o zona que nombre y cuatro frases cortas como mucho. Sin ver con respuestas reales.
+- **30, ficha desde la búsqueda.** Deja arriba el mismo hueco que la de Inicio (94 % de alto en vez de 96 %).
+- **31, nuevo: escalas con la letra más grande.** Las palabras y las marcas se pisaban («Ligero / Con cuerpo» ilegible, el círculo medía 75 px). Con esa letra las palabras van arriba y la línea con las marcas debajo, en píxeles. Pasaba en todas las builds anteriores.
+- **Carta, las otras opciones (bloque E).** «Otra que encaja contigo» y «Por afinidad y precio» dicen por qué encajan, con las palabras del nivel, y a quien empieza cómo pedirlas.
+
+El 29 (los tres vinos de debajo de una respuesta de plato cambian entre dos preguntas iguales) queda con la decisión abierta.
+
+Comprobado: `check-matchrim-level190` (6 grupos), batería de simulador `ux190` 17 de 17 con letra normal y 17 de 17 con la máxima.
