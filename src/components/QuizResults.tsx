@@ -1,3 +1,4 @@
+import { homeWines193 } from '@/utils/homeWines193';
 import React, { useState, useEffect, useMemo } from 'react';
 import { Capacitor } from '@capacitor/core';
 import { useNavigate } from 'react-router-dom';
@@ -122,7 +123,7 @@ const QuizResults: React.FC<QuizResultsProps> = ({ result, description, recommen
     isFetching: isFetchingWinerimWines,
   } = useQuery({
     queryKey: ['winerim-wines', result.potente, result.acidez, result.dulce, result.tanico, result.afrutado],
-    queryFn: () => fetchWinesByAttributes(result, { affinityCalibrationConfidence: 0 }),
+    queryFn: async () => { const wines = await fetchWinesByAttributes(result, { affinityCalibrationConfidence: 0 }); return Capacitor.isNativePlatform() ? homeWines193(wines) : wines; }, // 193: same note, first what the person can find
     staleTime: 5 * 60 * 1000,
     gcTime: 30 * 60 * 1000,
     refetchOnMount: true,

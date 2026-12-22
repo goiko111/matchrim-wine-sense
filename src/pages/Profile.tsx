@@ -1,3 +1,4 @@
+import { homeWines193 } from '@/utils/homeWines193';
 import { grapesForStyle168 } from '@/utils/profileGrapes168';
 import React, { useState, useEffect, useMemo } from 'react';
 import { nativeTasteSummary240 } from '@/utils/nativeTasteSummary240';
@@ -527,7 +528,7 @@ const Profile = () => {
       })
         .then((wines) => {
           if (!cancelled) {
-            setProfileWinerimWines(wines);
+            setProfileWinerimWines(Capacitor.isNativePlatform() ? homeWines193(wines) : wines);
           }
         })
         .catch((error) => {
