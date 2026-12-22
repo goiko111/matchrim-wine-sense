@@ -1,3 +1,4 @@
+import { otherWines193 } from '@/utils/sameWine192';
 import { PairingCards162 } from '@/components/PairingCards162';
 import { useAuth } from '@/contexts/AuthContext';
 import { useWineLevel188 } from '@/utils/wineLevel188';
@@ -133,9 +134,9 @@ export const WinerimRich142 = ({ row, profile, vintage, onRelated }: { row: Publ
     {level189 !== 'starting' && year && <Vintages192 key={row.id} wine={row} year={year} />}
     {data?.curiosity && <aside className="rounded-2xl bg-amber-50 px-4 py-3" aria-label="Curiosidad" data-testid="winerim-curiosity144">
       <p className="text-xs font-semibold uppercase tracking-wide text-amber-900">¿Sabías que…?</p><p className="mt-1 text-sm leading-6 text-stone-800">{data.curiosity}</p></aside>}
-    {data && onRelated && data.related.length > 0 && <section aria-labelledby={`rel142-${row.id}`}>
+    {data && onRelated && otherWines193(row, data.related).length > 0 && <section aria-labelledby={`rel142-${row.id}`}>
       <h4 id={`rel142-${row.id}`} className={heading}>Vinos parecidos</h4>
-      <div className="-mx-4 mt-3 flex gap-3 overflow-x-auto px-4 pb-2" data-testid="winerim-related142">{data.related.map(wine => { const sensory = usableStoreSensory138(wine); const score = sensory ? storeScore139(profile, sensory) : null;
+      <div className="-mx-4 mt-3 flex gap-3 overflow-x-auto px-4 pb-2" data-testid="winerim-related142">{otherWines193(row, data.related).map(wine => { const sensory = usableStoreSensory138(wine); const score = sensory ? storeScore139(profile, sensory) : null;
         return <button key={wine.id} type="button" className="w-36 shrink-0 text-left" onClick={() => onRelated(wine)}>
           <NativeWinePhoto98 src={wine.photo} name={wine.name} type={wine.type} className="h-44 w-36 rounded-2xl bg-stone-100" />
           <span className="mt-2 block text-xs text-stone-600 [overflow-wrap:anywhere]">{wine.winery}</span>

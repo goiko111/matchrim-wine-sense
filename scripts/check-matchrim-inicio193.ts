@@ -1,3 +1,4 @@
+import { otherWines193 } from '../src/utils/sameWine192';
 // 193: el orden de Inicio solo cambia entre vinos con la misma nota.
 import assert from 'node:assert/strict'; import { homeWines193, phoneCountry193 } from '../src/utils/homeWines193'; import { spellings193 } from '../src/utils/searchWines193'; import { groupStoreRows139 } from '../src/components/NativeStoreSearch139'; import { cleanName192 } from '../src/utils/storeName192'; import { isNonWineIdentity } from '../src/utils/wineCategory';
 const wine = (name: string, country: string, matchPercentage: number, vintage: string | null = null, type = 'tinto') => ({ name, country, matchPercentage, vintage, type });
@@ -14,4 +15,7 @@ for (const name of ['G1 Brut Nature', '20 Years Old Tawny Port', '12 e Mezzo del
 for (const [subname, kept] of [['Crianza', null], ['Incluido para socios Black', null], ['D3055', null], ['N407 **', null], ['2004, 2005', null], ['Caja de 6', 'Caja de 6'], ['Finca Valiñas', 'Finca Valiñas'], ['12 Meses', '12 Meses']] as const) assert.equal(cleanName192({ name: 'Beronia Crianza', subname } as never).subname, kept, String(subname));
 assert.ok(spellings193('vega cicilia').includes('vega sicilia')); assert.ok(spellings193('muga').length <= 8 && spellings193('erencia altes').includes('herencia altes') && spellings193('gramona inperial').includes('gramona imperial')); assert.ok(!spellings193('muga').includes('muga'));
 const g193 = groupStoreRows139([{ id: 1, name: 'Vicalanda', subname: 'Caja de 6', winery: 'B', vintage: null, photo: null }, { id: 2, name: 'Vicalanda', subname: null, winery: 'B', vintage: null, photo: null }] as never, 'vicalanda'); assert.deepEqual(g193.map(row => row.id), [2]);
+// vinos parecidos: ni el mismo vino ni uno dos veces
+const habla = { id: 1, name: 'Habla del Silencio', winery: 'Habla' }, emilio = { id: 5, name: 'Emilio Moro', winery: 'Emilio Moro' };
+assert.deepEqual(otherWines193(habla, [{ ...habla, id: 2 }, { id: 3, name: 'Habla No. 31', winery: 'Habla' }, emilio, { ...emilio, id: 6, winery: 'Bodegas Emilio Moro' }, { ...emilio, id: 7, name: 'Emilio Moro Crianza' }]).map(row => row.id), [3, 5, 7]);
 console.log('ok 193: inicio y buscador');

@@ -36,3 +36,7 @@ export const compareVintages192 = async (wine: WineRow192, own: string | number 
     return { year: String(row.vintage), alcohol: detail.alcohol, drink: detail.drink, climate: yearLine192(detail, wine.name ?? '', row.vintage!), row }; }));
   if (signal?.aborted) throw new DOMException('Cancelled', 'AbortError');
   return lines.filter((line): line is NonNullable<typeof line> => Boolean(line && (line.alcohol || line.drink || line.climate))); };
+/** 193: «Vinos parecidos» listed the same wine again («Habla del Silencio» three times under itself) and others twice. */
+export const otherWines193 = <Row extends WineRow192>(wine: WineRow192, rows: readonly Row[]): Row[] => { const kept: Row[] = [];
+  const same = (one: WineRow192, other: WineRow192) => keyOf(one) === keyOf(other) && sameWinery191(one.winery ?? '', other.winery ?? '');
+  for (const row of rows) if (!same(wine, row) && !kept.some(item => same(item, row))) kept.push(row); return kept; };

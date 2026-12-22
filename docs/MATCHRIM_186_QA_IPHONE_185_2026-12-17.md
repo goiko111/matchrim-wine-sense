@@ -299,3 +299,6 @@ Lecturas públicas de Winerim, despacio y con caché (al ir rápido respondió �
   paladares, los españoles entre los tres primeros pasan de 1,56 a 2,28 de media. Ninguna nota cambia.
 - **47. Bebidas que no son vino.** Salían un vermut, un amaro, un spritz y una sidra entre las recomendaciones: fuera.
 - **48. Números de otra carta en el nombre** («519) Gallo Family», «B409- Nobiles»): no se enseñan.
+- **49. «Vinos parecidos» repetía.** Bajo Habla del Silencio salía tres veces Habla del Silencio, y bajo Protos dos veces
+  Emilio Moro. Fuera el propio vino y los repetidos.
+- Los vinos se guardan con su nombre limpio, sin el código de la carta de otro restaurante.
