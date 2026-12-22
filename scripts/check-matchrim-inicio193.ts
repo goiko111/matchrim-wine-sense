@@ -1,3 +1,4 @@
+import { answerWords193, grapesExplained193 } from '../src/utils/answerWords193'; import { GRAPES140 } from '../src/utils/listGrapes191';
 import { otherWines193 } from '../src/utils/sameWine192';
 // 193: el orden de Inicio solo cambia entre vinos con la misma nota.
 import assert from 'node:assert/strict'; import { homeWines193, phoneCountry193 } from '../src/utils/homeWines193'; import { spellings193 } from '../src/utils/searchWines193'; import { groupStoreRows139 } from '../src/components/NativeStoreSearch139'; import { cleanName192 } from '../src/utils/storeName192'; import { isNonWineIdentity } from '../src/utils/wineCategory';
@@ -18,4 +19,8 @@ const g193 = groupStoreRows139([{ id: 1, name: 'Vicalanda', subname: 'Caja de 6'
 // vinos parecidos: ni el mismo vino ni uno dos veces
 const habla = { id: 1, name: 'Habla del Silencio', winery: 'Habla' }, emilio = { id: 5, name: 'Emilio Moro', winery: 'Emilio Moro' };
 assert.deepEqual(otherWines193(habla, [{ ...habla, id: 2 }, { id: 3, name: 'Habla No. 31', winery: 'Habla' }, emilio, { ...emilio, id: 6, winery: 'Bodegas Emilio Moro' }, { ...emilio, id: 7, name: 'Emilio Moro Crianza' }]).map(row => row.id), [3, 5, 7]);
-console.log('ok 193: inicio y buscador');
+// aiRIM: las uvas y palabras de la respuesta
+const answer193 = 'Por tu perfil empezaría por un godello de Valdeorras o un mencia joven del Bierzo, sin barrica.';
+assert.deepEqual(answerWords193(answer193, 'starting').map(item => item.word).sort(), ['Barrica', 'Godello', 'Mencía']); assert.deepEqual(answerWords193(answer193, 'expert'), []); assert.deepEqual(answerWords193('Pide el tinto de la casa.', null), []);
+assert.ok(grapesExplained193.every(name => GRAPES140.some(group => group[0] === name))); assert.ok(answerWords193('Tempranillo, garnacha, syrah, merlot, malbec y bobal, con tanino, cuerpo y crianza', null).length === 6);
+console.log('ok 193: inicio, buscador y aiRIM');

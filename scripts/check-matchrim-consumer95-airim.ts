@@ -115,7 +115,7 @@ function mount(componentName: 'AiRimConversation' | 'MatchrimFunction', native: 
     calculateLearnedMatchrimProfile: wrapper.exports.calculateLearnedMatchrimProfile,
     NATIVE_MATCHRIM_LEARNING_MODEL: profile95.NATIVE_MATCHRIM_LEARNING_MODEL,
     cellarTrainingRows, generateMatchrimCode, AIRIM_EVIDENCE_GUARDRAILS, AIRIM_PLAIN_STYLE172, AIRIM_PLAIN_REASON178, previousExchange178, plainContext178,
-    picksFor172: () => [], // 172: no catalogue wines remembered in this render
+    picksFor172: () => [], answerWords193: () => [], // 172: no catalogue wines remembered in this render
     vintageFacts192: async () => '', // 192: no vintage is asked about in this render
     airimLevelLine188: () => '', readLevel188: () => null, // 188: no level chosen in this render
     loadMatchrimScanProfile: (id: string, signal: AbortSignal) => { loads.push(id); return profileLoad(id, signal); },

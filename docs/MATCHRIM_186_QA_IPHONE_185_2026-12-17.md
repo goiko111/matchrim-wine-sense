@@ -302,3 +302,6 @@ Lecturas públicas de Winerim, despacio y con caché (al ir rápido respondió �
 - **49. «Vinos parecidos» repetía.** Bajo Habla del Silencio salía tres veces Habla del Silencio, y bajo Protos dos veces
   Emilio Moro. Fuera el propio vino y los repetidos.
 - Los vinos se guardan con su nombre limpio, sin el código de la carta de otro restaurante.
+- **50. aiRIM nombra uvas sin decir que lo son** (lo que quedaba del hallazgo 3). Bajo la respuesta sale «Palabras de esta
+  respuesta»: las uvas y palabras que usa, cada una con su explicación al tocarla. «Sé bastante» no la ve. El texto de
+  aiRIM no se toca y no hay ninguna consulta más.

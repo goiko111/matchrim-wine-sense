@@ -14,6 +14,7 @@ import { airimLevelLine188, readLevel188 } from '@/utils/wineLevel188';
 import { AIRIM_EVIDENCE_GUARDRAILS, AIRIM_PLAIN_STYLE172, previousExchange178, plainContext178, historyTurns179 } from '@/utils/aiRimGrounding';
 import AiRimMark from '@/components/AiRimMark';
 import { picksFor172 } from '@/utils/airimPicks172';
+import { answerWords193 } from '@/utils/answerWords193';
 import { NativeAiRimChat99, type AiRimQuickAction99 } from '@/components/NativeAiRimChat99';
 import { cellarTrainingRows } from '@/utils/bodegaAffinity';
 import { loadMatchrimScanProfile } from '@/services/matchrimScanProfile';
@@ -271,6 +272,7 @@ const AiRimConversation = ({ onBack, initialQuestion = '', onSelectFunction }: A
     onScan={() => { cancelNativeMessage(); navigate('/escanear'); }}
     onRestaurant={() => { cancelNativeMessage(); navigate('/restaurante'); }}
     onSelectFunction={onSelectFunction ? action => { cancelNativeMessage(); onSelectFunction(action); } : undefined}
+    words={!isLoading && messages.at(-1)?.role === 'assistant' && messages.at(-1)?.id !== 'welcome' ? answerWords193(messages.at(-1)?.text ?? '', readLevel188(user?.id)) : []}
     picks={!isLoading && messages.at(-1)?.role === 'assistant' && messages.at(-1)?.id !== 'welcome' ? picksFor172(user?.id ?? null, [...messages].reverse().find(message => message.role === 'user')?.text ?? '', messages.at(-1)?.text ?? '') : []}
     onRestart={() => { cancelNativeMessage(); setMessages([AIRIM_WELCOME]); setInput(''); setProblem186(null); }}
     onFind={() => { cancelNativeMessage(); navigate('/escanear/encontrar-vino'); }}
