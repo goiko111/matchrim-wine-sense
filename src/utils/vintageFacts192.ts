@@ -1,7 +1,6 @@
 import { estimateListing139, searchStore139 } from './storeListing139';
 import { isCoded192, nameKey192 } from './storeName192';
-import { loadVintages192, yearLine192 } from './sameWine192';
-import { loadWinerimDetail142 } from './winerimDetail142';
+import { sheetOfYear192, yearLine192 } from './sameWine192';
 
 // 192 (finding 6 of the iPhone QA): «Roda I Reserva 2016 y 2019, ¿en qué se diferencian y cuál abro antes?» got a
 // generic answer although Winerim holds both sheets. When a question names a wine and one to three vintages, what
@@ -30,9 +29,8 @@ export const vintageFacts192 = async (question: string, signal?: AbortSignal, wa
   const read = async () => { const matches = await Promise.all(asked.names.map(name => estimateListing139({ name, vintage: asked.years[0] }, signal).catch(() => null)));
     const match = matches.find(item => item?.kind === 'exact');
     const wine = match?.kind === 'exact' ? match.estimate.row : await onlyOne(asked, signal); if (!wine) return '';
-    const rows = await loadVintages192(wine, signal);
-    const lines = await Promise.all(asked.years.map(async year => { const row = rows.find(item => String(item.vintage) === year), detail = row ? await loadWinerimDetail142(row.id!, row.slugname!) : null;
-      if (!detail || (detail.vintage && detail.vintage !== year)) return `- ${year}: Winerim no tiene ficha de esta añada.`;
+    const lines = await Promise.all(asked.years.map(async year => { const detail = await sheetOfYear192(wine, year, signal);
+      if (!detail) return `- ${year}: Winerim no tiene ficha de esta añada.`;
       return `- ${year}: ${[detail.drink, detail.alcohol, yearLine192(detail, wine.name ?? '', year)].filter(Boolean).join('; ') || 'sin fechas de consumo'}`; }));
     return lines.every(line => /no tiene ficha/.test(line)) ? '' : `Datos de Winerim sobre ${wine.name} (${wine.winery}), por añada. Úsalos para responder, di que son orientativos y no inventes los que faltan:\n${lines.join('\n')}`; };
   let timer: ReturnType<typeof setTimeout> | undefined;

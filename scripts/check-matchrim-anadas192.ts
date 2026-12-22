@@ -1,7 +1,7 @@
 // 192: the vintages of a wine, the sheet of the bottle's year and the note after saving. Run: npx tsx scripts/check-matchrim-anadas192.ts
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { vintagesOf192, yearLine192 } from '../src/utils/sameWine192';
+import { sameWineRows192, vintagesOf192, yearLine192 } from '../src/utils/sameWine192';
 import { vintageQuestion192 } from '../src/utils/vintageFacts192';
 const row = (id: number, name: string, winery: string, vintage: string | null) => ({ id, slugname: `w_${id}`, name, winery, vintage });
 // 1 · mismo vino, una fila por añada, la más nueva primero; ni otro vino ni otra bodega ni filas sin añada
@@ -47,4 +47,7 @@ const ids192 = (query: string) => groupStoreRows139(list192 as never, query).map
 assert.equal(ids192('pintia'), '2,8,6,7'); assert.equal(ids192('pintia 2017'), '3,8,6,7');
 assert.deepEqual(cleanName192({ name: 'T45-Pago de Carraovejas', subname: 'D.O Ribera del Duero' } as never), { name: 'Pago de Carraovejas', subname: null }); assert.deepEqual(cleanName192({ name: 'Amaren', subname: 'Graciano' } as never), { name: 'Amaren', subname: 'Graciano' });
 assert.equal(cleanName192({ name: 'R-Clos', subname: 'Magnum' } as never).subname, 'Magnum');
-console.log('ok 192: 7/7');
+// 8 · «Protos · Crianza» no es una añada de «Protos»; «T45-…» sí es el mismo vino y va detrás; varias filas de un año se conservan para probarlas
+const rows192 = [found192(1, 'Protos', 'Crianza', '2020'), found192(2, 'T45-Protos', null, '2019'), found192(3, 'Protos', null, '2019'), found192(4, 'Protos', null, '2018')];
+assert.deepEqual(sameWineRows192({ name: 'Protos', winery: 'Casa' }, rows192 as never).map((row: { id?: number }) => row.id), [3, 2, 4]); assert.deepEqual(vintagesOf192({ name: 'Protos', winery: 'Casa' }, rows192 as never).map((row: { id?: number }) => row.id), [3, 4]);
+console.log('ok 192: 8/8');
