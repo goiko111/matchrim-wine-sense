@@ -31,7 +31,7 @@ await test('«dale tiempo» is found by name and winery, whatever the year, only
 await test('the hand search asks the store once', async () => {
   calls = 0; await searchStore139('ondare milenium'); assert.equal(calls, 1);
   const source = fs.readFileSync(new URL('../src/components/NativeStoreSearch139.tsx', import.meta.url), 'utf8');
-  assert.ok(source.includes('searchStore139(trimmed') && !source.includes('Tolerant'));
+  assert.ok(source.includes('searchWines193(trimmed') /* 193: the store once, completed by the lists' search */ && !source.includes('Tolerant'));
 });
 await test('without the test: said once, before the photo and after, with the way to do it', () => {
   const menu = fs.readFileSync(new URL('../src/components/wine-import/WineMenuScanner.tsx', import.meta.url), 'utf8');
