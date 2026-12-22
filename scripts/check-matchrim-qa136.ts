@@ -65,7 +65,7 @@ await test('Home "Ver todos" opens the full recommendation list, not the restaur
   assert.match(home, /recommendations\.length > 3 && <button[^>]*onClick=\{\(\) => setAllOpen\(true\)\}>Ver todos/);
   assert.match(home, /data-testid="native-home-all136">\{recommendations\.map\(wine => renderWine\(wine, true\)\)\}/);
   assert.match(home, /onSelect\(wine, fromList \? allButton\.current \?\? undefined : event\?\.currentTarget\)/, 'focus returns to Ver todos');
-  assert.match(read('src/pages/Index.tsx'), /selectUnseenWineRecommendations\(wines, savedWines, Capacitor\.isNativePlatform\(\) \? 20 : 3\)/);
+  assert.match(read('src/pages/Index.tsx'), /selectUnseenWineRecommendations\(Capacitor\.isNativePlatform\(\) \? homeWines193\(wines\) : wines, savedWines, Capacitor\.isNativePlatform\(\) \? 20 : 3\)/);
 });
 await test('Offline search offers the manual form; aiRIM keeps the unsent question', () => {
   assert.match(read('src/components/wine-import/NativeWineSearch97.tsx'), /\(visible\?\.phase === 'ready' \|\| visible\?\.phase === 'error'\) && onManualEntry/);
