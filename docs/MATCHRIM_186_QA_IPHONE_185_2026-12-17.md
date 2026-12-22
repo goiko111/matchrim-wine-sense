@@ -73,10 +73,10 @@ cambia termina en error); la siguiente pasada ya funciona.
 | 15 | Baja | Letra máxima, cata guiada: el margen interior de la tarjeta crece con la letra y deja una columna de 298 de 440 puntos. | Arreglado en la rama |
 | 16 | Media | Sin conexión, aiRIM: la pregunta vuelve al campo, desaparecen las preguntas rápidas y a los 8 s no queda ningún mensaje que diga qué ha pasado. | Arreglado en la rama |
 | 17 | Media | Sin conexión, Mis vinos: los contadores dicen «En bodega, 0 · Por probar, 0 · Probados, 0» con los vinos guardados en la lista. | Arreglado en la rama |
-| 18 | Baja | Sin conexión, Inicio: «No hemos podido cargar tus gustos» sin decir que falta la conexión, y sin las recomendaciones que ya estaban en el teléfono. | Pendiente |
+| 18 | Baja | Sin conexión, Inicio: «No hemos podido cargar tus gustos» sin decir que falta la conexión, y sin las recomendaciones que ya estaban en el teléfono. | Arreglado en la 192 |
 | 19 | Sin confirmar | Sin conexión, Perfil: a los 3 s seguía en «Cargando tu perfil Matchrim»; la lectura a los 15 s se perdió con el corte del runner. | Por repetir en el simulador |
 | 20 | Mejora | Matchrim no tiene tema oscuro: con el iPhone en oscuro se queda en claro (se lee bien; nada roto). En un restaurante de noche la pantalla blanca molesta. | Propuesta |
-| 21 | Ya conocido | Letra máxima, Inicio: «Botella o carta» y «Comida y vino» ocupan una pantalla cada uno; la primera recomendación está tres pantallas abajo. | Pendiente |
+| 21 | Ya conocido | Letra máxima, Inicio: «Botella o carta» y «Comida y vino» ocupan una pantalla cada uno; la primera recomendación está tres pantallas abajo. | Arreglado en la 192 |
 
 Bien: la búsqueda sin conexión dice «No hemos podido buscar. Comprueba la conexión.» con «Reintentar» y «Añadir a mano»;
 la ficha de un vino guardado abre sin red; al volver la red, Inicio, Mis vinos y Perfil se recuperan solos.
@@ -267,3 +267,17 @@ Hallazgos:
 - **43, nuevo: la añada de verdad de la ficha.** La carta recibe la fila «Pazo de Señorans 2025», pero esa fila abre la ficha de la 2003 (igual con Alión, Pintia o Clos Mogador). La app enseñaba las fechas de consumo de la 2003 como si fueran de la 2025. Ahora lee la añada de la propia ficha, lo dice y calla las fechas que no tocan.
 
 Comprobado: `check-matchrim-carta191` (5 grupos), `ficha191` (3), `niveles191` (9). En el simulador: ux191 12/12, ux191b 16/16 y ux191c 21/21 con letra normal; ux191b 16/16 y ux191c 21/21 con la máxima. Sin ver en el iPhone, incluido el menú de compartir real.
+
+## La 192: cerrar lo antiguo (22/12)
+
+- **Añadas de un vino** (aficionada y experta): en la ficha, «¿Qué cambia de una añada a otra?» enseña las que tiene
+  Winerim con fechas de consumo, alcohol y el tiempo de cada año. No sale para quien empieza.
+- **Ficha del año de la botella:** si la fila abre la ficha de otra añada, la app busca antes la de su año.
+- **Hallazgo 6:** al preguntar a aiRIM por un vino y una a tres añadas, la pregunta lleva los datos de Winerim de cada
+  una. Solo datos públicos, con un límite de 7 s; sin ellos se envía como antes. Medido con vinos reales: 3–5 s.
+- **Hallazgo 9:** tras guardar se puede cambiar la valoración y apuntar una nota sin salir de la ficha.
+- **Hallazgo 18:** sin red, Inicio enseña lo último que se vio en ese teléfono y con esa cuenta (hasta 30 días) y lo dice.
+  Se borra al cerrar sesión o cambiar de cuenta. Un perfil inválido sigue dando el aviso de siempre.
+- **Hallazgo 21:** con la letra máxima los dos accesos de Inicio ocupan media pantalla.
+- **43 b. El año dentro del nombre:** la tienda tiene «Pintia 2016» archivado como 2021. Manda el año del nombre. «Pintia»
+  y «Alión» ya no se quedan en duda ni abren una añada suelta. En 123 líneas de carta grabadas no cambia ninguna.
