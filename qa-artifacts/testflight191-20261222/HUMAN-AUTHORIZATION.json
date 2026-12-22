@@ -1,0 +1,28 @@
+{
+  "build": 191,
+  "sourceCommit": "86f5d7686d38acb286adb46579680e0b6b08d1d9",
+  "privateBetaOnly": true,
+  "humanExplicitUpload": true,
+  "knownLimitationsAccepted": true,
+  "exactHumanReply": "Sí, sin preguntar",
+  "questionAnswered": "«¿Subo las builds de Matchrim a TestFlight sin preguntarte cuando pasen las pruebas («Sí, sin preguntar») o prefieres que te pregunte cada una («Pregúntame cada build»)?» — the message before it said that with a yes to both things (uploading builds and deploying server functions without asking once the checks pass) builds would be uploaded when their QA finished, with a notice afterwards.",
+  "humanRequestDate": "2026-12-10",
+  "standingAuthorization": "Autonomy level 2 chosen by the owner on 2026-12-10 and confirmed in this session with the reply quoted above: Matchrim builds go to TestFlight without asking once the checks pass, with a notice afterwards. On 2026-12-22 the owner wrote that the 190 was installed and asked for six hours of work without stopping to ask; that message did not mention the 191.",
+  "acceptanceBasis": "candidate191-r2 (86f5d76) passed prepare, compile, native QA (r396, r397, r398, r399) and the signed archive191-r2. In the simulator, on the compile191-r2 binary itself: ux191 12/12, ux191b 16/16, ux191c 21/21, ux190 17/17, ux189 16/16, ux188 8/8, ux187 6/6, ux187b 6/6, ux187c 3/3, ux186 7/7, ux186b 5/5, ux185 16/16, ux158, ux159 and ux162 without errors, j02 11/11, j03 15/15 and j10 6/6 at normal text; ux191b 16/16, ux191c 21/21, ux190 17/17 and ux186 7/7 at the largest text. With the branch web before the build: ux191 12/12, ux191b 16/16 and ux191c 21/21 at normal text; ux191b 16/16 and ux191c 21/21 at the largest text. check-matchrim-carta191 (5 groups), ficha191 (3), niveles191 (9). Full repository sweep: no new failure after moving one block.",
+  "productChangeFrom190": "From the 190 seen on the owner's iPhone on 2026-12-22. A list written as «grape, wine, winery» finds its wines, and the same winery written in two ways by Winerim is one wine (Imperial Reserva, Marqués de Riscal Reserva, Pazo de Señorans). The list says the currency once, the kind of wine and among how many wines it chose. The search can be cleared and cancelling the form returns to it. The sheet says when Winerim's text is about another vintage and explains its words with a touch. A wine saved twice can be joined. New: first six wines for «Empiezo»; what the person notices when tasting, in Perfil; compare two wines; which bottle to open first; Winerim's note at the end of the guided tasting and a note by parts for «Sé bastante»; the person's wines in a file. The sheet is always asked for in Spanish (with the phone in Catalan or Italian it came without texts) and tells its own vintage, which the row does not always carry.",
+  "limits": [
+    "No web publication",
+    "No additional paid calls or budget",
+    "No claim that upload receipt proves installability",
+    "Internal/private TestFlight only; no external review submission"
+  ],
+  "knownLimitations": [
+    "A first candidate (candidate191-r1) was stopped by this session before its QA finished, to fix the vintage of the sheet",
+    "Build 191 itself not exercised on a real iPhone; its changes were seen only in the simulator",
+    "The share sheet of the file with the wines was replaced by a stub in the simulator: the real iOS sheet was not seen",
+    "Which bottle to open first depends on Winerim having a drinking window: 12 of 14 usual bottles had it when measured",
+    "Of the 24 wines of the list read on the owner's iPhone, 12 are not in Winerim",
+    "With the tannin-not-applicable rule (decision 145) whites, rosés and sparkling score high for people who rejected them; product decision pending",
+    "Checks that already failed before still fail"
+  ]
+}
