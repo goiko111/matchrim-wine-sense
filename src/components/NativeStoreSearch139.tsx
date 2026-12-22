@@ -2,7 +2,8 @@ import { useEffect, useRef, useState } from 'react';
 import { Loader2, RefreshCw, Search, X } from 'lucide-react';
 import { NativeWinePhoto98 } from '@/components/NativeWinePhoto98';
 import { card150, ScorePill150, TypeDot150 } from '@/components/Relief150';
-import { searchStore139, storeScore139 } from '@/utils/storeListing139';
+import { storeScore139 } from '@/utils/storeListing139';
+import { searchWines193 } from '@/utils/searchWines193';
 import { cleanName192, isCoded192, nameKey192 } from '@/utils/storeName192';
 import { usableStoreSensory138 } from '@/utils/storeEstimate138';
 import type { MatchrimProfileLike } from '@/utils/matchrimPassport';
@@ -24,12 +25,15 @@ interface Props {
 
 const key = (value: string) => value.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
 const formats = /\b(magnum|doble magnum|jeroboam|media botella|1\/2|3\/8|37[.,]5 ?cl|50 ?cl|150 ?cl|1[.,]5 ?l(itros?)?|3 ?l(itros?)?)\b/i;
+const whole = (row: PublicGlobalRow103) => [row.name, row.subname].filter(Boolean).join(' ');
+const BOX193 = /\b(?:caja|case|estuche|pack) (?:de|of|con) \d+/i;
 /** One entry per wine (name + winery), the one with a photo; other bottle sizes of a listed wine are dropped. */
 export const groupStoreRows139 = (rows: readonly PublicGlobalRow103[], query = '') => {
   const wines = new Map<string, PublicGlobalRow103>();
   // 192: «Alión 2017» keeps the 2017 of that wine, not the most recent one, and the year is not part of the name asked for.
   const asked = query.match(/\b(?:19[5-9]|20[0-4])\d\b/)?.[0] ?? null, ofYear = (row: PublicGlobalRow103) => asked !== null && String(row.vintage ?? '') === asked;
-  for (const row of rows) {
+  const single = rows.filter(row => !BOX193.test(whole(row)));
+  for (const row of single.length ? single : rows) {
     // 192: codes, the year or the usual size in the name are not another wine; a row without a code stays before one with it.
     const id = `${nameKey192(row)}|${key(row.winery)}`, previous = wines.get(id);
     if (previous && isCoded192(row) !== isCoded192(previous)) { if (isCoded192(previous)) wines.set(id, row); continue; }
@@ -37,7 +41,6 @@ export const groupStoreRows139 = (rows: readonly PublicGlobalRow103[], query = '
     if (!previous || (!previous.photo && row.photo) || (Boolean(previous.photo) === Boolean(row.photo) && Number(row.vintage ?? 0) > Number(previous.vintage ?? 0))) wines.set(id, row);
   }
   const all = [...wines.values()];
-  const whole = (row: PublicGlobalRow103) => [row.name, row.subname].filter(Boolean).join(' ');
   const names = new Set(all.map(row => `${nameKey192(row)}|${key(row.winery)}`));
   const base = (row: PublicGlobalRow103) => `${nameKey192({ name: row.name.replace(formats, ' ').replace(/\s+/g, ' ').trim(), subname: row.subname?.replace(formats, ' ').replace(/\s+/g, ' ').trim() || null })}|${key(row.winery)}`;
   // 140: «Ramón Bilbao» listed «Límite Sur» first; wines whose own name starts with the search go first.
@@ -66,7 +69,7 @@ export const NativeStoreSearch139 = ({ onSelect, onManualEntry, query, onQuery: 
     setState(previous => ({ query: trimmed, phase: 'loading', wines: previous.wines.filter(wine => { const text = ` ${key(`${wine.name} ${wine.subname ?? ''} ${wine.winery}`)}`;
       return words.every(word => text.includes(` ${word}`)); }) }));
     const timer = setTimeout(() => {
-      searchStore139(trimmed, controller.signal).then(rows => { if (!controller.signal.aborted) setState({ query: trimmed, phase: 'ready', wines: groupStoreRows139(rows, trimmed).slice(0, 20) }); },
+      searchWines193(trimmed, controller.signal).then(rows => { if (!controller.signal.aborted) setState({ query: trimmed, phase: 'ready', wines: groupStoreRows139(rows, trimmed).slice(0, 20) }); },
         () => { if (!controller.signal.aborted) setState({ query: trimmed, phase: 'error', wines: [] }); });
     }, 250); // 174: the store answers in 0.4–0.7 s now (measured 2-dic-2026), so the pause before asking was the larger part of the wait
     return () => { clearTimeout(timer); controller.abort(); };

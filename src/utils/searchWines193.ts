@@ -1,0 +1,23 @@
+import { batchRows160, searchStore139, type StoreRow140 } from './storeListing139';
+
+// 193: the store's search answers with twenty rows, and for a well-known winery all twenty are the same wine as each
+// restaurant wrote it: «Marqués de Riscal» showed one wine, «Mar de Frades» one. The search the wine lists use gives
+// one row per wine (0.2 s), so both are asked and the second completes the first.
+/** How the same name is often heard: «vega cicilia», «carraobejas», «herencia» without h. Only for a search with nothing; one letter at a time. */
+export const spellings193 = (query: string): string[] => { const text = query.toLowerCase().trim(), out = new Set<string>();
+  const each = (from: RegExp, to: (found: string) => string) => { for (const match of text.matchAll(from)) out.add(text.slice(0, match.index) + to(match[0]) + text.slice(match.index! + match[0].length)); };
+  each(/c(?=[eiéí])/g, () => 's'); each(/s(?=[eiéí])/g, () => 'c'); each(/[bv]/g, letter => letter === 'b' ? 'v' : 'b'); each(/z/g, () => 's'); each(/ll/g, () => 'y'); each(/y(?=[aeiou])/g, () => 'll'); each(/h/g, () => ''); each(/g(?=[ei])/g, () => 'j'); each(/j(?=[ei])/g, () => 'g');
+  each(/n(?=[pb])/g, () => 'm'); if (/^[aeiou]/.test(text)) out.add(`h${text}`);
+  out.delete(text); return [...out].filter(item => item.length >= 4).slice(0, 8); };
+const within = <T>(work: Promise<T>, ms: number): Promise<T | null> => { let timer: ReturnType<typeof setTimeout> | undefined;
+  return Promise.race([work.catch(() => null), new Promise<null>(resolve => { timer = setTimeout(() => resolve(null), ms); })]).finally(() => clearTimeout(timer)); };
+export const searchWines193 = async (query: string, signal?: AbortSignal): Promise<readonly StoreRow140[]> => {
+  const batch = query.trim().length >= 3 ? batchRows160(query.trim(), null).catch(() => null) : Promise.resolve(null);
+  let rows: readonly StoreRow140[] = [], failed: unknown = null;
+  try { rows = await searchStore139(query, signal); } catch (error) { if (signal?.aborted) throw error; failed = error; }
+  const more = await within(batch, rows.length ? 1500 : 6000) ?? []; if (signal?.aborted) throw new DOMException('Cancelled', 'AbortError');
+  if (rows.length || more.length) { const seen = new Set(rows.map(row => row.id)); return [...rows, ...more.filter(row => !seen.has(row.id))]; }
+  if (failed) throw failed;
+  // Nothing at all: the usual spelling mistakes, all at once, and the first that finds something.
+  for (const found of await Promise.all(spellings193(query).map(item => within(batchRows160(item, null), 4000)))) { if (signal?.aborted) throw new DOMException('Cancelled', 'AbortError'); if (found?.length) return found; }
+  return []; };
