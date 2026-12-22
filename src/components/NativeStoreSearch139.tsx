@@ -1,3 +1,5 @@
+import { phoneCountry193 } from '@/utils/homeWines193';
+import { onlyGrapes191 } from '@/utils/listGrapes191';
 import { useEffect, useRef, useState } from 'react';
 import { Loader2, RefreshCw, Search, X } from 'lucide-react';
 import { NativeWinePhoto98 } from '@/components/NativeWinePhoto98';
@@ -27,6 +29,9 @@ const key = (value: string) => value.normalize('NFD').replace(/[̀-ͯ]/g, '').to
 const formats = /\b(magnum|doble magnum|jeroboam|media botella|1\/2|3\/8|37[.,]5 ?cl|50 ?cl|150 ?cl|1[.,]5 ?l(itros?)?|3 ?l(itros?)?)\b/i;
 const whole = (row: PublicGlobalRow103) => [row.name, row.subname].filter(Boolean).join(' ');
 const BOX193 = /\b(?:caja|case|estuche|pack) (?:de|of|con) \d+/i;
+/** 194: «tempranillo» opened with four Mexican wines for a phone in Spain. Only when the search is just a grape: first those of the phone's country, in the order they came. */
+export const grapeOrder194 = <Row extends PublicGlobalRow103>(rows: readonly Row[], query: string, country = phoneCountry193()): Row[] =>
+  country && onlyGrapes191(query) ? [...rows.filter(row => row.country === country), ...rows.filter(row => row.country !== country)] : [...rows];
 /** One entry per wine (name + winery), the one with a photo; other bottle sizes of a listed wine are dropped. */
 export const groupStoreRows139 = (rows: readonly PublicGlobalRow103[], query = '') => {
   const wines = new Map<string, PublicGlobalRow103>();
@@ -69,7 +74,7 @@ export const NativeStoreSearch139 = ({ onSelect, onManualEntry, query, onQuery: 
     setState(previous => ({ query: trimmed, phase: 'loading', wines: previous.wines.filter(wine => { const text = ` ${key(`${wine.name} ${wine.subname ?? ''} ${wine.winery}`)}`;
       return words.every(word => text.includes(` ${word}`)); }) }));
     const timer = setTimeout(() => {
-      searchWines193(trimmed, controller.signal).then(rows => { if (!controller.signal.aborted) setState({ query: trimmed, phase: 'ready', wines: groupStoreRows139(rows, trimmed).slice(0, 20) }); },
+      searchWines193(trimmed, controller.signal).then(rows => { if (!controller.signal.aborted) setState({ query: trimmed, phase: 'ready', wines: grapeOrder194(groupStoreRows139(rows, trimmed), trimmed).slice(0, 20) }); },
         () => { if (!controller.signal.aborted) setState({ query: trimmed, phase: 'error', wines: [] }); });
     }, 250); // 174: the store answers in 0.4–0.7 s now (measured 2-dic-2026), so the pause before asking was the larger part of the wait
     return () => { clearTimeout(timer); controller.abort(); };

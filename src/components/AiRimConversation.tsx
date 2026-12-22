@@ -272,6 +272,7 @@ const AiRimConversation = ({ onBack, initialQuestion = '', onSelectFunction }: A
     onScan={() => { cancelNativeMessage(); navigate('/escanear'); }}
     onRestaurant={() => { cancelNativeMessage(); navigate('/restaurante'); }}
     onSelectFunction={onSelectFunction ? action => { cancelNativeMessage(); onSelectFunction(action); } : undefined}
+    onFindGrape={grape => navigate('/', { state: { openSearch191: grape.toLowerCase() } })}
     words={!isLoading && messages.at(-1)?.role === 'assistant' && messages.at(-1)?.id !== 'welcome' ? answerWords193(messages.at(-1)?.text ?? '', readLevel188(user?.id)) : []}
     picks={!isLoading && messages.at(-1)?.role === 'assistant' && messages.at(-1)?.id !== 'welcome' ? picksFor172(user?.id ?? null, [...messages].reverse().find(message => message.role === 'user')?.text ?? '', messages.at(-1)?.text ?? '') : []}
     onRestart={() => { cancelNativeMessage(); setMessages([AIRIM_WELCOME]); setInput(''); setProblem186(null); }}

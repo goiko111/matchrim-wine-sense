@@ -3,7 +3,8 @@ import type { WineLevel188 } from './wineLevel188';
 // 191 (goal of 22-dec-2026): a sheet uses words that somebody who is starting does not know («lías», «maloláctica»,
 // «retrogusto»). The words of this sheet are listed with their meaning one touch away, in plain Spanish. The text of
 // Winerim is not changed. «Sé bastante» does not see the list.
-export type WineWord191 = { word: string; meaning: string };
+/** 194: `grape` is the text to search wines of that grape with. */
+export type WineWord191 = { word: string; meaning: string; grape?: string };
 const WORDS: ReadonlyArray<[string, RegExp, string]> = [
   ['Tanino', /\btanin(?:o|os|ico|ica|icos|icas)\b/, 'Lo que deja la boca seca, como un té muy cargado. Viene de la piel de la uva y de la madera. Se nota sobre todo en los tintos.'],
   ['Acidez', /\bacidez\b/, 'Lo que hace salivar, como al morder una manzana verde. Es lo que da frescura a un vino.'],

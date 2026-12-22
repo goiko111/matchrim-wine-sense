@@ -36,6 +36,8 @@ interface Props {
   onFind?: () => void;
   /** 193: the grapes and wine words of the last answer, with their meaning. */
   words?: readonly WineWord191[];
+  /** 194: opens the search with a grape of the answer. */
+  onFindGrape?: (grape: string) => void;
   picks?: AiRimPick172[];
   onPick?: (id: string) => void;
 }
@@ -95,7 +97,7 @@ export const NativeAiRimChat99 = (props: Props) => {
           {message.role !== 'user' && <span className="mb-1 flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-white shadow-sm ring-1 ring-stone-200" aria-hidden="true"><AiRimMark className="h-[16px] w-[16px]" iconClassName="h-[16px] w-[16px]" /></span>}
           <p className={`max-w-[86%] whitespace-pre-wrap break-words px-4 py-3 text-[15px] leading-6 ${message.role === 'user' ? 'rounded-2xl rounded-br-md bg-red-900 text-white' : 'rounded-2xl rounded-bl-md border border-stone-200 bg-white text-stone-900'}`}>{message.role === 'user' ? message.text : rich169(message.text)}</p>
         </div>)}
-      {!props.loading && props.words && props.words.length > 0 && <div className="ml-9 [html.matchrim-accessibility-text_&]:ml-0" data-testid="airim-words193"><WordChips193 key={props.messages.at(-1)?.id} title="Palabras de esta respuesta" words={props.words} /></div>}
+      {!props.loading && props.words && props.words.length > 0 && <div className="ml-9 [html.matchrim-accessibility-text_&]:ml-0" data-testid="airim-words193"><WordChips193 key={props.messages.at(-1)?.id} title="Palabras de esta respuesta" words={props.words} onFind={props.onFindGrape} /></div>}
       {!props.loading && props.picks && props.picks.length > 0 && <div className="ml-9 rounded-2xl border border-stone-200 bg-white px-4 py-3 [html.matchrim-accessibility-text_&]:ml-0" data-testid="airim-picks172">
         <h3 className="text-[15px] font-semibold leading-6 text-stone-950">Del catálogo de Winerim, para tu paladar</h3>
         <ul className="mt-1 divide-y divide-stone-100">{props.picks.map(pick => <li key={pick.id}>

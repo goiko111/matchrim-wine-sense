@@ -32,6 +32,6 @@ const fold = (value: string) => value.normalize('NFD').replace(/[̀-ͯ]/g, '').t
 /** The grapes and wine words of an answer, grapes first, at most six. «Sé bastante» sees none. */
 export const answerWords193 = (answer: string, level: WineLevel188 | null): WineWord191[] => {
   if (level === 'expert' || !answer.trim()) return [];
-  const grapes = grapeGroups140(fold(answer)).flatMap(({ group, name }) => GRAPES193[group[0]] ? [{ word: name, meaning: GRAPES193[group[0]] }] : []);
+  const grapes = grapeGroups140(fold(answer)).flatMap(({ group, name }) => GRAPES193[group[0]] ? [{ word: name, meaning: GRAPES193[group[0]], grape: name }] : []);
   return [...grapes.slice(0, 4), ...wineWords191([answer], level)].slice(0, 6); };
 export const grapesExplained193 = Object.keys(GRAPES193);
