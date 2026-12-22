@@ -1,0 +1,28 @@
+{
+  "build": 192,
+  "sourceCommit": "b015fe503e3430706785b79052916af39f3fd5c1",
+  "privateBetaOnly": true,
+  "humanExplicitUpload": true,
+  "knownLimitationsAccepted": true,
+  "exactHumanReply": "Sí, sin preguntar",
+  "questionAnswered": "«¿Subo las builds de Matchrim a TestFlight sin preguntarte cuando pasen las pruebas («Sí, sin preguntar») o prefieres que te pregunte cada una («Pregúntame cada build»)?» — the message before it said that with a yes to both things (uploading builds and deploying server functions without asking once the checks pass) builds would be uploaded when their QA finished, with a notice afterwards.",
+  "humanRequestDate": "2026-12-10",
+  "standingAuthorization": "Autonomy level 2 chosen by the owner on 2026-12-10 and confirmed in this session with the reply quoted above: Matchrim builds go to TestFlight without asking once the checks pass, with a notice afterwards. On 2026-12-22 the owner wrote that the 190 was installed and asked for six hours of work without stopping to ask; that message did not mention the 192.",
+  "acceptanceBasis": "candidate192-r1 (b015fe5) passed prepare, compile, native QA (r400, r401, r402, r403) and the signed archive192-r1. Batteries on the compiled binary: at normal text ux192 10/10, ux192b 9/9, ux191 12/12, ux191b 16/16, ux191c 21/21, ux190 17/17, ux189 16/16, ux188 8/8, ux187 6/6, b 6/6, c 3/3, ux186 7/7, b 5/5, ux185 16/16, ux158, ux159 and ux162 without errors, cellar 11/11, home search 15/15, offline 6/6; at the largest text ux192 10/10, ux191b 16/16, ux191c 21/21, ux190 17/17. In a first round three of the largest-text ones and one offline attempt stopped on simulator timeouts at different points, with the Mac low on memory; repeated later, the three passed at the first try (offline passed on its retry). ux187c failed at first because it expected the notice from before the 192 with a kept Home present; the test now starts without one. check-matchrim-anadas192 (8 groups). Full repository sweep: no new failure.",
+  "productChangeFrom191": "The sheet shows how a wine changes from one vintage to another (not for «Empiezo») and looks for the sheet of the bottle's own year. A question to aiRIM that names a wine and one to three vintages carries what Winerim says of them. After saving, the rating can be changed and a note written without leaving the sheet. Without network Home shows the last thing it showed on that phone, for that account only, and Profile says so in three seconds. The search shows one row per wine, without the codes some restaurants write. With the largest text the two doors of Home take half a screen.",
+  "limits": [
+    "No web publication",
+    "No additional paid calls or budget",
+    "No claim that upload receipt proves installability",
+    "Internal/private TestFlight only; no external review submission"
+  ],
+  "knownLimitations": [
+    "Builds 191 and 192 not exercised on a real iPhone; their changes were seen only in the simulator",
+    "The answer of aiRIM with the vintages was not checked with the real model (no paid calls); only the text sent and the answer filter were",
+    "The share sheet of the file with the wines was replaced by a stub in the simulator: the real iOS sheet was not seen",
+    "Which bottle to open first depends on Winerim having a drinking window: 12 of 14 usual bottles had it when measured",
+    "Of the 24 wines of the list read on the owner's iPhone, 12 are not in Winerim",
+    "With the tannin-not-applicable rule (decision 145) whites, rosés and sparkling score high for people who rejected them; product decision pending",
+    "Checks that already failed before still fail"
+  ]
+}
