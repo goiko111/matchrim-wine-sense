@@ -1,0 +1,14 @@
+import type { PublicGlobalRow103 } from './nativeGlobalCatalogue103';
+
+// 192 (finding 8 of the iPhone QA): the search listed the same wine several times, because some restaurants write their
+// own code, the appellation, the year or the usual bottle size as part of the name («T52-Pintia · D.O Toro», «Muga
+// Reserva Tempranillo · BIN-3011», «Pintia · 2017», «Marqués de Riscal Reserva · 750 ml»). None of that is the wine's name.
+type Row = Pick<PublicGlobalRow103, 'name' | 'subname'>;
+const CODE = /^[A-Z]{1,2}\d{1,4}\s*-\s*(?=\p{L}{3})/u;
+const NOT_NAME = /^(?:(?:19|20)\d{2}|bin[- ]?\d+|750|(?:750 ?ml|75 ?cl|0[.,]75 ?l)|(?:pocas|[uú]ltimas) unidades|agotado|d\.? ?o\.?(?: ?c(?:a)?\.?)?(?: ?p\.?)?\s.+|\p{L}[\p{L} ]+(?:\s*,\s*\p{L}[\p{L} ]+)+)$/iu;
+export const isCoded192 = (row: Row) => CODE.test(row.name ?? '') || /^bin[- ]?\d+$/i.test(row.subname?.trim() ?? '');
+export const cleanName192 = (row: Row): { name: string; subname: string | null } => { const name = (row.name ?? '').replace(CODE, '').trim(), subname = row.subname?.trim() || null;
+  return { name: name || (row.name ?? ''), subname: subname && !NOT_NAME.test(subname) ? subname : null }; };
+/** What two rows of the search must share to be one wine: «Protos · Crianza» is «Protos crianza», «Mauro 2024» is «Mauro». */
+export const nameKey192 = (row: Row): string => { const { name, subname } = cleanName192(row), whole = [name, subname].filter(Boolean).join(' ').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+  const plain = whole.replace(/ (?:19[5-9]|20[0-4])\d$/, ''); return plain.length >= 3 ? plain : whole; };

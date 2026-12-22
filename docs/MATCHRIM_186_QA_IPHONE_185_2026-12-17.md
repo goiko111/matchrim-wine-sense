@@ -35,7 +35,7 @@ test de gustos, compartir, estilos, horizontal, letra máxima, modo oscuro y sin
 | 5 | Media | Todas | El texto de aiRIM recomienda godello y mencía y debajo salen tres vinos del catálogo que son otra cosa (clarete, cava rosado, tinto de Conca de Barberà). Ya estaba preguntado a Goiko. | Decisión abierta |
 | 6 | Media | Experta | aiRIM, a «Roda I Reserva 2016 y 2019, ¿en qué se diferencian y cuál abro antes?»: respuesta genérica («el 2016 probablemente más evolucionado»), sin usar las fichas de esas añadas que Winerim sí tiene. | Arreglado en la 192 (en la app) |
 | 7 | Baja | Experta | La ficha dice «Es más dulce de lo que sueles preferir, por poco» de un tinto seco (dulzor 2 frente a 1). | Arreglado (187) |
-| 8 | Baja | Experta | La búsqueda enseña «T97-Roda I Reserva D.O Rioja»: el código interno de una carta. Además «Roda I» y «Roda I Reserva» salen como dos vinos. | Pendiente (datos de Winerim) |
+| 8 | Baja | Experta | La búsqueda enseña «T97-Roda I Reserva D.O Rioja»: el código interno de una carta. Además «Roda I» y «Roda I Reserva» salen como dos vinos. | Arreglado en la 192 (en la app) |
 | 9 | Baja | Todas | Tras valorar en la ficha de la búsqueda solo queda «Ver mis vinos»: para cambiar la valoración o apuntar la nota hay que salir. | Arreglado en la 192 |
 | 10 | Baja | Todas | Escanear → «Últimos escaneos» lista consultas de aiRIM («Encontrar vino: Mencía…»), no los escaneos de botellas. | Arreglado (191) |
 | 11 | Baja | Todas | aiRIM: el botón de enviar va en su propia fila bajo el campo y deja una franja vacía. | Arreglado (191) |
@@ -281,3 +281,6 @@ Comprobado: `check-matchrim-carta191` (5 grupos), `ficha191` (3), `niveles191` (
 - **Hallazgo 21:** con la letra máxima los dos accesos de Inicio ocupan media pantalla.
 - **43 b. El año dentro del nombre:** la tienda tiene «Pintia 2016» archivado como 2021. Manda el año del nombre. «Pintia»
   y «Alión» ya no se quedan en duda ni abren una añada suelta. En 123 líneas de carta grabadas no cambia ninguna.
+- **Hallazgo 8:** el buscador junta las filas del mismo vino que algunos restaurantes escriben con su código («T52-Pintia»),
+  la denominación, el año, «750 ml» o «BIN-3011», y no enseña esos añadidos. Con diez búsquedas reales, Pintia pasa a 2
+  resultados y Alión a 1. Si se escribe el año («Alión 2017»), se abre el de ese año.

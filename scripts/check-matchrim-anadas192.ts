@@ -36,4 +36,12 @@ const pintia = [store192(1, 'Pintia', 'Vega Sicilia', '2024'), store192(2, 'Pint
 const match192 = (rows: unknown[], vintage: string | null = null) => { const found = matchListing139({ name: 'Pintia', vintage }, rows as never); return found?.kind === 'exact' ? found.estimate.row.id : found?.kind ?? null; };
 assert.equal(match192(pintia), 1); assert.equal(match192(pintia, '2016'), 2); assert.equal(match192(pintia, '2021'), 1);
 assert.notEqual(match192([store192(1, 'Pintia', 'Vega Sicilia', '2024'), store192(2, 'Pintia', 'Pintia', '2021', 'Rioja')]), 1);
-console.log('ok 192: 6/6');
+// 7 · el buscador: códigos, año, tamaño normal y denominación no son otro vino; las medias botellas ceden ante la normal
+const { groupStoreRows139 } = await import('../src/components/NativeStoreSearch139'); const { cleanName192 } = await import('../src/utils/storeName192');
+const found192 = (id: number, name: string, subname: string | null, vintage: string | null) => ({ ...store192(id, name, 'Casa', vintage as string), subname });
+const list192 = [found192(1, 'T52-Pintia', 'D.O Toro', '2023'), found192(2, 'Pintia', null, '2021'), found192(3, 'Pintia', '2017', '2017'), found192(4, 'Pintia', '1/2', null), found192(5, 'Protos crianza', null, null), found192(6, 'Protos', 'Crianza', '2020'), found192(7, 'Protos', '750', null), found192(8, 'Pintia Blanco', null, null)];
+const ids192 = (query: string) => groupStoreRows139(list192 as never, query).map(row => row.id).join(',');
+assert.equal(ids192('pintia'), '2,8,6,7'); assert.equal(ids192('pintia 2017'), '3,8,6,7');
+assert.deepEqual(cleanName192({ name: 'T45-Pago de Carraovejas', subname: 'D.O Ribera del Duero' } as never), { name: 'Pago de Carraovejas', subname: null }); assert.deepEqual(cleanName192({ name: 'Amaren', subname: 'Graciano' } as never), { name: 'Amaren', subname: 'Graciano' });
+assert.equal(cleanName192({ name: 'R-Clos', subname: 'Magnum' } as never).subname, 'Magnum');
+console.log('ok 192: 7/7');

@@ -3,6 +3,7 @@ import { Loader2, RefreshCw, Search, X } from 'lucide-react';
 import { NativeWinePhoto98 } from '@/components/NativeWinePhoto98';
 import { card150, ScorePill150, TypeDot150 } from '@/components/Relief150';
 import { searchStore139, storeScore139 } from '@/utils/storeListing139';
+import { cleanName192, isCoded192, nameKey192 } from '@/utils/storeName192';
 import { usableStoreSensory138 } from '@/utils/storeEstimate138';
 import type { MatchrimProfileLike } from '@/utils/matchrimPassport';
 import type { PublicGlobalRow103 } from '@/utils/nativeGlobalCatalogue103';
@@ -22,21 +23,27 @@ interface Props {
 }
 
 const key = (value: string) => value.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
-const formats = /\b(magnum|doble magnum|jeroboam|media botella|3\/8|37[.,]5 ?cl|50 ?cl|150 ?cl|1[.,]5 ?l(itros?)?|3 ?l(itros?)?)\b/i;
+const formats = /\b(magnum|doble magnum|jeroboam|media botella|1\/2|3\/8|37[.,]5 ?cl|50 ?cl|150 ?cl|1[.,]5 ?l(itros?)?|3 ?l(itros?)?)\b/i;
 /** One entry per wine (name + winery), the one with a photo; other bottle sizes of a listed wine are dropped. */
 export const groupStoreRows139 = (rows: readonly PublicGlobalRow103[], query = '') => {
   const wines = new Map<string, PublicGlobalRow103>();
+  // 192: «Alión 2017» keeps the 2017 of that wine, not the most recent one, and the year is not part of the name asked for.
+  const asked = query.match(/\b(?:19[5-9]|20[0-4])\d\b/)?.[0] ?? null, ofYear = (row: PublicGlobalRow103) => asked !== null && String(row.vintage ?? '') === asked;
   for (const row of rows) {
-    const id = `${key(row.name)}|${key(row.subname ?? '')}|${key(row.winery)}`, previous = wines.get(id);
+    // 192: codes, the year or the usual size in the name are not another wine; a row without a code stays before one with it.
+    const id = `${nameKey192(row)}|${key(row.winery)}`, previous = wines.get(id);
+    if (previous && isCoded192(row) !== isCoded192(previous)) { if (isCoded192(previous)) wines.set(id, row); continue; }
+    if (previous && ofYear(row) !== ofYear(previous)) { if (ofYear(row)) wines.set(id, row); continue; }
     if (!previous || (!previous.photo && row.photo) || (Boolean(previous.photo) === Boolean(row.photo) && Number(row.vintage ?? 0) > Number(previous.vintage ?? 0))) wines.set(id, row);
   }
   const all = [...wines.values()];
-  const names = new Set(all.map(row => `${key(row.name)}|${key(row.winery)}`));
-  const base = (row: PublicGlobalRow103) => `${key(row.name.replace(formats, ' '))}|${key(row.winery)}`;
+  const whole = (row: PublicGlobalRow103) => [row.name, row.subname].filter(Boolean).join(' ');
+  const names = new Set(all.map(row => `${nameKey192(row)}|${key(row.winery)}`));
+  const base = (row: PublicGlobalRow103) => `${nameKey192({ name: row.name.replace(formats, ' ').replace(/\s+/g, ' ').trim(), subname: row.subname?.replace(formats, ' ').replace(/\s+/g, ' ').trim() || null })}|${key(row.winery)}`;
   // 140: «Ramón Bilbao» listed «Límite Sur» first; wines whose own name starts with the search go first.
-  const wanted = key(query), rank = (row: PublicGlobalRow103) => { const name = key(row.name);
+  const wanted = key(asked ? query.replace(asked, ' ') : query), rank = (row: PublicGlobalRow103) => { const name = key(row.name);
     return !wanted ? 0 : name === wanted ? 0 : name.startsWith(wanted + ' ') ? 1 : ` ${name} `.includes(` ${wanted} `) ? 2 : 3; };
-  return all.filter(row => !formats.test(row.name) || !names.has(base(row)))
+  return all.filter(row => !formats.test(whole(row)) || !names.has(base(row)))
     .map((row, index) => ({ row, index })).sort((a, b) => rank(a.row) - rank(b.row) || a.index - b.index).map(item => item.row);
 };
 
@@ -88,7 +95,7 @@ export const NativeStoreSearch139 = ({ onSelect, onManualEntry, query, onQuery: 
           {/* 140: the bottle was too small to recognise. */}
           <NativeWinePhoto98 src={wine.photo} name={wine.name} type={wine.type} className="h-[104px] w-[72px] !rounded-xl" />
           <span className="block min-w-0 [overflow-wrap:anywhere]">
-            <span className="block text-base font-semibold leading-6">{[wine.name, wine.subname].filter(Boolean).join(' ')}</span>
+            <span className="block text-base font-semibold leading-6">{Object.values(cleanName192(wine)).filter(Boolean).join(' ')}</span>
             <span className="block text-sm leading-5 text-stone-600">{wine.winery}</span>
             <span className="flex min-w-0 items-center gap-1.5 text-xs leading-5 text-stone-500"><TypeDot150 type={wine.type} /><span className="min-w-0">{[wine.type ? formatWineType(wine.type) : '', wine.region].filter(Boolean).join(' · ')}</span></span>
             {/* 172: the search listed the wines without the one thing the app is for; the same estimate the wine's sheet gives is on the row. */}
