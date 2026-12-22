@@ -7,33 +7,33 @@ import { execFileSync, spawn } from 'node:child_process';
 import { validateOptions106, acknowledged106 } from './distribute-matchrim106.mjs';
 import { assertOwnLeases, runnerOwner } from './matchrim-runner-owner.mjs';
 
-// Same export/upload path as 133, bound to candidate191 (copy of 187: the 191 asks how much the person knows about wine and polishes the vintage field),
+// Same export/upload path as 133, bound to candidate192 (copy of 187: the 192 asks how much the person knows about wine and polishes the vintage field),
 // its signed archive, four focal native proofs (master259 and vintage283, normal and MAX) and an
 // explicit human request for a private beta.
 const developer = '/Applications/Xcode-26.0.1.app/Contents/Developer';
 const sha = value => createHash('sha256').update(value).digest('hex');
 const sizes = { normal: 'large', max: 'accessibility-extra-extra-extra-large' };
-export function validatePair191(prep, archive, auth) {
-  assert(prep.passed && prep.typecheck === 'PASS' && prep.build === 191 && prep.version === '1.0'
+export function validatePair192(prep, archive, auth) {
+  assert(prep.passed && prep.typecheck === 'PASS' && prep.build === 192 && prep.version === '1.0'
     && prep.sourceDirty === false && prep.commit === auth.sourceCommit);
   assert(prep.publicConfiguration?.fixtures === false && prep.publicConfiguration.project === 'cbjynrbvrhcmpaojmqdp');
-  assert(archive.passed && archive.signatureVerified && archive.build === 191 && archive.version === '1.0'
+  assert(archive.passed && archive.signatureVerified && archive.build === 192 && archive.version === '1.0'
     && archive.bundleId === 'wine.matchrim.app' && archive.sourceCommit === prep.commit);
 }
-export function validateAuthorization191(auth) {
-  assert(auth.build === 191 && /^[0-9a-f]{40}$/.test(auth.sourceCommit) && auth.privateBetaOnly === true
+export function validateAuthorization192(auth) {
+  assert(auth.build === 192 && /^[0-9a-f]{40}$/.test(auth.sourceCommit) && auth.privateBetaOnly === true
     && auth.humanExplicitUpload === true && auth.knownLimitationsAccepted === true
     // 185: the owner answered «Si» to a question that named the build. The reply is quoted exactly; a short reply is
     // accepted only together with the question it answered, which must name this build and TestFlight.
     && typeof auth.exactHumanReply === 'string' && (auth.exactHumanReply.trim().length >= 8
-      || (/^s[ií]$/i.test(auth.exactHumanReply.trim()) && typeof auth.questionAnswered === 'string' && /191/.test(auth.questionAnswered) && /TestFlight|sub/i.test(auth.questionAnswered)))
+      || (/^s[ií]$/i.test(auth.exactHumanReply.trim()) && typeof auth.questionAnswered === 'string' && /192/.test(auth.questionAnswered) && /TestFlight|sub/i.test(auth.questionAnswered)))
     && Array.isArray(auth.knownLimitations) && auth.knownLimitations.length > 0,
   'EXPLICIT_LIMITED_BETA_AUTHORIZATION_REQUIRED');
 }
-export function validateVisual191(prep, proofs) {
+export function validateVisual192(prep, proofs) {
   for (const [scenario, key] of [['master259', 'master259'], ['vintage283', 'vintage283']]) for (const name of ['normal', 'max']) {
     const proof = proofs[scenario]?.[name];
-    assert(proof?.passed && proof.build === 191 && proof.sourceCommit === prep.commit && proof.liveAccountsUsed === false
+    assert(proof?.passed && proof.build === 192 && proof.sourceCommit === prep.commit && proof.liveAccountsUsed === false
       && proof.syntheticAccount === true && proof.catalogueDataInjected === true && proof.ownAppTerminated === true
       && proof.contentSizeRestored === true && proof[key]?.networkCallsAllowed === 0 && proof[key].realAccountUsed === false,
     `VISUAL_PROOF_${scenario}_${name}`);
@@ -43,7 +43,7 @@ export function validateVisual191(prep, proofs) {
   }
 }
 
-export async function main191(mode = process.argv[2]) {
+export async function main192(mode = process.argv[2]) {
   assert(['export', 'upload'].includes(mode));
   const repo = process.cwd(), base = path.join(repo, 'qa-artifacts/testflight192-20261222');
   const releaseFile = path.join(base, 'RELEASE.json'), authorizationFile = path.join(base, 'HUMAN-AUTHORIZATION.json');
@@ -57,8 +57,8 @@ export async function main191(mode = process.argv[2]) {
   const prep = JSON.parse(bytes.prep), archive = JSON.parse(bytes.archive);
   const proofs = { master259: {}, vintage283: {} };
   for (const key of Object.keys(inputs).filter(item => item.includes('.'))) { const [scenario, name] = key.split('.'); proofs[scenario][name] = JSON.parse(bytes[key]); }
-  validateAuthorization191(authorization); validatePair191(prep, archive, authorization); validateVisual191(prep, proofs);
-  const output = path.join(base, mode + '191-r1'); assert(!fs.existsSync(output), 'NO_DUPLICATE_EXPORT_OR_UPLOAD');
+  validateAuthorization192(authorization); validatePair192(prep, archive, authorization); validateVisual192(prep, proofs);
+  const output = path.join(base, mode + '192-r1'); assert(!fs.existsSync(output), 'NO_DUPLICATE_EXPORT_OR_UPLOAD');
   const owner = runnerOwner();
   const guard = () => {
     const leases = JSON.parse(fs.readFileSync('/Users/GOIKO/Library/Application Support/Winerim Automation/parallel_20261017/leases.json')).leases;
@@ -78,8 +78,8 @@ export async function main191(mode = process.argv[2]) {
   assert.equal(cap.appId, 'wine.matchrim.app'); assert(!cap.server?.url, 'NO_REMOTE_PREVIEW');
   let exported;
   if (mode === 'upload') {
-    exported = JSON.parse(fs.readFileSync(path.join(base, 'export191-r1/RESULT.json')));
-    assert(exported.passed && exported.signatureVerified && exported.build === 191 && exported.debugEntitlement === false
+    exported = JSON.parse(fs.readFileSync(path.join(base, 'export192-r1/RESULT.json')));
+    assert(exported.passed && exported.signatureVerified && exported.build === 192 && exported.debugEntitlement === false
       && exported.sourceCommit === prep.commit && exported.mode === 'export');
     assert.equal(sha(fs.readFileSync(exported.ipa)), exported.ipaSHA256, 'EXPORTED_IPA_DRIFT');
   }
@@ -91,7 +91,7 @@ export async function main191(mode = process.argv[2]) {
   const optionsFile = path.join(output, 'ExportOptions.plist'); fs.copyFileSync(originalOptions, optionsFile); fs.chmodSync(optionsFile, 0o600);
   const args = ['-exportArchive', '-archivePath', archive.archive, '-exportPath', path.join(output, mode),
     '-exportOptionsPlist', optionsFile, '-allowProvisioningUpdates'];
-  const receipt = { startedUTC: new Date().toISOString(), runnerOwner: owner, mode, sourceCommit: prep.commit, build: 191, version: '1.0',
+  const receipt = { startedUTC: new Date().toISOString(), runnerOwner: owner, mode, sourceCommit: prep.commit, build: 192, version: '1.0',
     bundleId: 'wine.matchrim.app', archive: archive.archive, releaseSHA256: sha(releaseBytes), authorizationSHA256: sha(authBytes),
     inputSHA256: Object.fromEntries(Object.entries(bytes).map(([key, value]) => [key, sha(value)])),
     privateBetaOnly: true, recognitionE2EApproved: false, sensoryCalibrationApproved: false,
@@ -120,7 +120,7 @@ export async function main191(mode = process.argv[2]) {
       const app = path.join(verified, 'Payload/App.app');
       execFileSync('/usr/bin/codesign', ['--verify', '--deep', '--strict', app], { stdio: 'pipe' });
       const get = key => execFileSync('/usr/bin/plutil', ['-extract', key, 'raw', '-o', '-', app + '/Info.plist'], { encoding: 'utf8' }).trim();
-      assert.equal(get('CFBundleIdentifier'), 'wine.matchrim.app'); assert.equal(get('CFBundleVersion'), '191'); assert.equal(get('CFBundleShortVersionString'), '1.0');
+      assert.equal(get('CFBundleIdentifier'), 'wine.matchrim.app'); assert.equal(get('CFBundleVersion'), '192'); assert.equal(get('CFBundleShortVersionString'), '1.0');
       const entitlements = execFileSync('/usr/bin/codesign', ['-d', '--entitlements', ':-', app], { stdio: ['ignore', 'pipe', 'ignore'], encoding: 'utf8' });
       const values = JSON.parse(execFileSync('/usr/bin/plutil', ['-convert', 'json', '-o', '-', '-'], { input: entitlements, encoding: 'utf8' }));
       assert.equal(values['get-task-allow'], false); assert.equal(values['application-identifier'], '8X3XTD6XYX.wine.matchrim.app');
@@ -143,4 +143,4 @@ export async function main191(mode = process.argv[2]) {
   return receipt.passed ? 0 : 1;
 }
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url))
-  main191().then(code => { process.exitCode = code; }, error => { console.error(error); process.exitCode = 1; });
+  main192().then(code => { process.exitCode = code; }, error => { console.error(error); process.exitCode = 1; });
