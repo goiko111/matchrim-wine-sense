@@ -75,6 +75,8 @@ export const parseWinerimDetail142 = (value: unknown): WinerimDetail142 => {
     classification: (() => { const floor = record(raw.floor), name = text(floor.name, 80); return name ? { name, text: text(floor.description, 700)?.replace(/^-\s*/, '') ?? null } : null; })(),
   };
 };
+// 192: the sheets kept before 191 could be in another language and did not tell their vintage: nothing reads them any more.
+try { globalThis.localStorage?.removeItem('matchrim.store_detail.v1'); } catch { /* it only takes room */ }
 const cache = new Map<string, Promise<WinerimDetail142 | null>>();
 export const loadWinerimDetail142 = (id: number, slug: string): Promise<WinerimDetail142 | null> => {
   if (!Number.isSafeInteger(id) || id <= 0 || !/^[A-Za-z0-9][A-Za-z0-9_-]{0,239}$/.test(slug)) return Promise.resolve(null);
