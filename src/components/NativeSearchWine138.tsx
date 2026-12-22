@@ -1,3 +1,4 @@
+import { wineTitle193 } from '@/utils/storeName192';
 import { useEffect, useRef, useState } from 'react';
 import * as Dialog from '@radix-ui/react-dialog';
 import { X } from 'lucide-react';
@@ -28,7 +29,7 @@ export const NativeSearchWine138 = ({ wine, profile, onClose, backLabel, catalog
   const shown = trail.at(-1) ?? wine;
   const body = useRef<HTMLDivElement>(null);
   useEffect(() => { body.current?.scrollTo(0, 0); }, [shown]);
-  const name = shown ? [shown.name, shown.subname].filter(Boolean).join(' ') : '';
+  const name = shown ? wineTitle193(shown) : ''; // 193: saved without the code some restaurants write
   return <Dialog.Root open={Boolean(wine)} onOpenChange={open => { if (!open) onClose(); }}>
     <Dialog.Portal><Dialog.Overlay className="fixed inset-0 z-50 bg-black/40" />
       <Dialog.Content aria-describedby="search-wine138-description" data-testid="native-search-wine138"

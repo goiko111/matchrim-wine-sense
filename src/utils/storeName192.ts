@@ -13,6 +13,8 @@ export const cleanName192 = (row: Row): { name: string; subname: string | null }
   // 193: «Beronia Crianza · Crianza»: a surname that only repeats the name says nothing.
   const repeated = Boolean(subname) && flat(subname!).split(' ').every(word => ` ${flat(name)} `.includes(` ${word} `));
   return { name: name || (row.name ?? ''), subname: subname && !repeated && !NOT_NAME.test(subname) ? subname : null }; };
+/** The name as it is shown and saved. */
+export const wineTitle193 = (row: Row): string => Object.values(cleanName192(row)).filter(Boolean).join(' ');
 /** What two rows of the search must share to be one wine: «Protos · Crianza» is «Protos crianza», «Mauro 2024» is «Mauro». */
 export const nameKey192 = (row: Row): string => { const { name, subname } = cleanName192(row), whole = flat([name, subname].filter(Boolean).join(' '));
   const plain = whole.replace(/ (?:19[5-9]|20[0-4])\d$/, ''); return plain.length >= 3 ? plain : whole; };

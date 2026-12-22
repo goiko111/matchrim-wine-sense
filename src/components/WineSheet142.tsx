@@ -9,7 +9,7 @@ import { FlavourCards157 } from '@/components/FlavourCards157';
 import { GuidedTasting185 } from '@/components/GuidedTasting185';
 import { textVintageLine191 } from '@/utils/textVintage191';
 import { Vintages192 } from '@/components/Vintages192';
-import { cleanName192 } from '@/utils/storeName192';
+import { cleanName192, wineTitle193 } from '@/utils/storeName192';
 import { sheetOfYear192 } from '@/utils/sameWine192';
 import { CompareWines191 } from '@/components/CompareWines191';
 import { WineWords191 } from '@/components/WineWords191';
@@ -180,7 +180,7 @@ export const WineSheet142 = ({ row, profile, photo, vintage, actions, onRelated,
     ? buildConsumerAffinity({ catalogIdentityLinked: true, sensorySource: 'catalog', attributes, profile, score: calculateLocalMatchrimAffinity(profile, attributes) })
     : storeAffinity139(profile, attributes);
   const ready = result?.state === 'ready' ? result : null;
-  const name = [row.name, row.subname].filter(Boolean).join(' ');
+  const name = wineTitle193(row);
   const [style164, setStyle164] = useState<string | null>(null);
   const styleKey164 = attributes ? [attributes.power, attributes.acidity, attributes.sweetness, attributes.tannin, attributes.fruity, row.type].join(';') : '';
   useEffect(() => { let live = true; setStyle164(null); void loadStyleWord164(attributes, row.type).then(style => { if (live) setStyle164(style); }); return () => { live = false; };
@@ -189,7 +189,7 @@ export const WineSheet142 = ({ row, profile, photo, vintage, actions, onRelated,
   const rated184 = useRatedWines157();
   const history = historyLines157(rated184, { region: row.region, grapes: grapeNames(row) });
   // 184: a wine the person has already rated says so under the verdict; the estimate stays, as what we would have guessed.
-  const own184 = ownRating184(rated184, { name, producer: row.winery });
+  const own184 = (ownRating184(rated184, { name, producer: row.winery }) ?? ownRating184(rated184, { name: [row.name, row.subname].filter(Boolean).join(' '), producer: row.winery }));
   return <article className="pb-4 text-stone-950" data-testid="wine-sheet142">
     <header className="-mx-4 grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] items-center gap-2 bg-gradient-to-b from-stone-200 to-stone-50 px-4 pb-4 pt-6 [html.matchrim-accessibility-text_&]:grid-cols-1">
       <NativeWinePhoto98 src={photo || row.photo} ownedCapture={Boolean(photo)} name={name} type={row.type} className="mx-auto h-[260px] w-[130px] !bg-transparent [html.matchrim-accessibility-text_&]:h-[180px] [html.matchrim-accessibility-text_&]:w-[90px]" />
@@ -203,7 +203,7 @@ export const WineSheet142 = ({ row, profile, photo, vintage, actions, onRelated,
     </header>
     <div className="pt-4">
       <p className="text-sm text-stone-600 [overflow-wrap:anywhere]">{row.winery}</p>
-      <h3 className="text-2xl font-bold leading-8 [overflow-wrap:anywhere]">{Object.values(cleanName192(row)).filter(Boolean).join(' ')}</h3>
+      <h3 className="text-2xl font-bold leading-8 [overflow-wrap:anywhere]">{name}</h3>
       <p className="mt-1 flex flex-wrap gap-2">
         {(vintage || row.vintage) && <span className="inline-block rounded-full bg-stone-100 px-3 py-1 text-sm text-stone-700">{String(vintage || row.vintage)}</span>}
         {style164 && <span className="inline-flex items-center gap-1.5 rounded-full bg-red-50 px-3 py-1 text-sm font-semibold text-red-900" data-testid="style-word164"><span className="h-2 w-2 rounded-full bg-red-900" aria-hidden="true" /><span className="sr-only">Estilo Matchrim: </span>{style164}</span>}

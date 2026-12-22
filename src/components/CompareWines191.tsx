@@ -1,3 +1,4 @@
+import { wineTitle193 } from '@/utils/storeName192';
 import { useState } from 'react';
 import { Scale } from 'lucide-react';
 import { NativeStoreSearch139 } from '@/components/NativeStoreSearch139';
@@ -7,7 +8,7 @@ import { usableStoreSensory138 } from '@/utils/storeEstimate138';
 import { storeScore139 } from '@/utils/storeListing139';
 import { better191, comparedTraits191, difference191 } from '@/utils/compareWines191';
 
-const nameOf = (row: PublicGlobalRow103) => row.subname && !row.name.toLowerCase().includes(row.subname.toLowerCase()) ? `${row.name} ${row.subname}` : row.name;
+const nameOf = (row: PublicGlobalRow103) => wineTitle193(row);
 const number = (value: number) => value.toLocaleString('es-ES', { maximumFractionDigits: 1 });
 
 /** 191: «Comparar con otro vino», inside every wine sheet: search one, see both. */

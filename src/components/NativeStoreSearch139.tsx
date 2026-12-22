@@ -4,7 +4,7 @@ import { NativeWinePhoto98 } from '@/components/NativeWinePhoto98';
 import { card150, ScorePill150, TypeDot150 } from '@/components/Relief150';
 import { storeScore139 } from '@/utils/storeListing139';
 import { searchWines193 } from '@/utils/searchWines193';
-import { cleanName192, isCoded192, nameKey192 } from '@/utils/storeName192';
+import { isCoded192, nameKey192, wineTitle193 } from '@/utils/storeName192';
 import { usableStoreSensory138 } from '@/utils/storeEstimate138';
 import type { MatchrimProfileLike } from '@/utils/matchrimPassport';
 import type { PublicGlobalRow103 } from '@/utils/nativeGlobalCatalogue103';
@@ -98,7 +98,7 @@ export const NativeStoreSearch139 = ({ onSelect, onManualEntry, query, onQuery: 
           {/* 140: the bottle was too small to recognise. */}
           <NativeWinePhoto98 src={wine.photo} name={wine.name} type={wine.type} className="h-[104px] w-[72px] !rounded-xl" />
           <span className="block min-w-0 [overflow-wrap:anywhere]">
-            <span className="block text-base font-semibold leading-6">{Object.values(cleanName192(wine)).filter(Boolean).join(' ')}</span>
+            <span className="block text-base font-semibold leading-6">{wineTitle193(wine)}</span>
             <span className="block text-sm leading-5 text-stone-600">{wine.winery}</span>
             <span className="flex min-w-0 items-center gap-1.5 text-xs leading-5 text-stone-500"><TypeDot150 type={wine.type} /><span className="min-w-0">{[wine.type ? formatWineType(wine.type) : '', wine.region].filter(Boolean).join(' · ')}</span></span>
             {/* 172: the search listed the wines without the one thing the app is for; the same estimate the wine's sheet gives is on the row. */}

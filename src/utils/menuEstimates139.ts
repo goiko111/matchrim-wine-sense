@@ -1,3 +1,4 @@
+import { cleanName192 } from './storeName192';
 import type { MatchrimProfileLike } from './matchrimPassport';
 import type { StoreEstimate138 } from './storeEstimate138';
 import { grapeGroups140 } from './listGrapes191';
@@ -26,7 +27,7 @@ const text = (value: unknown) => String(value ?? '').normalize('NFD').replace(/[
 /** One store lookup per distinct printed line: editing the name or the winery asks again. */
 export const menuLineKey139 = (wine: { nombre: string; productor?: string | null; anada?: number | string | null; tipo?: string | null }) =>
   [text(wine.nombre), text(wine.productor), String(wine.anada ?? ''), text(wine.tipo)].join('|');
-export const storeOptionName139 = (estimate: StoreEstimate138) => { const { name, subname } = estimate.row;
+export const storeOptionName139 = (estimate: StoreEstimate138) => { const { name, subname } = cleanName192(estimate.row);
   return [name, subname && !` ${text(name)} `.includes(` ${text(subname)} `) ? subname : ''].filter(Boolean).join(' '); };
 
 /** The grape a list line names, as it should be shown («Syrah»), or null. */
