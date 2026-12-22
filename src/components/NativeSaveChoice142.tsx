@@ -1,6 +1,7 @@
 import { saveOwnWinePhoto133 } from '@/utils/ownWinePhoto133';
 import { ratedWinesChanged168 } from '@/hooks/useRatedWines157';
 import { useState } from 'react';
+import { NativeWineNote139 } from '@/components/NativeWineNote139';
 import { useNavigate } from 'react-router-dom';
 import { Bookmark, Check, Home, Loader2, ThumbsDown, ThumbsUp, Smile } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
@@ -54,6 +55,13 @@ export const saveStoreWine142 = async (userId: string, wine: QuickSaveWine141, p
   return !error;
 };
 
+/** 192: the row just saved, to write a note on it from the same sheet. */
+export const savedWineId192 = async (userId: string, wine: QuickSaveWine141): Promise<{ id: string; note: string | null } | null> => {
+  const same = (value: string | null | undefined, other: string | null | undefined) => (value ?? '').trim().toLowerCase() === (other ?? '').trim().toLowerCase();
+  const { data } = await supabase.from('user_wines').select('id,producer,vintage,personal_note').eq('user_id', userId).eq('name', wine.name.slice(0, 200)).limit(20);
+  const row = (data ?? []).find(item => same(item.producer, wine.producer?.slice(0, 160)) && (item.vintage == null || !wine.vintage || String(item.vintage) === String(wine.vintage)));
+  return row ? { id: row.id, note: row.personal_note ?? null } : null; };
+
 /** 160: how a wine that waited for the session is saved. */
 export const savePending160 = (userId: string, item: PendingSave160) => saveStoreWine142(userId, item.wine, item.place, item.rating);
 
@@ -69,6 +77,8 @@ export const NativeSaveChoice142 = ({ wine, onWishlist, onSaved }: { wine: Quick
   const navigate = useNavigate();
   const [state, setState] = useState<{ phase: 'idle' | 'rating' | 'saving' | 'error' } | { phase: 'saved'; place: Place }>({ phase: 'idle' });
   // 144: the first choice was filled in wine red and read as already selected; the three are now equal, and the one tapped shows the wait.
+  const [note192, setNote192] = useState<{ id: string; note: string | null } | 'loading' | 'error' | null>(null);
+  const openNote192 = async () => { if (!user) return; setNote192('loading'); setNote192(await savedWineId192(user.id, wine).catch(() => null) ?? 'error'); };
   const [busy144, setBusy144] = useState<Place | null>(null);
   const save = async (place: Place, rating: 'love' | 'ok' | 'not_for_me' | null = null) => {
     // 160: the choice (place and rating) waits for the session instead of being lost on the way to the old form.
@@ -81,6 +91,12 @@ export const NativeSaveChoice142 = ({ wine, onWishlist, onSaved }: { wine: Quick
   if (state.phase === 'saved') return <div className="rounded-2xl bg-emerald-50 px-4 py-3" role="status" data-testid="save-done142">
     <p className="flex items-center gap-2 text-sm font-semibold text-emerald-900"><Check className="h-5 w-5 shrink-0" aria-hidden="true" />{saved[state.place]}</p>
     <button type="button" className="min-h-11 text-sm font-semibold text-red-900 underline underline-offset-2" onClick={() => navigate(state.place === 'collection' ? '/my-wines' : `/my-wines/${state.place}`)}>Ver mis vinos</button>
+    {/* 192: to change the answer or write something the person had to leave the sheet and find the wine again. */}
+    {user && <span className="flex flex-wrap gap-x-5">
+      {state.place === 'tasted' && <button type="button" className="min-h-[44px] text-sm font-semibold text-red-900 underline underline-offset-2" onClick={() => { setNote192(null); setState({ phase: 'rating' }); }} data-testid="save-rate-again192">Cambiar mi valoración</button>}
+      {(note192 === null || note192 === 'loading') && <button type="button" disabled={note192 === 'loading'} className="min-h-[44px] text-sm font-semibold text-red-900 underline underline-offset-2 disabled:opacity-60" onClick={() => void openNote192()} data-testid="save-note192">Apuntar una nota</button>}</span>}
+    {note192 === 'error' && <p className="text-xs leading-5 text-red-800">No hemos podido abrir la nota. La tienes en Mis vinos.</p>}
+    {note192 && typeof note192 === 'object' && <div className="mt-2 rounded-xl bg-white"><NativeWineNote139 key={note192.id} wineId={note192.id} initial={note192.note} /></div>}
   </div>;
   // 151: the three answers were three identical white boxes; each now carries its own colour (green, amber, grey).
   if (state.phase === 'rating') return <div className={panel151} data-testid="save-rating142">

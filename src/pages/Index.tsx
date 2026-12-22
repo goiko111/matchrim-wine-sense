@@ -1,3 +1,4 @@
+import { readHome192, saveHome192, type HomeSnapshot192 } from '@/utils/homeSnapshot192';
 import { useEffect, useMemo, useState } from 'react';
 import { Capacitor } from '@capacitor/core';
 import { cellarTrainingRows } from '@/utils/bodegaAffinity';
@@ -41,6 +42,7 @@ const Index = () => {
   const [recommendationsExhausted, setRecommendationsExhausted] = useState(false);
   const [nativeHomeReadError, setNativeHomeReadError] = useState<'profile' | 'wines' | null>(null);
   const [nativeHomeRetry, setNativeHomeRetry] = useState(0);
+  const [kept192, setKept192] = useState<HomeSnapshot192<WinerimWineWithMatch> | null>(null); // the last good Home, while the network fails
 
   useEffect(() => {
     let cancelled = false;
@@ -49,7 +51,7 @@ const Index = () => {
     const checkQuizResults = async () => {
       const native = Capacitor.isNativePlatform();
       const localProfile = native && user ? null : readMatchrimLocalProfile();
-      if (native) setNativeHomeReadError(null);
+      if (native) { setNativeHomeReadError(null); setKept192(null); }
 
       if (localProfile) {
         setCodeProfile(localProfile);
@@ -103,6 +105,12 @@ const Index = () => {
 
       const invalidNativeProfile = native && data && !['potente', 'acidez', 'dulce', 'tanico', 'afrutado'].every(key =>
         typeof data[key] === 'number' && Number.isFinite(data[key]) && data[key] >= 0 && data[key] <= 5);
+      const last192 = native && !invalidNativeProfile && (error || userWinesError) ? readHome192<WinerimWineWithMatch>(user.id) : null;
+      if (last192) {
+        setCodeProfile(last192.code); setActiveProfile(last192.active); setHasQuizResults(true); setLearningInfo(last192.learning);
+        setSavedWines([]); setSavedWineOwnerId(user.id); setRecommendations(last192.wines); setKept192(last192); setLoadingHomeProfile(false);
+        return;
+      }
       if (native && (error || userWinesError || invalidNativeProfile)) {
         setNativeHomeReadError(error || invalidNativeProfile ? 'profile' : 'wines');
         setCodeProfile(null);
@@ -177,6 +185,8 @@ const Index = () => {
       return;
     }
 
+    if (kept192) { setRecommendations(kept192.wines); setRecommendationsUnavailable(false); setRecommendationsExhausted(false); setLoadingRecommendations(false); return; }
+
     const controller = new AbortController();
     setLoadingRecommendations(true);
     setRecommendationsUnavailable(false);
@@ -190,6 +200,7 @@ const Index = () => {
         if (controller.signal.aborted) return;
         const selection = selectUnseenWineRecommendations(wines, savedWines, Capacitor.isNativePlatform() ? 20 : 3);
         setRecommendations(selection.recommendations);
+        if (Capacitor.isNativePlatform() && user && codeProfile) saveHome192({ owner: user.id, code: codeProfile, active: activeProfile, learning: learningInfo, wines: selection.recommendations });
         setRecommendationsExhausted(selection.exhausted);
       })
       .catch((error) => {
@@ -204,7 +215,7 @@ const Index = () => {
       });
 
     return () => controller.abort();
-  }, [activeProfile, learningInfo?.confidence, loadingHomeProfile, savedWineOwnerId, savedWines, user?.id]);
+  }, [activeProfile, learningInfo?.confidence, loadingHomeProfile, savedWineOwnerId, savedWines, user?.id, kept192]); // eslint-disable-line react-hooks/exhaustive-deps -- codeProfile and learningInfo change together with activeProfile
 
   const homeMatchrimCode = useMemo(
     () => codeProfile ? generateMatchrimCode(codeProfile) : '',
@@ -224,6 +235,7 @@ const Index = () => {
       learningInfo={Capacitor.isNativePlatform() && (authLoading || loadingHomeProfile
         || savedWineOwnerId !== (user?.id ?? 'anonymous')) ? null : learningInfo}
       nativeHomeReadError={Capacitor.isNativePlatform() ? nativeHomeReadError : null}
+      nativeHomeOffline192={Boolean(kept192)}
       onRetryNativeHome={() => setNativeHomeRetry(value => value + 1)}
       activeProfile={Capacitor.isNativePlatform() && !authLoading && !loadingHomeProfile
         && savedWineOwnerId === (user?.id ?? 'anonymous') ? activeProfile : null}

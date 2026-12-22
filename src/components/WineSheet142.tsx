@@ -8,6 +8,8 @@ import { EvolutionAdvice166 } from '@/components/EvolutionAdvice166';
 import { FlavourCards157 } from '@/components/FlavourCards157';
 import { GuidedTasting185 } from '@/components/GuidedTasting185';
 import { textVintageLine191 } from '@/utils/textVintage191';
+import { Vintages192 } from '@/components/Vintages192';
+import { sheetOfYear192 } from '@/utils/sameWine192';
 import { CompareWines191 } from '@/components/CompareWines191';
 import { WineWords191 } from '@/components/WineWords191';
 import { vintageGap186 } from '@/utils/savedWinerimRow186';
@@ -46,13 +48,21 @@ const axes = [['power', 'potente', 'Ligero', 'Con cuerpo'], ['sweetness', 'dulce
 export const WinerimRich142 = ({ row, profile, vintage, onRelated }: { row: PublicGlobalRow103; profile?: MatchrimProfileLike | null;
   vintage?: string | number | null; onRelated?: (wine: StoreRow140) => void }) => {
   const [detail, setDetail] = useState<{ id: number; data: WinerimDetail142 | null } | null>(null);
-  useEffect(() => { let live = true; void loadWinerimDetail142(row.id, row.slugname).then(data => { if (live) setDetail({ id: row.id, data }); }); return () => { live = false; }; }, [row.id, row.slugname]);
+  // 192: the row of a list can open the sheet of another vintage («2025» → 2003). The one of the bottle's year is
+  // looked for and, when Winerim has it, it takes its place; meanwhile nothing is said of what Winerim has or not.
+  const asked192 = vintage ? String(vintage) : row.vintage ? String(row.vintage) : '';
+  const [looking192, setLooking192] = useState(false);
+  useEffect(() => { let live = true; setLooking192(false); void loadWinerimDetail142(row.id, row.slugname).then(async data => { if (!live) return; setDetail({ id: row.id, data });
+    if (!asked192 || !data?.vintage || data.vintage === asked192) return;
+    setLooking192(true); const own = await sheetOfYear192(row, asked192).catch(() => null); if (!live) return; if (own) setDetail({ id: row.id, data: { ...own, vintage: asked192 } }); setLooking192(false); });
+    return () => { live = false; }; // eslint-disable-next-line react-hooks/exhaustive-deps -- the row is told by its id
+  }, [row.id, row.slugname, asked192]);
   const data = detail?.id === row.id ? detail.data : null;
   const attributes = usableStoreSensory138(row);
   const { user: user189 } = useAuth(); const level189 = useWineLevel188(user189?.id);
   const year = vintage ? String(vintage) : row.vintage ? String(row.vintage) : '';
   // 186: the bottle is of one vintage and Winerim's data of another: say so, and keep quiet about when to drink it.
-  const gap186 = vintageGap186(year, data?.vintage ?? row.vintage); // 191: the sheet's own vintage, which the row does not always tell
+  const gap186 = looking192 ? 'Buscando la ficha de su añada…' : vintageGap186(year, data?.vintage ?? row.vintage); // 191: the sheet's own vintage, which the row does not always tell
   const facts: Array<[typeof Wine, string]> = ([[Wine, row.type ? formatWineType(row.type) : ''], [MapPin, [row.region, row.country ? formatCountryName(row.country) : ''].filter(Boolean).join(', ')],
     [Grape, grapeNames(row).join(', ')], [Calendar, year ? `Añada ${year}` : ''], [Thermometer, [data?.temperature ? `Sírvelo a ${data.temperature}` : '', data?.alcohol ?? ''].filter(Boolean).join(' · ')],
     [Hourglass, gap186 ? '' : data?.drink ?? ''], [Award, data?.classification?.name ?? '']] as Array<[typeof Wine, string]>)
@@ -119,6 +129,7 @@ export const WinerimRich142 = ({ row, profile, vintage, onRelated }: { row: Publ
       {data.story && <details><summary className={more}>La historia de este vino</summary><p className="pb-2 text-sm leading-6 text-stone-700">{data.story}</p></details>}
     </section>}
     <WineOrigin164 region={row.region} country={row.country} />
+    {level189 !== 'starting' && year && <Vintages192 key={row.id} wine={row} year={year} />}
     {data?.curiosity && <aside className="rounded-2xl bg-amber-50 px-4 py-3" aria-label="Curiosidad" data-testid="winerim-curiosity144">
       <p className="text-xs font-semibold uppercase tracking-wide text-amber-900">¿Sabías que…?</p><p className="mt-1 text-sm leading-6 text-stone-800">{data.curiosity}</p></aside>}
     {data && onRelated && data.related.length > 0 && <section aria-labelledby={`rel142-${row.id}`}>

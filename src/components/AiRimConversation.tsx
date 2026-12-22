@@ -1,3 +1,4 @@
+import { vintageFacts192 } from '@/utils/vintageFacts192';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowLeft, BrainCircuit, LoaderCircle, ScanLine, Send, Sparkles, UserRound } from 'lucide-react';
 import { Capacitor } from '@capacitor/core';
@@ -203,6 +204,8 @@ const AiRimConversation = ({ onBack, initialQuestion = '', onSelectFunction }: A
     if (isNative) { setNativeRequestContext(requestContext); pendingNativeMessage.current = userMessage; }
 
     try {
+      const vintages192 = isNative ? await vintageFacts192(question, controller.signal) : ''; // 192: what Winerim says of the vintages asked about
+      if (controller.signal.aborted) throw new DOMException('Consulta cancelada', 'AbortError');
       const { data, error } = await supabase.functions.invoke('ai-wine-chat', {
         signal: controller.signal,
         body: {
@@ -213,6 +216,7 @@ const AiRimConversation = ({ onBack, initialQuestion = '', onSelectFunction }: A
           context: [
             'aiRIM dentro de Matchrim. Responde con una recomendación accionable, breve y trazable.',
             isNative ? requestContext!.context : profileContext,
+            vintages192,
             AIRIM_EVIDENCE_GUARDRAILS,
             isNative ? AIRIM_PLAIN_STYLE172 : '',
             isNative ? airimLevelLine188(readLevel188(user?.id)) : '', // 188: how much the person says they know

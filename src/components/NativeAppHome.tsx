@@ -59,6 +59,7 @@ interface NativeAppHomeProps {
   recommendationsExhausted?: boolean;
   activeProfile?: MatchrimProfileLike | null;
   nativeHomeReadError?: 'profile' | 'wines' | null;
+  nativeHomeOffline192?: boolean;
   onRetryNativeHome?: () => void;
 }
 
@@ -92,6 +93,7 @@ const NativeAppHome = ({
   recommendationsExhausted = false,
   activeProfile = null,
   nativeHomeReadError = null,
+  nativeHomeOffline192 = false,
   onRetryNativeHome,
 }: NativeAppHomeProps) => {
   const navigate = useNavigate();
@@ -153,7 +155,7 @@ const NativeAppHome = ({
   };
 
   if (isNative) return <NativeHome98 key={ownerId ?? 'anonymous'} ownerId={ownerId} hasProfile={hasCode || fromDisk148}
-    readError={nativeHomeReadError} onRetry={onRetryNativeHome}
+    offline192={nativeHomeOffline192} readError={nativeHomeReadError} onRetry={onRetryNativeHome}
     guideReady158={onboardingReady && !loadingCode} hasSaved158={hasSavedWines} hasRated158={(learningInfo?.samples ?? 0) > 0}
     loading={waiting148 && !fromDisk148} unavailable={recommendationsUnavailable}
     exhausted={recommendationsExhausted} recommendations={shownWines148} profile={shownProfile148}

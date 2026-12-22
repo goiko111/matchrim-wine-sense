@@ -1,0 +1,32 @@
+// 192: the vintages of a wine, the sheet of the bottle's year and the note after saving. Run: npx tsx scripts/check-matchrim-anadas192.ts
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import { vintagesOf192, yearLine192 } from '../src/utils/sameWine192';
+import { vintageQuestion192 } from '../src/utils/vintageFacts192';
+const row = (id: number, name: string, winery: string, vintage: string | null) => ({ id, slugname: `w_${id}`, name, winery, vintage });
+// 1 · mismo vino, una fila por añada, la más nueva primero; ni otro vino ni otra bodega ni filas sin añada
+const rows = [row(1, 'Muga Reserva', 'Muga', '2019'), row(2, 'Muga Reserva', 'Bodegas Muga', '2021'), row(3, 'Muga Reserva', 'Muga', '2021'), row(4, 'Muga Reserva', 'Muga', null), row(5, 'Muga Gran Reserva', 'Muga', '2018'), row(6, 'Muga Reserva', 'Otra Casa', '2020')];
+assert.deepEqual(vintagesOf192({ name: 'Muga Reserva', winery: 'Muga' }, rows).map(item => item.id), [2, 1]);
+assert.deepEqual(vintagesOf192({ name: 'MUGA RESERVA', winery: 'Bodegas Muga' }, rows).map(item => item.id), [2, 1]); assert.deepEqual(vintagesOf192({ name: 'Muga Reserva', winery: '' }, rows), []);
+// 2 · el tiempo de ese año solo si el texto habla de ese año
+assert.equal(yearLine192({ climate: 'Clima atlántico. El año 2019 fue cálido y seco. Se vendimió pronto.' }, 'Muga Reserva', '2019'), 'El año 2019 fue cálido y seco.');
+assert.equal(yearLine192({ climate: 'La añada 2018 fue fresca.' }, 'Muga Reserva', '2019'), null); assert.equal(yearLine192({ climate: 'Clima atlántico.' }, 'Muga Reserva', '2019'), null); assert.equal(yearLine192({ climate: null }, 'Muga Reserva', '2019'), null);
+// 3 · en su sitio
+const read = (file: string) => fs.readFileSync(new URL(`../${file}`, import.meta.url), 'utf8');
+const sheet = read('src/components/WineSheet142.tsx'); assert.match(sheet, /level189 !== 'starting' && year && <Vintages192/); assert.match(sheet, /sheetOfYear192\(row, asked192\)/); assert.match(sheet, /looking192 \? 'Buscando la ficha de su añada…'/);
+const save = read('src/components/NativeSaveChoice142.tsx'); assert.match(save, /Cambiar mi valoración/); assert.match(save, /<NativeWineNote139 key=\{note192\.id\}/);
+assert.match(read('src/utils/bottleAdvice191.ts'), /loadVintages192\(row, signal\)/);
+// 4 · preguntas a aiRIM con vino y añadas
+const q = (text: string) => { const found = vintageQuestion192(text); return found && `${found.name}|${found.years.join(',')}`; };
+assert.equal(q('Roda I Reserva 2016 y 2019, ¿en qué se diferencian y cuál abro antes?'), 'Roda I Reserva|2016,2019'); assert.equal(q('¿Qué diferencia hay entre el Muga Reserva 2019 y el 2021?'), 'Muga Reserva|2019,2021');
+assert.equal(q('Tengo una botella de Vega Sicilia Único 2013, ¿la abro ya?'), 'Vega Sicilia Único|2013'); assert.equal(q('¿Abro antes el 2016 o el 2019 de Roda I Reserva?'), 'Roda I Reserva|2016,2019');
+assert.equal(q('¿Qué vino pido con un entrecot?'), null); assert.equal(q('¿Qué tal fue 2019?'), null); assert.equal(q('¿Fue buena la añada 2019 en Rioja?'), null);
+assert.match(read('src/components/AiRimConversation.tsx'), /const vintages192 = isNative \? await vintageFacts192\(question, controller\.signal\) : ''/);
+// 5 · Inicio sin conexión: lo último guardado, solo de su dueño, completo y de menos de treinta días
+const store = new Map<string, string>(); Object.assign(globalThis, { localStorage: { getItem: (key: string) => store.get(key) ?? null, setItem: (key: string, value: string) => void store.set(key, value), removeItem: (key: string) => void store.delete(key), key: (index: number) => [...store.keys()][index] ?? null, get length() { return store.size; } } });
+const { readHome192, saveHome192, HOME_KEY192 } = await import('../src/utils/homeSnapshot192'); const { reconcileMatchrimLocalOwner } = await import('../src/utils/matchrimLocalOwner');
+const taste = { potente: 3, acidez: 3, dulce: 1, tanico: 3, afrutado: 4 }, kept = { owner: 'a', code: taste, active: taste, learning: null, wines: [{ name: 'Uno' }] };
+reconcileMatchrimLocalOwner('a'); saveHome192(kept, 1000); assert.equal(readHome192<{ name: string }>('a', 2000)?.wines[0].name, 'Uno'); assert.equal(readHome192('b', 2000), null); assert.equal(readHome192('a', 1000 + 31 * 86_400_000), null);
+store.set(HOME_KEY192, '{roto'); assert.equal(readHome192('a', 2000), null); store.set(HOME_KEY192, JSON.stringify({ ...kept, at: 1000, active: { potente: 9 } })); assert.equal(readHome192('a', 2000), null);
+saveHome192(kept, 1000); reconcileMatchrimLocalOwner(null, true); assert.equal(store.has(HOME_KEY192), false); saveHome192({ ...kept, wines: [] }, 1000); assert.equal(store.has(HOME_KEY192), false);
+console.log('ok 192: 5/5');

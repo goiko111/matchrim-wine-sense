@@ -40,13 +40,15 @@ interface Props {
   onSelect: (wine: WinerimWineWithMatch, trigger?: HTMLButtonElement) => void;
   detail: ReactNode;
   readError?: 'profile' | 'wines' | null;
+  /** 192: what is shown is the last Home kept on the phone, because the network failed. */
+  offline192?: boolean;
   onRetry?: () => void;
   /** 158: the guided tour and the first steps need to know what the person has already done. */
   guideReady158?: boolean; hasSaved158?: boolean; hasRated158?: boolean;
 }
 
 export const NativeHome98 = ({ ownerId, hasProfile, loading, unavailable, exhausted,
-  recommendations: given172, profile, recent, onSelect, detail, readError, onRetry, guideReady158 = false, hasSaved158 = false, hasRated158 = false }: Props) => {
+  recommendations: given172, profile, recent, onSelect, detail, readError, offline192 = false, onRetry, guideReady158 = false, hasSaved158 = false, hasRated158 = false }: Props) => {
   const navigate = useNavigate();
   // 191: coming back from «Añadir un vino a mano» without adding it opens the search it was opened from, with its text.
   const back191 = (useLocation().state as { openSearch191?: unknown } | null)?.openSearch191;
@@ -138,9 +140,9 @@ export const NativeHome98 = ({ ownerId, hasProfile, loading, unavailable, exhaus
       <nav aria-label="Qué quieres hacer" className="mb-7 grid grid-cols-2 gap-2 [html.matchrim-accessibility-text_&]:grid-cols-1" data-testid="native-home-actions137">
         {/* 150: the two doors are not equals: scanning is what the app is for, so it is the filled one. */}
         {([['/escanear/etiqueta', Camera, 'Botella o carta', '¿Me gustará? ¿Cuál pido?', true], ['/restaurante', Utensils, 'Comida y vino', '¿Qué va con mi plato?', false]] as const).map(([route, Icon, title, hint, main]) =>
-          <button key={route} type="button" data-main150={main || undefined} className={`flex min-h-28 min-w-0 flex-col items-start justify-between gap-3 rounded-2xl p-3.5 text-left ${main ? 'bg-red-900 text-white shadow-[0_8px_18px_-8px_rgba(127,29,29,.6)] active:bg-red-950' : `${card150} active:bg-stone-50`}`} onClick={() => navigate(route)}>
-            <span className={`flex h-10 w-10 items-center justify-center rounded-full ${main ? 'bg-white/15 text-white' : 'bg-red-50 text-red-900'}`}><Icon className="h-5 w-5" aria-hidden="true" /></span>
-            <span className="block min-w-0"><span className="block text-base font-bold leading-5">{title}</span><span className={`mt-1 block text-xs leading-4 ${main ? 'text-red-100' : 'text-stone-600'}`}>{hint}</span></span>
+          <button key={route} type="button" data-main150={main || undefined} className={`flex min-h-28 min-w-0 flex-col items-start justify-between gap-3 rounded-2xl p-3.5 text-left [html.matchrim-accessibility-text_&]:min-h-[72px] [html.matchrim-accessibility-text_&]:flex-row [html.matchrim-accessibility-text_&]:items-center [html.matchrim-accessibility-text_&]:justify-start [html.matchrim-accessibility-text_&]:gap-[12px] [html.matchrim-accessibility-text_&]:p-[14px] ${main ? 'bg-red-900 text-white shadow-[0_8px_18px_-8px_rgba(127,29,29,.6)] active:bg-red-950' : `${card150} active:bg-stone-50`}`} onClick={() => navigate(route)}>
+            <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full [html.matchrim-accessibility-text_&]:h-[40px] [html.matchrim-accessibility-text_&]:w-[40px] ${main ? 'bg-white/15 text-white' : 'bg-red-50 text-red-900'}`}><Icon className="h-5 w-5" aria-hidden="true" /></span>
+            <span className="block min-w-0"><span className="block text-base font-bold leading-5">{title}</span><span className={`mt-1 block text-xs leading-4 [html.matchrim-accessibility-text_&]:sr-only ${main ? 'text-red-100' : 'text-stone-600'}`}>{hint}</span></span>
           </button>)}
       </nav>
       {/* 158: the tour of the app (opens by itself only for someone who has done nothing yet) and the first steps. */}
@@ -177,6 +179,7 @@ export const NativeHome98 = ({ ownerId, hasProfile, loading, unavailable, exhaus
           <h2 id="home-wines98-title" className={title150}>{hasProfile || loading ? 'Para tu paladar' : 'Primero, tus gustos'}</h2>
           {hasProfile && recommendations.length > 3 && <button ref={allButton} type="button" className="min-h-11 shrink-0 whitespace-nowrap text-sm font-semibold text-red-900" onClick={() => setAllOpen(true)}>Ver todos</button>}
         </div>
+        {offline192 && !loading && <p role="status" className="-mt-1 mb-3 text-sm leading-6 text-stone-600" data-testid="native-home-offline192">{typeof navigator !== 'undefined' && navigator.onLine === false ? 'Sin conexión.' : 'No hemos podido actualizar.'} Te enseñamos lo último que guardamos. <button type="button" className="min-h-[44px] font-semibold text-red-900" onClick={onRetry}>Actualizar</button></p>}
         {loading ? <div role="status" className="space-y-4" aria-label="Cargando vinos">
           {[0, 1].map(key => <div key={key} className="flex gap-4"><div className="h-36 w-24 shrink-0 rounded-md bg-stone-100 motion-safe:animate-pulse" /><div className="flex-1 space-y-3 py-4"><div className="h-4 w-3/4 rounded bg-stone-100" /><div className="h-4 w-1/2 rounded bg-stone-100" /></div></div>)}
         </div> : readError ? <div role="alert" className="border-y border-stone-200 py-5" data-testid="native-home-read-error225">

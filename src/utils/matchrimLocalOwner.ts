@@ -1,7 +1,7 @@
 const OWNER_KEY = 'matchrim.local_profile_owner.v1';
 const PRIVATE_KEYS = [
   'matchrim_quiz_result', 'matchrim_quiz_answers', 'matchrim_test_completed',
-  'matchrim.scan_history.v1',
+  'matchrim.scan_history.v1', 'matchrim.home192.v1',
 ];
 
 // Local cache ownership only; this is not server authorization.
