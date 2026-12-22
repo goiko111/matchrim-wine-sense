@@ -743,3 +743,13 @@ instalar no está confirmado hasta que Apple la procese. Sin probar en el iPhone
 ## Build 190 subida a TestFlight (18/12, 10:05)
 
 Fuente d9a94ec. Apple confirmó la recepción; falta que la procese y que el propietario la instale. Lleva lo que enseñó la 188 en el iPhone (hallazgos 26, 27, 28, 30 y 31) y las otras opciones de la carta con su razón. El 18/12 a las 9:00 TestFlight aún no había ofrecido la 189 al teléfono (tenía la 188).
+
+## Build 191 subida a TestFlight (22/12, 07:53)
+
+Fuente 86f5d76. Autonomía nivel 2 («Sí, sin preguntar»). Apple confirmó la recepción
+(`qa-artifacts/testflight191-20261222/upload191-r1`); que se pueda instalar no está confirmado hasta que la procese. Lleva
+lo que enseñó la 190 en el iPhone y una novedad por nivel (detalle en `docs/MATCHRIM_186_QA_IPHONE_185_2026-12-17.md`).
+candidate191-r2, compile191-r2, QA nativo r396–r399 bien, archive191-r2 firmado; el primer candidato se paró para arreglar
+la añada de la ficha. En el simulador sobre ese binario: ux191 12/12, ux191b 16/16, ux191c 21/21, ux190 17/17, ux189 16/16,
+ux188 8/8, ux187 6/6, ux187b 6/6, ux187c 3/3, ux186 7/7, ux186b 5/5, ux185 16/16, ux158, ux159 y ux162 sin errores, j02 11/11,
+j03 15/15, j10 6/6. Con la letra máxima: ux191b 16/16, ux191c 21/21, ux190 17/17, ux186 7/7. Sin probar en el iPhone.
