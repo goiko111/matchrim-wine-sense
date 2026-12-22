@@ -1,6 +1,8 @@
 import { ratedWinesChanged168 } from '@/hooks/useRatedWines157';
 import { useState, useEffect, useLayoutEffect, useMemo, useRef, type ReactNode } from "react";
 import { confirm135 } from '@/utils/nativeConfirm135';
+import { CellarOpenSoon191 } from '@/components/CellarOpenSoon191';
+import { ExportWines191 } from '@/components/ExportWines191';
 import { CellarTwin191 } from '@/components/CellarTwin191';
 import { mergePatch191, twinLine191, twinOf191 } from '@/utils/twinWines191';
 import { Capacitor } from '@capacitor/core';
@@ -2180,6 +2182,8 @@ const MyWinesForOwner = () => {
                   </Card>
                 ) : (
                   // 143: on iOS the wines are cards with their own border, so they sit closer together than the web cards.
+                  <>
+                  {isNative && statusFilter === 'collection' && filterType === 'all' && <CellarOpenSoon191 key={user?.id} wines={filteredWines.filter(wine => (wine.quantity ?? 1) > 0)} />}
                   <div className={isNative ? 'grid grid-cols-1 gap-3' : 'grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6'}
                     style={isNative ? { gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 20rem), 1fr))' } : undefined}>
                     {filteredWines.map((wine, index) => (
@@ -2417,6 +2421,7 @@ const MyWinesForOwner = () => {
                       </NativeCellarItem98>
                     ))}
                   </div>
+                  </>
                 )}
               </div>
             </Tabs>
@@ -2425,6 +2430,7 @@ const MyWinesForOwner = () => {
               <p className="text-sm leading-6 text-stone-600">{cellarProfile?.note || 'Cargando tu perfil.'}</p>
               <Button type="button" variant="outline" className="mt-3 min-h-11" onClick={() => navigate('/profile')}>Ver mi perfil</Button>
             </details>}
+            {isNative && user && <ExportWines191 key={user.id} ownerId={user.id} />}
         </div>
 
         {/* Purchase Info Dialog */}

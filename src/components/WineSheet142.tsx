@@ -8,6 +8,7 @@ import { EvolutionAdvice166 } from '@/components/EvolutionAdvice166';
 import { FlavourCards157 } from '@/components/FlavourCards157';
 import { GuidedTasting185 } from '@/components/GuidedTasting185';
 import { textVintageLine191 } from '@/utils/textVintage191';
+import { CompareWines191 } from '@/components/CompareWines191';
 import { WineWords191 } from '@/components/WineWords191';
 import { vintageGap186 } from '@/utils/savedWinerimRow186';
 import { guidedTasting185 } from '@/utils/guidedTasting185';
@@ -84,6 +85,7 @@ export const WinerimRich142 = ({ row, profile, vintage, onRelated }: { row: Publ
         <ScaleMarks156 wine={data.agingLevel} />
       </div>}
       {profile && <ScaleLegend156 />}
+      <CompareWines191 key={row.id} row={row} profile={profile} />
     </section>}
     {data && data.pairings.length > 0 && <section aria-labelledby={`pair142-${row.id}`}>
       <h4 id={`pair142-${row.id}`} className={heading}>Combina muy bien con</h4>

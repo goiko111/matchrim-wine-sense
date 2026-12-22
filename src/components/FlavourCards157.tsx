@@ -18,6 +18,7 @@ import flor from '@/assets/flavour157/flor.jpg';
 import madera from '@/assets/flavour157/madera.jpg';
 import mineral from '@/assets/flavour157/mineral.jpg';
 import bolleria from '@/assets/flavour157/bolleria.jpg';
+import { rememberOffered191 } from '@/utils/tasteMemory191';
 import { flavours157, type FlavourId157 } from '@/utils/flavours157';
 
 // 157: the flavours a tasting note names, as pictures in the same photographs as the taste test (ten are shared
@@ -40,7 +41,7 @@ export const FlavourCards157 = ({ texts, wineId }: { texts: (string | null | und
     <img src={PHOTO[id]} alt="" aria-hidden="true" loading="lazy" decoding="async" draggable={false} className="absolute inset-0 h-full w-full object-cover" />
     <span className="absolute inset-0 bg-gradient-to-b from-transparent via-transparent to-black/80" aria-hidden="true" />
     <span className="absolute inset-x-0 bottom-0 px-2 pb-2 text-left text-sm font-semibold leading-4 text-white [overflow-wrap:anywhere] [html.matchrim-accessibility-text_&]:static [html.matchrim-accessibility-text_&]:relative [html.matchrim-accessibility-text_&]:block [html.matchrim-accessibility-text_&]:pt-16">{label}</span></>;
-  const toggle = (id: string) => { if (!wineId) return; const next = noticed.includes(id) ? noticed.filter(value => value !== id) : [...noticed, id]; setNoticed(next); writeFound164(wineId, next); };
+  const toggle = (id: string) => { if (!wineId) return; const next = noticed.includes(id) ? noticed.filter(value => value !== id) : [...noticed, id]; setNoticed(next); writeFound164(wineId, next); rememberOffered191(wineId, found.map(item => item.id)); };
   const count = found.filter(({ id }) => noticed.includes(id)).length;
   return <>
     {wineId && <p className="mt-1 text-sm leading-5 text-stone-600" data-testid="aromas-game164">{count === 0 ? 'Prueba a encontrarlos: toca los que notes al beberlo.'

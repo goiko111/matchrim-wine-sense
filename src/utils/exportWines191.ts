@@ -1,0 +1,14 @@
+// 191 (goal of 22-dec-2026): the person's wines and notes in a file of their own (it opens in Numbers or Excel). It is
+// built on the phone and goes only where they choose in the system's share sheet.
+export type ExportWine191 = { name: string; producer?: string | null; vintage?: number | null; region?: string | null; country?: string | null; grape_varieties?: string[] | null; status?: string | null; quantity?: number | null;
+  rating?: string | null; personal_note?: string | null; consumption_place?: string | null; consumption_date?: string | null; price?: number | null; is_favorite?: boolean | null };
+const PLACE: Record<string, string> = { collection: 'En bodega', wishlist: 'Por probar', tasted: 'Probado' }, RATING: Record<string, string> = { love: 'Me encantó', ok: 'Correcto', not_for_me: 'No me gustó' };
+/** A cell starting with = + - @ would be run as a formula by a spreadsheet: it is written as text. */
+export const cell191 = (value: unknown): string => { let text = String(value ?? '').replace(/\r\n?/g, '\n').trim(); if (/^[=+\-@\t]/.test(text)) text = `'${text}`; return /[";\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text; };
+export const winesCsv191 = (wines: readonly ExportWine191[]): string => '\uFEFF' + [['Vino', 'Bodega', 'Añada', 'Zona', 'País', 'Uvas', 'Dónde está', 'Botellas', 'Valoración', 'Favorito', 'Mi nota', 'Lugar', 'Fecha', 'Precio'],
+  ...wines.map(wine => [wine.name, wine.producer, wine.vintage, wine.region, wine.country, (wine.grape_varieties ?? []).join(', '), PLACE[wine.status ?? ''] ?? '', wine.status === 'collection' ? wine.quantity ?? 1 : '',
+    RATING[wine.rating ?? ''] ?? '', wine.is_favorite ? 'Sí' : '', wine.personal_note, wine.consumption_place, wine.consumption_date?.slice(0, 10), typeof wine.price === 'number' ? String(wine.price).replace('.', ',') : ''])].map(row => row.map(cell191).join(';')).join('\r\n');
+export const shareWines191 = async (wines: readonly ExportWine191[], day = new Date().toISOString().slice(0, 10)): Promise<'shared' | 'cancelled' | 'unavailable'> => {
+  const file = new File([winesCsv191(wines)], `mis-vinos-matchrim-${day}.csv`, { type: 'text/csv' });
+  if (!navigator.canShare?.({ files: [file] })) return 'unavailable';
+  try { await navigator.share({ files: [file] }); return 'shared'; } catch (error) { return (error as { name?: string })?.name === 'AbortError' ? 'cancelled' : 'unavailable'; } };

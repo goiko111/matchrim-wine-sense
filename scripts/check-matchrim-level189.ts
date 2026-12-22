@@ -54,7 +54,7 @@ test('guided tasting: the same steps, clues and quotes for every level; only how
   const first = guidedTasting185(notes[1], sensory[1], 'starting');
   assert.match(first[0].how, /hazla girar dos o tres veces.*Hazlo dos veces/); assert.match(first[1].how, /sorbo pequeño.*tres o cuatro segundos/); assert.match(first[2].how, /Cuenta despacio: uno, dos, tres/);
   const card = read('src/components/GuidedTasting185.tsx');
-  assert.match(card, /level === 'starting' \? ' Te explico cómo se hace cada uno\. No hay respuestas malas\.' : ''/);
+  assert.match(card, /level === 'starting' \? ' Te explico cómo se hace cada uno\. No hay respuestas malas\.' : level === 'expert' \?/);
   assert.match(read('src/components/WineSheet142.tsx'), /<GuidedTasting185 steps=\{guidedTasting185\(data, attributes, level189\)\} wineId=\{String\(row\.id\)\} level=\{level189\} \/>/);
 });
 test('asked on the first screen of the tour, without having to answer; an answer given before signing in stands for the account', () => {

@@ -6,6 +6,7 @@ import { ArrowRight, Camera, ChevronRight, RefreshCw, Search, UserRound, Utensil
 import MobileBottomNav from '@/components/MobileBottomNav';
 import MatchrimQuickGuide from '@/components/MatchrimQuickGuide';
 import { useWineLevel188 } from '@/utils/wineLevel188';
+import { FirstWines191 } from '@/components/FirstWines191';
 import { levelPhrase189 } from '@/utils/affinityLevel189';
 import { NativeFirstSteps158 } from '@/components/NativeFirstSteps158';
 import { NativeWinePhoto98 } from '@/components/NativeWinePhoto98';
@@ -204,6 +205,8 @@ export const NativeHome98 = ({ ownerId, hasProfile, loading, unavailable, exhaus
           {unavailable && <button type="button" className="mt-2 min-h-11 font-semibold text-red-900" onClick={() => onRetry ? onRetry() : navigate('/usar-matchrim')}>Reintentar recomendaciones</button>}{/* 174: «Reintentar» opened the restaurant screen instead of trying again. */}
         </div>}
       </section>
+
+      {level189 === 'starting' && hasProfile && !loading && !readError && <FirstWines191 key={ownerId ?? 'guest'} ownerId={ownerId} profile={profile} onSearch={query => { setSearchQuery(query); setSearchOpen(true); }} />}
 
       {scanned.length > 1 && <section className="mt-7" aria-labelledby="home-scanned139-title" data-testid="native-home-scanned139">
         <h2 id="home-scanned139-title" className={`mb-3 ${title150}`}>Escaneos anteriores</h2>

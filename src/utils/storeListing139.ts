@@ -17,6 +17,13 @@ export type ListingMatch139 = { kind: 'exact'; estimate: StoreEstimate138 } | { 
 
 const key = (value: string) => value.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
 const brandKey = (value: string) => key(value).replace(/^(bodegas?|vinedos|vinos|pago de|pagos de|dominio de) /, '');
+// 191 (measured 22-dic-2026 against the store): Winerim writes one winery in several ways («CVNE» and «Cune (CVNE)»,
+// «Marqués de Riscal» and «Herederos de Marqués de Riscal», «Pazo Señorans» for «Pazo de Señorans»), so «Imperial
+// Reserva» or «Marqués de Riscal Reserva», found with their exact name, stayed between wines of «two» wineries. Two
+// names are the same winery when one holds the other as whole words, the small words aside.
+const plainWinery191 = (value: string) => brandKey(value).split(' ').filter(word => !/^(de|del|la|el|los|las|y|e|d|l|do|da|di|le|les)$/.test(word)).join(' ');
+export const sameWinery191 = (one: string, other: string): boolean => { const a = plainWinery191(one), b = plainWinery191(other); if (!a || !b) return false; if (a === b) return true;
+  const [long, short] = a.length >= b.length ? [a, b] : [b, a]; return short.length >= 4 && ` ${long} `.includes(` ${short} `); };
 const colour = (value?: string | null) => { const text = key(value ?? '');
   return /tinto|red|rouge|negre/.test(text) ? 'tinto' : /blanc|white/.test(text) ? 'blanco' : /rosad|rose/.test(text) ? 'rosado'
     : /espumos|cava|champ|sparkl/.test(text) ? 'espumoso' : null; };
@@ -66,7 +73,7 @@ export const matchListing139 = (line: ListingLine139, rows: readonly PublicGloba
   // stayed «Pendiente» though Winerim has it). The winery also counts when one name holds the other as whole words;
   // the wine's own name must still match exactly below.
   const ofProducer = (item: StoreEstimate138) => { const winery = brandKey(item.row.winery);
-    return !producer || winery === producer || (winery.length >= 4 && ` ${producer} `.includes(` ${winery} `)) || (producer.length >= 4 && ` ${winery} `.includes(` ${producer} `)); };
+    return !producer || winery === producer || sameWinery191(line.producer ?? '', item.row.winery) || (winery.length >= 4 && ` ${producer} `.includes(` ${winery} `)) || (producer.length >= 4 && ` ${winery} `.includes(` ${producer} `)); };
   // «PAGOS DE ANGUIX COSTALARA» is the wine «Costalara» of the winery «Pagos de Anguix».
   // 168 (owner's iPhone, 30-nov-2026): a label reads «Vallegarcía Syrah»; the store has «Syrah» of «Pago de Vallegarcía».
   // Only the winery's full name was taken off, so the line stayed between two wines of that winery and the row of a
@@ -87,6 +94,14 @@ export const matchListing139 = (line: ListingLine139, rows: readonly PublicGloba
   const sameColourKin = exact.length > 0 && exact.every(otherColour) && all.some(item => ofProducer(item) && colour(item.row.type) === wanted
     && (brandKey(item.row.winery) === brandKey(read.name) || ` ${rowName(item.row)} `.startsWith(padded) || ` ${key(item.row.winery)} `.includes(padded)));
   if (exact.length && !homonym && !sameColourKin && new Set(exact.map(item => brandKey(item.row.winery))).size === 1) return { kind: 'exact', estimate: exact[0] };
+  // 191: the same wine under two spellings of its winery, or under its own brand as the winery («Imperial Gran Reserva»
+  // of «Imperial» and of «Cune (CVNE)»): one wine, in the asked vintage or the most recent one.
+  const ownBrand = (item: StoreEstimate138) => { const brand = plainWinery191(item.row.winery), name = rowName(item.row); return brand.length >= 4 && name !== brand && ` ${name} `.startsWith(`${` ${brand} `}`); };
+  const houses = exact.filter(item => !ownBrand(item)), house = [...houses].sort((a, b) => plainWinery191(a.row.winery).length - plainWinery191(b.row.winery).length)[0];
+  if (exact.length > 1 && !homonym && !sameColourKin && (!house || houses.every(item => sameWinery191(item.row.winery, house.row.winery)))) {
+    const year = (item: StoreEstimate138) => String(item.row.vintage ?? '');
+    return { kind: 'exact', estimate: [...exact].sort((a, b) => Number(year(b) === read.vintage && !!read.vintage) - Number(year(a) === read.vintage && !!read.vintage) || Number(!ownBrand(b)) - Number(!ownBrand(a)) || Number(year(b)) - Number(year(a)))[0] };
+  }
   let family = all.filter(item => ofProducer(item) && (brandKey(item.row.winery) === brandKey(read.name)
     || ` ${rowName(item.row)} `.startsWith(padded) || ` ${key(item.row.winery)} `.includes(padded)));
   if (new Set(family.map(item => brandKey(item.row.winery))).size > 1) {

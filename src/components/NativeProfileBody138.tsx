@@ -1,3 +1,4 @@
+import { TasteMemory191 } from '@/components/TasteMemory191';
 import { TastedMap164 } from '@/components/WineMap164';
 import type { ReactNode } from 'react';
 import { ChevronRight } from 'lucide-react';
@@ -71,6 +72,8 @@ export const NativeProfileBody138 = ({ sentence, mainStyle, rows, baseValues, le
       </dl>
       {learnedSamples > 0 && <p className="mt-2 text-xs leading-5 text-stone-500">El círculo son tus gustos de hoy, ajustados con {learnedSamples} vino{learnedSamples !== 1 ? 's' : ''} valorado{learnedSamples !== 1 ? 's de los que' : ' del que'} conocemos el sabor a fondo. El punto gris es tu test inicial.</p>}
     </section>}
+
+    <TasteMemory191 />
 
     {ratedZones && ratedZones.length > 0 && <TastedMap164 wines={ratedZones} />}
 
