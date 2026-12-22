@@ -22,6 +22,7 @@ const mount = ({ native = true, owner = 'qa-current', profile = null, profileErr
   let cursor = 0, dirty = true, auth = { user: owner ? { id: owner } : null, loading: false }, result;
   let response = { profile, profileError, winesError };
   const deadlines = new Map(); let nextTimer = 0;
+  let kept = null; const saved = [];
   const context = { exports: {}, console: { error() {} }, AbortController, DOMException, window: { setTimeout, clearTimeout },
     setTimeout: callback => { const id = ++nextTimer; deadlines.set(id, callback); return id; },
     clearTimeout: id => deadlines.delete(id), Promise, Capacitor: { isNativePlatform: () => native },
@@ -30,6 +31,7 @@ const mount = ({ native = true, owner = 'qa-current', profile = null, profileErr
     cellarTrainingRows: value => value, generateMatchrimCode: value => JSON.stringify(value),
     selectUnseenWineRecommendations: wines => ({ recommendations: wines, exhausted: false }),
     fetchWinesByAttributes: async value => { requests.push(value); return recommendationsPending ? new Promise(() => {}) : []; },
+    readHome192: owner => kept && kept.owner === owner ? kept : null, saveHome192: value => saved.push(value), // 192: the last good Home, kept on the phone
     localStorage: { setItem: (...args) => storageWrites.push(args) }, NativeAppHome: () => null,
     useState: initial => { const i = cursor++; if (!(i in slots)) slots[i] = typeof initial === 'function' ? initial() : initial;
       return [slots[i], update => { const next = typeof update === 'function' ? update(slots[i]) : update;
@@ -64,7 +66,7 @@ const mount = ({ native = true, owner = 'qa-current', profile = null, profileErr
     throw new Error('Home did not settle');
   };
   render();
-  return { settle, render, requests, reads, storageWrites,
+  return { settle, render, requests, reads, storageWrites, saved, keep: value => { kept = value; },
     deadlines, expire: () => { for (const callback of [...deadlines.values()]) callback(); },
     changeOwner: id => { auth = { user: id ? { id } : null, loading: false }; dirty = true; },
     respond: next => { response = { ...response, ...next }; },
@@ -94,6 +96,17 @@ await test('Missing wine history does not silently remove exclusion and learning
     const view = await h.settle(); assert.equal(view.nativeHomeReadError, 'wines');
     assert.equal(h.requests.length, 0); assert.equal(view.activeProfile, null);
   } finally { h.dispose(); }
+});
+await test('192: with the network down the last Home of this account is shown, and only of this account', async () => {
+  const snapshot = { owner: 'qa-current', code: current, active: current, learning: null, wines: [{ name: 'Kept' }] };
+  const h = mount({ profileError: true }); try {
+    h.keep(snapshot); h.render().onRetryNativeHome(); let view = await h.settle();
+    assert.equal(view.nativeHomeReadError, null); assert.equal(view.nativeHomeOffline192, true); assert.equal(view.recommendations[0].name, 'Kept'); assert.equal(h.requests.length, 0); assert.equal(h.saved.length, 0);
+    h.changeOwner('synthetic-other'); view = await h.settle(); assert.equal(view.nativeHomeOffline192, false); assert.equal(view.recommendations.length, 0); assert.equal(view.nativeHomeReadError, 'profile');
+    h.changeOwner('qa-current'); await h.settle(); h.respond({ profile: current, profileError: false }); h.render().onRetryNativeHome(); view = await h.settle();
+    assert.equal(view.nativeHomeOffline192, false); assert.equal(h.requests.length, 1);
+  } finally { h.dispose(); }
+  const broken = mount({ profile: { ...current, acidez: 6 } }); try { broken.keep(snapshot); const view = await broken.settle(); assert.equal(view.nativeHomeReadError, 'profile'); assert.equal(view.recommendations.length, 0); } finally { broken.dispose(); }
 });
 await test('Incomplete and out-of-range native server profiles cannot become recommendations', async () => {
   for (const profile of [{ ...current, dulce: undefined }, { ...current, acidez: 6 }, { ...current, potente: NaN }]) {
@@ -150,7 +163,8 @@ await test('Actual web Home controller and full nonnative Home JSX retain their 
     try {
       const oldProps = await before.settle(), newProps = await after.settle();
       const projection = value => JSON.parse(JSON.stringify(Object.fromEntries(Object.entries(value)
-        .filter(([key]) => !['nativeHomeReadError', 'onRetryNativeHome'].includes(key)))));
+        .filter(([key]) => !['nativeHomeReadError', 'onRetryNativeHome', 'nativeHomeOffline192'].includes(key)))));
+      assert.equal(newProps.nativeHomeOffline192, false); assert.equal(after.saved.length, 0);
       assert.deepEqual(projection(newProps), projection(oldProps));
       assert.deepEqual(after.requests, before.requests); assert.deepEqual(after.storageWrites, before.storageWrites);
       assert.deepEqual(after.reads, before.reads);

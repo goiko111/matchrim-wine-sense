@@ -29,4 +29,11 @@ const taste = { potente: 3, acidez: 3, dulce: 1, tanico: 3, afrutado: 4 }, kept 
 reconcileMatchrimLocalOwner('a'); saveHome192(kept, 1000); assert.equal(readHome192<{ name: string }>('a', 2000)?.wines[0].name, 'Uno'); assert.equal(readHome192('b', 2000), null); assert.equal(readHome192('a', 1000 + 31 * 86_400_000), null);
 store.set(HOME_KEY192, '{roto'); assert.equal(readHome192('a', 2000), null); store.set(HOME_KEY192, JSON.stringify({ ...kept, at: 1000, active: { potente: 9 } })); assert.equal(readHome192('a', 2000), null);
 saveHome192(kept, 1000); reconcileMatchrimLocalOwner(null, true); assert.equal(store.has(HOME_KEY192), false); saveHome192({ ...kept, wines: [] }, 1000); assert.equal(store.has(HOME_KEY192), false);
-console.log('ok 192: 5/5');
+// 6 · «Pintia 2016» de «Pintia» es el Pintia de Vega Sicilia; otra casa con ese nombre sigue siendo duda
+const { matchListing139 } = await import('../src/utils/storeListing139');
+const store192 = (id: number, name: string, winery: string, vintage: string, region = 'Toro', type = 'tinto') => ({ id, name, winery, slugname: `W_${id}`, vintage, subname: null, type, region, country: 'España', photo: null, grapes: 'Tempranillo', tastingAttributes: { power: 4, acidity: 3, sweetness: 1, tannin: 4, fruity: 3 }, bottlePrice: null });
+const pintia = [store192(1, 'Pintia', 'Vega Sicilia', '2024'), store192(2, 'Pintia 2016', 'Pintia', '2021'), store192(4, 'Pintia 2015', 'Pintia', '2021'), store192(3, 'Pintia Magnum', 'Pintia', '2021')];
+const match192 = (rows: unknown[], vintage: string | null = null) => { const found = matchListing139({ name: 'Pintia', vintage }, rows as never); return found?.kind === 'exact' ? found.estimate.row.id : found?.kind ?? null; };
+assert.equal(match192(pintia), 1); assert.equal(match192(pintia, '2016'), 2); assert.equal(match192(pintia, '2021'), 1);
+assert.notEqual(match192([store192(1, 'Pintia', 'Vega Sicilia', '2024'), store192(2, 'Pintia', 'Pintia', '2021', 'Rioja')]), 1);
+console.log('ok 192: 6/6');

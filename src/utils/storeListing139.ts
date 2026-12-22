@@ -29,8 +29,13 @@ const colour = (value?: string | null) => { const text = key(value ?? '');
     : /espumos|cava|champ|sparkl/.test(text) ? 'espumoso' : null; };
 const rowName = (row: PublicGlobalRow103) => {
   const sub = row.subname && !(` ${key(row.name)} `).includes(` ${key(row.subname)} `) ? row.subname : '';
-  return key([row.name, sub].filter(Boolean).join(' '));
+  // 192: some rows carry the vintage in the name («Pintia 2016»); the line never does (readListingLine139), so it comes off here too.
+  const whole = key([row.name, sub].filter(Boolean).join(' ')), plain = whole.replace(/\b(?:19|20)\d{2}\b/g, ' ').replace(/\s+/g, ' ').trim();
+  return plain.length >= 3 ? plain : whole;
 };
+/** 192: «Pintia 2016» is filed under 2021 in the store: the year of the name is the bottle's. */
+const rowYear192 = (row: { name?: string | null; vintage?: unknown }) => row.name?.match(/\b(?:19|20)\d{2}\b/)?.[0] ?? String(row.vintage ?? '');
+const FORMAT192 = /\s+(?:magnum|doble magnum|jeroboam|media botella|\d+(?: \d+)? ?(?:cl|ml|l))$/;
 
 /** «MARCO REAL – Syrah 2021» → brand «marco real», grape hint «syrah», vintage «2021». */
 // 166 (real list, 30-nov-2026): «Viña Alberdi CR», «Lopez de Haro RVA.» came back «no lo hemos encontrado»; the store
@@ -57,13 +62,13 @@ export const matchListing139 = (line: ListingLine139, rows: readonly PublicGloba
   const wines = new Map<string, StoreEstimate138>(), prices = new Map<string, number[]>(), photos = new Map<string, string>();
   for (const row of rows) {
     const attributes = usableStoreSensory138(row); if (!attributes) continue;
-    const id = `${rowName(row)}|${brandKey(row.winery)}`, previous = wines.get(id), year = String(row.vintage ?? '');
+    const id = `${rowName(row)}|${brandKey(row.winery)}`, previous = wines.get(id), year = rowYear192(row), before = previous ? rowYear192(previous.row) : '';
     const price = (row as { bottlePrice?: number | null }).bottlePrice;
     if (typeof price === 'number') prices.set(id, [...(prices.get(id) ?? []), price]);
     if (row.photo && !photos.has(id)) photos.set(id, row.photo);
     // 186: of two rows of the asked vintage the first stays (the store's own order, the row the search list opens).
-    const better = !previous || (read.vintage && year === read.vintage && String(previous.row.vintage ?? '') !== read.vintage)
-      || (String(previous.row.vintage ?? '') !== read.vintage && Number(row.vintage ?? 0) > Number(previous.row.vintage ?? 0));
+    const better = !previous || (read.vintage && year === read.vintage && before !== read.vintage)
+      || (before !== read.vintage && Number(year) > Number(before));
     if (better) wines.set(id, { row, attributes });
   }
   const all = [...wines.entries()].map(([id, item]) => ({ ...item, row: item.row.photo ? item.row : { ...item.row, photo: photos.get(id) ?? null },
@@ -84,7 +89,8 @@ export const matchListing139 = (line: ListingLine139, rows: readonly PublicGloba
   const exact = all.filter(item => ofProducer(item) && (rowName(item.row) === read.name || rowName(item.row) === `${producer} ${read.name}`.trim()
     || rowName(item.row) === withoutWinery(item)));
   // A wine called exactly like the line wins, unless a winery of that name exists and the wine is somebody else's.
-  const homonym = all.some(item => brandKey(item.row.winery) === brandKey(read.name)) && exact.some(item => brandKey(item.row.winery) !== brandKey(read.name));
+  // 192: a «winery» whose only wine is that same name («Pintia» of «Pintia») is the wine's own brand, not another house.
+  const homonym = all.some(item => brandKey(item.row.winery) === brandKey(read.name) && rowName(item.row).replace(FORMAT192, '') !== read.name) && exact.some(item => brandKey(item.row.winery) !== brandKey(read.name));
   // Brand only: the line names the winery (or the first words of its wines), not one wine.
   const padded = ` ${read.name} `;
   const wanted = colour(line.type);
@@ -96,10 +102,13 @@ export const matchListing139 = (line: ListingLine139, rows: readonly PublicGloba
   if (exact.length && !homonym && !sameColourKin && new Set(exact.map(item => brandKey(item.row.winery))).size === 1) return { kind: 'exact', estimate: exact[0] };
   // 191: the same wine under two spellings of its winery, or under its own brand as the winery («Imperial Gran Reserva»
   // of «Imperial» and of «Cune (CVNE)»): one wine, in the asked vintage or the most recent one.
-  const ownBrand = (item: StoreEstimate138) => { const brand = plainWinery191(item.row.winery), name = rowName(item.row); return brand.length >= 4 && name !== brand && ` ${name} `.startsWith(`${` ${brand} `}`); };
+  // 192: «Pintia» of «Pintia» too, only next to the same name of a real house, with the same region and colour.
+  const sameOrigin192 = (one: StoreEstimate138, other: StoreEstimate138) => Boolean(one.row.region) && key(one.row.region) === key(other.row.region) && colour(one.row.type) !== null && colour(one.row.type) === colour(other.row.type);
+  const ownBrand = (item: StoreEstimate138) => { const brand = plainWinery191(item.row.winery), name = rowName(item.row); if (brand.length < 4) return false;
+    return name === brand ? exact.some(other => plainWinery191(other.row.winery) !== brand && sameOrigin192(item, other)) : ` ${name} `.startsWith(`${` ${brand} `}`); };
   const houses = exact.filter(item => !ownBrand(item)), house = [...houses].sort((a, b) => plainWinery191(a.row.winery).length - plainWinery191(b.row.winery).length)[0];
   if (exact.length > 1 && !homonym && !sameColourKin && (!house || houses.every(item => sameWinery191(item.row.winery, house.row.winery)))) {
-    const year = (item: StoreEstimate138) => String(item.row.vintage ?? '');
+    const year = (item: StoreEstimate138) => rowYear192(item.row);
     return { kind: 'exact', estimate: [...exact].sort((a, b) => Number(year(b) === read.vintage && !!read.vintage) - Number(year(a) === read.vintage && !!read.vintage) || Number(!ownBrand(b)) - Number(!ownBrand(a)) || Number(year(b)) - Number(year(a)))[0] };
   }
   let family = all.filter(item => ofProducer(item) && (brandKey(item.row.winery) === brandKey(read.name)

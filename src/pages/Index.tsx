@@ -185,7 +185,7 @@ const Index = () => {
       return;
     }
 
-    if (kept192) { setRecommendations(kept192.wines); setRecommendationsUnavailable(false); setRecommendationsExhausted(false); setLoadingRecommendations(false); return; }
+    if (kept192 && kept192.owner === user?.id) { setRecommendations(kept192.wines); setRecommendationsUnavailable(false); setRecommendationsExhausted(false); setLoadingRecommendations(false); return; }
 
     const controller = new AbortController();
     setLoadingRecommendations(true);
@@ -235,7 +235,7 @@ const Index = () => {
       learningInfo={Capacitor.isNativePlatform() && (authLoading || loadingHomeProfile
         || savedWineOwnerId !== (user?.id ?? 'anonymous')) ? null : learningInfo}
       nativeHomeReadError={Capacitor.isNativePlatform() ? nativeHomeReadError : null}
-      nativeHomeOffline192={Boolean(kept192)}
+      nativeHomeOffline192={Boolean(kept192) && kept192?.owner === user?.id}
       onRetryNativeHome={() => setNativeHomeRetry(value => value + 1)}
       activeProfile={Capacitor.isNativePlatform() && !authLoading && !loadingHomeProfile
         && savedWineOwnerId === (user?.id ?? 'anonymous') ? activeProfile : null}

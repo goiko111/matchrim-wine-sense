@@ -30,7 +30,7 @@ const input = (owner = 'owner-0') => ({ user: { id: owner }, authLoading: false,
   loadingHomeProfile: false, hasQuizResults: true, homeMatchrimCode: 'SYNTHETIC-CODE',
   learningInfo: { samples: 2, confidence: 12 }, recommendations: [{ id: 1, name: 'Synthetic Private Recommendation' }],
   loadingRecommendations: false, recommendationsUnavailable: false, recommendationsExhausted: false,
-  nativeHomeReadError: null, setNativeHomeRetry() {} });
+  nativeHomeReadError: null, kept192: null, setNativeHomeRetry() {} });
 let groups = 0;
 const test = (name, work) => { work(); groups++; console.log('PASS ' + name); };
 test('Fifty native owner transitions hide old recommendations and active vectors before effects run', () => {
@@ -44,6 +44,10 @@ test('Fifty native owner transitions hide old recommendations and active vectors
     assert.equal(next.recommendations.length, 0);
     assert.equal(next.onboardingReady, false); assert.equal(next.hasSavedWines, false);
   }
+});
+test('192: the notice of the kept Home belongs to its owner only', () => {
+  assert.equal(render({ ...input('a'), kept192: { owner: 'a' } }).nativeHomeOffline192, true);
+  assert.equal(render({ ...input('b'), kept192: { owner: 'a' } }).nativeHomeOffline192, false); assert.equal(render(input('a')).nativeHomeOffline192, false);
 });
 test('Auth loading, unknown ownership, profile loading and logout hide the previous personal result', () => {
   for (const patch of [{ authLoading: true }, { savedWineOwnerId: null }, { loadingHomeProfile: true }, { user: null }]) {
