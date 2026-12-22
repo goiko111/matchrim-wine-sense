@@ -238,3 +238,32 @@ Sin ver en el iPhone: todo lo de la 189 (pregunta en la guía, cata guiada, cart
 El 29 (los tres vinos de debajo de una respuesta de plato cambian entre dos preguntas iguales) queda con la decisión abierta.
 
 Comprobado: `check-matchrim-level190` (6 grupos), batería de simulador `ux190` 17 de 17 con letra normal y 17 de 17 con la máxima.
+
+## La 190 en el iPhone (22/12, 5:51–6:17)
+
+Visto bien: pregunta del nivel en la guía, fichas, cata guiada, respuestas de aiRIM, Inicio, carta guardada y comida y vino.
+Carta nueva en PDF con 24 vinos y sin moneda: leída en unos 35 segundos, 36 líneas en la vista rápida a los pocos segundos.
+
+Hallazgos:
+- 33. 18 de los 24 vinos salían «No lo hemos encontrado»: la carta los escribe «uva, vino, bodega».
+- 34. «El que más encaja contigo de esta carta» cuando solo se conocían 6 de 24.
+- 35. La vista rápida enseñaba frases que no son vinos («You are the», «Glass Bottle»).
+- 36. «sin moneda en la carta» repetido en cada vino.
+- 37. El vino elegido no decía si es tinto, blanco o espumoso.
+- 38. El buscador no tenía botón de borrar y al cancelar el alta a mano se perdía la búsqueda.
+- 39. El mismo vino y añada podía estar dos veces en «Probados» con notas distintas.
+- 40. La ficha de una añada enseñaba textos escritos para otra sin decirlo.
+
+## La 191: lo que enseñó la 190
+
+- **Carta (33–37).** Arreglados. Con las respuestas reales de Winerim la carta pasa de 6 a 12 líneas encontradas (11 con datos para dar afinidad); las otras 12 se comprobaron una a una y no están en Winerim.
+- **41, nuevo: la misma bodega escrita de dos formas.** Winerim guarda «CVNE» y «Cune (CVNE)», «Marqués de Riscal» y «Herederos de Marqués de Riscal», «Pazo Señorans». La app las tomaba por bodegas distintas y «Imperial Reserva» o «Marqués de Riscal Reserva» se quedaban entre varios vinos, sin ficha, en cartas, etiquetas y vinos guardados. Ahora cuentan como una y se abre la añada pedida (`sameWinery191`).
+- **Buscador, duplicados y otra añada (38–40).** Botón de borrar, vuelta a la búsqueda, «Lo tienes guardado dos veces» con «Dejar solo esta» y aviso cuando el texto habla de otra añada.
+- **Quien empieza.** Las palabras de la ficha se explican con un toque; en Inicio, «Tus primeros vinos»: seis estilos, por cuál empezar según su test, cómo pedirlo y ejemplos.
+- **Aficionada.** En Perfil, «Lo que notas al catar» (los aromas que más encuentra y el que se le resiste). En la ficha, «Comparar con otro vino». En bodega, «¿Qué botella abro antes?», con las fechas de Winerim; si la ficha es de otra añada (hasta cuatro años) se calcula y se dice. En 14 botellas corrientes tuvieron consejo 12.
+- **Experta.** La nota de Winerim se enseña al final de la cata y no en cada paso; «Mi nota» se puede escribir por apartados (vista, nariz, boca, final, puntos); «Sacar mis vinos y mis notas a un archivo», que se abre en Numbers o Excel.
+
+- **42, nuevo: el idioma del teléfono.** Winerim escribe la ficha en el idioma que se le pide. Con el iPhone en catalán, euskera, gallego, portugués o italiano llegaba sin nota de cata ni historia, y en inglés, francés o alemán en ese idioma. La app pide ahora siempre castellano; comprobado en el motor del iPhone (simulador) que el teléfono respeta lo que pide la app.
+- **43, nuevo: la añada de verdad de la ficha.** La carta recibe la fila «Pazo de Señorans 2025», pero esa fila abre la ficha de la 2003 (igual con Alión, Pintia o Clos Mogador). La app enseñaba las fechas de consumo de la 2003 como si fueran de la 2025. Ahora lee la añada de la propia ficha, lo dice y calla las fechas que no tocan.
+
+Comprobado: `check-matchrim-carta191` (5 grupos), `ficha191` (3), `niveles191` (9). En el simulador: ux191 12/12, ux191b 16/16 y ux191c 21/21 con letra normal; ux191b 16/16 y ux191c 21/21 con la máxima. Sin ver en el iPhone, incluido el menú de compartir real.

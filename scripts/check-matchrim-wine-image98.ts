@@ -28,7 +28,7 @@ function transport(values: unknown[], onRequest?: (request: Request, index: numb
     calls.push(request);
     assert.equal(init?.method, 'GET'); assert.equal(init?.credentials, 'omit');
     assert.equal(init?.redirect, 'error'); assert.equal(init?.referrerPolicy, 'no-referrer');
-    assert.equal(init?.body, undefined); assert.deepEqual(init?.headers, { Accept: 'application/json' });
+    assert.equal(init?.body, undefined); assert.deepEqual(init?.headers, { Accept: 'application/json', 'Accept-Language': 'es-ES,es;q=0.9' });
     assert.ok(init?.signal instanceof AbortSignal);
     assert.ok(values.length, 'Unexpected request/retry');
     onRequest?.(request, calls.length);

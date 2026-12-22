@@ -46,7 +46,7 @@ function mock(handler: (url: URL, init: RequestInit, index: number) => Response 
     assert.equal(init.method, 'GET'); assert.equal(init.credentials, 'omit'); assert.equal(init.redirect, 'error');
     assert.equal(init.referrerPolicy, 'no-referrer');
     const headers = new Headers(init.headers);
-    assert.deepEqual([...headers.keys()], ['accept']); assert.equal(headers.get('accept'), 'application/json');
+    assert.deepEqual([...headers.keys()], ['accept', 'accept-language']); assert.equal(headers.get('accept'), 'application/json');
     assert(init.signal instanceof AbortSignal);
     receipts.push({ case: currentCase, url: url.href, method: init.method, credentials: init.credentials,
       redirect: init.redirect, headers: [...headers.keys()] });
@@ -537,7 +537,7 @@ async function main() {
       for (const call of h.net.calls) {
         assert.equal(call.init.body, undefined);
         assert.doesNotMatch(call.url.href, /owner-a95|owner-b95|authorization|access_token|refresh_token/);
-        assert.deepEqual([...new Headers(call.init.headers).keys()], ['accept']);
+        assert.deepEqual([...new Headers(call.init.headers).keys()], ['accept', 'accept-language']);
         assert.equal(call.init.credentials, 'omit');
       }
       assert.doesNotMatch(JSON.stringify(h.tree()), /owner-a95|owner-b95/);

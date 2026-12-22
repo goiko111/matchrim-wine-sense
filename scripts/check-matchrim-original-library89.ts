@@ -45,7 +45,7 @@ await check('Verified route uses only independently searched ID/slug and detail 
   for (const { init } of calls) {
     assert.equal(init.method, 'GET'); assert.equal(init.credentials, 'omit'); assert.equal(init.redirect, 'error');
     assert.equal(init.referrerPolicy, 'no-referrer'); assert.equal(init.body, undefined);
-    assert.deepEqual(init.headers, { Accept: 'application/json' });
+    assert.deepEqual(init.headers, { Accept: 'application/json', 'Accept-Language': 'es-ES,es;q=0.9' });
   }
 });
 for (const input of [{ ...identity, name: '' }, { ...identity, producer: null }, { ...identity, vintage: '2021/22' },

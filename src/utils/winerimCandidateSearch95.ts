@@ -96,7 +96,7 @@ export const searchWinerimCandidates95 = async (
   const read = async (path: string): Promise<unknown> => {
     const url = `https://app.winerim.com/api/v1/${path}`;
     if (controller.signal.aborted) throw new DOMException('Cancelled', 'AbortError');
-    const pending = fetcher(url, { method: 'GET', headers: { Accept: 'application/json' }, credentials: 'omit',
+    const pending = fetcher(url, { method: 'GET', headers: { Accept: 'application/json', 'Accept-Language': 'es-ES,es;q=0.9' }, credentials: 'omit',
       redirect: 'error', referrerPolicy: 'no-referrer', signal: controller.signal });
     void pending.then(response => { if (controller.signal.aborted) void response.body?.cancel().catch(() => undefined); }, () => undefined);
     const response = await bounded(pending);

@@ -5,8 +5,11 @@ import { diskGet145, diskSet145 } from './storeDiskCache145';
 // a written tasting note, a one-line origin and personality, the wine's story, service data and related wines. The
 // app showed four fields of it and sent people to Winerim's web page for the rest. This reads the detail once per
 // wine per session, keeps only well-formed text, and never sends anything about the person.
-const DETAIL_DISK145 = 'matchrim.store_detail.v1';
+const DETAIL_DISK145 = 'matchrim.store_detail.v2';
 const STORE = 'https://app.winerim.com/api/v1/restaurant/00000000-0000-0000-0000-000000000001/wines';
+// 191 (measured 22-dic-2026): Winerim writes the sheet in the language asked for and, for one it does not have (Catalan,
+// Basque, Galician, Portuguese, Italian…), sends no note and no story. The app is in Spanish, so it always asks for it.
+export const SPANISH191 = 'es-ES,es;q=0.9';
 export interface WinerimDetail142 {
   pairings: string[];
   nose: string | null; palate: string | null;
@@ -18,6 +21,8 @@ export interface WinerimDetail142 {
   pairingLine: string | null; style: string | null; curiosity: string | null;
   aging: string | null; winemaking: string | null; wineryStory: string | null; vineyard: string | null; climate: string | null;
   agingLevel: number | null;
+  /** 191: the vintage this sheet is of; the row that led to it can carry a newer one (row «2025», sheet of 2003). */
+  vintage: string | null;
   /** 162: two things Winerim holds that the sheet did not show: when to drink it, and what its classification means. */
   drink: string | null; classification: { name: string; text: string | null } | null;
 }
@@ -65,6 +70,7 @@ export const parseWinerimDetail142 = (value: unknown): WinerimDetail142 => {
     pairingLine: own(quick.pairing, 300), style: own(quick.style, 300), curiosity: own(quick.curiosity, 300),
     aging: own(land.aging), winemaking: own(land.winemakingProcess), wineryStory: own(land.winery), vineyard: own(land.vineyard), climate: own(land.climate),
     agingLevel: typeof agingLevel === 'number' && Number.isFinite(agingLevel) && agingLevel >= 1 && agingLevel <= 5 ? agingLevel : null,
+    vintage: /^(19|20)\d{2}$/.test(String(raw.vintage ?? '')) ? String(raw.vintage) : null,
     drink: drink162(raw.drinkingWindow),
     classification: (() => { const floor = record(raw.floor), name = text(floor.name, 80); return name ? { name, text: text(floor.description, 700)?.replace(/^-\s*/, '') ?? null } : null; })(),
   };
@@ -79,11 +85,11 @@ export const loadWinerimDetail142 = (id: number, slug: string): Promise<WinerimD
   const pending = (async () => {
     const controller = new AbortController(), timer = setTimeout(() => controller.abort(), 15000);
     try {
-      const response = await fetch(`${STORE}/${id}/${slug}`, { method: 'GET', credentials: 'omit', redirect: 'error', referrerPolicy: 'no-referrer', headers: { Accept: 'application/json' }, signal: controller.signal });
+      const response = await fetch(`${STORE}/${id}/${slug}`, { method: 'GET', credentials: 'omit', redirect: 'error', referrerPolicy: 'no-referrer', headers: { Accept: 'application/json', 'Accept-Language': SPANISH191 }, signal: controller.signal });
       if (!response.ok) return null;
       const body = await response.json() as Record<string, unknown>;
       // Only the parts the sheet shows are kept (not prices or stock).
-      diskSet145(DETAIL_DISK145, key, Object.fromEntries(['name', 'pairings', 'tastingNote', 'quickSheet', 'storytelling', 'wineDetails', 'vineyardDetails', 'tastingAttributes', 'relatedWines', 'drinkingWindow', 'floor'].map(field => [field, body?.[field]])), 25);
+      diskSet145(DETAIL_DISK145, key, Object.fromEntries(['name', 'vintage', 'pairings', 'tastingNote', 'quickSheet', 'storytelling', 'wineDetails', 'vineyardDetails', 'tastingAttributes', 'relatedWines', 'drinkingWindow', 'floor'].map(field => [field, body?.[field]])), 25);
       return parseWinerimDetail142(body);
     } catch { return null; } finally { clearTimeout(timer); }
   })();

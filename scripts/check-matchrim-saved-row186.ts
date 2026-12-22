@@ -62,7 +62,7 @@ test('wired into the saved-wine sheet and the data block', () => {
   assert.match(item, /NativeWinerimFacts140 identity=\{identity\} part="facts"[^>]*saved=\{reference \? \{ id: reference\.id, slug: reference\.slug \} : null\}/);
   assert.match(facts, /savedWinerimRow186\(identity, saved, controller\.signal\)/);
   assert.match(facts, /JSON\.stringify\(\[identity\.name, identity\.producer, identity\.vintage \?\? null, saved\?\.id \?\? null\]\)/, 'a corrected vintage asks again');
-  assert.match(sheet, /const gap186 = vintageGap186\(vintage, row\.vintage\)/);
+  assert.match(sheet, /const gap186 = vintageGap186\(year, data\?\.vintage \?\? row\.vintage\)/);
   assert.match(sheet, /\[Hourglass, gap186 \? '' : data\?\.drink \?\? ''\]/, 'no drinking window of another vintage');
   assert.match(sheet, /data-testid="winerim-vintage-gap186"/);
 });

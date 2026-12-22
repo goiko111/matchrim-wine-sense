@@ -52,7 +52,7 @@ export const WinerimRich142 = ({ row, profile, vintage, onRelated }: { row: Publ
   const { user: user189 } = useAuth(); const level189 = useWineLevel188(user189?.id);
   const year = vintage ? String(vintage) : row.vintage ? String(row.vintage) : '';
   // 186: the bottle is of one vintage and Winerim's data of another: say so, and keep quiet about when to drink it.
-  const gap186 = vintageGap186(vintage, row.vintage);
+  const gap186 = vintageGap186(year, data?.vintage ?? row.vintage); // 191: the sheet's own vintage, which the row does not always tell
   const facts: Array<[typeof Wine, string]> = ([[Wine, row.type ? formatWineType(row.type) : ''], [MapPin, [row.region, row.country ? formatCountryName(row.country) : ''].filter(Boolean).join(', ')],
     [Grape, grapeNames(row).join(', ')], [Calendar, year ? `Añada ${year}` : ''], [Thermometer, [data?.temperature ? `Sírvelo a ${data.temperature}` : '', data?.alcohol ?? ''].filter(Boolean).join(' · ')],
     [Hourglass, gap186 ? '' : data?.drink ?? ''], [Award, data?.classification?.name ?? '']] as Array<[typeof Wine, string]>)
@@ -96,7 +96,7 @@ export const WinerimRich142 = ({ row, profile, vintage, onRelated }: { row: Publ
       <h4 id={`note142-${row.id}`} className={heading}>A qué sabe</h4>
       <FlavourCards157 texts={[data.nose, data.palate, data.finish]} wineId={String(row.id)} />
       {data.personality && <p className="mt-2 text-base leading-7 text-stone-800">{data.personality}</p>}
-      {noteYear191 && <p className="mt-2 text-xs leading-5 text-stone-600" data-testid="winerim-text-year191">{noteYear191}</p>}
+      {noteYear191 && !gap186 && <p className="mt-2 text-xs leading-5 text-stone-600" data-testid="winerim-text-year191">{noteYear191}</p>}
       {/* 185: the note as up to three steps to follow while drinking (smell, taste, finish), each with a one-tap answer. */}
       <GuidedTasting185 steps={guidedTasting185(data, attributes, level189)} wineId={String(row.id)} level={level189} />
       {/* 144: the whole tasting note of Winerim (sight, nose, mouth, body, structure, finish), each part with its name. */}
@@ -106,7 +106,7 @@ export const WinerimRich142 = ({ row, profile, vintage, onRelated }: { row: Publ
     {data && made144.length > 0 && <section className={`${card} px-4 py-2`} aria-labelledby={`made144-${row.id}`} data-testid="winerim-made144">
       <h4 id={`made144-${row.id}`} className="pt-2 text-base font-semibold text-stone-950">Cómo se hace</h4>
       {data.style && <p className="mt-1 text-sm leading-6 text-stone-600">{data.style}</p>}
-      {madeYear191 && madeYear191 !== noteYear191 && <p className="mt-1 text-xs leading-5 text-stone-600" data-testid="winerim-text-year191">{madeYear191}</p>}
+      {madeYear191 && !gap186 && madeYear191 !== noteYear191 && <p className="mt-1 text-xs leading-5 text-stone-600" data-testid="winerim-text-year191">{madeYear191}</p>}
       {(data.aging || data.winemaking) && <details open><summary className={more}>Crianza y elaboración</summary>
         <div className="space-y-2 pb-2 text-sm leading-6 text-stone-700">{data.aging && <p>{data.aging}</p>}{data.winemaking && <p>{data.winemaking}</p>}</div></details>}
     </section>}

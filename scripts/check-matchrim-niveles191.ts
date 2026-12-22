@@ -7,6 +7,7 @@ import { FIRST_WINES191, nextFirst191 } from '../src/utils/firstWines191';
 import { noteWithParts191 } from '../src/utils/noteParts191';
 import { openAdvice191, vintageShift191 } from '../src/utils/openSoon191';
 import { TIPS191, tasteMemory191 } from '../src/utils/tasteMemory191';
+import { parseWinerimDetail142 } from '../src/utils/winerimDetail142';
 import { matchListing139, sameWinery191 } from '../src/utils/storeListing139';
 import { flavours157 } from '../src/utils/flavours157';
 
@@ -54,4 +55,8 @@ const riscal = [row(5, 'Marqués de Riscal Reserva', 'Marqués de Riscal', '2022
 assert.equal(picked({ name: 'Pazo de Señorans', producer: 'Pazo de Señorans' }, [row(7, 'Pazo de Señorans', 'Pazo Señorans', '2025')]), 7);
 assert.notEqual(picked({ name: 'La Loma' }, [row(8, 'La Loma', 'Bodega Norte', '2020'), row(9, 'La Loma', 'Viñas del Sur', '2021')]), 8);
 assert.ok(!sameWinery191('Marqués de Murrieta', 'Marqués de Cáceres') && !sameWinery191('Roda', 'Muga') && sameWinery191('Cune (CVNE)', 'CVNE'));
-console.log('ok 191 niveles: 8/8');
+// 9 · la ficha dice su propia añada (la fila «2025» que abre la de 2003) y se pide siempre en castellano
+assert.equal(parseWinerimDetail142({ name: 'Pazo de Señorans', vintage: '2003' }).vintage, '2003'); assert.equal(parseWinerimDetail142({ name: 'X', vintage: null }).vintage, null);
+for (const file of ['winerimDetail142', 'winerimOriginalSheet', 'winerimCandidateSearch95']) assert.match(read(`src/utils/${file}.ts`), /'Accept-Language': (SPANISH191|'es-ES,es;q=0\.9')/);
+assert.match(read('src/components/WineSheet142.tsx'), /vintageGap186\(year, data\?\.vintage \?\? row\.vintage\)/);
+console.log('ok 191 niveles: 9/9');

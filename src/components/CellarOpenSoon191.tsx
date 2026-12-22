@@ -1,8 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Hourglass, Loader2 } from 'lucide-react';
-import { openAdvice191, vintageShift191, type OpenAdvice191 } from '@/utils/openSoon191';
-import { savedWinerimRow186 } from '@/utils/savedWinerimRow186';
-import { loadWinerimDetail142 } from '@/utils/winerimDetail142';
+import { bottleAdvice191 } from '@/utils/bottleAdvice191';
+import type { OpenAdvice191 } from '@/utils/openSoon191';
 import { readCellarPublicReference107 } from '@/utils/cellarPublicReference107';
 import type { CellarAffinityWine } from '@/utils/bodegaAffinity';
 
@@ -17,9 +16,8 @@ export const CellarOpenSoon191 = ({ wines }: { wines: readonly Bottle[] }) => {
   const load = async () => { run.current?.abort(); const controller = run.current = new AbortController(); setState('loading'); setFound([]);
     const queue = [...asked], out: Found[] = [];
     const worker = async () => { for (let wine = queue.shift(); wine && !controller.signal.aborted; wine = queue.shift()) { try {
-      const saved = readCellarPublicReference107(wine as unknown as CellarAffinityWine), row = await savedWinerimRow186({ name: wine.name, producer: wine.producer, vintage: wine.vintage }, saved ? { id: saved.id, slug: saved.slug } : null, controller.signal);
-      const shift = row ? vintageShift191(wine.vintage, row.vintage) : null; if (!row || shift === null) continue;
-      const advice = openAdvice191((await loadWinerimDetail142(row.id, row.slugname))?.drink, undefined, shift); if (advice) out.push({ wine, advice, from: shift ? String(row.vintage) : null });
+      const saved = readCellarPublicReference107(wine as unknown as CellarAffinityWine), found = await bottleAdvice191({ name: wine.name, producer: wine.producer, vintage: wine.vintage }, saved ? { id: saved.id, slug: saved.slug } : null, controller.signal);
+      if (found) out.push({ wine, ...found });
     } catch { /* this bottle stays without advice */ } } };
     await Promise.all([worker(), worker()]); if (controller.signal.aborted) return;
     setFound(out.sort((a, b) => a.advice.order - b.advice.order || a.wine.name.localeCompare(b.wine.name))); setState('ready'); };
