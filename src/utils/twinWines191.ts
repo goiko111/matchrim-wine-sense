@@ -15,6 +15,8 @@ const RATED = { love: '«Te encantó»', ok: '«Te pareció correcto»', not_for
 const bottles = (wine: Twin191) => wine.status === 'collection' ? wine.quantity ?? 1 : 0;
 export const twinLine191 = (wine: Twin191): string => { const count = bottles(wine);
   return [wine.rating ? RATED[wine.rating] : 'sin valorar', count > 0 ? `${count} ${count === 1 ? 'botella' : 'botellas'} en casa` : wine.status === 'wishlist' ? 'en Por probar' : ''].filter(Boolean).join(', '); };
+/** What says which wine it is and how it moved in the glass; the rest (a menu's price, its evidence) belongs to one entry. */
+const OWN = new Set(['source', 'store_id', 'store_slug', 'wine_type', 'winerim_public_catalogue', 'matchrim_evolution164']);
 /** The noted facts of an entry, without the empty ones. */
 const details = (value: unknown): Record<string, unknown> => value && typeof value === 'object' && !Array.isArray(value) ? Object.fromEntries(Object.entries(value).filter(([, item]) => item !== null && item !== undefined)) : {};
 /** What the kept entry takes from the other one. Its own rating, notes and data always win; bottles are added up. */
@@ -28,10 +30,12 @@ export const mergePatch191 = (kept: Twin191, other: Twin191): Partial<Twin191> =
   for (const field of ['producer', 'tasting_notes', 'consumption_place', 'consumption_place_type', 'consumption_date', 'price', 'image_url', 'region', 'country', 'alcohol_content'] as const)
     if ((kept[field] ?? null) === null && (other[field] ?? null) !== null) Object.assign(patch, { [field]: other[field] });
   if (!kept.grape_varieties?.length && other.grape_varieties?.length) patch.grape_varieties = other.grape_varieties;
-  if (!kept.sensory_attributes && other.sensory_attributes) { patch.sensory_attributes = other.sensory_attributes;
+  const mine = details(kept.place_details), theirs = details(other.place_details);
+  // The flavour data go with the evidence kept beside them: all or nothing, and only onto an entry that has neither.
+  const bare = !kept.sensory_attributes && Object.keys(mine).every(key => OWN.has(key)), both = { ...(bare ? theirs : Object.fromEntries(Object.entries(theirs).filter(([key]) => OWN.has(key)))), ...mine };
+  if (bare && other.sensory_attributes) { patch.sensory_attributes = other.sensory_attributes;
     if ((kept.matchrim_affinity ?? null) === null && (other.matchrim_affinity ?? null) !== null) patch.matchrim_affinity = other.matchrim_affinity;
     if (!kept.use_for_profile_training && other.use_for_profile_training) patch.use_for_profile_training = true; }
-  const mine = details(kept.place_details), theirs = details(other.place_details), both = { ...theirs, ...mine };
   if (mine.source === 'label_only' && theirs.source) both.source = theirs.source;
   if (Object.keys(both).some(key => both[key] !== mine[key])) patch.place_details = both;
   if (patch.quantity === kept.quantity && patch.status === kept.status) { delete patch.quantity; delete patch.status; }

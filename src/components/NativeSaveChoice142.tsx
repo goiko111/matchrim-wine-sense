@@ -45,7 +45,7 @@ export const saveStoreWine196 = async (userId: string, wine: QuickSaveWine141, p
     const change = place === 'wishlist' ? null
       : place === 'tasted' ? had.status === 'collection' ? (rating ? { rating } : null) : { status: 'tasted' as const, ...(rating ? { rating } : {}) }
         : had.status === 'collection' && (had.quantity ?? 0) > 0 ? null : { status: 'collection' as const, quantity: 1 };
-    const already = !change && place !== 'tasted' && (place === 'collection' || had.status !== 'wishlist') ? { status: had.status as Place, quantity: had.quantity ?? null } : undefined;
+    const already = !change && (place === 'collection' || had.status !== place) ? { status: had.status as Place, quantity: had.quantity ?? null } : undefined;
     keepPhoto(had.id);
     if (!change) return { ok: true, id: had.id, already };
     const { error } = await supabase.from('user_wines').update(change).eq('id', had.id).eq('user_id', userId);

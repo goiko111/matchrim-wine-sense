@@ -4,7 +4,7 @@ import { confirm135 } from '@/utils/nativeConfirm135';
 import { CellarOpenSoon191 } from '@/components/CellarOpenSoon191';
 import { ExportWines191 } from '@/components/ExportWines191';
 import { CellarTwin191 } from '@/components/CellarTwin191';
-import { mergePatch191, twinLine191, twinOf191 } from '@/utils/twinWines191';
+import { mergePatch191, twinLine191, twinOf191, type Twin191 } from '@/utils/twinWines191';
 import { Capacitor } from '@capacitor/core';
 import { CellarWineAffinity } from '@/components/CellarWineAffinity';
 import { NativeCellarToolbar98 } from '@/components/NativeCellarToolbar98';
@@ -438,7 +438,7 @@ const MyWinesForOwner = () => {
 	      return;
 	    }
 	    // 160: a wine chosen before signing up (the sign-up path does not pass through the sign-in screen) is saved before the list loads.
-	    void settlePendingSave160(user.id, savePending160).then(done => { if (done) toast.success(`«${done.wine.name}» guardado en tus vinos`); else { const waits = pendingLine196(); if (waits) toast.error(waits); } loadWines(); });
+	    void settlePendingSave160(user.id, savePending160).then(done => { if (done) toast.success(`«${done.wine.name}» guardado en tus vinos`); else { const waits = pendingLine196(user.id); if (waits) toast.error(waits); } loadWines(); });
 	    return () => {
         wineLoadController.current?.abort();
         countLoadController.current?.abort();
@@ -1167,16 +1167,25 @@ const MyWinesForOwner = () => {
     const twin = twinOf191(wine, wines); if (!twin) return;
     const action = beginWineAction(wine.id); if (!action) return;
     try {
-      const patch = mergePatch191(wine, twin), total = patch.quantity ?? 0;
-      const asked = `Se queda esta: ${patch.rating ? twinLine191({ ...wine, rating: patch.rating }) : twinLine191(wine)}. Se borra la otra: ${twinLine191(twin)}.${total > (wine.quantity ?? 0) ? ` Pasarás a tener ${total} ${total === 1 ? 'botella' : 'botellas'}.` : ''} No se puede deshacer.`;
+      // 196: what is written comes from the rows as they are saved: the list hides what it cannot read and may be old.
+      const { data: rows, error: unread } = await supabase.from("user_wines").select("*").eq("user_id", action.ownerId).in("id", [wine.id, twin.id]);
+      const mine = rows?.find(row => row.id === wine.id) as Twin191 | undefined, other = rows?.find(row => row.id === twin.id) as Twin191 | undefined;
+      if (unread || !mine || !other) throw unread ?? new Error('Merge rows not read');
+      const patch = mergePatch191(mine, other), total = patch.quantity ?? 0;
+      const asked = `Se queda esta: ${twinLine191({ ...mine, rating: patch.rating ?? mine.rating })}. Se borra la otra: ${twinLine191(other)}.${total > (mine.quantity ?? 0) ? ` Pasarás a tener ${total} ${total === 1 ? 'botella' : 'botellas'}.` : ''} No se puede deshacer.`;
       if (!(await confirm135(asked, { ok: 'Dejar solo esta', destructive: true })) || !action.isCurrent()) return;
+      // The photo is copied first: if it cannot be, nothing else has changed.
+      if (isNative && !(await moveOwnWinePhoto195(twin.id, wine.id))) throw new Error('Merge photo not kept');
       if (Object.keys(patch).length) {
         const { data, error } = await supabase.from("user_wines").update(patch as never).eq("id", wine.id).eq("user_id", action.ownerId).select('id').single();
         if (error || data?.id !== wine.id) throw error ?? new Error('Merge update not confirmed');
       }
-      if (isNative && !(await moveOwnWinePhoto195(twin.id, wine.id))) throw new Error('Merge photo not kept');
       const removed = await supabase.from("user_wines").delete().eq("id", twin.id).eq("user_id", action.ownerId).select('id').single();
-      if (removed.error || !confirmsWineMutation(removed.data, twin.id)) throw removed.error ?? new Error('Merge deletion not confirmed');
+      if (removed.error || !confirmsWineMutation(removed.data, twin.id)) {
+        // Both are still there: the bottles go back, or trying again would add them twice.
+        if (patch.quantity !== undefined || patch.status) await supabase.from("user_wines").update({ quantity: mine.quantity, status: mine.status }).eq("id", wine.id).eq("user_id", action.ownerId);
+        throw removed.error ?? new Error('Merge deletion not confirmed');
+      }
       ratedWinesChanged168();
       toast.success('Listo: queda uno solo');
       void deleteOwnWinePhoto133(twin.id);

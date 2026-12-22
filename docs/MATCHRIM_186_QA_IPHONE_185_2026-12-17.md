@@ -361,3 +361,9 @@ ocho casos; comprobados en el código y arreglados. Todos venían de antes de ho
 
 `scripts/check-matchrim-datos196.ts`, batería `ux196` (10) y `recarga196`.
 
+Un tercer lector revisó estos arreglos antes de subirlos y encontró seis fallos en ellos, corregidos en la misma 196: guardar la
+carta de otro restaurante borraba la que estaba abierta; un fallo al juntar dos copias podía sumar las botellas dos veces; el
+aviso de un vino pendiente salía en otra cuenta y caducaba a los 30 minutos (ahora una semana y solo para su dueño); al juntar
+copias los datos de sabor van con sus pruebas o no van; el borrador de «Comida y vino» vaciado a propósito volvía; y con 40
+cartas no dejaba actualizar una ya guardada.
+

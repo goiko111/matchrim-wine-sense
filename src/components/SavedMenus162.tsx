@@ -34,7 +34,7 @@ export const SaveMenu162 = ({ ownerId, wines, restaurantName, place: known, repl
     <div className="grid grid-cols-2 gap-2">
       <Button type="button" variant="ghost" className="min-h-12 rounded-full" onClick={() => setOpen(false)}>Ahora no</Button>
       <Button type="button" disabled={!place} className="min-h-12 rounded-full bg-red-900 hover:bg-red-950" data-testid="menu-save-confirm162"
-        onClick={() => { if (!place) return; if (savedMenusFull196(ownerId, replaceId)) { setFull(true); return; } const done = saveMenu162(ownerId, place, wines, undefined, replaceId); if (done) setSaved(done); else setFailed(true); }}>Guardar</Button>
+        onClick={() => { if (!place) return; const instead = place === known ? replaceId : undefined; if (savedMenusFull196(ownerId, place, instead)) { setFull(true); return; } const done = saveMenu162(ownerId, place, wines, undefined, instead); if (done) setSaved(done); else setFailed(true); }}>Guardar</Button>
     </div>
   </section>;
 };

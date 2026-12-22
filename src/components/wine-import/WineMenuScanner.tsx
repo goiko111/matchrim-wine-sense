@@ -921,7 +921,8 @@ const WineMenuScannerSession = ({
     if (append) setMenuPages139(pages => pages + 1);
     else { resetSaveBatch(); resetEstimates139(); }
     setLoading(true);
-    if (!append) setScannedWines([]);
+    // 196: a new reading is not the saved list that was open: saving it would have taken that list's place.
+    if (!append) { setScannedWines([]); setOpened163(null); }
     setScanFeedback(null);
     setFileType(isPDF ? 'pdf' : 'image');
     if (isNative && !append) {
@@ -1040,7 +1041,7 @@ const WineMenuScannerSession = ({
     pageCount141.current = Math.max(pageCount141.current, page141 + 1);
     // Mantener el loader activo durante todo el proceso real
     setLoading(true);
-    if (!append) { setScannedWines([]); if (isNative) resetEstimates139(); }
+    if (!append) { setScannedWines([]); setOpened163(null); if (isNative) resetEstimates139(); }
     setScanFeedback(null);
     setMenuQualityWarnings([]);
     scanAbortRef.current?.abort();
@@ -1420,6 +1421,7 @@ const WineMenuScannerSession = ({
   };
 
   const clearScan = () => {
+    setOpened163(null);
     invalidateDetailFocus();
     dismissDetectionNotice();
     invalidateProfileRetry();

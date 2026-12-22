@@ -148,7 +148,7 @@ const RestaurantSession = ({ owner }: { owner: string }) => {
     // Store each file once and serialize lightweight metadata immediately; a
     // debounce would lose a just-added document on an immediate reopen.
     persist.current = persist.current.catch(() => {}).then(() => writeRestaurantSession91(owner, state))
-      .then(() => { if (mounted.current && stateRef.current === state) { setStorageError(''); setSavingDraft(false); } })
+      .then(() => { unread196.current = false; if (mounted.current && stateRef.current === state) { setStorageError(''); setSavingDraft(false); } })
       .catch(() => { if (mounted.current) { setStorageError('No se pudo guardar el borrador local.'); setSavingDraft(false); } });
   }, [owner, ready, state]);
   useEffect(() => {

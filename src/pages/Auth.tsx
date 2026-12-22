@@ -35,7 +35,7 @@ const Auth = () => {
     // 160: a wine chosen before signing in is saved first, so the list it lands on already has it.
     let live = true;
     void settlePendingSave160(user.id, savePending160).then(done => {
-      if (done) toast.success(`«${done.wine.name}» guardado en tus vinos`); else { const waits = pendingLine196(); if (waits) toast.error(waits); }
+      if (done) toast.success(`«${done.wine.name}» guardado en tus vinos`); else { const waits = pendingLine196(user.id); if (waits) toast.error(waits); }
       if (live) navigate(redirectPath, { replace: true });
     });
     return () => { live = false; };
