@@ -110,6 +110,7 @@ import { useWineLevel188 } from '@/utils/wineLevel188';
 import { askWaiter189, levelPhrase189, levelPhrases189 } from '@/utils/affinityLevel189';
 import { listSavedMenus162, type SavedMenu162 } from '@/utils/savedMenus162';
 import { NativeWinePhoto98 } from '@/components/NativeWinePhoto98';
+import { choiceAmong191, kindOfWine191, plainPrice191, withoutCurrency191 } from '@/utils/menuWords191';
 import { estimateListing139, readListingLine139, storeAffinity139, type ListingMatch139 } from '@/utils/storeListing139';
 import { usableStoreSensory138 } from '@/utils/storeEstimate138';
 import { NativeStoreSearch139 } from '@/components/NativeStoreSearch139';
@@ -814,6 +815,13 @@ const WineMenuScannerSession = ({
     return prefix + (byFormat.join(' · ') || (formatPrice(evidence.price, evidence.currency)
       ? `${formatPrice(evidence.price, evidence.currency)}${isNative ? '' : ' · formato pendiente'}` : 'Precio pendiente'));
   };
+
+  // 191: a list without a currency says so once, above its wines, and each price is only the figure.
+  const noCurrency191 = isNative && withoutCurrency191(scannedWines.map(listPriceText));
+  const rowPrice191 = (wine: ScannedWine, index: number) => noCurrency191 ? plainPrice191(listPriceText(wine, index)) : listPriceText(wine, index);
+  const kind191 = (wine: ScannedWine, verdict?: MenuVerdict139) => { const row = verdict?.kind === 'estimate' || verdict?.kind === 'likely' ? verdict.estimate.row : null;
+    return kindOfWine191(row?.type || wine.tipo, row?.region || wine.region); };
+  const among191 = isNative ? choiceAmong191(verdicts139.filter(verdict => menuVerdictScore140(verdict) !== null).length, scannedWines.length, pendingEstimates139) : null;
 
   const renderNativeTakeawayPrice = (wine: ScannedWine, filteredFormat: 'glass' | 'bottle' | null = null) => {
     const text = isNative ? nativeMenuTakeawayText96(wine, filteredFormat) : null;
@@ -2682,10 +2690,10 @@ const WineMenuScannerSession = ({
               {/* 154: the answer to «¿cuál pido?» is the one dark block of the wine list; it was a line of red text between two rules. */}
               {isNative && menuDecision && <section className={`min-w-0 space-y-3 ${menuDecision.best ? 'rounded-2xl bg-red-950 p-4 [html.matchrim-accessibility-text_&]:p-[14px] shadow-[0_10px_22px_-12px_rgba(69,10,10,.7)]' : 'border-y border-stone-200 py-4'}`} aria-label="Tu elección en esta carta" data-testid="native-menu-decision" data-best154={menuDecision.best ? '' : undefined}>
                 {menuDecision.best ? <>
-                  <p className="text-sm font-semibold text-red-900">El que más encaja contigo de esta carta</p>
+                  <p className="text-sm font-semibold text-red-900" data-testid="native-menu-among191">{among191?.title ?? 'El que más encaja contigo de esta carta'}</p>
                   <Button variant="ghost" className="h-auto min-h-11 w-full min-w-0 justify-between gap-3 whitespace-normal px-0 text-left [html.matchrim-accessibility-text_&]:flex-wrap [html.matchrim-accessibility-text_&]:gap-[8px]" onClick={(event) => openWineDetail(menuDecision.best!.index, event.currentTarget)}>
                     {/* 140: an exact or likely wine is named as Winerim knows it, not in the capitals of the list. */}
-                    <span className="min-w-0 [html.matchrim-accessibility-text_&]:basis-full"><span className="block text-lg font-semibold leading-6 text-stone-950 [html.matchrim-accessibility-text_&]:leading-tight">{shownName140(menuDecision.best.wine, menuDecision.best.verdict).name}</span><span className="mt-1 block text-sm font-normal text-stone-600">{listPriceText(menuDecision.best.wine, menuDecision.best.index)}</span>
+                    <span className="min-w-0 [html.matchrim-accessibility-text_&]:basis-full"><span className="block text-lg font-semibold leading-6 text-stone-950 [html.matchrim-accessibility-text_&]:leading-tight">{shownName140(menuDecision.best.wine, menuDecision.best.verdict).name}</span>{kind191(menuDecision.best.wine, menuDecision.best.verdict) && <span className="mt-1 block text-sm font-normal text-stone-600" data-testid="native-menu-kind191">{kind191(menuDecision.best.wine, menuDecision.best.verdict)}</span>}<span className="mt-1 block text-sm font-normal text-stone-600">{rowPrice191(menuDecision.best.wine, menuDecision.best.index)}</span>
                       {shownName140(menuDecision.best.wine, menuDecision.best.verdict).listed && <span className="block break-words text-xs font-normal leading-5 text-stone-500">En la carta: {menuDecision.best.wine.nombre}</span>}</span>
                     <span data-keep154 className="shrink-0 rounded-full bg-white px-3 py-1.5 text-xl font-bold tabular-nums text-red-950 [html.matchrim-accessibility-text_&]:px-[12px] [html.matchrim-accessibility-text_&]:py-[6px] [html.matchrim-accessibility-text_&]:text-[30px]">{menuDecision.best.verdict?.kind === 'range' && menuDecision.best.verdict.low !== menuDecision.best.verdict.high
                       ? `${menuDecision.best.verdict.low}–${menuDecision.best.verdict.high}` : `≈${menuDecision.best.score}`}<span className="text-sm font-medium text-stone-500">/100</span></span>
@@ -2700,6 +2708,7 @@ const WineMenuScannerSession = ({
                       {level189 === 'starting' && askWaiter189(menuDecision.best.wine.nombre) && <p className="text-sm leading-6 text-stone-700" data-testid="native-menu-ask189">{askWaiter189(menuDecision.best.wine.nombre)}</p>}
                       {verdict?.kind === 'range' && <p className="text-sm leading-6 text-stone-700">La carta solo indica la bodega: encaja más o menos según cuál de sus vinos sea.</p>}
                       {verdict?.kind === 'likely' && <p className="text-sm leading-6 text-stone-700" data-testid="native-menu-decision-likely140">Probablemente es este vino, por el precio de la carta.</p>}
+                      {among191 && <p className="text-sm leading-6 text-stone-700" data-testid="native-menu-rest191">{among191.rest}</p>}
                       {verdict && verdict.kind !== 'verified' && <p className="text-xs leading-5 text-stone-500" data-testid="native-menu-decision-estimate139">Es una estimación con los datos de la tienda de Winerim.</p>}
                     </>;
                   })()}
@@ -2709,7 +2718,8 @@ const WineMenuScannerSession = ({
                       menuDecision.value && menuDecision.value.index !== menuDecision.safeAlternative?.index && { entry: menuDecision.value, label: 'Por afinidad y precio' }]
                       .filter(option => option && option.entry.index !== menuDecision.best?.index)
                       .map(option => option && <div key={option.entry.index} data-testid="native-menu-other190"><Button variant="ghost" className="h-auto min-h-11 w-full min-w-0 justify-between gap-3 whitespace-normal px-0 text-left [html.matchrim-accessibility-text_&]:flex-wrap [html.matchrim-accessibility-text_&]:gap-[4px]" onClick={(event) => openWineDetail(option.entry.index, event.currentTarget)}>
-                        <span className="min-w-0 [html.matchrim-accessibility-text_&]:basis-full"><span className="block text-xs text-stone-500">{option.label}</span>{shownName140(option.entry.wine, option.entry.verdict).name}</span>
+                        <span className="min-w-0 [html.matchrim-accessibility-text_&]:basis-full"><span className="block text-xs text-stone-500">{option.label}</span>{shownName140(option.entry.wine, option.entry.verdict).name}
+                          {(kind191(option.entry.wine, option.entry.verdict) || rowPrice191(option.entry.wine, option.entry.index)) && <span className="block text-sm font-normal text-stone-600" data-testid="native-menu-other-kind191">{[kind191(option.entry.wine, option.entry.verdict), rowPrice191(option.entry.wine, option.entry.index)].filter(Boolean).join(' · ')}</span>}</span>
                         <span className="shrink-0 text-right text-red-900">{option.entry.verdict?.kind === 'range' && option.entry.verdict.low !== option.entry.verdict.high
                           ? `${option.entry.verdict.low}–${option.entry.verdict.high}` : `≈${option.entry.score}`}/100{option.entry.verdict && option.entry.verdict.kind !== 'verified' && <span className="block text-xs font-normal text-stone-500">estimación</span>}</span>
                       </Button>
@@ -2747,7 +2757,7 @@ const WineMenuScannerSession = ({
                 {isNative ? 'Vinos de la carta' : 'Vinos Detectados'} ({scannedWines.length})
               </h3>
               <p className="mt-1 text-sm text-muted-foreground">
-                {isNative ? 'Comprueba nombre y precio con la carta.' : 'La lectura puede tener errores: comprueba nombre, añada y precio con la carta.'}
+                {isNative ? `Comprueba nombre y precio con la carta.${noCurrency191 ? ' La carta no indica la moneda de los precios.' : ''}` : 'La lectura puede tener errores: comprueba nombre, añada y precio con la carta.'}
               </p>
               {renderProfileRecovery()}
             </div>
@@ -2968,7 +2978,7 @@ const WineMenuScannerSession = ({
                         const verdict: MenuVerdict139 = verdicts139[index] ?? { kind: 'pending' };
                         const shown = shownName140(wine, verdict);
                         const photo = verdict.kind === 'estimate' || verdict.kind === 'likely' ? verdict.estimate.row.photo : null;
-                        const price = [listPriceText(wine, index), literalMenuServingFormat95(wine)].filter(Boolean).join(' · ');
+                        const price = [rowPrice191(wine, index), literalMenuServingFormat95(wine)].filter(Boolean).join(' · ');
                         const answer = verdict.kind === 'verified' ? `${verdict.title} · Con ficha de Winerim`
                           : verdict.kind === 'estimate' ? `${verdict.title} (estimación)`
                             : verdict.kind === 'likely' ? `${verdict.title} · probablemente, por el precio`
@@ -2994,7 +3004,8 @@ const WineMenuScannerSession = ({
                               {photo && <NativeWinePhoto98 src={photo} name={shown.name} className="h-[56px] w-[40px] [&>img]:p-[2px] [&_span_span]:hidden [&_svg]:h-5 [&_svg]:w-5" />}
                               <span className="min-w-0 flex-1 [html.matchrim-accessibility-text_&]:basis-full">
                                 <span className="block whitespace-normal break-words font-semibold text-slate-950">{shown.name}{wine.anada ? ` ${wine.anada}` : ''}</span>
-                                <span className={`block text-sm text-slate-600 ${shown.listed ? 'truncate' : 'whitespace-normal break-words'}`}>{price}{shown.listed && <span className="text-xs text-stone-500"> · En la carta: {shown.listed}</span>}</span>
+                                <span className={"block whitespace-normal break-words text-sm text-slate-600"}>{price}</span>
+                                {shown.listed && <span className="block truncate text-xs text-stone-500">En la carta: {shown.listed}</span>}
                                 {renderNativeTakeawayPrice(wine, requestedServiceFormat === 'any' ? null : requestedServiceFormat)}
                                 <span hidden={!answer} className={`mt-1 flex items-center gap-2 whitespace-normal break-words text-sm ${menuVerdictCertain140(verdict) || verdict.kind === 'range' ? 'text-stone-800' : 'text-stone-500'}`} data-testid="native-menu-verdict139">
                                   {verdict.kind === 'loading' && <Loader2 className="h-3 w-3 shrink-0 animate-spin" aria-hidden="true" />}{answer}</span>

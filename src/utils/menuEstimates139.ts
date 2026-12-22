@@ -1,5 +1,6 @@
 import type { MatchrimProfileLike } from './matchrimPassport';
 import type { StoreEstimate138 } from './storeEstimate138';
+import { grapeGroups140 } from './listGrapes191';
 import { likelyByPrice140, storeAffinity139, type ListingMatch139 } from './storeListing139';
 
 // 139: a real wine list of 19 reds was read line by line and got no verdict, because only an exact verified sheet
@@ -28,20 +29,6 @@ export const menuLineKey139 = (wine: { nombre: string; productor?: string | null
 export const storeOptionName139 = (estimate: StoreEstimate138) => { const { name, subname } = estimate.row;
   return [name, subname && !` ${text(name)} `.includes(` ${text(subname)} `) ? subname : ''].filter(Boolean).join(' '); };
 
-// 140: grapes a list prints next to the brand («MARCO REAL – Syrah»), with the names the store uses for the same
-// grape. Names that are also a place or a surname (Cariñena, Mataró, Palomino) are left out on purpose: a false
-// «no encontramos» is worse than a range.
-const GRAPES140: ReadonlyArray<readonly string[]> = [
-  ['Tempranillo', 'Tinta Fina', 'Tinto Fino', 'Tinta de Toro', 'Tinta del País', 'Cencibel', 'Ull de Llebre'],
-  ['Garnacha', 'Garnatxa', 'Grenache'], ['Syrah', 'Shiraz'], ['Cabernet Sauvignon'], ['Cabernet Franc'], ['Cabernet'], ['Merlot'], ['Malbec'],
-  ['Graciano'], ['Mazuelo', 'Carignan', 'Samsó'], ['Monastrell', 'Mourvèdre'], ['Mencía'], ['Bobal'], ['Pinot Noir'], ['Petit Verdot'],
-  ['Verdejo'], ['Albariño', 'Alvarinho'], ['Godello'], ['Viura', 'Macabeo'], ['Chardonnay'], ['Sauvignon Blanc'], ['Riesling'],
-  ['Gewürztraminer'], ['Moscatel', 'Muscat', 'Moscato'], ['Xarel·lo'], ['Treixadura'], ['Pedro Ximénez'], ['Hondarrabi Zuri'],
-  ['Prieto Picudo'], ['Callet'], ['Listán Negro'], ['Sumoll'], ['Trepat'], ['Nebbiolo'], ['Sangiovese'], ['Viognier']];
-const grapeGroups140 = (folded: string) => { const padded = ` ${folded} `;
-  const found = GRAPES140.flatMap(group => { const name = group.find(grape => padded.includes(` ${text(grape)} `)); return name ? [{ group, name }] : []; });
-  // «Cabernet Sauvignon» is not also a loose «Cabernet».
-  return found.filter(item => item.group[0] !== 'Cabernet' || !found.some(other => other !== item && other.group[0].startsWith('Cabernet '))); };
 /** The grape a list line names, as it should be shown («Syrah»), or null. */
 export const listedGrape140 = (lineName: string): string | null => grapeGroups140(text(lineName))[0]?.name ?? null;
 /** true: the wine is of that grape; false: the store says it is of others; null: the store does not say. */

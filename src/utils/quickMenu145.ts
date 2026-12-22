@@ -1,4 +1,5 @@
 import type { OcrLine143 } from './menuPositions143';
+import { isCountry191 } from './listGrapes191';
 
 // 145: the server needs about forty seconds to read a wine list, and the person watched a progress card all that
 // time. The phone reads the printed lines of the same photo in about a second: enough to show, right away, the
@@ -17,6 +18,7 @@ const SECTION = /^(?:tintos?|blancos?|rosados?|espumosos?|cavas?|champagnes?|cha
 // A section title is made only of such words («TINTOS», «CAVAS, CHAMPAGNES Y ESPUMOSOS», «VINOS POR COPAS»).
 const HEADING = { test: (text: string) => { const words = text.split(/[^\p{L}]+/u).filter(Boolean); return words.length > 0 && words.every(word => SECTION.test(word)); } };
 
+const COLUMN191 = /^(?:(?:glass|bottle|copa|botella|carafe|vintage|a[nñ]ada|year|price|precio|region|country|ml|cl|\d+)[\s/|·,.-]*)+$/i;
 export const quickMenuLines145 = (lines: ReadonlyArray<OcrLine143>, max = 40): QuickMenuLine145[] => {
   const prices = lines.flatMap(line => { const bare = line.text.replace(PRICE, '').replace(/[\s.·_-]+/g, ''); const price = priceOf(line.text);
     return price !== null && bare.length < 2 ? [{ price, y: line.box.y + line.box.height / 2, x: line.box.x, used: false }] : []; });
@@ -52,8 +54,27 @@ export const quickMenuLines145 = (lines: ReadonlyArray<OcrLine143>, max = 40): Q
         .sort((a, b) => (a.x - end) - (b.x - end) || Math.abs(a.y - middle) - Math.abs(b.y - middle))[0];
       if (near) { near.used = true; price = near.price; }
     }
-    out.push({ text: text.slice(0, 160), price, y: middle, ...(section ? { section } : {}) });
+    // 191 (real list, 22-dec-2026): the page's own phrase («You are the guilty · Wine that I want»), its column titles
+    // («Glass Bottle») and a name cut at a comma («Chablis,») were shown as wines. See keepWines191 below.
+    if (COLUMN191.test(text)) continue;
+    out.push({ text: text.slice(0, 160).replace(/[\s,;:]+$/, ''), price, y: middle, ...(section ? { section } : {}) });
     if (out.length >= max) break;
   }
-  return out;
+  return keepWines191(out);
+};
+/**
+ * 191: on a list written with commas («Albariño, Santiago Ruiz, Rías Baixas DO, Spain») the lines with neither a comma nor a
+ * price are the page's own words, and «Tuscany, Italy» alone is the end of the line above. Other lists stay as they are.
+ */
+export const keepWines191 = (lines: readonly QuickMenuLine145[]): QuickMenuLine145[] => {
+  const withComma = lines.filter(line => line.text.includes(',')).length;
+  if (lines.length < 6 || withComma < lines.length * 0.6) return [...lines];
+  const kept: QuickMenuLine145[] = [];
+  for (const line of lines) {
+    const parts = line.text.split(',').map(part => part.trim()).filter(Boolean);
+    if (line.price === null && parts.length < 2) continue;
+    if (parts.length <= 2 && isCountry191(parts[parts.length - 1])) { if (kept.length && line.price !== null && kept[kept.length - 1].price === null) kept[kept.length - 1].price = line.price; continue; }
+    kept.push({ ...line });
+  }
+  return kept;
 };

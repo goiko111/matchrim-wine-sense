@@ -1,4 +1,5 @@
 import { ocrNear166 } from './ocrNear166';
+import { commaReadings191, ofWinery191, rowHasGrape191 } from './listGrapes191';
 import type { PublicGlobalRow103 } from './nativeGlobalCatalogue103';
 import { diskGet145, diskSet145 } from './storeDiskCache145';
 import { buildConsumerAffinity, type ConsumerAffinityResult } from './consumerAffinity95';
@@ -38,10 +39,14 @@ export const readListingLine139 = (line: ListingLine139) => {
   return { name: key(head), vintage, hints, query: head.replace(/[()]/g, ' ').replace(/\s+/g, ' ').trim() };
 };
 
+const BOX191 = /\b(?:case|pack|box)\s+of\s+\d+|\b(?:caja|pack|estuche)\s+(?:de\s+)?\d+/i;
+const withoutBoxes191 = (rows: readonly PublicGlobalRow103[]) => { const single = rows.filter(row => !BOX191.test(`${row.name} ${row.subname ?? ''}`)); return single.length ? single : rows; };
 export const matchListing139 = (line: ListingLine139, rows: readonly PublicGlobalRow103[]): ListingMatch139 | null => {
   const read = readListingLine139(line);
   if (read.name.length < 3) return null;
   // One entry per wine: the asked vintage if the store has it, otherwise the most recent one.
+  // 191: «Whispering Angel Rosé Case of 6» is a box of the same wine, not another wine to choose from.
+  rows = withoutBoxes191(rows);
   const wines = new Map<string, StoreEstimate138>(), prices = new Map<string, number[]>(), photos = new Map<string, string>();
   for (const row of rows) {
     const attributes = usableStoreSensory138(row); if (!attributes) continue;
@@ -273,7 +278,7 @@ const near162 = (a: string, b: string) => {
 };
 /** Rows whose name and winery hold every word of the line, one wrong letter allowed. One wine, or a short range. */
 export const looseMatch162 = (line: ListingLine139, rows: readonly PublicGlobalRow103[]): ListingMatch139 | null => {
-  const read = readListingLine139(line), all = words162(read.query);
+  const read = readListingLine139(line), all = words162(read.query); rows = withoutBoxes191(rows);
   const wanted = all.filter(word => !SMALL162.has(word) && (word.length >= 2 || /^\d+$/.test(word)));
   // One short word («La Mar», «Julian») is not enough to tell a wine from its neighbours.
   if (!wanted.length || wanted.join('').length < 6 || !wanted.some(word => word.length >= 5)) {
@@ -322,7 +327,7 @@ export const lineHint165 = (line: ListingLine139): BatchHint165 | null => {
   const grape = line.grapes?.find(name => name.trim().length >= 3) ?? tail.find(text => text.length >= 3 && !/\d/.test(text));
   return hintOf165({ grape, type: type ?? undefined });
 };
-export const estimateListing139 = async (line: ListingLine139, signal?: AbortSignal): Promise<ListingMatch139 | null> => {
+const estimateOne139 = async (line: ListingLine139, signal?: AbortSignal): Promise<ListingMatch139 | null> => {
   const read = readListingLine139(line);
   if (read.query.length < 2) return null;
   try {
@@ -347,6 +352,20 @@ export const estimateListing139 = async (line: ListingLine139, signal?: AbortSig
     return matchListing139(line, first) ?? looseMatch162(line, first);
   }
   catch { if (signal?.aborted) throw new DOMException('Cancelled', 'AbortError'); return null; }
+};
+
+/** 191: a line printed as «grape, wine, winery» that was not found as written is read again by its parts. */
+export const estimateListing139 = async (line: ListingLine139, signal?: AbortSignal): Promise<ListingMatch139 | null> => {
+  const found = await estimateOne139(line, signal); if (found) return found;
+  const { grapes, readings } = commaReadings191(line.name); if (!readings.length) return null;
+  const base: ListingLine139 = { ...line, vintage: readListingLine139(line).vintage, grapes: line.grapes?.length ? line.grapes : grapes, producer: null };
+  const answers = await Promise.all(readings.map(async reading => { const rows = await batchRows160(reading.query, lineHint165({ ...base, name: reading.query }));
+    return rows ?? await searchStore139(reading.query, signal).catch(() => [] as readonly StoreRow140[]); }));
+  if (signal?.aborted) throw new DOMException('Cancelled', 'AbortError');
+  for (const [index, reading] of readings.entries()) { const rows = answers[index].filter(row => ofWinery191(row.winery, reading) && (reading.grape ? rowHasGrape191(row, grapes) === true : rowHasGrape191(row, grapes) !== false)); if (!rows.length) continue;
+    for (const name of reading.names) { const match = matchListing139({ ...base, ...name }, rows); if (match) return match; }
+    const loose = looseMatch162({ ...base, name: reading.query }, rows); if (loose) return loose; }
+  return null;
 };
 
 // 166: the hand search had its own second attempt (the text respelt, word by word: up to five more calls). Measured on

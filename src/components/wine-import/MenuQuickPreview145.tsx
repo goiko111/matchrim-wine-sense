@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { readPageLines143 } from '@/utils/nativeOcrLines143';
 import { quickMenuLines145, type QuickMenuLine145 } from '@/utils/quickMenu145';
 import { estimateListing139, likelyByPrice140, storeAffinity139, type ListingMatch139 } from '@/utils/storeListing139';
+import { optionHasGrape140 } from '@/utils/menuEstimates139';
 import type { MatchrimProfileLike } from '@/utils/matchrimPassport';
 
 const dataUrl = (file: File) => new Promise<string | null>(resolve => { const reader = new FileReader();
@@ -24,8 +25,10 @@ export const MenuQuickPreview145 = ({ file, profile }: { file: File | null | und
       setLines(found);
       found.forEach((line, index) => { void estimateListing139({ name: line.text, type: line.section }, controller.signal)
         // 166: a winery with several wines is told apart by the price on the list, as the finished list does.
-        .then(found166 => { const pick = found166?.kind === 'range' ? likelyByPrice140(found166.options, line.price) : null;
-          const match: ListingMatch139 | null = pick ? { kind: 'exact', estimate: pick } : found166; if (live) setMatches(previous => ({ ...previous, [index]: match })); }, () => undefined); });
+        .then(found166 => { const pick = found166?.kind === 'range' ? likelyByPrice140(found166.options.filter(option => optionHasGrape140(option, line.text) !== false), line.price) : null;
+          // 191: the wines of another grape than the one printed are left out («Sauvignon Blanc, Sileni» is not its Pinot Noir).
+          const options = pick ? [pick] : !found166 ? [] : (found166.kind === 'exact' ? [found166.estimate] : found166.options).filter(option => optionHasGrape140(option, line.text) !== false);
+          const match: ListingMatch139 | null = !options.length ? null : options.length === 1 ? { kind: 'exact', estimate: options[0] } : { kind: 'range', options }; if (live) setMatches(previous => ({ ...previous, [index]: match })); }, () => undefined); });
     })();
     return () => { live = false; controller.abort(); };
   }, [file]);
