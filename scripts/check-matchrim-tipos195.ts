@@ -1,7 +1,14 @@
 import assert from 'node:assert/strict';
-import { kindLine195, kindOf195, savedKind195, withoutRejected195 } from '../src/utils/typeLeaning195';
+import { mergePatch191 } from '../src/utils/twinWines191';
+import { reconcileMatchrimLocalOwner } from '../src/utils/matchrimLocalOwner';
+import { kindLine195, kindOf195, rememberKind195, savedKind195, withoutRejected195 } from '../src/utils/typeLeaning195';
 for (const [type, kind] of [['Tinto', 'tinto'], ['blanco', 'blanco'], ['Fortificado', 'generoso'], ['postre', 'dulce'], ['Espumoso', 'espumoso'], ['Rosado', 'rosado'], ['', null]] as const) assert.equal(kindOf195(type), kind, type);
 for (const [name, grapes, kind] of [['José Pariente Verdejo', null, 'blanco'], ['Muga Reserva', null, 'tinto'], ['Viña Tondonia Reserva', ['Viura', 'Malvasía'], 'blanco'], ['Muga Rosado', ['Garnacha'], 'rosado'], ['Tío Pepe Fino', null, 'generoso'], ['Alión', null, null], ['Gramona Imperial Brut', ['Xarel·lo'], 'espumoso']] as const) assert.equal(savedKind195({ name, grape_varieties: grapes as never }), kind, name);
+for (const [name, kind] of [['Emilio Moro Tinto Fino', 'tinto'], ['Château La Rose Bellevue', null], ['Whispering Angel Rosé', 'rosado'], ['Fino Inocente', 'generoso']] as const) assert.equal(savedKind195({ name }), kind, name);
+assert.equal(savedKind195({ name: 'Pazo de Señorans', place_details: { source: 'winerim_store', wine_type: 'Blanco' } }), 'blanco', 'what Winerim said when it was saved');
+const keep = { id: 'a', name: 'PSI', producer: null, vintage: 2023, rating: null, status: 'tasted', quantity: null, place_details: { source: 'label_only', store_id: null } } as const, gone = { ...keep, id: 'b', region: 'Ribera del Duero', country: 'España', grape_varieties: ['Tempranillo'], place_details: { source: 'winerim_store', store_id: 7, matchrim_evolution164: 'better' } } as const;
+assert.deepEqual(mergePatch191(keep, gone), { region: 'Ribera del Duero', country: 'España', grape_varieties: ['Tempranillo'], place_details: { source: 'winerim_store', store_id: 7, matchrim_evolution164: 'better' } }, 'what only the other copy knew stays');
+assert.deepEqual(mergePatch191(gone, { ...gone, id: 'c' }), {}, 'nothing new, nothing written'); assert.equal((mergePatch191({ ...gone, region: 'Toro' }, gone) as { region?: string }).region, undefined, 'its own data wins');
 const no = (name: string) => ({ name, rating: 'not_for_me' }), ok = (name: string) => ({ name, rating: 'ok' }), love = (name: string) => ({ name, rating: 'love' });
 const list = [['A', 'blanco'], ['B', 'tinto'], ['C', 'espumoso'], ['D', 'tinto'], ['E', 'tinto']].map(([name, type]) => ({ name, type })), names = (value: ReturnType<typeof withoutRejected195>) => value.wines.map(item => (item as { name: string }).name).join('');
 const two = [no('Uno Verdejo'), no('Dos Albariño'), love('Muga Reserva')];
@@ -11,4 +18,8 @@ assert.equal(names(withoutRejected195(list, [no('Uno Verdejo')])), 'ABCDE', 'one
 assert.equal(names(withoutRejected195(list, [...two, ok('Tres Godello'), ok('Cuatro Verdejo'), ok('Cinco Verdejo')])), 'ABCDE', 'mostly fine'); assert.equal(withoutRejected195(list.slice(0, 3), two).note, null, 'never fewer than three');
 assert.equal(withoutRejected195(list, [...two, no('Cava Uno Brut'), no('Cava Dos Brut')]).note, 'Sin blancos ni espumosos: no te gustaron los que has valorado.');
 assert.equal(kindLine195(two, 'Blanco')?.text, 'Blancos: no te gustaron 2 de los 2 que has valorado'); assert.equal(kindLine195(two, 'Tinto'), null); assert.equal(kindLine195([], 'Blanco'), null);
+const kept = new Map<string, string>(); (globalThis as unknown as { localStorage: unknown }).localStorage = { getItem: (k: string) => kept.get(k) ?? null, setItem: (k: string, v: string) => void kept.set(k, v), removeItem: (k: string) => void kept.delete(k), key: (i: number) => [...kept.keys()][i] ?? null, get length() { return kept.size; } };
+rememberKind195({ name: 'José Pariente', producer: 'Bodega José Pariente' }, 'Blanco'); assert.equal(savedKind195({ name: 'José Pariente', producer: 'Bodega José Pariente' }), 'blanco'); assert.equal(savedKind195({ name: 'José Pariente', producer: 'Otra' }), null);
+reconcileMatchrimLocalOwner('a'); for (const key of ['matchrim.aromas164.v1', 'matchrim.aromas_offered191.v1', 'matchrim.cata185.v1']) kept.set(key, '{}'); reconcileMatchrimLocalOwner('a'); assert.ok(kept.has('matchrim.aromas164.v1'), 'the same person keeps them');
+reconcileMatchrimLocalOwner('b'); assert.ok(!['matchrim.aromas164.v1', 'matchrim.aromas_offered191.v1', 'matchrim.cata185.v1'].some(key => kept.has(key)), 'another person never sees them');
 console.log('ok 195: tipos');

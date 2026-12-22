@@ -12,11 +12,12 @@ const plain = (value: string) => value.normalize('NFD').replace(/[̀-ͯ]/g, '').
 export const kindOf195 = (type: string | null | undefined): WineKind195 | null => { const text = plain(type ?? '');
   return /espumos|sparkling|champagne|champan|cava/.test(text) ? 'espumoso' : /rosad|rose/.test(text) ? 'rosado' : /fortific|generos/.test(text) ? 'generoso'
     : /postre|dulce|dessert/.test(text) ? 'dulce' : /blanc|white/.test(text) ? 'blanco' : /tint|red/.test(text) ? 'tinto' : null; };
-const storeKey = (place: unknown) => { const id = place && typeof place === 'object' ? (place as { store_id?: unknown }).store_id : null; return typeof id === 'number' || typeof id === 'string' ? `store:${id}` : null; };
-/** Kept on the phone when a wine of the store is saved: the saved wine has no kind of its own. */
-export const rememberKind195 = (storeId: number | string | null | undefined, type: string | null | undefined) => { if (storeId != null && type) rememberWineType154(`store:${storeId}`, type); };
-/** The kind of a saved wine: what the store said, else its grapes, else its own words. Null when there is doubt. */
-export const savedKind195 = (wine: RatedWine157): WineKind195 | null => { const key = storeKey(wine.place_details), known = key ? kindOf195(rememberedWineType154(key)) : null; if (known) return known;
+const nameKey = (name?: string | null, producer?: string | null) => `wine:${plain(name ?? '').trim()}|${plain(producer ?? '').trim()}`;
+/** Kept on the phone when Winerim says what a wine is: a saved wine has no kind of its own. */
+export const rememberKind195 = (wine: { name?: string | null; producer?: string | null }, type: string | null | undefined) => { if (wine.name?.trim() && kindOf195(type)) rememberWineType154(nameKey(wine.name, wine.producer), type); };
+/** The kind of a saved wine: what Winerim said, else its grapes, else its own words. Null when there is doubt. */
+export const savedKind195 = (wine: RatedWine157): WineKind195 | null => { const noted = wine.place_details && typeof wine.place_details === 'object' ? (wine.place_details as { wine_type?: unknown }).wine_type : null;
+  const known = kindOf195(typeof noted === 'string' ? noted : null) ?? kindOf195(rememberedWineType154(nameKey(wine.name, wine.producer))); if (known) return known;
   const words = kindOf195(guessWineType154(wine.name)), grapes = kindOf195(guessWineType154('', [...(wine.grape_varieties ?? []), wine.name ?? '']));
   // «Reserva» or «crianza» say red, and a Rioja white can carry them: the grapes decide between red and white.
   return words && words !== 'tinto' ? words : grapes ?? words; };

@@ -52,7 +52,7 @@ const WineCard: React.FC<WineCardProps> = ({ wine, index, isHighlighted = false,
         <div className="border-t border-stone-100 px-3 pb-4 pt-1 [html.matchrim-accessibility-text_&]:px-[12px]">
         <div className="mt-3"><NativeAffinitySummary result={evidence.result} /></div>
         {/* 144: the same three choices as every other wine sheet («Guardar en Mis vinos» opened a ten-field form). */}
-        <div className="mt-4"><NativeSaveChoice142 wine={{ name: wine.name, producer: wine.winery, vintage: wine.vintage, region: wine.region, country: wine.country, photo: wine.photo }} /></div>
+        <div className="mt-4"><NativeSaveChoice142 wine={{ name: wine.name, producer: wine.winery, vintage: wine.vintage, region: wine.region, country: wine.country, photo: wine.photo, type: wine.type, grapes: wine.grapes }} /></div>
         {/* 142: the wine's Winerim data (facts, flavour bars, pairings, notes) is shown here, inside the app. */}
         <div className="mt-4 empty:hidden"><NativeWinerimFacts140 identity={{ name: wine.name, producer: wine.winery, vintage: wine.vintage }} part="facts" profile={profile} /></div>
         {evidence.sourceAvailable && <details className="mt-2 border-t border-stone-200 pt-2">

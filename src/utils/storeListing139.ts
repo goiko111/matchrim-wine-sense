@@ -175,7 +175,7 @@ const slot = async <T,>(work: () => Promise<T>): Promise<T> => {
   running += 1;
   try { return await work(); } finally { running -= 1; waiting.shift()?.(); }
 };
-const readPage140 = async (query: string, page: number, signal?: AbortSignal) => {
+export const readPage140 = async (query: string, page: number, signal?: AbortSignal) => {
   const response = await fetch(`${STORE139}?${new URLSearchParams({ page: String(page), text: query, store: '1' })}`,
     { method: 'GET', credentials: 'omit', redirect: 'error', referrerPolicy: 'no-referrer', headers: { Accept: 'application/json' }, signal });
   if (!response.ok) throw new Error('STORE_UNAVAILABLE');

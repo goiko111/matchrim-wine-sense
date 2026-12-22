@@ -21,7 +21,7 @@ const saved: Record<Place, string> = { wishlist: 'Guardado en Por probar', taste
 
 /** Saves a wine known from Winerim's store to the person's wines. Never stores flavour data; never trains the profile. */
 export const saveStoreWine142 = async (userId: string, wine: QuickSaveWine141, place: Place, rating: 'love' | 'ok' | 'not_for_me' | null = null) => {
-  rememberKind195(wine.storeId, wine.type);
+  rememberKind195(wine, wine.type);
   const vintage = /^(19|20)\d{2}$/.test(String(wine.vintage ?? '')) ? Number(wine.vintage) : null;
   // 145: the same wine was saved twice (once «Por probar» from the scan, again «Probado» from Home's thumb). A wine
   // the person already has moves to the new place (and takes the rating) instead of being added again.
@@ -45,7 +45,7 @@ export const saveStoreWine142 = async (userId: string, wine: QuickSaveWine141, p
     region: wine.region || null, country: wine.country || null, grape_varieties: wine.grapes?.length ? wine.grapes.slice(0, 12) : null,
     image_url: wine.photo && /^https:\/\/app\.winerim\.com\//.test(wine.photo) ? wine.photo : null, status: place, quantity: place === 'collection' ? 1 : null, rating,
     matchrim_affinity: null, sensory_attributes: null, use_for_profile_training: false,
-    place_details: (wine.source === 'label' ? { source: 'label_only' } : { source: 'winerim_store', store_id: wine.storeId ?? null, store_slug: wine.storeSlug ?? null }) as Json }]);
+    place_details: (wine.source === 'label' ? { source: 'label_only' } : { source: 'winerim_store', store_id: wine.storeId ?? null, store_slug: wine.storeSlug ?? null, ...(wine.type ? { wine_type: wine.type.slice(0, 40) } : {}) }) as Json }]);
   // 157: the wine keeps the photo the person took (only where Winerim has none): the row is read back for its id and
   // the thumbnail stays on this iPhone. A failure here never undoes the save.
   if (!error && wine.labelPhoto && !wine.photo) void (async () => { try {

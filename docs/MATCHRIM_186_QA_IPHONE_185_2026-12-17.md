@@ -328,3 +328,14 @@ Lecturas públicas de Winerim, despacio y con caché (al ir rápido respondió �
   `scripts/check-matchrim-tipos195.ts`, batería `ux195`. El tipo de un vino guardado sale de Winerim o de sus uvas; si hay
   duda, no cuenta.
 
+Una lectura independiente del código de la 191 a la 195 encontró siete fallos; comprobados y arreglados en la 195:
+
+- **55. «Dejar solo esta» podía borrar la única foto de la etiqueta** (desde la 191) si estaba en la otra copia, y perdía la
+  zona, el país, las uvas y el enlace a Winerim. Ahora pasan a la que se queda; si la foto no se puede mover, no se borra nada.
+- **56. Valorar un vino desde Inicio podía cerrar su ficha** al dejar de proponerse ese tipo (solo en la 195 sin publicar).
+- **57. Aromas y cata guiada no se borraban al entrar otra cuenta** en el mismo móvil, y Perfil los suma desde la 191.
+- **58. Sin red, «¿Qué botella abro antes?» decía que Winerim no lo sabía.** Ahora lo dice y deja reintentar.
+- **59. Esa lista contaba vinos por los que no había preguntado** (sin añada o más allá de treinta). Ahora los dice aparte.
+- **60. El tipo de vino se perdía al guardar desde Inicio o tras escanear.** Se guarda con el vino cuando Winerim lo da.
+- **61. «Tinto Fino» se tomaba por un generoso y «Château La Rose» por un rosado.**
+

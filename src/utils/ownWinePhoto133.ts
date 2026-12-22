@@ -68,6 +68,17 @@ export const deleteOwnWinePhoto133 = async (rowId: string) => {
   try { await run('readwrite', store => store.delete(rowId)); } catch { /* best effort */ }
 };
 
+/** 195: before the other copy of a wine is removed, its label photo goes to the one that stays (unless that one has its
+ *  own). False when it could not be done: then nothing should be removed. */
+export const moveOwnWinePhoto195 = async (fromId: string, toId: string): Promise<boolean> => {
+  try {
+    const entry = await run('readonly', store => store.get(fromId)) as { thumbnail?: unknown } | undefined;
+    if (!entry?.thumbnail || await run('readonly', store => store.get(toId))) return true;
+    await run('readwrite', store => store.put(entry, toId));
+    return true;
+  } catch { return false; }
+};
+
 export const readOwnWinePhoto133 = async (rowId: string) => {
   try {
     const entry = await run('readonly', store => store.get(rowId)) as { thumbnail?: unknown } | undefined;

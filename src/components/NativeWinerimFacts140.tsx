@@ -1,3 +1,4 @@
+import { rememberKind195 } from '@/utils/typeLeaning195';
 import { useEffect, useState } from 'react';
 import { NativeWinePhoto98 } from '@/components/NativeWinePhoto98';
 import { savedWinerimRow186, type SavedReference186 } from '@/utils/savedWinerimRow186';
@@ -21,6 +22,7 @@ export const NativeWinerimFacts140 = ({ identity, part, profile, saved }: { iden
     if (!identity.name?.trim() || !identity.producer?.trim()) return;
     const controller = new AbortController();
     void savedWinerimRow186(identity, saved, controller.signal).then(row => {
+      if (row) rememberKind195(identity, row.type);
       if (!controller.signal.aborted && row) setFound({ key, row });
     }, () => undefined);
     return () => controller.abort();

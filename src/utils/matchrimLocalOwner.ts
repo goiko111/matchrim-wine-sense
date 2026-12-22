@@ -2,6 +2,8 @@ const OWNER_KEY = 'matchrim.local_profile_owner.v1';
 const PRIVATE_KEYS = [
   'matchrim_quiz_result', 'matchrim_quiz_answers', 'matchrim_test_completed',
   'matchrim.scan_history.v1', 'matchrim.home192.v1',
+  // 195: the aromas and the guided tasting of each sheet are of one person, and Perfil adds them up.
+  'matchrim.aromas164.v1', 'matchrim.aromas_offered191.v1', 'matchrim.cata185.v1',
 ];
 
 // Local cache ownership only; this is not server authorization.

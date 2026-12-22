@@ -16,7 +16,7 @@ import { EVOLUTION_KEY164, readEvolution164, type Evolution164 } from '@/utils/e
 import { CellarWhere163 } from '@/components/CellarWhere163';
 import { listSavedMenus162 } from '@/utils/savedMenus162';
 import { NativeCellarItem98 } from '@/components/NativeCellarItem98';
-import { deleteOwnWinePhoto133 } from '@/utils/ownWinePhoto133';
+import { deleteOwnWinePhoto133, moveOwnWinePhoto195 } from '@/utils/ownWinePhoto133';
 import { readNativeWineDraft98, takeSignedOutWineDraft134 } from '@/utils/nativeWineDraft98';
 import { settlePendingSave160 } from '@/utils/pendingSave160';
 import { savePending160 } from '@/components/NativeSaveChoice142';
@@ -1171,9 +1171,10 @@ const MyWinesForOwner = () => {
       const asked = `Se queda esta: ${patch.rating ? twinLine191({ ...wine, rating: patch.rating }) : twinLine191(wine)}. Se borra la otra: ${twinLine191(twin)}.${total > (wine.quantity ?? 0) ? ` Pasarás a tener ${total} ${total === 1 ? 'botella' : 'botellas'}.` : ''} No se puede deshacer.`;
       if (!(await confirm135(asked, { ok: 'Dejar solo esta', destructive: true })) || !action.isCurrent()) return;
       if (Object.keys(patch).length) {
-        const { data, error } = await supabase.from("user_wines").update(patch).eq("id", wine.id).eq("user_id", action.ownerId).select('id').single();
+        const { data, error } = await supabase.from("user_wines").update(patch as never).eq("id", wine.id).eq("user_id", action.ownerId).select('id').single();
         if (error || data?.id !== wine.id) throw error ?? new Error('Merge update not confirmed');
       }
+      if (isNative && !(await moveOwnWinePhoto195(twin.id, wine.id))) throw new Error('Merge photo not kept');
       const removed = await supabase.from("user_wines").delete().eq("id", twin.id).eq("user_id", action.ownerId).select('id').single();
       if (removed.error || !confirmsWineMutation(removed.data, twin.id)) throw removed.error ?? new Error('Merge deletion not confirmed');
       ratedWinesChanged168();

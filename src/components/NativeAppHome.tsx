@@ -118,7 +118,7 @@ const NativeAppHome = ({
   // 195: no kind of wine the person has rejected twice and never loved (no note changes; see typeLeaning195).
   const { wines: shownWines148, note: note195 } = useMemo(() => isNative ? withoutRejected195(all195, rated195) : { wines: all195, note: null }, [isNative, all195, rated195]);
   const shownProfile148 = fromDisk148 ? kept148!.profile : activeProfile;
-  const selectedWine = selection?.ownerId === ownerId && selection.open !== false && shownWines148.includes(selection.wine)
+  const selectedWine = selection?.ownerId === ownerId && selection.open !== false && all195.includes(selection.wine)
     ? selection.wine : null;
   // 172: aiRIM shows these wines under an answer about choosing a wine, and a tap there opens the wine here.
   const location172 = useLocation();

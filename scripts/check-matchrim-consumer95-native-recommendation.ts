@@ -173,7 +173,7 @@ function assertNativeCard(tree: unknown, rawWine: WinerimWineWithMatch, active: 
   const summary = onlyNode(card, 'NativeAffinitySummary'), save = onlyNode(card, 'NativeSaveChoice142');
   assert.equal(photo.props.src, rawWine.photo); assert.equal(photo.props.name, rawWine.name);
   assert.deepEqual(clean(photo.props.identity), { name: rawWine.name, producer: rawWine.winery, vintage: rawWine.vintage });
-  assert.equal(photo.props.resolveMissing, true); assert.deepEqual(clean(save.props.wine), clean({ name: rawWine.name, producer: rawWine.winery, vintage: rawWine.vintage, region: rawWine.region, country: rawWine.country, photo: rawWine.photo }));
+  assert.equal(photo.props.resolveMissing, true); assert.deepEqual(clean(save.props.wine), clean({ name: rawWine.name, producer: rawWine.winery, vintage: rawWine.vintage, region: rawWine.region, country: rawWine.country, photo: rawWine.photo, type: rawWine.type, grapes: rawWine.grapes }));
   const evidence = buildNativeRecommendation95(rawWine, active);
   assert.deepEqual(clean(summary.props.result), clean(evidence.result));
   assert(nodes.indexOf(photo) < nodes.indexOf(summary)); assert(nodes.indexOf(summary) < nodes.indexOf(save));
