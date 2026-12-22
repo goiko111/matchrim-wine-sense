@@ -29,17 +29,17 @@ test de gustos, compartir, estilos, horizontal, letra máxima, modo oscuro y sin
 | n.º | Gravedad | Para quién | Qué pasa | Estado |
 |---|---|---|---|---|
 | 1 | Grave | Experta | Roda I Reserva 2020 valorado desde la búsqueda: en Mis vinos la ficha enseñaba el texto, el alcohol (13,5 %) y «Mejor en 2022–2030 (bebible 2017–2034)» de otra añada bajo la etiqueta «Añada 2020». | Arreglado en la rama (abajo) |
-| 2 | Media | Experta | En Mis vinos no se puede corregir la añada de un vino guardado (ni desde «Más opciones»). | Pendiente |
+| 2 | Media | Experta | En Mis vinos no se puede corregir la añada de un vino guardado (ni desde «Más opciones»). | Arreglado (187) |
 | 3 | Media | Empieza | aiRIM, a «No sé de vino, ¿por dónde empiezo?»: recomienda «godello» y «mencia» (sin tilde) y habla de taninos y acidez sin explicar nada ni decir qué hacer después. | Pendiente (servidor) |
 | 4 | Media | Todas | aiRIM dice «Por lo que me cuentas, ese estilo parece encajar…» cuando la persona no ha contado nada: lo saca del perfil. | Pendiente (servidor) |
 | 5 | Media | Todas | El texto de aiRIM recomienda godello y mencía y debajo salen tres vinos del catálogo que son otra cosa (clarete, cava rosado, tinto de Conca de Barberà). Ya estaba preguntado a Goiko. | Decisión abierta |
-| 6 | Media | Experta | aiRIM, a «Roda I Reserva 2016 y 2019, ¿en qué se diferencian y cuál abro antes?»: respuesta genérica («el 2016 probablemente más evolucionado»), sin usar las fichas de esas añadas que Winerim sí tiene. | Pendiente (servidor) |
-| 7 | Baja | Experta | La ficha dice «Es más dulce de lo que sueles preferir, por poco» de un tinto seco (dulzor 2 frente a 1). | Pendiente |
+| 6 | Media | Experta | aiRIM, a «Roda I Reserva 2016 y 2019, ¿en qué se diferencian y cuál abro antes?»: respuesta genérica («el 2016 probablemente más evolucionado»), sin usar las fichas de esas añadas que Winerim sí tiene. | Arreglado en la 192 (en la app) |
+| 7 | Baja | Experta | La ficha dice «Es más dulce de lo que sueles preferir, por poco» de un tinto seco (dulzor 2 frente a 1). | Arreglado (187) |
 | 8 | Baja | Experta | La búsqueda enseña «T97-Roda I Reserva D.O Rioja»: el código interno de una carta. Además «Roda I» y «Roda I Reserva» salen como dos vinos. | Pendiente (datos de Winerim) |
-| 9 | Baja | Todas | Tras valorar en la ficha de la búsqueda solo queda «Ver mis vinos»: para cambiar la valoración o apuntar la nota hay que salir. | Pendiente |
-| 10 | Baja | Todas | Escanear → «Últimos escaneos» lista consultas de aiRIM («Encontrar vino: Mencía…»), no los escaneos de botellas. | Pendiente |
-| 11 | Baja | Todas | aiRIM: el botón de enviar va en su propia fila bajo el campo y deja una franja vacía. | Pendiente |
-| 12 | Baja | Todas | Perfil dice «ajustados con 2 vinos valorados» y Mis vinos tiene 13 probados: no explica por qué solo cuentan 2. | Pendiente |
+| 9 | Baja | Todas | Tras valorar en la ficha de la búsqueda solo queda «Ver mis vinos»: para cambiar la valoración o apuntar la nota hay que salir. | Arreglado en la 192 |
+| 10 | Baja | Todas | Escanear → «Últimos escaneos» lista consultas de aiRIM («Encontrar vino: Mencía…»), no los escaneos de botellas. | Arreglado (191) |
+| 11 | Baja | Todas | aiRIM: el botón de enviar va en su propia fila bajo el campo y deja una franja vacía. | Arreglado (191) |
+| 12 | Baja | Todas | Perfil dice «ajustados con 2 vinos valorados» y Mis vinos tiene 13 probados: no explica por qué solo cuentan 2. | Arreglado: el Perfil dice que cuentan los vinos «de los que conocemos el sabor a fondo» |
 | 13 | Sin confirmar | Todas | Una foto que no era una etiqueta se leyó como vino y la app ofreció guardarla con el texto leído. No sé qué foto era (no la miré). | Por reproducir en el simulador |
 
 ## Arreglo del n.º 1 (hacia la 186)
@@ -74,7 +74,7 @@ cambia termina en error); la siguiente pasada ya funciona.
 | 16 | Media | Sin conexión, aiRIM: la pregunta vuelve al campo, desaparecen las preguntas rápidas y a los 8 s no queda ningún mensaje que diga qué ha pasado. | Arreglado en la rama |
 | 17 | Media | Sin conexión, Mis vinos: los contadores dicen «En bodega, 0 · Por probar, 0 · Probados, 0» con los vinos guardados en la lista. | Arreglado en la rama |
 | 18 | Baja | Sin conexión, Inicio: «No hemos podido cargar tus gustos» sin decir que falta la conexión, y sin las recomendaciones que ya estaban en el teléfono. | Arreglado en la 192 |
-| 19 | Sin confirmar | Sin conexión, Perfil: a los 3 s seguía en «Cargando tu perfil Matchrim»; la lectura a los 15 s se perdió con el corte del runner. | Por repetir en el simulador |
+| 19 | Sin confirmar | Sin conexión, Perfil: a los 3 s seguía en «Cargando tu perfil Matchrim»; la lectura a los 15 s se perdió con el corte del runner. | Arreglado en la 192: sin red, aviso a los 3 s |
 | 20 | Mejora | Matchrim no tiene tema oscuro: con el iPhone en oscuro se queda en claro (se lee bien; nada roto). En un restaurante de noche la pantalla blanca molesta. | Propuesta |
 | 21 | Ya conocido | Letra máxima, Inicio: «Botella o carta» y «Comida y vino» ocupan una pantalla cada uno; la primera recomendación está tres pantallas abajo. | Arreglado en la 192 |
 

@@ -281,7 +281,7 @@ const Profile = () => {
         const history = controller ? await Promise.race([
           getQuizHistory({ signal: controller.signal, throwOnError: true }),
           new Promise<never>((_resolve, reject) => {
-            deadline = window.setTimeout(() => { controller.abort(); reject(new Error('PROFILE_HISTORY_TIMEOUT')); }, 12000);
+            deadline = window.setTimeout(() => { controller.abort(); reject(new Error('PROFILE_HISTORY_TIMEOUT')); }, typeof navigator !== 'undefined' && navigator.onLine === false ? 3000 : 12000); // 192: without network the notice comes at once
           }),
         ]) : await getQuizHistory();
         if (cancelled) return;
