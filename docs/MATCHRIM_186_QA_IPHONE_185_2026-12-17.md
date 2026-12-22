@@ -115,7 +115,7 @@ Hallazgo nuevo:
 
 | n.º | Gravedad | Qué pasa | Estado |
 |---|---|---|---|
-| 22 | Media | Mis vinos, «Buscar en el catálogo»: «Roda I Reserva» da «No se encontraron vinos.»; el buscador de Inicio encuentra tres. Son dos buscadores sobre dos catálogos distintos (`NativeWineSearch97` llama a la función `search-wines`; Inicio busca en la tienda de Winerim). | Pendiente (187) |
+| 22 | Media | Mis vinos, «Buscar en el catálogo»: «Roda I Reserva» daba «No se encontraron vinos.»; el buscador de Inicio encuentra tres. Son dos buscadores sobre dos catálogos distintos (`NativeWineSearch97` llama a la función `search-wines`; Inicio busca en la tienda de Winerim). | Arreglado (187): un solo buscador |
 
 Sigue igual el hallazgo 5 (el texto de aiRIM recomienda godello y mencía y la lista de debajo son tres rosados):
 decisión de producto abierta.
@@ -284,3 +284,18 @@ Comprobado: `check-matchrim-carta191` (5 grupos), `ficha191` (3), `niveles191` (
 - **Hallazgo 8:** el buscador junta las filas del mismo vino que algunos restaurantes escriben con su código («T52-Pintia»),
   la denominación, el año, «750 ml» o «BIN-3011», y no enseña esos añadidos. Con diez búsquedas reales, Pintia pasa a 2
   resultados y Alión a 1. Si se escribe el año («Alión 2017»), se abre el de ese año.
+
+## La 193: seis paladares y treinta búsquedas contra Winerim real (22/12)
+
+Lecturas públicas de Winerim, despacio y con caché (al ir rápido respondió «demasiadas peticiones»). Nada de IA.
+
+- **44. El buscador escondía los vinos de una bodega.** Llegan 20 filas y en las bodegas conocidas todas son el mismo vino.
+  Ahora se completa con la búsqueda de las cartas: Marqués de Riscal pasa de 1 a 5 vinos, Mar de Frades de 1 a 5, Moët de
+  1 a 5, Muga de 3 a 6, en 0,3–0,5 s.
+- **45. Faltas.** «vega cicilia», «valvuena» o «castiyo de perelada» no daban nada. Si no hay resultado se prueba el cambio
+  de una letra (c/s, b/v, z/s, ll/y, h, g/j, n/m).
+- **46. Inicio, resultado del test y Perfil.** Notas y razones correctas en los seis paladares. Entre vinos con la misma
+  nota van primero los del país del teléfono, y al final las añadas de más de doce años y los vinos sin alcohol. En 36
+  paladares, los españoles entre los tres primeros pasan de 1,56 a 2,28 de media. Ninguna nota cambia.
+- **47. Bebidas que no son vino.** Salían un vermut, un amaro, un spritz y una sidra entre las recomendaciones: fuera.
+- **48. Números de otra carta en el nombre** («519) Gallo Family», «B409- Nobiles»): no se enseñan.
