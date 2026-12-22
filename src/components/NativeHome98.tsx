@@ -246,7 +246,7 @@ export const NativeHome98 = ({ ownerId, hasProfile, loading, unavailable, exhaus
           setSearchOpen(false);
           if (!ownerId) stashSignedOutWineDraft134({ name });
           navigate(ownerId ? '/my-wines/add' : buildAuthRedirectPath('/my-wines/add'), ownerId ? { state: { ...createNativeWineDraft98({ name }, ownerId), search191: searchQuery } } : undefined);
-        }} query={searchQuery} onQuery={setSearchQuery} onSelect={wine => { setSearchOpen(false); setFromSearch(true); setCatalogueRule144(false); setSearched(wine); }} /></div>
+        }} onAsk={question => navigate('/inteligencia-liquida', { state: { airimQuestion194: question } })} query={searchQuery} onQuery={setSearchQuery} onSelect={wine => { setSearchOpen(false); setFromSearch(true); setCatalogueRule144(false); setSearched(wine); }} /></div>
       </Dialog.Content></Dialog.Portal>
     </Dialog.Root>
     <NativeSearchWine138 wine={searched} profile={profile} catalogueRule={catalogueRule144} backLabel={fromSearch ? 'Volver a la búsqueda' : undefined}

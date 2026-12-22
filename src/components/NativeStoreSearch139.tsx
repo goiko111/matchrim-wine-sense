@@ -16,6 +16,8 @@ interface Props {
   onSelect: (row: PublicGlobalRow103) => void;
   /** 163: without it the «añadir a mano» button is not offered (a line of a wine list is already written). */
   onManualEntry?: (name: string) => void;
+  /** 194: what was searched, for aiRIM, when no wine has that name. */
+  onAsk?: (question: string) => void;
   /** 163: do not open the keyboard on arrival (inside a sheet the person may only want to read). */
   quiet?: boolean;
   /** 140: the text lives in the caller, so coming back from a wine's sheet finds the same search and results. */
@@ -58,7 +60,7 @@ export const groupStoreRows139 = (rows: readonly PublicGlobalRow103[], query = '
 // 139: the Home search used a small catalogue of our own (no Ramón Bilbao, no Mar de Frades, three odd rows for
 // Viña Ardanza, the brand as winery). It now searches Winerim's public store: the bottle photo, the real winery
 // and the region are on each result, so the person can tell which wine they are picking.
-export const NativeStoreSearch139 = ({ onSelect, onManualEntry, query, onQuery: setQuery, quiet = false, profile = null }: Props) => {
+export const NativeStoreSearch139 = ({ onSelect, onManualEntry, onAsk, query, onQuery: setQuery, quiet = false, profile = null }: Props) => {
   const [retry, setRetry] = useState(0);
   const [state, setState] = useState<{ query: string; phase: 'idle' | 'loading' | 'ready' | 'error'; wines: PublicGlobalRow103[] }>({ query: '', phase: 'idle', wines: [] });
   const input = useRef<HTMLInputElement>(null);
@@ -97,6 +99,8 @@ export const NativeStoreSearch139 = ({ onSelect, onManualEntry, query, onQuery: 
       <button type="button" className="flex min-h-11 items-center gap-2 text-sm font-semibold text-red-900" onClick={() => setRetry(value => value + 1)}><RefreshCw aria-hidden="true" className="h-4 w-4" />Reintentar búsqueda</button>
     </div>}
     {current?.phase === 'ready' && current.wines.length === 0 && <p role="status" className="text-sm text-stone-600">No lo encontramos en Winerim. Prueba con menos palabras o con el nombre de la bodega.</p>}
+    {/* 194: «vino barato» or «tinto para carne» are not names of wines; aiRIM can answer them. It opens with the text written, not sent. */}
+    {onAsk && current?.phase === 'ready' && current.wines.length === 0 && <button type="button" data-testid="search-ask194" onClick={() => onAsk(trimmed)} className="min-h-11 w-full whitespace-normal rounded-md border border-red-900 bg-white px-4 py-3 text-sm font-medium text-red-900 [overflow-wrap:anywhere]">¿No es un nombre de vino? Pregúntaselo a aiRIM</button>}
     {current && current.wines.length > 0 && current.phase !== 'error' && <ul aria-label="Resultados de vinos" className="min-w-0 space-y-2">
       {current.wines.map(wine => { const sensory = profile ? usableStoreSensory138(wine) : null; const note172 = sensory ? storeScore139(profile, sensory) : null; return <li key={wine.id} className="min-w-0">
         <button type="button" onClick={() => onSelect(wine)} className={`grid min-h-28 w-full min-w-0 grid-cols-[4.5rem_minmax(0,1fr)] items-center gap-4 p-3 text-left active:bg-stone-50 ${card150}`}>

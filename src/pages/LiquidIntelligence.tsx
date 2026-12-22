@@ -22,6 +22,8 @@ const LiquidIntelligence = () => {
   const { user, loading } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
+  // 194: a search of the Home that is not a wine's name arrives here written in the box; the person sends it.
+  const state194 = (location.state as { airimQuestion194?: unknown } | null)?.airimQuestion194, asked194 = typeof state194 === 'string' ? state194.slice(0, 120) : '';
   const isNative = Capacitor.isNativePlatform();
   const [searchParams] = useSearchParams();
   const [currentState, setCurrentState] = useState<AppState>('landing');
@@ -217,7 +219,7 @@ const LiquidIntelligence = () => {
       case 'landing':
         return renderLanding();
       case 'conversation':
-        if (isNative) return <AiRimConversation key={`native-request99:${conversationQuestion}`} onBack={handleBackToMenu} initialQuestion={conversationQuestion} />;
+        if (isNative) return <AiRimConversation key={`native-request99:${conversationQuestion}`} onBack={handleBackToMenu} initialQuestion={conversationQuestion || asked194} />;
         return <AiRimConversation onBack={handleBackToMenu} initialQuestion={conversationQuestion} />;
       case 'function':
         if (!selectedFunction) return null;
