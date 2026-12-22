@@ -9,6 +9,7 @@ import { FlavourCards157 } from '@/components/FlavourCards157';
 import { GuidedTasting185 } from '@/components/GuidedTasting185';
 import { textVintageLine191 } from '@/utils/textVintage191';
 import { Vintages192 } from '@/components/Vintages192';
+import { cleanName192 } from '@/utils/storeName192';
 import { sheetOfYear192 } from '@/utils/sameWine192';
 import { CompareWines191 } from '@/components/CompareWines191';
 import { WineWords191 } from '@/components/WineWords191';
@@ -138,7 +139,7 @@ export const WinerimRich142 = ({ row, profile, vintage, onRelated }: { row: Publ
         return <button key={wine.id} type="button" className="w-36 shrink-0 text-left" onClick={() => onRelated(wine)}>
           <NativeWinePhoto98 src={wine.photo} name={wine.name} type={wine.type} className="h-44 w-36 rounded-2xl bg-stone-100" />
           <span className="mt-2 block text-xs text-stone-600 [overflow-wrap:anywhere]">{wine.winery}</span>
-          <span className="block text-sm font-semibold leading-5 text-stone-950 [overflow-wrap:anywhere]">{wine.name}</span>
+          <span className="block text-sm font-semibold leading-5 text-stone-950 [overflow-wrap:anywhere]">{cleanName192(wine).name}</span>
           {score !== null && <span className={`mt-1 inline-block rounded-full px-2 py-0.5 text-xs font-bold ${score >= 65 ? 'bg-emerald-50 text-emerald-900' : 'bg-stone-100 text-stone-800'}`}>{score}/100</span>}
         </button>; })}</div>
     </section>}
@@ -202,7 +203,7 @@ export const WineSheet142 = ({ row, profile, photo, vintage, actions, onRelated,
     </header>
     <div className="pt-4">
       <p className="text-sm text-stone-600 [overflow-wrap:anywhere]">{row.winery}</p>
-      <h3 className="text-2xl font-bold leading-8 [overflow-wrap:anywhere]">{name}</h3>
+      <h3 className="text-2xl font-bold leading-8 [overflow-wrap:anywhere]">{Object.values(cleanName192(row)).filter(Boolean).join(' ')}</h3>
       <p className="mt-1 flex flex-wrap gap-2">
         {(vintage || row.vintage) && <span className="inline-block rounded-full bg-stone-100 px-3 py-1 text-sm text-stone-700">{String(vintage || row.vintage)}</span>}
         {style164 && <span className="inline-flex items-center gap-1.5 rounded-full bg-red-50 px-3 py-1 text-sm font-semibold text-red-900" data-testid="style-word164"><span className="h-2 w-2 rounded-full bg-red-900" aria-hidden="true" /><span className="sr-only">Estilo Matchrim: </span>{style164}</span>}

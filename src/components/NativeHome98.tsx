@@ -1,3 +1,4 @@
+import { cleanName192 } from '@/utils/storeName192';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { leaning172, orderByLeaning172 } from '@/utils/recommendOrder172';
 import { useLocation, useNavigate } from 'react-router-dom';
@@ -104,10 +105,10 @@ export const NativeHome98 = ({ ownerId, hasProfile, loading, unavailable, exhaus
     const { result } = buildNativeRecommendation95(wine, profile);
     const own182 = fromList ? undefined : reasons182.get(String(wine.id));
     return <button key={String(wine.id)} type="button" className={`grid w-full min-w-0 grid-cols-[5.5rem_minmax(0,1fr)] items-center gap-4 p-3 text-left active:bg-stone-50 [html.matchrim-accessibility-text_&]:grid-cols-1 [html.matchrim-accessibility-text_&]:p-[14px] ${card150}`} onClick={event => { if (fromList) setAllOpen(false); onSelect(wine, fromList ? allButton.current ?? undefined : event?.currentTarget); }}
-      aria-label={`Ver por qué ${wine.name}${result.state === 'ready' ? `. Afinidad orientativa ${result.score} de 100` : '. Afinidad pendiente'}`}>
+      aria-label={`Ver por qué ${cleanName192(wine).name}${result.state === 'ready' ? `. Afinidad orientativa ${result.score} de 100` : '. Afinidad pendiente'}`}>
       <NativeWinePhoto98 src={wine.photo} name={wine.name} type={wine.type} className="h-32 w-[5.5rem] !rounded-xl" />
       <span className="block min-w-0">
-        <span className="block break-words text-base font-semibold leading-6">{wine.name}</span>
+        <span className="block break-words text-base font-semibold leading-6">{cleanName192(wine).name}</span>
         <span className="mt-1 flex min-w-0 items-center gap-1.5 text-xs leading-5 text-stone-500"><TypeDot150 type={wine.type} /><span className="min-w-0 break-words">{[wine.winery, wine.vintage, wine.type ? formatWineType(wine.type) : ''].filter(Boolean).join(' · ')}</span></span>
         {/* 172: three cards in a row said the same sentence with the same note; where the wine is from and its grapes tell them apart. */}
         {(wine.region || wine.grapes?.length) && <span className="block break-words text-xs leading-5 text-stone-500" data-testid="home-facts172">{[wine.region, wine.grapes?.slice(0, 2).join(', ')].filter(Boolean).join(' · ')}</span>}

@@ -32,6 +32,6 @@ export const vintageFacts192 = async (question: string, signal?: AbortSignal, wa
     const lines = await Promise.all(asked.years.map(async year => { const detail = await sheetOfYear192(wine, year, signal);
       if (!detail) return `- ${year}: Winerim no tiene ficha de esta añada.`;
       return `- ${year}: ${[detail.drink, detail.alcohol, yearLine192(detail, wine.name ?? '', year)].filter(Boolean).join('; ') || 'sin fechas de consumo'}`; }));
-    return lines.every(line => /no tiene ficha/.test(line)) ? '' : `Datos de Winerim sobre ${wine.name} (${wine.winery}), por añada. Úsalos para responder, di que son orientativos y no inventes los que faltan:\n${lines.join('\n')}`; };
+    return lines.every(line => /no tiene ficha/.test(line)) ? '' : `Datos de Winerim sobre ${wine.name} (${wine.winery}), por añada. Son una fuente disponible: da esas fechas al responder, di que son orientativas y no inventes lo que falte:\n${lines.join('\n')}`; };
   let timer: ReturnType<typeof setTimeout> | undefined;
   try { return (await Promise.race([read(), new Promise<string>(resolve => { timer = setTimeout(() => resolve(''), wait); })])).slice(0, 1800); } catch { return ''; } finally { clearTimeout(timer); } };

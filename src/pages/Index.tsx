@@ -1,3 +1,4 @@
+import { homeWines193 } from '@/utils/homeWines193';
 import { readHome192, saveHome192, type HomeSnapshot192 } from '@/utils/homeSnapshot192';
 import { useEffect, useMemo, useState } from 'react';
 import { Capacitor } from '@capacitor/core';
@@ -198,7 +199,7 @@ const Index = () => {
     })
       .then((wines) => {
         if (controller.signal.aborted) return;
-        const selection = selectUnseenWineRecommendations(wines, savedWines, Capacitor.isNativePlatform() ? 20 : 3);
+        const selection = selectUnseenWineRecommendations(Capacitor.isNativePlatform() ? homeWines193(wines) : wines, savedWines, Capacitor.isNativePlatform() ? 20 : 3);
         setRecommendations(selection.recommendations);
         if (Capacitor.isNativePlatform() && user && codeProfile) saveHome192({ owner: user.id, code: codeProfile, active: activeProfile, learning: learningInfo, wines: selection.recommendations });
         setRecommendationsExhausted(selection.exhausted);

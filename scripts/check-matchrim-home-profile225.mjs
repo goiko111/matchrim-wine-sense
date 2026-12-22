@@ -31,6 +31,7 @@ const mount = ({ native = true, owner = 'qa-current', profile = null, profileErr
     cellarTrainingRows: value => value, generateMatchrimCode: value => JSON.stringify(value),
     selectUnseenWineRecommendations: wines => ({ recommendations: wines, exhausted: false }),
     fetchWinesByAttributes: async value => { requests.push(value); return recommendationsPending ? new Promise(() => {}) : []; },
+    homeWines193: wines => wines,
     readHome192: owner => kept && kept.owner === owner ? kept : null, saveHome192: value => saved.push(value), // 192: the last good Home, kept on the phone
     localStorage: { setItem: (...args) => storageWrites.push(args) }, NativeAppHome: () => null,
     useState: initial => { const i = cursor++; if (!(i in slots)) slots[i] = typeof initial === 'function' ? initial() : initial;
