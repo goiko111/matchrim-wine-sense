@@ -305,3 +305,12 @@ Lecturas públicas de Winerim, despacio y con caché (al ir rápido respondió �
 - **50. aiRIM nombra uvas sin decir que lo son** (lo que quedaba del hallazgo 3). Bajo la respuesta sale «Palabras de esta
   respuesta»: las uvas y palabras que usa, cada una con su explicación al tocarla. «Sé bastante» no la ve. El texto de
   aiRIM no se toca y no hay ninguna consulta más.
+
+## La 194: dos callejones sin salida (22/12)
+
+- **51. Saber qué es una uva no llevaba a ningún vino.** Al tocar una uva bajo la respuesta de aiRIM sale «Ver vinos de…»,
+  que abre el buscador de Inicio con esa uva. Comprobado con Winerim real: hay vinos para las 21 uvas explicadas. Si se busca
+  solo una uva van antes los vinos del país del teléfono, cuando los hay entre los que devuelve Winerim: con «tempranillo»
+  pasan delante los de Rioja; con «merlot» y «chardonnay» ese día no vino ninguno español.
+- **52. Buscar «vino barato» o «tinto para carne» no daba nada.** Ahora ofrece preguntárselo a aiRIM, que se abre con lo
+  escrito en la caja y sin enviarlo.
