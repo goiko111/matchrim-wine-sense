@@ -16,11 +16,13 @@ const read = (file: string) => fs.readFileSync(new URL(`../${file}`, import.meta
 const sheet = read('src/components/WineSheet142.tsx'); assert.match(sheet, /level189 !== 'starting' && year && <Vintages192/); assert.match(sheet, /sheetOfYear192\(row, asked192\)/); assert.match(sheet, /looking192 \? 'Buscando la ficha de su añada…'/);
 const save = read('src/components/NativeSaveChoice142.tsx'); assert.match(save, /Cambiar mi valoración/); assert.match(save, /<NativeWineNote139 key=\{note192\.id\}/);
 assert.match(read('src/utils/bottleAdvice191.ts'), /loadVintages192\(row, signal\)/);
-// 4 · preguntas a aiRIM con vino y añadas
-const q = (text: string) => { const found = vintageQuestion192(text); return found && `${found.name}|${found.years.join(',')}`; };
-assert.equal(q('Roda I Reserva 2016 y 2019, ¿en qué se diferencian y cuál abro antes?'), 'Roda I Reserva|2016,2019'); assert.equal(q('¿Qué diferencia hay entre el Muga Reserva 2019 y el 2021?'), 'Muga Reserva|2019,2021');
-assert.equal(q('Tengo una botella de Vega Sicilia Único 2013, ¿la abro ya?'), 'Vega Sicilia Único|2013'); assert.equal(q('¿Abro antes el 2016 o el 2019 de Roda I Reserva?'), 'Roda I Reserva|2016,2019');
-assert.equal(q('¿Qué vino pido con un entrecot?'), null); assert.equal(q('¿Qué tal fue 2019?'), null); assert.equal(q('¿Fue buena la añada 2019 en Rioja?'), null);
+// 4 · preguntas a aiRIM con vino y añadas: el nombre está entre las lecturas que se comprueban en Winerim
+const q = (text: string, name: string, years: string) => { const found = vintageQuestion192(text, 2026); assert.ok(found?.names.includes(name) && found.years.join(',') === years, `${text} → ${JSON.stringify(found)}`); };
+q('Roda I Reserva 2016 y 2019, ¿en qué se diferencian y cuál abro antes?', 'Roda I Reserva', '2016,2019'); q('¿Qué diferencia hay entre el Muga Reserva 2019 y el 2021?', 'Muga Reserva', '2019,2021');
+q('Tengo una botella de Vega Sicilia Único 2013, ¿la abro ya?', 'Vega Sicilia Único', '2013'); q('¿Abro antes el 2016 o el 2019 de Roda I Reserva?', 'Roda I Reserva', '2016,2019');
+q('¿Está bueno ya un Pintia 2020?', 'Pintia', '2020'); q('Tengo dos botellas de Alión, una 2019 y otra 2021. ¿Cuál abro primero?', 'Alión', '2019,2021'); q('¿Merece la pena guardar el Viña Ardanza 2017?', 'Viña Ardanza', '2017');
+q('Quiero un vino parecido al Mauro 2022', 'Mauro', '2022'); q('¿Qué diferencia hay entre 2016 y 2019 en Roda I?', 'Roda I', '2016,2019'); q('Compré Muga Selección Especial (2019) y no sé si decantarlo', 'Muga Selección Especial', '2019'); q('¿Aguanta el Viñas del Vero Crianza 2018?', 'Viñas del Vero Crianza', '2018');
+for (const text of ['¿Qué vino pido con un entrecot?', '¿Qué tal fue 2019?', '¿Fue buena la añada 2019 en Rioja?', 'En 2024 probé un Protos y me encantó', '¿Tomamos algo en 2031?']) assert.equal(vintageQuestion192(text, 2026), null, text);
 assert.match(read('src/components/AiRimConversation.tsx'), /const vintages192 = isNative \? await vintageFacts192\(question, controller\.signal\) : ''/);
 // 5 · Inicio sin conexión: lo último guardado, solo de su dueño, completo y de menos de treinta días
 const store = new Map<string, string>(); Object.assign(globalThis, { localStorage: { getItem: (key: string) => store.get(key) ?? null, setItem: (key: string, value: string) => void store.set(key, value), removeItem: (key: string) => void store.delete(key), key: (index: number) => [...store.keys()][index] ?? null, get length() { return store.size; } } });
