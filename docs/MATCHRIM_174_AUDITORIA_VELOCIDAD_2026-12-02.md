@@ -767,3 +767,11 @@ máxima y un intento de j10 caducaron en puntos distintos, con el Mac casi sin m
 
 Para la próxima: el guion `distribute-matchrim<N>.mjs` lleva el número de build en varias comprobaciones (cambiarlas todas), y
 al subir el código del repositorio tiene que ser el de esa build: no traer la siguiente hasta después de subir.
+
+## Build 193 subida a TestFlight (22/12, 09:56)
+
+Fuente bca0450. Autonomía nivel 2 («Sí, sin preguntar»). Apple confirmó la recepción
+(`qa-artifacts/testflight193-20261222/upload193-r1`); que se pueda instalar no está confirmado hasta que la procese. Lleva el
+buscador que enseña los vinos de cada bodega, el orden de Inicio y las palabras de aiRIM explicadas (hallazgos 44–50 en
+`docs/MATCHRIM_186_QA_IPHONE_185_2026-12-17.md`). QA nativo r404–r407 bien, archive193-r1 firmado. Las 21 baterías a letra normal
+y las 5 a letra máxima, limpias a la primera. Sin probar en el iPhone.
