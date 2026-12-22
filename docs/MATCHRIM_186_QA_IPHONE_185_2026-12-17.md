@@ -30,8 +30,8 @@ test de gustos, compartir, estilos, horizontal, letra máxima, modo oscuro y sin
 |---|---|---|---|---|
 | 1 | Grave | Experta | Roda I Reserva 2020 valorado desde la búsqueda: en Mis vinos la ficha enseñaba el texto, el alcohol (13,5 %) y «Mejor en 2022–2030 (bebible 2017–2034)» de otra añada bajo la etiqueta «Añada 2020». | Arreglado en la rama (abajo) |
 | 2 | Media | Experta | En Mis vinos no se puede corregir la añada de un vino guardado (ni desde «Más opciones»). | Arreglado (187) |
-| 3 | Media | Empieza | aiRIM, a «No sé de vino, ¿por dónde empiezo?»: recomienda «godello» y «mencia» (sin tilde) y habla de taninos y acidez sin explicar nada ni decir qué hacer después. | Pendiente (servidor) |
-| 4 | Media | Todas | aiRIM dice «Por lo que me cuentas, ese estilo parece encajar…» cuando la persona no ha contado nada: lo saca del perfil. | Pendiente (servidor) |
+| 3 | Media | Empieza | aiRIM, a «No sé de vino, ¿por dónde empiezo?»: recomienda «godello» y «mencia» (sin tilde) y habla de taninos y acidez sin explicar nada ni decir qué hacer después. | Arreglado (función desplegada tras la 186) |
+| 4 | Media | Todas | aiRIM dice «Por lo que me cuentas, ese estilo parece encajar…» cuando la persona no ha contado nada: lo saca del perfil. | Arreglado (función desplegada tras la 186) |
 | 5 | Media | Todas | El texto de aiRIM recomienda godello y mencía y debajo salen tres vinos del catálogo que son otra cosa (clarete, cava rosado, tinto de Conca de Barberà). Ya estaba preguntado a Goiko. | Decisión abierta |
 | 6 | Media | Experta | aiRIM, a «Roda I Reserva 2016 y 2019, ¿en qué se diferencian y cuál abro antes?»: respuesta genérica («el 2016 probablemente más evolucionado»), sin usar las fichas de esas añadas que Winerim sí tiene. | Arreglado en la 192 (en la app) |
 | 7 | Baja | Experta | La ficha dice «Es más dulce de lo que sueles preferir, por poco» de un tinto seco (dulzor 2 frente a 1). | Arreglado (187) |
