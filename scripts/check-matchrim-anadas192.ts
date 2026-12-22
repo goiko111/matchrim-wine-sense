@@ -16,6 +16,7 @@ const read = (file: string) => fs.readFileSync(new URL(`../${file}`, import.meta
 const sheet = read('src/components/WineSheet142.tsx'); assert.match(sheet, /level189 !== 'starting' && year && <Vintages192/); assert.match(sheet, /sheetOfYear192\(row, asked192\)/); assert.match(sheet, /looking192 \? 'Buscando la ficha de su añada…'/);
 const save = read('src/components/NativeSaveChoice142.tsx'); assert.match(save, /Cambiar mi valoración/); assert.match(save, /<NativeWineNote139 key=\{note192\.id\}/);
 assert.match(read('src/utils/bottleAdvice191.ts'), /loadVintages192\(row, signal\)/);
+assert.equal(yearLine192({ climate: 'Suelos pobres. El año 2020 en la D.O. Toro fue cálido. Otra frase.' } as never, 'Pintia', '2020')?.replace(/\u00a0/g, ' '), 'El año 2020 en la D.O. Toro fue cálido.');
 // 4 · preguntas a aiRIM con vino y añadas: el nombre está entre las lecturas que se comprueban en Winerim
 const q = (text: string, name: string, years: string) => { const found = vintageQuestion192(text, 2026); assert.ok(found?.names.includes(name) && found.years.join(',') === years, `${text} → ${JSON.stringify(found)}`); };
 q('Roda I Reserva 2016 y 2019, ¿en qué se diferencian y cuál abro antes?', 'Roda I Reserva', '2016,2019'); q('¿Qué diferencia hay entre el Muga Reserva 2019 y el 2021?', 'Muga Reserva', '2019,2021');

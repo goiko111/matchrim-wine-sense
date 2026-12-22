@@ -17,8 +17,9 @@ export const sheetOfYear192 = async (wine: WineRow192, year: string | number, si
   const row = (await loadVintages192(wine, signal)).find(item => String(item.vintage) === String(year)); if (!row) return null;
   const detail = await loadWinerimDetail142(row.id!, row.slugname!); return detail && (!detail.vintage || detail.vintage === String(year)) ? detail : null; };
 /** The first sentence about that year's weather, only when the text does speak of that year. */
+// «D.O. Toro» does not end a sentence.
 export const yearLine192 = (detail: Pick<WinerimDetail142, 'climate'>, name: string, year: string | number): string | null => { const climate = detail.climate ?? ''; if (!climate || textVintage191([climate], name, year)) return null;
-  const line = climate.split(/(?<=[.!?])\s+/).find(text => text.includes(String(year))); return line && line.length <= 320 ? line : null; };
+  const line = climate.replace(/\b(D\. ?O\. ?(?:Ca\.|P\.)?|aprox\.|St\.)\s+/g, '$1\u00a0').split(/(?<=[.!?])[ \t\n]+/).find(text => text.includes(String(year))); return line && line.length <= 320 ? line : null; };
 export type VintageLine192 = { year: string; alcohol: string | null; drink: string | null; climate: string | null; row: WineRow192 };
 /** What Winerim says of up to five vintages, the bottle's own among them; a sheet of another year than its row is left out. */
 export const compareVintages192 = async (wine: WineRow192, own: string | number | null | undefined, signal?: AbortSignal): Promise<VintageLine192[]> => {
