@@ -339,3 +339,25 @@ Una lectura independiente del código de la 191 a la 195 encontró siete fallos;
 - **60. El tipo de vino se perdía al guardar desde Inicio o tras escanear.** Se guarda con el vino cuando Winerim lo da.
 - **61. «Tinto Fino» se tomaba por un generoso y «Château La Rose» por un rosado.**
 
+## 196: lo guardado no se pisa
+
+Las 194 y 195 no se subieron: la 196 las contiene. Una segunda lectura independiente, solo sobre pérdida de datos, encontró
+ocho casos; comprobados en el código y arreglados. Todos venían de antes de hoy, también en la 190.
+
+- **62. «Cambiar» el sitio de un vino borraba el precio y ponía la fecha de hoy.** El formulario abre con lo que ya había.
+- **63. «Lo tengo en casa» sobre un vino ya guardado dejaba 1 botella, hubiera las que hubiera.** Se respetan y lo dice.
+- **64. Una nota recién guardada parecía perdida al reabrir la ficha**, y escribir encima la borraba.
+- **65. Si fallaba el guardado al iniciar sesión, el vino y su valoración desaparecían sin aviso.** Espera al siguiente intento.
+- **66. Una añada distinta podía cambiar la valoración de otra.** Manda la añada; si a una le falta, solo se toma por la misma
+  cuando no pisa nada (`src/utils/sameSaved196.ts`). «Por probar» ya no dice que guarda lo que sigue en Probados.
+- **67. El test hecho antes de crear la cuenta se borraba al entrar.** Ahora Inicio pregunta si es suyo. Las cartas guardadas
+  sin cuenta pasan a la cuenta.
+- **68. La carta guardada número 13 echaba a la más antigua, y dos con el mismo nombre escrito a mano se pisaban.** Hasta 40
+  cartas de 300 líneas; al llegar al máximo avisa.
+- **69. Si no se podía leer el borrador de «Comida y vino», la pantalla vacía lo sustituía.**
+- **70. La letra grande se perdía si la página volvía a cargarse** (iOS la cierra con poca memoria) hasta cerrar la app. Las
+  baterías «a letra máxima» medían letra normal después de cada recarga; la herramienta ya lo repone y avisa.
+- **71. «¿Dónde lo tomaste?» no se podía leer con la letra máxima.**
+
+`scripts/check-matchrim-datos196.ts`, batería `ux196` (10) y `recarga196`.
+

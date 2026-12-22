@@ -28,7 +28,7 @@ export const CellarWhere163 = ({ mode, place, kind, price, date, busy, onSave }:
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogContent className="matchrim-native-cellar-dialog left-0 top-0 h-[100dvh] max-h-[100dvh] w-screen min-w-0 max-w-none translate-x-0 translate-y-0 grid-cols-[minmax(0,1fr)] overflow-x-hidden overflow-y-auto rounded-none pb-[calc(1.5rem+var(--matchrim-safe-bottom))] pt-[calc(1.5rem+var(--matchrim-safe-top))]">
         <DialogHeader className="sr-only"><DialogTitle>{ASK[mode]}</DialogTitle><DialogDescription>Sitio, precio y fecha de este vino.</DialogDescription></DialogHeader>
-        {open && <NativeWherePanel162 mode={mode} onCancel={() => setOpen(false)} onConfirm={data => { void onSave(data).then(done => { if (done) setOpen(false); }); }} />}
+        {open && <NativeWherePanel162 mode={mode} initial={{ place, kind, price, date }} onCancel={() => setOpen(false)} onConfirm={data => { void onSave(data).then(done => { if (done) setOpen(false); }); }} />}
       </DialogContent>
     </Dialog>
   </section>;

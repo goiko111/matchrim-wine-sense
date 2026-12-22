@@ -2,11 +2,18 @@ import UIKit
 import Capacitor
 
 class MatchrimBridgeViewController: CAPBridgeViewController {
+    private var loadingObserver196: NSKeyValueObservation?
+
     override func capacitorDidLoad() {
         super.capacitorDidLoad()
         bridge?.registerPluginInstance(MatchrimOCRPlugin106())
         bridge?.registerPluginInstance(MatchrimPlacesPlugin162())
         applyPreferredContentSize()
+        // 196: the size is written on the page, so a page that loads again (iOS closes it when memory is short, or the
+        // person taps «Reintentar») went back to the normal text until the app was closed.
+        loadingObserver196 = webView?.observe(\.isLoading) { [weak self] web, _ in
+            if !web.isLoading { DispatchQueue.main.async { self?.applyPreferredContentSize() } }
+        }
         NotificationCenter.default.addObserver(
             self,
             selector: #selector(matchrimContentSizeCategoryDidChange),

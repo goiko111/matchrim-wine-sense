@@ -1,3 +1,4 @@
+import { AnonymousTest196 } from '@/components/AnonymousTest196';
 import { leaveAiRimDraft194 } from '@/utils/airimDraft194';
 import { cleanName192 } from '@/utils/storeName192';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
@@ -201,6 +202,7 @@ export const NativeHome98 = ({ ownerId, hasProfile, loading, unavailable, exhaus
           {recommendations.slice(0, 3).map(wine => renderWine(wine))}
           {leftOut195 && <p className="text-sm leading-6 text-stone-600" data-testid="home-left-out195">{leftOut195} Si cambias de opinión, valóralos otra vez en Mis vinos.</p>}
         </div> : !hasProfile ? <div className="rounded-xl bg-red-950 p-5 text-white" data-testid="native-home-taste137">
+          {ownerId && <AnonymousTest196 onDone={onRetry} />}
           <p className="text-base leading-6">Para decirte si un vino te va a gustar necesitamos conocer tu paladar. No hace falta saber de vino: son 20 preguntas sobre sabores que ya conoces, como el café, el limón o el picante.</p>
           <button type="button" className="mt-4 flex min-h-12 w-full items-center justify-center gap-2 rounded-md bg-white px-4 py-3 font-semibold text-red-950" aria-label="Conocer mis gustos" onClick={() => navigate('/matchrim')}>
             Conocer mis gustos · 2 min<ArrowRight className="h-5 w-5" aria-hidden="true" />

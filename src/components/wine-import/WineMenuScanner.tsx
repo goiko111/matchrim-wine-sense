@@ -2773,7 +2773,7 @@ const WineMenuScannerSession = ({
               }}>
                 <ChefHat className="mr-2 h-4 w-4 shrink-0" />Maridar con la carta de comida
               </Button>}
-              {isNative && <SaveMenu162 key={scannedWines.length} ownerId={user?.id ?? null} wines={scannedWines as unknown as Record<string, unknown>[]} restaurantName={restaurantName || opened163?.place.name} place={opened163?.place ?? null} />}
+              {isNative && <SaveMenu162 key={scannedWines.length} ownerId={user?.id ?? null} wines={scannedWines as unknown as Record<string, unknown>[]} restaurantName={restaurantName || opened163?.place.name} place={opened163?.place ?? null} replaceId={opened163?.id} />}
               {!hasProfile && !isNative && (
                 <Badge variant="outline" className="gap-1">
                   <AlertCircle className="h-3 w-3" />

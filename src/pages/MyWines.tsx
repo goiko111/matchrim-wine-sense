@@ -18,7 +18,7 @@ import { listSavedMenus162 } from '@/utils/savedMenus162';
 import { NativeCellarItem98 } from '@/components/NativeCellarItem98';
 import { deleteOwnWinePhoto133, moveOwnWinePhoto195 } from '@/utils/ownWinePhoto133';
 import { readNativeWineDraft98, takeSignedOutWineDraft134 } from '@/utils/nativeWineDraft98';
-import { settlePendingSave160 } from '@/utils/pendingSave160';
+import { pendingLine196, settlePendingSave160 } from '@/utils/pendingSave160';
 import { savePending160 } from '@/components/NativeSaveChoice142';
 import { safeWineImageUrl98 } from '@/utils/wineImage98';
 import { cellarAffinityView, makeCellarCatalogEvidence, readCellarInitialAffinity, readCellarSensoryEvidence, withCellarInitialAffinity } from '@/utils/bodegaAffinity';
@@ -438,7 +438,7 @@ const MyWinesForOwner = () => {
 	      return;
 	    }
 	    // 160: a wine chosen before signing up (the sign-up path does not pass through the sign-in screen) is saved before the list loads.
-	    void settlePendingSave160(user.id, savePending160).then(done => { if (done) toast.success(`«${done.wine.name}» guardado en tus vinos`); loadWines(); });
+	    void settlePendingSave160(user.id, savePending160).then(done => { if (done) toast.success(`«${done.wine.name}» guardado en tus vinos`); else { const waits = pendingLine196(); if (waits) toast.error(waits); } loadWines(); });
 	    return () => {
         wineLoadController.current?.abort();
         countLoadController.current?.abort();
@@ -2189,7 +2189,7 @@ const MyWinesForOwner = () => {
                     style={isNative ? { gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 20rem), 1fr))' } : undefined}>
                     {filteredWines.map((wine, index) => (
                       <NativeCellarItem98 key={wine.id} native={isNative} wine={wine} snapshot={cellarProfile} resolveImage={index < 4} sheet={isNative ? nativeSheet141(wine) : undefined}
-                        onRate={isNative ? rating => { void handleRating(wine.id, rating); } : undefined} rateBusy={savingWineActions.has(wine.id)}>
+                        onRate={isNative ? rating => { void handleRating(wine.id, rating); } : undefined} rateBusy={savingWineActions.has(wine.id)} onNote196={note => setWines(current => current.map(item => item.id === wine.id ? { ...item, personal_note: note } : item))}>
                       {/* 141: this card is the web view. On iOS NativeCellarItem98 shows its own sheet built from `sheet`
                           and does not render it, so the isNative branches left inside are no longer reached. */}
                       <Card key={wine.id} className="relative group">

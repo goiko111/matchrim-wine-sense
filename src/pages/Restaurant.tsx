@@ -130,17 +130,21 @@ const RestaurantSession = ({ owner }: { owner: string }) => {
     stateRef.current = next;
     setState(next);
   };
+  const unread196 = useRef(false);
   useEffect(() => {
     mounted.current = true;
-    readRestaurantSession91(owner).then(saved => {
+    unread196.current = false;
+    readRestaurantSession91(owner).catch(() => new Promise<void>(done => setTimeout(done, 400)).then(() => readRestaurantSession91(owner))).then(saved => {
       if (!mounted.current) return;
       if (saved) { stateRef.current = saved; setState(saved); }
-    }).catch(() => { if (mounted.current) setStorageError('El borrador local no está disponible. Conserva las cartas hasta terminar.'); })
+    }).catch(() => { unread196.current = true; if (mounted.current) setStorageError('El borrador local no está disponible. Conserva las cartas hasta terminar.'); })
       .finally(() => { if (mounted.current) setReady(true); });
     return () => { mounted.current = false; request.current?.abort(); };
   }, [owner]);
   useEffect(() => {
     if (!ready) return;
+    // 196: a draft that could not be read is not replaced by the empty screen that followed.
+    if (unread196.current && state.documents.length === 0 && state.rows.length === 0) { setSavingDraft(false); return; }
     // Store each file once and serialize lightweight metadata immediately; a
     // debounce would lose a just-added document on an immediate reopen.
     persist.current = persist.current.catch(() => {}).then(() => writeRestaurantSession91(owner, state))

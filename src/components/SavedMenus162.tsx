@@ -3,7 +3,7 @@ import { BookmarkPlus, Check, MapPin, ScrollText, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { PlaceField162 } from '@/components/PlaceField162';
 import { googleMapUrl163, placeMapUrl162, type Place162 } from '@/utils/places162';
-import { listSavedMenus162, removeSavedMenu162, saveMenu162, type SavedMenu162 } from '@/utils/savedMenus162';
+import { listSavedMenus162, removeSavedMenu162, saveMenu162, savedMenusFull196, type SavedMenu162 } from '@/utils/savedMenus162';
 
 // 163 (owner: «me estás usando Maps de Apple, ¿y qué pasa con Google?»): both maps, the person chooses.
 export const MapLinks163 = ({ place }: { place: Place162 }) => <span className="flex shrink-0 flex-wrap items-center gap-x-3 text-sm font-semibold" data-testid="map-links163">
@@ -12,9 +12,9 @@ export const MapLinks163 = ({ place }: { place: Place162 }) => <span className="
 </span>;
 
 // 162: keep a wine list that was read, with its restaurant, on this phone; open it again; find it on the map.
-export const SaveMenu162 = ({ ownerId, wines, restaurantName, place: known }: { ownerId: string | null; wines: readonly Record<string, unknown>[]; restaurantName?: string | null; place?: Place162 | null }) => {
+export const SaveMenu162 = ({ ownerId, wines, restaurantName, place: known, replaceId }: { replaceId?: string; ownerId: string | null; wines: readonly Record<string, unknown>[]; restaurantName?: string | null; place?: Place162 | null }) => {
   const [open, setOpen] = useState(false), [typed, setTyped] = useState(restaurantName ?? ''), [picked, setPicked] = useState<Place162 | null>(known ?? null);
-  const [saved, setSaved] = useState<SavedMenu162 | null>(null), [failed, setFailed] = useState(false);
+  const [saved, setSaved] = useState<SavedMenu162 | null>(null), [failed, setFailed] = useState(false), [full, setFull] = useState(false);
   if (saved) return <p role="status" className="flex min-h-11 items-center gap-2 rounded-2xl bg-emerald-50 px-3 text-sm font-medium text-emerald-900 [html.matchrim-accessibility-text_&]:flex-wrap [html.matchrim-accessibility-text_&]:px-[12px] [html.matchrim-accessibility-text_&]:py-[8px]" data-testid="menu-saved162">
     <Check className="h-4 w-4 shrink-0" aria-hidden="true" /><span className="min-w-0 flex-1 [overflow-wrap:anywhere]">Carta de {saved.place.name} guardada. La tienes en Mis vinos › Cartas.</span>
     <MapLinks163 place={saved.place} /></p>;
@@ -29,11 +29,12 @@ export const SaveMenu162 = ({ ownerId, wines, restaurantName, place: known }: { 
     <h4 id="menu-save162-title" className="text-base font-semibold text-stone-950">¿De qué restaurante es esta carta?</h4>
     <p className="text-sm leading-5 text-stone-600">La guardamos en este iPhone con sus {wines.length} vinos, para volver a ella sin fotografiarla.</p>
     <PlaceField162 id="menu-place162" placeholder="Nombre y ciudad" typed={typed} onTyped={setTyped} picked={picked} onPicked={setPicked} />
+    {full && <p role="alert" className="text-sm text-red-800" data-testid="menus-full196">Tienes 40 cartas guardadas, el máximo. Quita alguna en Mis vinos › Cartas y guarda esta.</p>}
     {failed && <p role="alert" className="text-sm text-red-800">No se ha podido guardar: el iPhone no tiene espacio para la app.</p>}
     <div className="grid grid-cols-2 gap-2">
       <Button type="button" variant="ghost" className="min-h-12 rounded-full" onClick={() => setOpen(false)}>Ahora no</Button>
       <Button type="button" disabled={!place} className="min-h-12 rounded-full bg-red-900 hover:bg-red-950" data-testid="menu-save-confirm162"
-        onClick={() => { if (!place) return; const done = saveMenu162(ownerId, place, wines); if (done) setSaved(done); else setFailed(true); }}>Guardar</Button>
+        onClick={() => { if (!place) return; if (savedMenusFull196(ownerId, replaceId)) { setFull(true); return; } const done = saveMenu162(ownerId, place, wines, undefined, replaceId); if (done) setSaved(done); else setFailed(true); }}>Guardar</Button>
     </div>
   </section>;
 };

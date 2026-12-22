@@ -1,3 +1,6 @@
+import { adoptMenus196 } from './savedMenus162';
+import { dropAnonymousTest196, keepAnonymousTest196 } from './anonymousTest196';
+
 const OWNER_KEY = 'matchrim.local_profile_owner.v1';
 const PRIVATE_KEYS = [
   'matchrim_quiz_result', 'matchrim_quiz_answers', 'matchrim_test_completed',
@@ -20,6 +23,10 @@ export const reconcileMatchrimLocalOwner = (userId: string | null, signedOut = f
     const owner = localStorage.getItem(OWNER_KEY);
     const next = userId || 'anonymous';
     // Never silently import another account's cached taste or scan history.
+    // 196: a test done on this phone before signing in was erased here without a word. It is set aside for the person who
+    // signs in next, who is asked (Home) before it is used; the lists kept without an account follow them.
+    if (!signedOut && owner === 'anonymous' && userId) { keepAnonymousTest196(); adoptMenus196(userId); }
+    if (signedOut) dropAnonymousTest196();
     if (signedOut || (owner !== null && owner !== next) || (owner === null && userId)) {
       PRIVATE_KEYS.forEach(key => localStorage.removeItem(key));
       const feedbackKeys: string[] = [];

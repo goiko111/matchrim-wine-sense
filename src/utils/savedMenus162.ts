@@ -3,10 +3,11 @@ import type { Place162 } from './places162';
 // 162 (owner's video of the 159: «me gustaría guardar la carta con su restaurante y encontrarla en el mapa»). A wine
 // list that was read is kept ON THIS PHONE with the restaurant the person names, so it can be opened again without
 // photographing it and found on the map. Nothing goes to a server: sharing lists between phones or people needs
-// development and the owner's decision. The photo is not kept, only the lines read. Twelve lists at most.
+// development and the owner's decision. The photo is not kept, only the lines read. 196: forty lists of three hundred lines; the oldest
+// one left without a word when the thirteenth was saved.
 export type SavedMenu162 = { id: string; at: number; place: Place162; wines: Record<string, unknown>[] };
 const KEY = (owner: string | null) => `matchrim.saved_menus.v1.${owner ?? 'anon'}`;
-const MAX_MENUS = 12, MAX_WINES = 150;
+const MAX_MENUS = 40, MAX_WINES = 300;
 const valid = (value: unknown): value is SavedMenu162 => { const item = value as SavedMenu162;
   return Boolean(item) && typeof item === 'object' && typeof item.id === 'string' && typeof item.at === 'number'
     && Boolean(item.place) && typeof item.place.name === 'string' && item.place.name.length > 0 && Array.isArray(item.wines) && item.wines.length > 0; };
@@ -18,12 +19,18 @@ export const listSavedMenus162 = (owner: string | null): SavedMenu162[] => {
 const write = (owner: string | null, menus: SavedMenu162[]) => { try { globalThis.localStorage?.setItem(KEY(owner), JSON.stringify(menus.slice(0, MAX_MENUS))); return true; } catch { return false; } };
 /** Lines as read, without what belonged to the photo (its position, its page) or to the screen. */
 const strip = (wine: Record<string, unknown>) => { const { posicion: _p, pagina141: _g, ...rest } = wine; return rest; };
-export const saveMenu162 = (owner: string | null, place: Place162, wines: readonly Record<string, unknown>[], now = Date.now()): SavedMenu162 | null => {
+export const saveMenu162 = (owner: string | null, place: Place162, wines: readonly Record<string, unknown>[], now = Date.now(), replaceId?: string): SavedMenu162 | null => {
   const name = place.name.replace(/\s+/g, ' ').trim().slice(0, 120);
   if (!name || !wines.length) return null;
-  const same = (item: SavedMenu162) => item.place.name.toLowerCase() === name.toLowerCase() && item.place.address === place.address;
+  const same = (item: SavedMenu162) => item.id === replaceId || (Boolean(place.address) && item.place.name.toLowerCase() === name.toLowerCase() && item.place.address === place.address);
   const menu: SavedMenu162 = { id: `m${now.toString(36)}`, at: now, place: { ...place, name }, wines: wines.slice(0, MAX_WINES).map(strip) };
-  // The same restaurant saved again replaces its earlier list.
+  // The same restaurant saved again replaces its earlier list: the one that was open, or one with the same address. 196: a
+  // name typed by hand is not enough (two branches of a chain kept only the last).
   return write(owner, [menu, ...listSavedMenus162(owner).filter(item => !same(item))]) ? menu : null;
 };
+/** 196: the lists kept before signing in follow the person into their account (they were left under nobody's name). */
+export const adoptMenus196 = (owner: string) => { const loose = listSavedMenus162(null); if (!loose.length) return;
+  const mine = listSavedMenus162(owner); if (mine.length + loose.length > MAX_MENUS) return;
+  if (write(owner, [...mine, ...loose].sort((a, b) => b.at - a.at))) try { globalThis.localStorage?.removeItem(KEY(null)); } catch { /* they stay where they were */ } };
+export const savedMenusFull196 = (owner: string | null, replaceId?: string) => listSavedMenus162(owner).filter(item => item.id !== replaceId).length >= MAX_MENUS;
 export const removeSavedMenu162 = (owner: string | null, id: string) => { write(owner, listSavedMenus162(owner).filter(item => item.id !== id)); };

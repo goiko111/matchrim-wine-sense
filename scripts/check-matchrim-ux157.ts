@@ -39,8 +39,8 @@ test('A wine can be rated from the list with the page\'s own handler', () => {
 
 test('The label photo stays with a wine saved from the scan sheet or kept without a Winerim sheet', () => {
   const save = read('src/components/NativeSaveChoice142.tsx');
-  assert.match(save, /if \(row\) await saveOwnWinePhoto133\(row\.id, wine\.labelPhoto\);/);
-  assert.match(save, /if \(wine\.labelPhoto && !wine\.photo\) void saveOwnWinePhoto133\(had\.id, wine\.labelPhoto\);/);
+  assert.match(save, /if \(!error && id\) keepPhoto\(id\);/);
+  assert.match(save, /if \(wine\.labelPhoto && !wine\.photo\) void readOwnWinePhoto133\(id\)\.then\(own => own \? false : saveOwnWinePhoto133\(id, wine\.labelPhoto\)\)/);
   assert(!/image_url: wine\.labelPhoto/.test(save), 'never uploaded');
   assert.match(read('src/components/wine-import/KeepUnlisted156.tsx'), /source: 'label', labelPhoto \}\}/);
   const scanner = read('src/components/wine-import/MultiWineLabelScanner.tsx');

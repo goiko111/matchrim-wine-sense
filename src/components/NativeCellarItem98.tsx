@@ -42,11 +42,13 @@ interface Props {
   sheet?: NativeCellarSheet141;
   // 157: rating straight from the list (the owner's OK to «valorar desde la lista»): same handler as the sheet.
   onRate?: (rating: 'love' | 'ok' | 'not_for_me') => void;
+  /** 196: a note saved in the sheet reaches the list at once. */
+  onNote196?: (note: string | null) => void;
   rateBusy?: boolean;
   children: ReactNode;
 }
 
-export const NativeCellarItem98 = ({ native, wine, snapshot, resolveImage, sheet, onRate, rateBusy, children }: Props) => {
+export const NativeCellarItem98 = ({ native, wine, snapshot, resolveImage, sheet, onRate, onNote196, rateBusy, children }: Props) => {
   const [open, setOpen] = useState(false);
   const [resolved, setResolved] = useState<{ key: string; url: string } | null>(null);
   const identityKey = JSON.stringify([wine.name, wine.producer, wine.vintage]);
@@ -176,7 +178,7 @@ export const NativeCellarItem98 = ({ native, wine, snapshot, resolveImage, sheet
           {sheet?.twin}
           {/* 151: an unrated wine asks for its rating in the one dark block of the sheet (the request went unnoticed among white cards). */}
           <div className={wine.rating ? `${card143} p-4` : 'rounded-2xl bg-red-950 p-4 shadow-[0_10px_22px_-12px_rgba(69,10,10,.7)] [&_p]:!text-white [&_p_span]:!text-white/80'} data-testid="native-cellar-rate141" data-ask151={wine.rating ? undefined : ''}>{sheet?.rate}</div>
-          <div className={`${card143} [&>section]:border-0`}><NativeWineNote139 wineId={wine.id} initial={wine.personal_note} /></div>
+          <div className={`${card143} [&>section]:border-0`}><NativeWineNote139 wineId={wine.id} initial={wine.personal_note} onSaved={onNote196} /></div>
           {/* 143: the estimate's reasons come from the store match the row already has: no second lookup, nothing saved. */}
           {ready && <section className={`${card143} px-4 py-2`} aria-label="Por qué" data-testid="native-cellar-why143">
             <WhyLines144 dimensions={ready.dimensions} note="Estimación con los datos de Winerim. Compara el estilo del vino con tus gustos; no es una nota de calidad." />

@@ -19,32 +19,35 @@ const KINDS: Record<Mode, ReadonlyArray<readonly [Kind, string, typeof Home]>> =
 };
 const today = () => { const now = new Date(); return new Date(now.getTime() - now.getTimezoneOffset() * 60_000).toISOString().split('T')[0]; };
 
-export const NativeWherePanel162 = ({ mode, onConfirm, onCancel }: { mode: Mode; onConfirm: (data: WhereData162) => void; onCancel: () => void }) => {
-  const [kind, setKind] = useState<Kind | null>(null);
-  const [typed, setTyped] = useState(''), [picked, setPicked] = useState<Place162 | null>(null);
-  const [price, setPrice] = useState(''), [date, setDate] = useState(today);
+export const NativeWherePanel162 = ({ mode, initial, onConfirm, onCancel }: { mode: Mode;
+  /** 196: what the wine already says; correcting only the place used to erase the price and the day. */
+  initial?: { place: string | null; kind: string | null; price: number | null; date: string | null }; onConfirm: (data: WhereData162) => void; onCancel: () => void }) => {
+  const was = initial && KINDS[mode].some(([value]) => value === initial.kind) ? initial.kind as Kind : null, noted = Boolean(initial && (initial.place || initial.kind));
+  const [kind, setKind] = useState<Kind | null>(was);
+  const [typed, setTyped] = useState(initial?.place ?? ''), [picked, setPicked] = useState<Place162 | null>(null);
+  const [price, setPrice] = useState(typeof initial?.price === 'number' && initial.price > 0 ? String(initial.price).replace('.', ',') : ''), [date, setDate] = useState(() => initial?.date ? initial.date.slice(0, 10) : noted ? '' : today());
   const searchable = kind === 'restaurant' || kind === 'store' || kind === 'other';
   const placeWord = kind === 'store' ? 'la tienda' : kind === 'other' ? 'el sitio' : 'el restaurante';
   const amount = Number(price.replace(',', '.'));
   const confirm = () => { if (!kind) return;
     onConfirm({ type: mode === 'collection' ? 'purchase' : mode === 'wishlist' ? 'seen' : 'consumed', location_type: kind,
-      place_name: (picked ? placeLabel162(picked) : typed.trim()) || undefined,
+      place_name: (searchable ? picked ? placeLabel162(picked) : typed.trim() : kind === was ? initial?.place : '') || undefined,
       place_id: picked && picked.lat !== null && picked.lng !== null ? `apple:${picked.lat.toFixed(5)},${picked.lng.toFixed(5)}` : undefined,
-      price: price.trim() && Number.isFinite(amount) && amount > 0 ? amount : undefined, purchase_date: date }); };
+      price: price.trim() && Number.isFinite(amount) && amount > 0 ? amount : undefined, purchase_date: date || undefined }); };
   const field = 'min-h-12 w-full rounded-xl border border-stone-300 bg-white px-3 text-base text-stone-950';
   return <section className="mx-auto w-full min-w-0 max-w-md space-y-5 px-1 text-left" data-testid="where162">
-    <h2 className="pr-12 text-2xl font-bold leading-8 text-stone-950">{TITLE[mode]}</h2>
+    <h2 className="pr-12 text-2xl font-bold leading-8 text-stone-950 [html.matchrim-accessibility-text_&]:pr-[52px] [html.matchrim-accessibility-text_&]:text-[30px] [html.matchrim-accessibility-text_&]:leading-[36px]" style={{ WebkitTextSizeAdjust: '100%' }}>{TITLE[mode]}</h2>
     <div className="grid gap-2" role="radiogroup" aria-label={TITLE[mode]}>
       {KINDS[mode].map(([value, label, Icon]) => <button key={value} type="button" role="radio" aria-checked={kind === value} data-testid={`where-kind162-${value}`}
         onClick={() => { setKind(value); setPicked(null); }}
-        className={`flex min-h-14 items-center gap-3 rounded-2xl px-4 text-left text-base font-semibold ${kind === value ? 'bg-red-900 text-white' : 'bg-stone-100 text-stone-900'}`}>
-        <Icon className="h-5 w-5 shrink-0" aria-hidden="true" /><span className="min-w-0 flex-1">{label}</span>{kind === value && <Check className="h-5 w-5 shrink-0" aria-hidden="true" />}</button>)}
+        className={`flex min-h-14 items-center gap-3 rounded-2xl px-4 text-left text-base font-semibold [html.matchrim-accessibility-text_&]:gap-[10px] [html.matchrim-accessibility-text_&]:px-[14px] [html.matchrim-accessibility-text_&]:py-[8px] ${kind === value ? 'bg-red-900 text-white' : 'bg-stone-100 text-stone-900'}`}>
+        <Icon className="h-5 w-5 shrink-0 [html.matchrim-accessibility-text_&]:h-[26px] [html.matchrim-accessibility-text_&]:w-[26px]" aria-hidden="true" /><span className="min-w-0 flex-1">{label}</span>{kind === value && <Check className="h-5 w-5 shrink-0 [html.matchrim-accessibility-text_&]:h-[24px] [html.matchrim-accessibility-text_&]:w-[24px]" aria-hidden="true" />}</button>)}
     </div>
     {kind && searchable && <div className="space-y-2">
       <label htmlFor="where-place162" className="block text-base font-semibold text-stone-950">¿Cómo se llama {placeWord}? <span className="font-normal text-stone-500">(opcional)</span></label>
       <PlaceField162 id="where-place162" placeholder={kind === 'store' ? 'Nombre y ciudad' : 'Nombre y ciudad, p. ej. Narru Donostia'} typed={typed} onTyped={setTyped} picked={picked} onPicked={setPicked} />
     </div>}
-    {kind && <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-3">
+    {kind && <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-3 [html.matchrim-accessibility-text_&]:grid-cols-1">
       <div className="min-w-0 space-y-2">
         <label htmlFor="where-price162" className="block text-base font-semibold text-stone-950">{mode === 'tasted' && kind !== 'home' ? 'Precio en carta' : 'Precio'} <span className="font-normal text-stone-500">(€)</span></label>
         <input id="where-price162" type="text" inputMode="decimal" maxLength={8} value={price} onChange={event => setPrice(event.target.value.replace(/[^\d.,]/g, ''))} placeholder="Opcional" className={field} />

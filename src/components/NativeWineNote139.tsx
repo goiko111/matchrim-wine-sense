@@ -6,7 +6,9 @@ import { supabase } from '@/integrations/supabase/client';
 
 // 139: a place for the person's own words about a wine («lo tomamos en la boda de Ana», «mejor con carne»).
 // It uses the existing personal_note column of their own row; nothing else reads it.
-export const NativeWineNote139 = ({ wineId, initial }: { wineId: string; initial?: string | null }) => {
+export const NativeWineNote139 = ({ wineId, initial, onSaved }: { wineId: string; initial?: string | null;
+  /** 196: the list learns the note at once; reopening the sheet showed the old one, and saving over it lost the new. */
+  onSaved?: (note: string | null) => void }) => {
   const [saved, setSaved] = useState(initial ?? '');
   const [text, setText] = useState(initial ?? '');
   const [state, setState] = useState<'idle' | 'saving' | 'done' | 'error'>('idle');
@@ -14,9 +16,9 @@ export const NativeWineNote139 = ({ wineId, initial }: { wineId: string; initial
   const save = async () => {
     setState('saving');
     const value = text.trim();
-    const { error } = await supabase.from('user_wines').update({ personal_note: value || null }).eq('id', wineId);
-    if (error) { setState('error'); return; }
-    setSaved(value); setText(value); setState('done');
+    const { data, error } = await supabase.from('user_wines').update({ personal_note: value || null }).eq('id', wineId).select('id');
+    if (error || !data?.length) { setState('error'); return; }
+    setSaved(value); setText(value); setState('done'); onSaved?.(value || null);
   };
   return <section className="border-b border-stone-200 px-4 py-3" aria-labelledby={`note139-${wineId}`} data-testid="native-wine-note139">
     <h3 id={`note139-${wineId}`} className="text-sm font-semibold">Mi nota</h3>

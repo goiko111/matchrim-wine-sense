@@ -1,7 +1,8 @@
 import { rememberKind195 } from '@/utils/typeLeaning195';
-import { saveOwnWinePhoto133 } from '@/utils/ownWinePhoto133';
+import { readOwnWinePhoto133, saveOwnWinePhoto133 } from '@/utils/ownWinePhoto133';
+import { sameSaved196, yearOf196 } from '@/utils/sameSaved196';
 import { ratedWinesChanged168 } from '@/hooks/useRatedWines157';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { NativeWineNote139 } from '@/components/NativeWineNote139';
 import { useNavigate } from 'react-router-dom';
 import { Bookmark, Check, Home, Loader2, ThumbsDown, ThumbsUp, Smile } from 'lucide-react';
@@ -19,49 +20,54 @@ const panel151 = 'rounded-2xl bg-red-950 p-4 shadow-[0_10px_22px_-12px_rgba(69,1
 const grid156 = 'mt-3 grid grid-cols-3 gap-2 [html.matchrim-accessibility-text_&]:grid-cols-1';
 const saved: Record<Place, string> = { wishlist: 'Guardado en Por probar', tasted: 'Guardado en Probados', collection: 'Guardado en tu bodega' };
 
-/** Saves a wine known from Winerim's store to the person's wines. Never stores flavour data; never trains the profile. */
-export const saveStoreWine142 = async (userId: string, wine: QuickSaveWine141, place: Place, rating: 'love' | 'ok' | 'not_for_me' | null = null) => {
+/** 196: it said «Guardado en Por probar» of a wine that stayed in Probados. */
+const already196 = ({ status, quantity }: { status: Place; quantity: number | null }) => status === 'collection'
+  ? `Ya lo tenías en casa${quantity && quantity > 1 ? `: ${quantity} botellas` : ''}` : status === 'tasted' ? 'Ya lo tenías en Probados' : 'Ya lo tenías en Por probar';
+/** What happened when saving: the row, and whether the wine was already there and stayed as it was. */
+export type SaveResult196 = { ok: boolean; id?: string; already?: { status: Place; quantity: number | null } };
+/** Saves a wine known from Winerim's store to the person's wines. Never stores flavour data; never trains the profile.
+ *  `rowId`: the entry just saved from the same sheet, when the person changes the answer. */
+export const saveStoreWine196 = async (userId: string, wine: QuickSaveWine141, place: Place, rating: 'love' | 'ok' | 'not_for_me' | null = null, rowId?: string): Promise<SaveResult196> => {
   rememberKind195(wine, wine.type);
-  const vintage = /^(19|20)\d{2}$/.test(String(wine.vintage ?? '')) ? Number(wine.vintage) : null;
+  const vintage = yearOf196(wine.vintage);
   // 145: the same wine was saved twice (once «Por probar» from the scan, again «Probado» from Home's thumb). A wine
   // the person already has moves to the new place (and takes the rating) instead of being added again.
-  const same = (value: string | null | undefined, other: string | null | undefined) => (value ?? '').trim().toLowerCase() === (other ?? '').trim().toLowerCase();
-  const { data: mine } = await supabase.from('user_wines').select('id,name,producer,vintage,status,rating').eq('user_id', userId).eq('name', wine.name.slice(0, 200)).limit(20);
-  const had = (mine ?? []).find(row => same(row.producer, wine.producer?.slice(0, 160)) && (row.vintage == null || vintage == null || row.vintage === vintage));
+  const { data: mine, error: unread } = await supabase.from('user_wines').select('id,name,producer,vintage,status,rating,quantity').eq('user_id', userId).eq('name', wine.name.slice(0, 200)).limit(200);
+  if (unread) return { ok: false };
+  const had = (rowId ? (mine ?? []).find(row => row.id === rowId) : null) ?? sameSaved196(mine ?? [], wine, rating);
+  // 157: the wine keeps the photo the person took (only where Winerim has none); 196: never in the place of one it has.
+  const keepPhoto = (id: string) => { if (wine.labelPhoto && !wine.photo) void readOwnWinePhoto133(id).then(own => own ? false : saveOwnWinePhoto133(id, wine.labelPhoto)); };
   if (had) {
     // 146 (owner's decision): a wine can be tasted and at home at once. «Probados» is every wine with a rating and
     // «En bodega» every wine kept at home, so a bottle at home that is rated keeps its place and takes the rating;
     // a rated wine brought home goes to the cellar and keeps its rating. «Por probar» never takes a wine back.
+    // 196: a wine already at home keeps its bottles («Lo tengo en casa» turned six into one).
     const change = place === 'wishlist' ? null
       : place === 'tasted' ? had.status === 'collection' ? (rating ? { rating } : null) : { status: 'tasted' as const, ...(rating ? { rating } : {}) }
-        : { status: 'collection' as const, quantity: 1 };
-    if (wine.labelPhoto && !wine.photo) void saveOwnWinePhoto133(had.id, wine.labelPhoto);
-    if (!change) return true;
+        : had.status === 'collection' && (had.quantity ?? 0) > 0 ? null : { status: 'collection' as const, quantity: 1 };
+    const already = !change && place !== 'tasted' && (place === 'collection' || had.status !== 'wishlist') ? { status: had.status as Place, quantity: had.quantity ?? null } : undefined;
+    keepPhoto(had.id);
+    if (!change) return { ok: true, id: had.id, already };
     const { error } = await supabase.from('user_wines').update(change).eq('id', had.id).eq('user_id', userId);
     if (!error && rating) ratedWinesChanged168();
-    return !error;
+    return { ok: !error, id: had.id };
   }
-  const { error } = await supabase.from('user_wines').insert([{ user_id: userId, name: wine.name.slice(0, 200), producer: wine.producer?.slice(0, 160) || null, vintage,
+  const { data: added, error } = await supabase.from('user_wines').insert([{ user_id: userId, name: wine.name.slice(0, 200), producer: wine.producer?.slice(0, 160) || null, vintage,
     region: wine.region || null, country: wine.country || null, grape_varieties: wine.grapes?.length ? wine.grapes.slice(0, 12) : null,
     image_url: wine.photo && /^https:\/\/app\.winerim\.com\//.test(wine.photo) ? wine.photo : null, status: place, quantity: place === 'collection' ? 1 : null, rating,
     matchrim_affinity: null, sensory_attributes: null, use_for_profile_training: false,
-    place_details: (wine.source === 'label' ? { source: 'label_only' } : { source: 'winerim_store', store_id: wine.storeId ?? null, store_slug: wine.storeSlug ?? null, ...(wine.type ? { wine_type: wine.type.slice(0, 40) } : {}) }) as Json }]);
-  // 157: the wine keeps the photo the person took (only where Winerim has none): the row is read back for its id and
-  // the thumbnail stays on this iPhone. A failure here never undoes the save.
-  if (!error && wine.labelPhoto && !wine.photo) void (async () => { try {
-    const { data: rows } = await supabase.from('user_wines').select('id,name,producer,vintage,status,rating').eq('user_id', userId).eq('name', wine.name.slice(0, 200)).limit(20);
-    const row = (rows ?? []).find(item => same(item.producer, wine.producer?.slice(0, 160)) && (item.vintage == null || vintage == null || item.vintage === vintage));
-    if (row) await saveOwnWinePhoto133(row.id, wine.labelPhoto);
-  } catch { /* the wine is saved; only its thumbnail is missing */ } })();
+    place_details: (wine.source === 'label' ? { source: 'label_only' } : { source: 'winerim_store', store_id: wine.storeId ?? null, store_slug: wine.storeSlug ?? null, ...(wine.type ? { wine_type: wine.type.slice(0, 40) } : {}) }) as Json }]).select('id');
+  const id = added?.[0]?.id;
+  if (!error && id) keepPhoto(id);
   if (!error && rating) ratedWinesChanged168();
-  return !error;
+  return { ok: !error, id };
 };
+export const saveStoreWine142 = async (userId: string, wine: QuickSaveWine141, place: Place, rating: 'love' | 'ok' | 'not_for_me' | null = null) => (await saveStoreWine196(userId, wine, place, rating)).ok;
 
 /** 192: the row just saved, to write a note on it from the same sheet. */
-export const savedWineId192 = async (userId: string, wine: QuickSaveWine141): Promise<{ id: string; note: string | null } | null> => {
-  const same = (value: string | null | undefined, other: string | null | undefined) => (value ?? '').trim().toLowerCase() === (other ?? '').trim().toLowerCase();
-  const { data } = await supabase.from('user_wines').select('id,producer,vintage,personal_note').eq('user_id', userId).eq('name', wine.name.slice(0, 200)).limit(20);
-  const row = (data ?? []).find(item => same(item.producer, wine.producer?.slice(0, 160)) && (item.vintage == null || !wine.vintage || String(item.vintage) === String(wine.vintage)));
+export const savedWineId192 = async (userId: string, wine: QuickSaveWine141, rowId?: string): Promise<{ id: string; note: string | null } | null> => {
+  const { data } = await supabase.from('user_wines').select('id,producer,vintage,personal_note').eq('user_id', userId).eq('name', wine.name.slice(0, 200)).limit(200);
+  const row = (rowId ? (data ?? []).find(item => item.id === rowId) : null) ?? sameSaved196(data ?? [], wine);
   return row ? { id: row.id, note: row.personal_note ?? null } : null; };
 
 /** 160: how a wine that waited for the session is saved. */
@@ -77,22 +83,24 @@ export const NativeSaveChoice142 = ({ wine, onWishlist, onSaved }: { wine: Quick
   onSaved?: (place: Place) => void }) => {
   const { user } = useAuth();
   const navigate = useNavigate();
-  const [state, setState] = useState<{ phase: 'idle' | 'rating' | 'saving' | 'error' } | { phase: 'saved'; place: Place }>({ phase: 'idle' });
+  const [state, setState] = useState<{ phase: 'idle' | 'rating' | 'saving' | 'error' } | { phase: 'saved'; place: Place; already?: SaveResult196['already'] }>({ phase: 'idle' });
   // 144: the first choice was filled in wine red and read as already selected; the three are now equal, and the one tapped shows the wait.
   const [note192, setNote192] = useState<{ id: string; note: string | null } | 'loading' | 'error' | null>(null);
-  const openNote192 = async () => { if (!user) return; setNote192('loading'); setNote192(await savedWineId192(user.id, wine).catch(() => null) ?? 'error'); };
+  const openNote192 = async () => { if (!user) return; setNote192('loading'); setNote192(await savedWineId192(user.id, wine, row196.current).catch(() => null) ?? 'error'); };
+  const row196 = useRef<string | undefined>(undefined);
   const [busy144, setBusy144] = useState<Place | null>(null);
   const save = async (place: Place, rating: 'love' | 'ok' | 'not_for_me' | null = null) => {
     // 160: the choice (place and rating) waits for the session instead of being lost on the way to the old form.
     if (!user) { stashPendingSave160(wine, place, rating); navigate(buildAuthRedirectPath(place === 'collection' ? '/my-wines' : `/my-wines/${place}`)); return; }
     setBusy144(place); setState({ phase: 'saving' });
-    const ok = await saveStoreWine142(user.id, wine, place, rating);
-    setState(ok ? { phase: 'saved', place } : { phase: 'error' });
+    const { ok, id, already } = await saveStoreWine196(user.id, wine, place, rating, row196.current).catch((): SaveResult196 => ({ ok: false }));
+    if (ok) row196.current = id;
+    setState(ok ? { phase: 'saved', place, already } : { phase: 'error' });
     if (ok) onSaved?.(place);
   };
   if (state.phase === 'saved') return <div className="rounded-2xl bg-emerald-50 px-4 py-3" role="status" data-testid="save-done142">
-    <p className="flex items-center gap-2 text-sm font-semibold text-emerald-900"><Check className="h-5 w-5 shrink-0" aria-hidden="true" />{saved[state.place]}</p>
-    <button type="button" className="min-h-11 text-sm font-semibold text-red-900 underline underline-offset-2" onClick={() => navigate(state.place === 'collection' ? '/my-wines' : `/my-wines/${state.place}`)}>Ver mis vinos</button>
+    <p className="flex items-center gap-2 text-sm font-semibold text-emerald-900"><Check className="h-5 w-5 shrink-0" aria-hidden="true" />{state.already ? already196(state.already) : saved[state.place]}</p>
+    <button type="button" className="min-h-11 text-sm font-semibold text-red-900 underline underline-offset-2" onClick={() => { const at = state.already?.status ?? state.place; navigate(at === 'collection' ? '/my-wines' : `/my-wines/${at}`); }}>Ver mis vinos</button>
     {/* 192: to change the answer or write something the person had to leave the sheet and find the wine again. */}
     {user && <span className="flex flex-wrap gap-x-5">
       {state.place === 'tasted' && <button type="button" className="min-h-[44px] text-sm font-semibold text-red-900 underline underline-offset-2" onClick={() => { setNote192(null); setState({ phase: 'rating' }); }} data-testid="save-rate-again192">Cambiar mi valoración</button>}
