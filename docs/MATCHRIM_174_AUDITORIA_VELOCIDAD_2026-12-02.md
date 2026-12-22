@@ -753,3 +753,17 @@ candidate191-r2, compile191-r2, QA nativo r396–r399 bien, archive191-r2 firmad
 la añada de la ficha. En el simulador sobre ese binario: ux191 12/12, ux191b 16/16, ux191c 21/21, ux190 17/17, ux189 16/16,
 ux188 8/8, ux187 6/6, ux187b 6/6, ux187c 3/3, ux186 7/7, ux186b 5/5, ux185 16/16, ux158, ux159 y ux162 sin errores, j02 11/11,
 j03 15/15, j10 6/6. Con la letra máxima: ux191b 16/16, ux191c 21/21, ux190 17/17, ux186 7/7. Sin probar en el iPhone.
+
+## Build 192 subida a TestFlight (22/12, 09:06)
+
+Fuente b015fe5. Autonomía nivel 2 («Sí, sin preguntar»). Apple confirmó la recepción
+(`qa-artifacts/testflight192-20261222/upload192-r1`); que se pueda instalar no está confirmado hasta que la procese. Lleva
+las añadas de un vino, el Inicio sin red, la nota tras guardar y un resultado por vino en el buscador (detalle en
+`docs/MATCHRIM_186_QA_IPHONE_185_2026-12-17.md`). QA nativo r400–r403 bien, archive192-r1 firmado. En el simulador sobre ese
+binario, a letra normal: ux192 10/10, ux192b 9/9, ux191 12/12, ux191b 16/16, ux191c 21/21, ux190 17/17, ux189 16/16, ux188 8/8,
+ux187 6/6, ux187b 6/6, ux187c 3/3, ux186 7/7, ux186b 5/5, ux185 16/16, ux158, ux159 y ux162 sin errores, j02 11/11, j03 15/15,
+j10 6/6. Con la letra máxima: ux192 10/10, ux191b 16/16, ux191c 21/21, ux190 17/17. En la primera vuelta tres baterías de letra
+máxima y un intento de j10 caducaron en puntos distintos, con el Mac casi sin memoria; repetidas, pasaron. Sin probar en el iPhone.
+
+Para la próxima: el guion `distribute-matchrim<N>.mjs` lleva el número de build en varias comprobaciones (cambiarlas todas), y
+al subir el código del repositorio tiene que ser el de esa build: no traer la siguiente hasta después de subir.
