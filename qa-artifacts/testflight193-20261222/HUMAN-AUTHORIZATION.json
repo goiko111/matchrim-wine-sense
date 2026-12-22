@@ -1,0 +1,28 @@
+{
+  "build": 193,
+  "sourceCommit": "bca0450e7c8fee11a7d9dfd5952891394ec806b6",
+  "privateBetaOnly": true,
+  "humanExplicitUpload": true,
+  "knownLimitationsAccepted": true,
+  "exactHumanReply": "Sí, sin preguntar",
+  "questionAnswered": "«¿Subo las builds de Matchrim a TestFlight sin preguntarte cuando pasen las pruebas («Sí, sin preguntar») o prefieres que te pregunte cada una («Pregúntame cada build»)?» — the message before it said that with a yes to both things (uploading builds and deploying server functions without asking once the checks pass) builds would be uploaded when their QA finished, with a notice afterwards.",
+  "humanRequestDate": "2026-12-10",
+  "standingAuthorization": "Autonomy level 2 chosen by the owner on 2026-12-10 and confirmed in this session with the reply quoted above: Matchrim builds go to TestFlight without asking once the checks pass, with a notice afterwards. On 2026-12-22 the owner wrote that the 190 was installed and asked for six hours of work without stopping to ask; that message did not mention the 193.",
+  "acceptanceBasis": "candidate193-r1 (bca0450) passed prepare, compile, native QA (r404, r405, r406, r407) and the signed archive193-r1. Batteries on the compiled binary, all at the first attempt: at normal text ux193 9/9, ux192 10/10, ux192b 9/9, ux191 12/12, ux191b 16/16, ux191c 21/21, ux190 17/17, ux189 16/16, ux188 8/8, ux187 6/6, b 6/6, c 3/3, ux186 7/7, b 5/5, ux185 16/16, ux158, ux159 and ux162 without errors, cellar 11/11, home search 15/15, offline 6/6; at the largest text ux193 9/9, ux192 10/10, ux191b 16/16, ux191c 21/21, ux190 17/17. Accessible names and touch sizes on ten screens with the branch web: 10/10. check-matchrim-anadas192 (8 groups) and check-matchrim-inicio193. Full repository sweep: no new failure.",
+  "productChangeFrom192": "Searching a winery shows its wines (Marqués de Riscal: five instead of one) and one wrong letter is forgiven. In Home, in the result of the test and in Profile, among wines with the same note the first are those of the phone's country, and old vintages and dealcoholised wines go last; no note changes. Under an answer of aiRIM the grapes and wine words it uses are explained with a touch (not for «Sé bastante»). Similar wines never repeat the wine itself. Vermouth, amaro, spritz and cider are not recommended, and list numbers are not shown in names.",
+  "limits": [
+    "No web publication",
+    "No additional paid calls or budget",
+    "No claim that upload receipt proves installability",
+    "Internal/private TestFlight only; no external review submission"
+  ],
+  "knownLimitations": [
+    "Builds 191, 192 and 193 not exercised on a real iPhone; their changes were seen only in the simulator",
+    "The answer of aiRIM with the vintages was not checked with the real model (no paid calls); only the text sent and the answer filter were",
+    "The share sheet of the file with the wines was replaced by a stub in the simulator: the real iOS sheet was not seen",
+    "Which bottle to open first depends on Winerim having a drinking window: 12 of 14 usual bottles had it when measured",
+    "Of the 24 wines of the list read on the owner's iPhone, 12 are not in Winerim",
+    "With the tannin-not-applicable rule (decision 145) whites, rosés and sparkling score high for people who rejected them; product decision pending",
+    "Checks that already failed before still fail"
+  ]
+}
