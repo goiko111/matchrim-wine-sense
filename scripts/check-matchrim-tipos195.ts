@@ -1,0 +1,14 @@
+import assert from 'node:assert/strict';
+import { kindLine195, kindOf195, savedKind195, withoutRejected195 } from '../src/utils/typeLeaning195';
+for (const [type, kind] of [['Tinto', 'tinto'], ['blanco', 'blanco'], ['Fortificado', 'generoso'], ['postre', 'dulce'], ['Espumoso', 'espumoso'], ['Rosado', 'rosado'], ['', null]] as const) assert.equal(kindOf195(type), kind, type);
+for (const [name, grapes, kind] of [['José Pariente Verdejo', null, 'blanco'], ['Muga Reserva', null, 'tinto'], ['Viña Tondonia Reserva', ['Viura', 'Malvasía'], 'blanco'], ['Muga Rosado', ['Garnacha'], 'rosado'], ['Tío Pepe Fino', null, 'generoso'], ['Alión', null, null], ['Gramona Imperial Brut', ['Xarel·lo'], 'espumoso']] as const) assert.equal(savedKind195({ name, grape_varieties: grapes as never }), kind, name);
+const no = (name: string) => ({ name, rating: 'not_for_me' }), ok = (name: string) => ({ name, rating: 'ok' }), love = (name: string) => ({ name, rating: 'love' });
+const list = [['A', 'blanco'], ['B', 'tinto'], ['C', 'espumoso'], ['D', 'tinto'], ['E', 'tinto']].map(([name, type]) => ({ name, type })), names = (value: ReturnType<typeof withoutRejected195>) => value.wines.map(item => (item as { name: string }).name).join('');
+const two = [no('Uno Verdejo'), no('Dos Albariño'), love('Muga Reserva')];
+assert.equal(names(withoutRejected195(list, two)), 'BCDE'); assert.equal(withoutRejected195(list, two).note, 'Sin blancos: no te gustaron los 2 que has valorado.');
+assert.equal(withoutRejected195(list, [...two, ok('Tres Godello')]).note, 'Sin blancos: no te gustaron 2 de los 3 que has valorado.');
+assert.equal(names(withoutRejected195(list, [no('Uno Verdejo')])), 'ABCDE', 'one is not enough'); assert.equal(names(withoutRejected195(list, [...two, love('Tres Godello')])), 'ABCDE', 'one loved keeps the kind');
+assert.equal(names(withoutRejected195(list, [...two, ok('Tres Godello'), ok('Cuatro Verdejo'), ok('Cinco Verdejo')])), 'ABCDE', 'mostly fine'); assert.equal(withoutRejected195(list.slice(0, 3), two).note, null, 'never fewer than three');
+assert.equal(withoutRejected195(list, [...two, no('Cava Uno Brut'), no('Cava Dos Brut')]).note, 'Sin blancos ni espumosos: no te gustaron los que has valorado.');
+assert.equal(kindLine195(two, 'Blanco')?.text, 'Blancos: no te gustaron 2 de los 2 que has valorado'); assert.equal(kindLine195(two, 'Tinto'), null); assert.equal(kindLine195([], 'Blanco'), null);
+console.log('ok 195: tipos');

@@ -45,7 +45,7 @@ export const NativeSearchWine138 = ({ wine, profile, onClose, backLabel, catalog
           <Dialog.Description id="search-wine138-description" className="sr-only">El vino que has buscado y cómo encaja con tus gustos.</Dialog.Description>
           {shown && <div data-testid={usableStoreSensory138(shown) ? 'native-search-estimate138' : 'native-search-missing138'}>
             <WineSheet142 key={shown.id} row={shown} profile={profile} catalogueRule={catalogueRule && !trail.length} onRelated={next => setTrail(previous => [...previous, next])}
-              actions={<NativeSaveChoice142 key={shown.id} wine={{ name, producer: shown.winery, vintage: shown.vintage, region: shown.region, country: shown.country, photo: shown.photo, storeId: shown.id, storeSlug: shown.slugname }} />} />
+              actions={<NativeSaveChoice142 key={shown.id} wine={{ name, producer: shown.winery, vintage: shown.vintage, region: shown.region, country: shown.country, photo: shown.photo, type: shown.type, storeId: shown.id, storeSlug: shown.slugname }} />} />
           </div>}
         </div>
       </Dialog.Content>

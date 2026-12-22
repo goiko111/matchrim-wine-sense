@@ -1,3 +1,4 @@
+import { rememberKind195 } from '@/utils/typeLeaning195';
 import { saveOwnWinePhoto133 } from '@/utils/ownWinePhoto133';
 import { ratedWinesChanged168 } from '@/hooks/useRatedWines157';
 import { useState } from 'react';
@@ -20,6 +21,7 @@ const saved: Record<Place, string> = { wishlist: 'Guardado en Por probar', taste
 
 /** Saves a wine known from Winerim's store to the person's wines. Never stores flavour data; never trains the profile. */
 export const saveStoreWine142 = async (userId: string, wine: QuickSaveWine141, place: Place, rating: 'love' | 'ok' | 'not_for_me' | null = null) => {
+  rememberKind195(wine.storeId, wine.type);
   const vintage = /^(19|20)\d{2}$/.test(String(wine.vintage ?? '')) ? Number(wine.vintage) : null;
   // 145: the same wine was saved twice (once «Por probar» from the scan, again «Probado» from Home's thumb). A wine
   // the person already has moves to the new place (and takes the rating) instead of being added again.

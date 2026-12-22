@@ -1,3 +1,4 @@
+import { kindLine195 } from '@/utils/typeLeaning195';
 import { otherWines193 } from '@/utils/sameWine192';
 import { PairingCards162 } from '@/components/PairingCards162';
 import { useAuth } from '@/contexts/AuthContext';
@@ -188,7 +189,7 @@ export const WineSheet142 = ({ row, profile, photo, vintage, actions, onRelated,
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [styleKey164]);
   const rated184 = useRatedWines157();
-  const history = historyLines157(rated184, { region: row.region, grapes: grapeNames(row) });
+  const kind195 = kindLine195(rated184, row.type), history = [...(kind195 ? [kind195] : []), ...historyLines157(rated184, { region: row.region, grapes: grapeNames(row) })];
   // 184: a wine the person has already rated says so under the verdict; the estimate stays, as what we would have guessed.
   const own184 = (ownRating184(rated184, { name, producer: row.winery }) ?? ownRating184(rated184, { name: [row.name, row.subname].filter(Boolean).join(' '), producer: row.winery }));
   return <article className="pb-4 text-stone-950" data-testid="wine-sheet142">

@@ -1,3 +1,5 @@
+import { useRatedWines157 } from '@/hooks/useRatedWines157';
+import { withoutRejected195 } from '@/utils/typeLeaning195';
 import { useEffect, useLayoutEffect, useMemo, useState } from 'react';
 import { diskGet145, diskSet145 } from '@/utils/storeDiskCache145';
 import { Capacitor } from '@capacitor/core';
@@ -112,7 +114,10 @@ const NativeAppHome = ({
   useEffect(() => { if (isNative && !waiting148 && recommendations.length > 0 && activeProfile) diskSet145(HOME_DISK148, homeKey148, { wines: recommendations.slice(0, 12), profile: activeProfile }, 3); },
     [isNative, waiting148, recommendations, activeProfile, homeKey148]);
   const fromDisk148 = isNative && waiting148 && recommendations.length === 0 && Array.isArray(kept148?.wines) && kept148!.wines.length > 0 && Boolean(kept148!.profile);
-  const shownWines148 = fromDisk148 ? kept148!.wines : recommendations, shownProfile148 = fromDisk148 ? kept148!.profile : activeProfile;
+  const all195 = fromDisk148 ? kept148!.wines : recommendations, rated195 = useRatedWines157(isNative && Boolean(ownerId));
+  // 195: no kind of wine the person has rejected twice and never loved (no note changes; see typeLeaning195).
+  const { wines: shownWines148, note: note195 } = useMemo(() => isNative ? withoutRejected195(all195, rated195) : { wines: all195, note: null }, [isNative, all195, rated195]);
+  const shownProfile148 = fromDisk148 ? kept148!.profile : activeProfile;
   const selectedWine = selection?.ownerId === ownerId && selection.open !== false && shownWines148.includes(selection.wine)
     ? selection.wine : null;
   // 172: aiRIM shows these wines under an answer about choosing a wine, and a tap there opens the wine here.
@@ -158,7 +163,7 @@ const NativeAppHome = ({
     offline192={nativeHomeOffline192} readError={nativeHomeReadError} onRetry={onRetryNativeHome}
     guideReady158={onboardingReady && !loadingCode} hasSaved158={hasSavedWines} hasRated158={(learningInfo?.samples ?? 0) > 0}
     loading={waiting148 && !fromDisk148} unavailable={recommendationsUnavailable}
-    exhausted={recommendationsExhausted} recommendations={shownWines148} profile={shownProfile148}
+    exhausted={recommendationsExhausted} recommendations={shownWines148} leftOut195={note195} profile={shownProfile148}
     recent={recentScans} onSelect={(wine, trigger) => setSelection({ wine, ownerId, open: true, trigger })}
     detail={<DialogPrimitive.Root open={Boolean(selectedWine)} onOpenChange={open => { if (!open) { setPendingPick173(null); setSelection(previous => previous ? { ...previous, open: false } : null); } }}>
       <DialogPrimitive.Portal><DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-black/40" />

@@ -318,3 +318,13 @@ Lecturas públicas de Winerim, despacio y con caché (al ir rápido respondió �
   letras por línea; la respuesta de aiRIM se cortaba por la derecha y el campo del buscador enseñaba la mitad de lo escrito.
   Venía de antes de estas builds. Ahora el texto va debajo de la foto o de la nota, a todo el ancho. Dos pruebas nuevas miden
   textos cortados y columnas estrechas en 27 pantallas (`ancho194`, `ancho194b`).
+
+## 195: lo que la persona ha dicho de un tipo de vino
+
+- **54. Inicio proponía blancos y espumosos a quien los ha rechazado todos.** Salen con buena nota porque un tanino de 0 no
+  cuenta (regla 145, decisión del propietario, que se mantiene). **Ninguna nota cambia.** Con dos o más «No me gustó» de un
+  tipo, ningún «Me encantó» y al menos el 60 % de rechazos, Inicio deja de proponer ese tipo mientras queden tres vinos, y dice
+  por qué; la ficha lo recuerda en una línea. Un «Me encantó» de ese tipo lo deshace. `src/utils/typeLeaning195.ts`,
+  `scripts/check-matchrim-tipos195.ts`, batería `ux195`. El tipo de un vino guardado sale de Winerim o de sus uvas; si hay
+  duda, no cuenta.
+

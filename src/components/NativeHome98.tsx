@@ -31,6 +31,8 @@ import type { MatchrimProfileLike } from '@/utils/matchrimPassport';
 import type { ScanHistoryItem } from '@/utils/scanHistory';
 
 interface Props {
+  /** 195: why a kind of wine is not proposed. */
+  leftOut195?: string | null;
   ownerId: string | null;
   hasProfile: boolean;
   loading: boolean;
@@ -50,7 +52,7 @@ interface Props {
 }
 
 export const NativeHome98 = ({ ownerId, hasProfile, loading, unavailable, exhausted,
-  recommendations: given172, profile, recent, onSelect, detail, readError, offline192 = false, onRetry, guideReady158 = false, hasSaved158 = false, hasRated158 = false }: Props) => {
+  recommendations: given172, profile, recent, onSelect, detail, readError, offline192 = false, leftOut195 = null, onRetry, guideReady158 = false, hasSaved158 = false, hasRated158 = false }: Props) => {
   const navigate = useNavigate();
   // 191: coming back from «Añadir un vino a mano» without adding it opens the search it was opened from, with its text.
   const back191 = (useLocation().state as { openSearch191?: unknown } | null)?.openSearch191;
@@ -197,6 +199,7 @@ export const NativeHome98 = ({ ownerId, hasProfile, loading, unavailable, exhaus
           </button>
         </div> : recommendations.length ? <div className="space-y-3" data-testid="native-home-wines98">
           {recommendations.slice(0, 3).map(wine => renderWine(wine))}
+          {leftOut195 && <p className="text-sm leading-6 text-stone-600" data-testid="home-left-out195">{leftOut195} Si cambias de opinión, valóralos otra vez en Mis vinos.</p>}
         </div> : !hasProfile ? <div className="rounded-xl bg-red-950 p-5 text-white" data-testid="native-home-taste137">
           <p className="text-base leading-6">Para decirte si un vino te va a gustar necesitamos conocer tu paladar. No hace falta saber de vino: son 20 preguntas sobre sabores que ya conoces, como el café, el limón o el picante.</p>
           <button type="button" className="mt-4 flex min-h-12 w-full items-center justify-center gap-2 rounded-md bg-white px-4 py-3 font-semibold text-red-950" aria-label="Conocer mis gustos" onClick={() => navigate('/matchrim')}>
