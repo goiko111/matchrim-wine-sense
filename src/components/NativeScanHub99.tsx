@@ -38,15 +38,18 @@ const Entry = ({ title, subtitle, label, icon: Icon, tone, onClick, look = 'row'
 export const plain146 = (title: string) => title.replace(/^(\d+) referencias? confirmadas?$/i, (_, count: string) => count === '1' ? '1 vino guardado' : `${count} vinos guardados`);
 export const plainSubtitle146 = (subtitle: string) => /\bobjetos?\b|\bdudosos?\b|sin reconocer/i.test(subtitle) ? '' : subtitle;
 
+// 191 (owner's iPhone, finding 10): «Últimos escaneos» listed questions asked in «Encontrar vino», which are not scans.
+const scans191 = (ownerId: string | null) => getScanHistory(ownerId).filter(item => item.type !== 'shop-link');
+
 export const NativeScanHub99 = ({ ownerId, options, onSelectMode, onOpenRestaurant, onOpenRecent }: Props) => {
-  const [recent, setRecent] = useState(() => getScanHistory(ownerId));
+  const [recent, setRecent] = useState(() => scans191(ownerId));
 
   useEffect(() => {
     trackAppEvent('scan_hub_opened', { userId: ownerId ?? undefined });
   }, [ownerId]);
 
   useLayoutEffect(() => {
-    const refresh = () => setRecent(getScanHistory(ownerId));
+    const refresh = () => setRecent(scans191(ownerId));
     refresh();
     window.addEventListener(SCAN_HISTORY_UPDATED_EVENT, refresh);
     window.addEventListener('storage', refresh);

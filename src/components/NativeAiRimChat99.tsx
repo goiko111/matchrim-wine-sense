@@ -142,17 +142,18 @@ export const NativeAiRimChat99 = (props: Props) => {
   </div>
   <div className="shrink-0 border-t border-stone-200 bg-white px-[16px] py-[8px]">
     <label htmlFor="airim-question" className="sr-only">Pregunta para aiRIM</label>
-    <Textarea id="airim-question" value={props.input} onChange={event => props.onInput(event.target.value)}
-      onKeyDown={event => { if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) { event.preventDefault(); props.onSend(); } }}
-      /* 182: at the largest text the box (rem paddings, a three-line placeholder) took the room the answer needs. */
-      placeholder={typeof document !== 'undefined' && document.documentElement.classList.contains('matchrim-accessibility-text') ? 'Tu pregunta' : 'Escribe aquí tu pregunta: un plato, un vino, una ocasión…'} disabled={props.loading}
-      className="h-[72px] min-h-[64px] max-h-[22dvh] resize-none rounded-2xl border border-stone-300 bg-stone-50 px-4 py-3 text-base shadow-none placeholder:text-stone-500 focus-visible:border-red-900 focus-visible:ring-0 [html.matchrim-accessibility-text_&]:h-[92px] [html.matchrim-accessibility-text_&]:px-[12px] [html.matchrim-accessibility-text_&]:py-[8px] [html.matchrim-accessibility-text_&]:leading-[1.25]" />
-    <div className="flex min-h-[44px] items-center justify-end gap-3">
-      {!props.canSend && !props.loading && <p role="status" className="min-w-0 flex-1 text-xs text-stone-600">{props.memoryLabel}</p>}
-      {props.problem && !props.loading && <p role="alert" className="min-w-0 flex-1 text-sm leading-5 text-red-900 [html.matchrim-accessibility-text_&]:text-[18px] [html.matchrim-accessibility-text_&]:leading-[24px]" data-testid="airim-problem186">{props.problem}</p>}
+    {/* 191 (owner's iPhone, finding 11): the send button had a row of its own under the field and left an empty strip. */}
+    <div className="flex items-end gap-[8px]" data-testid="airim-ask-row191">
+      <Textarea id="airim-question" value={props.input} onChange={event => props.onInput(event.target.value)}
+        onKeyDown={event => { if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) { event.preventDefault(); props.onSend(); } }}
+        /* 182: at the largest text the box (rem paddings, a three-line placeholder) took the room the answer needs. */
+        placeholder={typeof document !== 'undefined' && document.documentElement.classList.contains('matchrim-accessibility-text') ? 'Tu pregunta' : 'Escribe aquí tu pregunta: un plato, un vino, una ocasión…'} disabled={props.loading}
+        className="h-[72px] min-w-0 flex-1 min-h-[64px] max-h-[22dvh] resize-none rounded-2xl border border-stone-300 bg-stone-50 px-4 py-3 text-base shadow-none placeholder:text-stone-500 focus-visible:border-red-900 focus-visible:ring-0 [html.matchrim-accessibility-text_&]:h-[92px] [html.matchrim-accessibility-text_&]:px-[12px] [html.matchrim-accessibility-text_&]:py-[8px] [html.matchrim-accessibility-text_&]:leading-[1.25]" />
       <Button type="button" size="icon" onClick={props.onSend} disabled={!props.input.trim() || props.loading || !props.canSend}
-        className="matchrim-pressable h-[44px] w-[44px] shrink-0 rounded-full bg-red-900 hover:bg-red-950" aria-label="Enviar pregunta" title="Enviar"><Send className="h-[20px] w-[20px]" style={{ width: 20, height: 20 }} aria-hidden="true" /></Button>
+        className="matchrim-pressable mb-[4px] h-[44px] w-[44px] shrink-0 rounded-full bg-red-900 hover:bg-red-950" aria-label="Enviar pregunta" title="Enviar"><Send className="h-[20px] w-[20px]" style={{ width: 20, height: 20 }} aria-hidden="true" /></Button>
     </div>
+    {!props.canSend && !props.loading && <p role="status" className="mt-[6px] min-w-0 text-xs text-stone-600">{props.memoryLabel}</p>}
+    {props.problem && !props.loading && <p role="alert" className="mt-[6px] min-w-0 text-sm leading-5 text-red-900 [html.matchrim-accessibility-text_&]:text-[18px] [html.matchrim-accessibility-text_&]:leading-[24px]" data-testid="airim-problem186">{props.problem}</p>}
   </div>
 </section>;
 };

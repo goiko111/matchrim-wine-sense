@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Loader2, RefreshCw, Search } from 'lucide-react';
+import { Loader2, RefreshCw, Search, X } from 'lucide-react';
 import { NativeWinePhoto98 } from '@/components/NativeWinePhoto98';
 import { card150, ScorePill150, TypeDot150 } from '@/components/Relief150';
 import { searchStore139, storeScore139 } from '@/utils/storeListing139';
@@ -71,7 +71,10 @@ export const NativeStoreSearch139 = ({ onSelect, onManualEntry, query, onQuery: 
       <input ref={input} type="search" aria-label="Buscar vino o bodega" maxLength={120} value={query} placeholder="Nombre del vino o de la bodega"
         autoComplete="off" autoCorrect="off" enterKeyHint="search" aria-busy={current?.phase === 'loading'}
         onChange={event => setQuery(event.target.value.slice(0, 120))}
-        className="min-h-12 w-full min-w-0 rounded-md border border-stone-300 bg-white pl-10 pr-3 text-base text-stone-950 outline-none focus:border-red-900" />
+        className="min-h-12 w-full min-w-0 rounded-md border border-stone-300 bg-white pl-10 pr-12 text-base text-stone-950 outline-none focus:border-red-900 [&::-webkit-search-cancel-button]:hidden" />
+      {/* 191 (owner's iPhone): a new search was typed after the old one, because nothing cleared the field. */}
+      {query && <button type="button" aria-label="Borrar la búsqueda" data-testid="search-clear191" className="absolute right-0 top-1/2 flex h-[44px] w-[44px] -translate-y-1/2 items-center justify-center text-stone-600"
+        onClick={() => { setQuery(''); input.current?.focus(); }}><X aria-hidden="true" style={{ width: 20, height: 20 }} /></button>}
     </div>
     {current?.phase === 'loading' && <p role="status" className="flex min-h-11 items-center gap-2 text-sm text-stone-600"><Loader2 aria-hidden="true" className="h-5 w-5 shrink-0 animate-spin" />Buscando en Winerim…</p>}
     {current?.phase === 'error' && <div className="space-y-2">

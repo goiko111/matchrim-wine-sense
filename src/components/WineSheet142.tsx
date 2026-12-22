@@ -7,6 +7,8 @@ import { ownRating184, ownRatingText184 } from '@/utils/ownRating184';
 import { EvolutionAdvice166 } from '@/components/EvolutionAdvice166';
 import { FlavourCards157 } from '@/components/FlavourCards157';
 import { GuidedTasting185 } from '@/components/GuidedTasting185';
+import { textVintageLine191 } from '@/utils/textVintage191';
+import { WineWords191 } from '@/components/WineWords191';
 import { vintageGap186 } from '@/utils/savedWinerimRow186';
 import { guidedTasting185 } from '@/utils/guidedTasting185';
 import { loadStyleWord164 } from '@/utils/styleWord164';
@@ -58,6 +60,9 @@ export const WinerimRich142 = ({ row, profile, vintage, onRelated }: { row: Publ
   const note144 = pairs([['A la vista', data?.appearance], ['En nariz', data?.nose], ['En boca', data?.palate], ['Cuerpo', data?.body], ['Estructura', data?.structure], ['Final', data?.finish]]);
   const place144 = pairs([['La bodega', data?.wineryStory], ['El viñedo', data?.vineyard], ['El clima', data?.climate], [data?.classification?.name ?? 'Clasificación', data?.classification?.text]]);
   const made144 = pairs([['', data?.style], ['', data?.aging], ['', data?.winemaking]]);
+  // 191: which vintage Winerim wrote each text for, when it is not the bottle's.
+  const noteYear191 = textVintageLine191([data?.personality, ...note144.map(([, value]) => value)], row.name, year);
+  const madeYear191 = textVintageLine191(made144.map(([, value]) => value), row.name, year);
   return <div className="space-y-6" data-testid="winerim-rich142">
     {facts.length > 0 && <ul className={`${card} divide-y divide-stone-100 px-4 [html.matchrim-accessibility-text_&]:px-[12px]`} aria-label="Datos del vino" data-testid="winerim-facts140">
       {facts.map(([Icon, value]) => <li key={value} className="flex items-center gap-3 py-3 text-sm text-stone-900 [html.matchrim-accessibility-text_&]:gap-[8px]"><Icon className="h-5 w-5 shrink-0 text-stone-500 [html.matchrim-accessibility-text_&]:h-[24px] [html.matchrim-accessibility-text_&]:w-[24px]" aria-hidden="true" /><span className="min-w-0 [overflow-wrap:anywhere]">{value}</span></li>)}
@@ -89,6 +94,7 @@ export const WinerimRich142 = ({ row, profile, vintage, onRelated }: { row: Publ
       <h4 id={`note142-${row.id}`} className={heading}>A qué sabe</h4>
       <FlavourCards157 texts={[data.nose, data.palate, data.finish]} wineId={String(row.id)} />
       {data.personality && <p className="mt-2 text-base leading-7 text-stone-800">{data.personality}</p>}
+      {noteYear191 && <p className="mt-2 text-xs leading-5 text-stone-600" data-testid="winerim-text-year191">{noteYear191}</p>}
       {/* 185: the note as up to three steps to follow while drinking (smell, taste, finish), each with a one-tap answer. */}
       <GuidedTasting185 steps={guidedTasting185(data, attributes, level189)} wineId={String(row.id)} level={level189} />
       {/* 144: the whole tasting note of Winerim (sight, nose, mouth, body, structure, finish), each part with its name. */}
@@ -98,9 +104,11 @@ export const WinerimRich142 = ({ row, profile, vintage, onRelated }: { row: Publ
     {data && made144.length > 0 && <section className={`${card} px-4 py-2`} aria-labelledby={`made144-${row.id}`} data-testid="winerim-made144">
       <h4 id={`made144-${row.id}`} className="pt-2 text-base font-semibold text-stone-950">Cómo se hace</h4>
       {data.style && <p className="mt-1 text-sm leading-6 text-stone-600">{data.style}</p>}
+      {madeYear191 && madeYear191 !== noteYear191 && <p className="mt-1 text-xs leading-5 text-stone-600" data-testid="winerim-text-year191">{madeYear191}</p>}
       {(data.aging || data.winemaking) && <details open><summary className={more}>Crianza y elaboración</summary>
         <div className="space-y-2 pb-2 text-sm leading-6 text-stone-700">{data.aging && <p>{data.aging}</p>}{data.winemaking && <p>{data.winemaking}</p>}</div></details>}
     </section>}
+    {data && <WineWords191 texts={[data.personality, ...[...note144, ...made144].map(([, value]) => value), data.classification?.name, attributes && attributes.tannin >= 2 ? 'tanino' : null]} level={level189} />}
     {data && (data.story || data.origin || place144.length > 0) && <section className={`${card} px-4 py-2`} aria-labelledby={`story142-${row.id}`}>
       <h4 id={`story142-${row.id}`} className="pt-2 text-base font-semibold text-stone-950">{row.winery}</h4>
       {data.origin && <p className="mt-1 text-sm leading-6 text-stone-600">{data.origin}</p>}

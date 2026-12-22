@@ -19,7 +19,7 @@ import { safeWineImageUrl98 } from '@/utils/wineImage98';
 
 // 141: the pieces of the iOS sheet that need the page's handlers (rating, favourite, stock, delete). The sheet
 // decides their order; the page only supplies them.
-export interface NativeCellarSheet141 { verified: ReactNode; rate: ReactNode; extra?: ReactNode; more: ReactNode }
+export interface NativeCellarSheet141 { verified: ReactNode; rate: ReactNode; extra?: ReactNode; twin?: ReactNode; more: ReactNode }
 
 // 141: one store match per wine identity per session (photo + flavour data for the row's estimate). Only matches
 // are kept: a miss may be a network failure, and the store search underneath already remembers its own answers.
@@ -173,6 +173,7 @@ export const NativeCellarItem98 = ({ native, wine, snapshot, resolveImage, sheet
             {wine.consumption_place && <p className="mt-1 flex items-start gap-1 text-xs leading-5 text-stone-500"><MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" /><span className="min-w-0 break-words">{wine.consumption_place}</span></p>}
             {sheet?.extra && <div className="mt-2">{sheet?.extra}</div>}
           </div>
+          {sheet?.twin}
           {/* 151: an unrated wine asks for its rating in the one dark block of the sheet (the request went unnoticed among white cards). */}
           <div className={wine.rating ? `${card143} p-4` : 'rounded-2xl bg-red-950 p-4 shadow-[0_10px_22px_-12px_rgba(69,10,10,.7)] [&_p]:!text-white [&_p_span]:!text-white/80'} data-testid="native-cellar-rate141" data-ask151={wine.rating ? undefined : ''}>{sheet?.rate}</div>
           <div className={`${card143} [&>section]:border-0`}><NativeWineNote139 wineId={wine.id} initial={wine.personal_note} /></div>

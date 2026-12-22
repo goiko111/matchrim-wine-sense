@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { leaning172, orderByLeaning172 } from '@/utils/recommendOrder172';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import * as Dialog from '@radix-ui/react-dialog';
 import { ArrowRight, Camera, ChevronRight, RefreshCw, Search, UserRound, Utensils, X, ThumbsDown, ThumbsUp } from 'lucide-react';
 import MobileBottomNav from '@/components/MobileBottomNav';
@@ -47,11 +47,14 @@ interface Props {
 export const NativeHome98 = ({ ownerId, hasProfile, loading, unavailable, exhausted,
   recommendations: given172, profile, recent, onSelect, detail, readError, onRetry, guideReady158 = false, hasSaved158 = false, hasRated158 = false }: Props) => {
   const navigate = useNavigate();
-  const [searchOpen, setSearchOpen] = useState(false);
+  // 191: coming back from «Añadir un vino a mano» without adding it opens the search it was opened from, with its text.
+  const back191 = (useLocation().state as { openSearch191?: unknown } | null)?.openSearch191;
+  const [searchOpen, setSearchOpen] = useState(typeof back191 === 'string');
+  useEffect(() => { if (typeof back191 === 'string') navigate('/', { replace: true, state: null }); }, [back191, navigate]);
   const [allOpen, setAllOpen] = useState(false);
   const [searched, setSearched] = useState<PublicGlobalRow103 | null>(null);
   // 140: closing a wine opened from the search goes back to the search, with its text and results.
-  const [searchQuery, setSearchQuery] = useState('');
+  const [searchQuery, setSearchQuery] = useState(typeof back191 === 'string' ? back191 : '');
   const [fromSearch, setFromSearch] = useState(false);
   // 144: the last scan opens with the number the scan gave (see WineSheet142 catalogueRule).
   const [catalogueRule144, setCatalogueRule144] = useState(false);
@@ -235,7 +238,7 @@ export const NativeHome98 = ({ ownerId, hasProfile, loading, unavailable, exhaus
         <div className="min-h-0 overflow-y-auto"><NativeStoreSearch139 profile={profile} onManualEntry={name => {
           setSearchOpen(false);
           if (!ownerId) stashSignedOutWineDraft134({ name });
-          navigate(ownerId ? '/my-wines/add' : buildAuthRedirectPath('/my-wines/add'), ownerId ? { state: createNativeWineDraft98({ name }, ownerId) } : undefined);
+          navigate(ownerId ? '/my-wines/add' : buildAuthRedirectPath('/my-wines/add'), ownerId ? { state: { ...createNativeWineDraft98({ name }, ownerId), search191: searchQuery } } : undefined);
         }} query={searchQuery} onQuery={setSearchQuery} onSelect={wine => { setSearchOpen(false); setFromSearch(true); setCatalogueRule144(false); setSearched(wine); }} /></div>
       </Dialog.Content></Dialog.Portal>
     </Dialog.Root>

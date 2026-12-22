@@ -1,6 +1,8 @@
 import { ratedWinesChanged168 } from '@/hooks/useRatedWines157';
 import { useState, useEffect, useLayoutEffect, useMemo, useRef, type ReactNode } from "react";
 import { confirm135 } from '@/utils/nativeConfirm135';
+import { CellarTwin191 } from '@/components/CellarTwin191';
+import { mergePatch191, twinLine191, twinOf191 } from '@/utils/twinWines191';
 import { Capacitor } from '@capacitor/core';
 import { CellarWineAffinity } from '@/components/CellarWineAffinity';
 import { NativeCellarToolbar98 } from '@/components/NativeCellarToolbar98';
@@ -393,7 +395,9 @@ const MyWinesForOwner = () => {
   const closeAddDialog = () => {
     setShowAddDialog(false);
     resetForm();
-    if (isAddWineRoute) navigate('/my-wines');
+    // 191 (owner's iPhone): «Cancelar» on the form opened from the search left the person in Mis vinos; it goes back to that search.
+    const search191 = (location.state as { search191?: unknown } | null)?.search191;
+    if (isAddWineRoute) { if (isNative && typeof search191 === 'string') navigate('/', { state: { openSearch191: search191.slice(0, 120) } }); else navigate('/my-wines'); }
   };
 
   const manualWineName = formData.name.trim();
@@ -1156,6 +1160,30 @@ const MyWinesForOwner = () => {
     } finally { action.finish(); }
   };
 
+  // 191: the same wine saved twice: the open entry stays, with what the other one knew, and only then the other is removed.
+  const handleMerge191 = async (wine: UserWine) => {
+    const twin = twinOf191(wine, wines); if (!twin) return;
+    const action = beginWineAction(wine.id); if (!action) return;
+    try {
+      const patch = mergePatch191(wine, twin), total = patch.quantity ?? 0;
+      const asked = `Se queda esta: ${patch.rating ? twinLine191({ ...wine, rating: patch.rating }) : twinLine191(wine)}. Se borra la otra: ${twinLine191(twin)}.${total > (wine.quantity ?? 0) ? ` Pasarás a tener ${total} ${total === 1 ? 'botella' : 'botellas'}.` : ''} No se puede deshacer.`;
+      if (!(await confirm135(asked, { ok: 'Dejar solo esta', destructive: true })) || !action.isCurrent()) return;
+      if (Object.keys(patch).length) {
+        const { data, error } = await supabase.from("user_wines").update(patch).eq("id", wine.id).eq("user_id", action.ownerId).select('id').single();
+        if (error || data?.id !== wine.id) throw error ?? new Error('Merge update not confirmed');
+      }
+      const removed = await supabase.from("user_wines").delete().eq("id", twin.id).eq("user_id", action.ownerId).select('id').single();
+      if (removed.error || !confirmsWineMutation(removed.data, twin.id)) throw removed.error ?? new Error('Merge deletion not confirmed');
+      ratedWinesChanged168();
+      toast.success('Listo: queda uno solo');
+      void deleteOwnWinePhoto133(twin.id);
+    } catch (error) {
+      if (!action.isCurrent()) return;
+      console.error("Error merging wines:", error);
+      toast.error('No se ha podido completar. Comprueba la conexión y mira cómo han quedado los dos.');
+    } finally { action.finish(); if (action.isCurrent()) { void loadWines(); void loadLearningWines(); } }
+  };
+
   // 164: which way the wine moved in the glass (see evolution164). Merged into place_details; the rating is untouched.
   const handleEvolution164 = async (wineId: string, next: Evolution164 | null) => {
     const action = beginWineAction(wineId);
@@ -1677,6 +1705,8 @@ const MyWinesForOwner = () => {
       {isNative && (wine.status === 'tasted' || wine.status === 'collection' || wine.status === 'wishlist') && <CellarWhere163 mode={wine.status} place={wine.consumption_place}
         kind={wine.consumption_place_type} price={wine.price} date={wine.consumption_date} busy={savingWineActions.has(wine.id)} onSave={where => handleWhere163(wine.id, where)} />}
     </div>,
+    twin: (() => { const twin = twinOf191(wine, wines);
+      return twin && <CellarTwin191 wine={wine} twin={twin} busy={savingWineActions.has(wine.id)} onMerge={() => void handleMerge191(wine)} />; })(),
     extra: wine.menu_price_view ? <div role="group" aria-label={`Precio de carta de ${wine.name}`} className="space-y-1 text-xs leading-5 text-stone-600">
       {wine.menu_price_view.lines.map((line, index) => <p key={index} className="break-words">{line}</p>)}</div> : null,
     more: <div className="grid gap-2 pb-2">
