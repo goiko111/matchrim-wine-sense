@@ -84,11 +84,11 @@ export const NativeStoreSearch139 = ({ onSelect, onManualEntry, onAsk, query, on
   const current = state.query === trimmed ? state : null;
   return <div className="min-w-0 space-y-2" data-testid="native-store-search139">
     <div className="relative min-w-0">
-      <Search aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 h-5 w-5 -translate-y-1/2 text-stone-500" />
+      <Search aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 h-5 w-5 -translate-y-1/2 text-stone-500 [html.matchrim-accessibility-text_&]:left-[10px] [html.matchrim-accessibility-text_&]:h-[24px] [html.matchrim-accessibility-text_&]:w-[24px]" />
       <input ref={input} type="search" aria-label="Buscar vino o bodega" maxLength={120} value={query} placeholder="Nombre del vino o de la bodega"
         autoComplete="off" autoCorrect="off" enterKeyHint="search" aria-busy={current?.phase === 'loading'}
         onChange={event => setQuery(event.target.value.slice(0, 120))}
-        className="min-h-12 w-full min-w-0 rounded-md border border-stone-300 bg-white pl-10 pr-12 text-base text-stone-950 outline-none focus:border-red-900 [&::-webkit-search-cancel-button]:hidden" />
+        className="min-h-12 w-full min-w-0 rounded-md border border-stone-300 bg-white pl-10 pr-12 [html.matchrim-accessibility-text_&]:pl-[42px] [html.matchrim-accessibility-text_&]:pr-[48px] text-base text-stone-950 outline-none focus:border-red-900 [&::-webkit-search-cancel-button]:hidden" />
       {/* 191 (owner's iPhone): a new search was typed after the old one, because nothing cleared the field. */}
       {query && <button type="button" aria-label="Borrar la búsqueda" data-testid="search-clear191" className="absolute right-0 top-1/2 flex h-[44px] w-[44px] -translate-y-1/2 items-center justify-center text-stone-600"
         onClick={() => { setQuery(''); input.current?.focus(); }}><X aria-hidden="true" style={{ width: 20, height: 20 }} /></button>}
@@ -103,10 +103,11 @@ export const NativeStoreSearch139 = ({ onSelect, onManualEntry, onAsk, query, on
     {onAsk && current?.phase === 'ready' && current.wines.length === 0 && <button type="button" data-testid="search-ask194" onClick={() => onAsk(trimmed)} className="min-h-11 w-full whitespace-normal rounded-md border border-red-900 bg-white px-4 py-3 text-sm font-medium text-red-900 [overflow-wrap:anywhere]">¿No es un nombre de vino? Pregúntaselo a aiRIM</button>}
     {current && current.wines.length > 0 && current.phase !== 'error' && <ul aria-label="Resultados de vinos" className="min-w-0 space-y-2">
       {current.wines.map(wine => { const sensory = profile ? usableStoreSensory138(wine) : null; const note172 = sensory ? storeScore139(profile, sensory) : null; return <li key={wine.id} className="min-w-0">
-        <button type="button" onClick={() => onSelect(wine)} className={`grid min-h-28 w-full min-w-0 grid-cols-[4.5rem_minmax(0,1fr)] items-center gap-4 p-3 text-left active:bg-stone-50 ${card150}`}>
+        {/* 194: at the largest text the name had 60 px beside the bottle, two letters a line; there it goes under it. */}
+        <button type="button" onClick={() => onSelect(wine)} className={`grid min-h-28 w-full min-w-0 grid-cols-[4.5rem_minmax(0,1fr)] items-center gap-4 p-3 text-left active:bg-stone-50 [html.matchrim-accessibility-text_&]:flex [html.matchrim-accessibility-text_&]:flex-col [html.matchrim-accessibility-text_&]:items-start [html.matchrim-accessibility-text_&]:gap-[10px] [html.matchrim-accessibility-text_&]:p-[14px] ${card150}`}>
           {/* 140: the bottle was too small to recognise. */}
           <NativeWinePhoto98 src={wine.photo} name={wine.name} type={wine.type} className="h-[104px] w-[72px] !rounded-xl" />
-          <span className="block min-w-0 [overflow-wrap:anywhere]">
+          <span className="block min-w-0 [overflow-wrap:anywhere] [html.matchrim-accessibility-text_&]:w-full [html.matchrim-accessibility-text_&]:[overflow-wrap:break-word]">
             <span className="block text-base font-semibold leading-6">{wineTitle193(wine)}</span>
             <span className="block text-sm leading-5 text-stone-600">{wine.winery}</span>
             <span className="flex min-w-0 items-center gap-1.5 text-xs leading-5 text-stone-500"><TypeDot150 type={wine.type} /><span className="min-w-0">{[wine.type ? formatWineType(wine.type) : '', wine.region].filter(Boolean).join(' · ')}</span></span>

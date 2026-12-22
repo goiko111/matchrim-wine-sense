@@ -314,3 +314,7 @@ Lecturas públicas de Winerim, despacio y con caché (al ir rápido respondió �
   pasan delante los de Rioja; con «merlot» y «chardonnay» ese día no vino ninguno español.
 - **52. Buscar «vino barato» o «tinto para carne» no daba nada.** Ahora ofrece preguntárselo a aiRIM, que se abre con lo
   escrito en la caja y sin enviarlo.
+- **53. Con la letra máxima el buscador y aiRIM no se leían.** El nombre de cada vino quedaba en una columna de 60 px, a dos
+  letras por línea; la respuesta de aiRIM se cortaba por la derecha y el campo del buscador enseñaba la mitad de lo escrito.
+  Venía de antes de estas builds. Ahora el texto va debajo de la foto o de la nota, a todo el ancho. Dos pruebas nuevas miden
+  textos cortados y columnas estrechas en 27 pantallas (`ancho194`, `ancho194b`).

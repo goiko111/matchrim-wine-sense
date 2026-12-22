@@ -241,7 +241,7 @@ export const NativeHome98 = ({ ownerId, hasProfile, loading, unavailable, exhaus
     </Dialog.Root>
     <Dialog.Root open={searchOpen} onOpenChange={setSearchOpen}>
       <Dialog.Portal><Dialog.Overlay className="fixed inset-0 z-50 bg-black/40" /><Dialog.Content className="fixed inset-0 z-50 mx-auto flex w-full max-w-xl flex-col bg-[#f3efe9] px-4 [html.matchrim-accessibility-text_&]:px-[14px] pb-[calc(1rem+var(--matchrim-safe-bottom))] pt-[calc(1rem+var(--matchrim-safe-top))]">
-        <div className="mb-4 flex shrink-0 items-center justify-between gap-3"><Dialog.Title className="text-lg font-semibold">Buscar vino</Dialog.Title><Dialog.Close className="flex h-11 w-11 items-center justify-center" aria-label="Cerrar búsqueda"><X className="h-5 w-5" /></Dialog.Close></div>
+        <div className="mb-4 flex shrink-0 items-center justify-between gap-3 [html.matchrim-accessibility-text_&]:mb-[10px]"><Dialog.Title className="text-lg font-semibold [html.matchrim-accessibility-text_&]:text-[30px] [html.matchrim-accessibility-text_&]:leading-[36px]" style={{ WebkitTextSizeAdjust: '100%' }}>Buscar vino</Dialog.Title><Dialog.Close className="flex h-11 w-11 items-center justify-center [html.matchrim-accessibility-text_&]:h-[44px] [html.matchrim-accessibility-text_&]:w-[44px]" aria-label="Cerrar búsqueda"><X className="h-5 w-5 [html.matchrim-accessibility-text_&]:h-[28px] [html.matchrim-accessibility-text_&]:w-[28px]" /></Dialog.Close></div>
         <Dialog.Description className="sr-only">Busca un vino y mira cuánto encaja con tus gustos.</Dialog.Description>
         <div className="min-h-0 overflow-y-auto"><NativeStoreSearch139 profile={profile} onManualEntry={name => {
           setSearchOpen(false);
