@@ -1,3 +1,4 @@
+import AVFoundation
 import Foundation
 import Capacitor
 import CoreGraphics
@@ -442,7 +443,34 @@ extension MatchrimOCRPlugin106: UIImagePickerControllerDelegate, UINavigationCon
     private static var pendingCameraCall: CAPPluginCall?
     private static let maxCameraDimension: CGFloat = 3_000
 
+    // 198: with the camera refused, the system camera opened black and said nothing, and only Ajustes can change that.
+    // It is said, with the way there and the photo library as the other way. The first time, the question comes before
+    // the camera, so a «No permitir» does not leave a black screen either.
     @objc func takePhoto(_ call: CAPPluginCall) {
+        let access = AVCaptureDevice.authorizationStatus(for: .video)
+        if access == .denied || access == .restricted { DispatchQueue.main.async { self.cameraRefused198(call) }; return }
+        guard access == .notDetermined, UIImagePickerController.isSourceTypeAvailable(.camera) else { openCamera198(call); return }
+        AVCaptureDevice.requestAccess(for: .video) { granted in
+            if granted { self.openCamera198(call) } else { DispatchQueue.main.async { self.cameraRefused198(call) } }
+        }
+    }
+
+    private func cameraRefused198(_ call: CAPPluginCall) {
+        guard let presenter = bridge?.viewController else { call.reject("The camera is unavailable on this device.", "CAMERA_UNAVAILABLE"); return }
+        var top: UIViewController = presenter
+        while let next = top.presentedViewController { top = next }
+        let alert = UIAlertController(title: "Matchrim no tiene permiso para usar la cámara",
+            message: "Actívalo en Ajustes, en «Cámara», y vuelve. O elige una foto de tu galería.", preferredStyle: .alert)
+        alert.addAction(UIAlertAction(title: "Abrir Ajustes", style: .default) { _ in
+            call.resolve(["status": "cancelled"])
+            if let settings = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(settings) }
+        })
+        alert.addAction(UIAlertAction(title: "Elegir de la galería", style: .default) { _ in self.pickPhoto(call) })
+        alert.addAction(UIAlertAction(title: "Ahora no", style: .cancel) { _ in call.resolve(["status": "cancelled"]) })
+        top.present(alert, animated: true)
+    }
+
+    private func openCamera198(_ call: CAPPluginCall) {
         DispatchQueue.main.async {
             guard UIImagePickerController.isSourceTypeAvailable(.camera), let presenter = self.bridge?.viewController else {
                 call.reject("The camera is unavailable on this device.", "CAMERA_UNAVAILABLE"); return

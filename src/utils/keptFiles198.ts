@@ -1,0 +1,25 @@
+// 198 (iOS): photos waiting to be read, and a shelf already read, lived only in memory: another tab, or the iPhone closing
+// the page to give the camera room, lost them. They are too big for the store of the drafts (privateDraft198), so they go
+// to the phone's file store, for that account and for a few hours. They are erased when the account changes.
+const NAME = 'matchrim.kept198', STORE = 'kept';
+export type KeptKind198 = 'shelf' | 'menu-photos';
+const HOURS: Record<KeptKind198, number> = { shelf: 24, 'menu-photos': 2 };
+const KEY = (kind: KeptKind198, owner: string | null) => `${kind}.${owner ?? 'anon'}`;
+const run = <T,>(mode: IDBTransactionMode, work: (store: IDBObjectStore) => IDBRequest<T>) => new Promise<T>((resolve, reject) => {
+  const opening = indexedDB.open(NAME, 1);
+  opening.onupgradeneeded = () => { opening.result.createObjectStore(STORE); };
+  opening.onerror = () => reject(opening.error); opening.onblocked = () => reject(new Error('BLOCKED'));
+  opening.onsuccess = () => { const db = opening.result, transaction = db.transaction(STORE, mode), request = work(transaction.objectStore(STORE));
+    db.onversionchange = () => db.close();
+    transaction.oncomplete = () => { db.close(); resolve(request.result); };
+    transaction.onerror = transaction.onabort = () => { db.close(); reject(transaction.error); }; }; });
+// One after another: the last thing written is the one that stays.
+let queue: Promise<unknown> = Promise.resolve();
+const next = <T,>(work: () => Promise<T>, otherwise: T): Promise<T> => { const done = queue.then(() => typeof indexedDB === 'undefined' ? otherwise : work()).catch(() => otherwise); queue = done; return done; };
+export const keepFiles198 = (kind: KeptKind198, owner: string | null, data: unknown, at = Date.now()) => next(() => run('readwrite', store => store.put({ at, data }, KEY(kind, owner))).then(() => true), false);
+export const dropFiles198 = (kind: KeptKind198, owner: string | null) => next(() => run('readwrite', store => store.delete(KEY(kind, owner))).then(() => true), false);
+export const readFiles198 = <T,>(kind: KeptKind198, owner: string | null, valid: (data: unknown) => boolean, now = Date.now()) => next<{ at: number; data: T } | null>(async () => {
+  const kept = await run<unknown>('readonly', store => store.get(KEY(kind, owner))) as { at?: number; data?: T } | undefined; if (!kept) return null;
+  if (typeof kept.at === 'number' && now >= kept.at && now - kept.at < HOURS[kind] * 3_600_000 && valid(kept.data)) return kept as { at: number; data: T };
+  await run('readwrite', store => store.delete(KEY(kind, owner))); return null; }, null);
+export const dropAllFiles198 = () => next(() => new Promise<boolean>(resolve => { const gone = indexedDB.deleteDatabase(NAME); gone.onsuccess = () => resolve(true); gone.onerror = gone.onblocked = () => resolve(false); }), false);

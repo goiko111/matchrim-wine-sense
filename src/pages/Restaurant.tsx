@@ -46,6 +46,8 @@ const tabTitles137 = { food: '1 · Platos', wine: '2 · Vinos', pairs: '3 · Mar
 type Tab = keyof typeof labels;
 const message = (error: unknown) => {
   if (!(error instanceof Error)) return 'No se pudo completar la operación.';
+  // 198: the iPhone's own «Load failed» was shown as it came.
+  if (/^(?:load failed|failed to fetch|network|the (?:network|internet|request)|a server with|could not connect)/i.test(error.message.trim())) return 'No se ha podido conectar. Comprueba tu conexión y vuelve a intentarlo: lo que ya está leído se conserva.';
   const friendly: Record<string, string> = {
     unauthorized: 'Tu sesión ha caducado. Inicia sesión para continuar.',
     invalid_request: 'Revisa las lecturas y las opciones antes de volver a analizar.',
@@ -136,7 +138,7 @@ const RestaurantSession = ({ owner }: { owner: string }) => {
     unread196.current = false;
     readRestaurantSession91(owner).catch(() => new Promise<void>(done => setTimeout(done, 400)).then(() => readRestaurantSession91(owner))).then(saved => {
       if (!mounted.current) return;
-      if (saved) { stateRef.current = saved; setState(saved); }
+      if (saved) { stateRef.current = saved; setState(saved); if (native && saved.pairs.length) setTab('pairs'); }
     }).catch(() => { unread196.current = true; if (mounted.current) setStorageError('El borrador local no está disponible. Conserva las cartas hasta terminar.'); })
       .finally(() => { if (mounted.current) setReady(true); });
     return () => { mounted.current = false; request.current?.abort(); };

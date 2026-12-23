@@ -26,6 +26,8 @@ import { NativeAffinitySummary } from '@/components/NativeAffinitySummary';
 import { nativeLiteralMenuEvidence95, nativeMenuWineAffinity } from '@/utils/menuWineConsumer95';
 import { isLiteralWineStyle95, isNativeWineMenuItem95 } from '@/utils/menuLiteralStyle95';
 import { nativeMenuScanFailure } from '@/utils/menuScanFailure95';
+import { watchAway198 } from '@/utils/away198';
+import { dropFiles198, keepFiles198, readFiles198 } from '@/utils/keptFiles198';
 import { menuRecoveryTiles95, type MenuRecoveryLayout } from '@/utils/menuRecovery95';
 import { MenuRecoveryControls95 } from './MenuRecoveryControls95';
 import { renderRestaurantPage, RestaurantDocumentError91 } from '@/utils/restaurantDocuments91';
@@ -283,7 +285,7 @@ const WineMenuScannerSession = ({
   similarWineName,
   onScanComplete,
 }: WineMenuScannerProps = {}) => {
-  const { user } = useAuth();
+  const { user, expired198 } = useAuth();
   const level189 = useWineLevel188(user?.id);
   const navigate = useNavigate();
   const location = useLocation();
@@ -345,6 +347,10 @@ const WineMenuScannerSession = ({
   const [pagePhotos141, setPagePhotos141] = useState<string[]>([]);
   const [previewPage141, setPreviewPage141] = useState(0);
   const [missing141, setMissing141] = useState<number[]>([]);
+  // 198: a photo of the list that could not be read at all (no network, the phone locked half-way) was lost: its wines were
+  // missing, nobody said so and the photo was gone.
+  const [unread198, setUnread198] = useState<File[]>([]);
+  const outcome198 = useRef<'completed' | 'failed' | 'cancelled'>('completed');
   const trayRef141 = useRef(tray141); trayRef141.current = tray141;
   const traySource141 = useRef<'camera' | 'file'>('camera');
   const trayRun141 = useRef<File[] | null>(null);
@@ -560,12 +566,17 @@ const WineMenuScannerSession = ({
 
   // 141: the tray holds object URLs for its thumbnails; they are released when a photo leaves it.
   const clearTray141 = () => { trayRef141.current.forEach(item => URL.revokeObjectURL(item.url)); trayRef141.current = []; setTray141([]); };
-  const reset141 = () => { partials141.current = []; pageCount141.current = 0; edited141.current.clear();
+  const reset141 = () => { setUnread198([]); partials141.current = []; pageCount141.current = 0; edited141.current.clear();
     setPagePhotos141([]); setPreviewPage141(0); setMissing141([]);
     asked143.current.clear(); setPageLines143([]); setPhotoHeights143({}); };
   const pendingPages141 = () => Array.from(partials141.current, (partial, page) => partial?.failed.length ? page : -1).filter(page => page >= 0);
   useLayoutEffect(() => { wines141.current = scannedWines; }, [scannedWines]);
   useEffect(() => () => trayRef141.current.forEach(item => URL.revokeObjectURL(item.url)), []);
+  // 198: photos of a list still to be read are kept: the camera needs memory and the iPhone may close the page to give it,
+  // and another tab emptied the tray. They stay until they have been read, or two hours.
+  const trayKept198 = useRef(false), trayReading198 = useRef(false);
+  useEffect(() => { if (!isNative || isMatchrimFixtureQaEnabled || !trayKept198.current) return;
+    if (tray141.length) { trayReading198.current = false; void keepFiles198('menu-photos', user?.id ?? null, tray141.map(item => item.file)); } else if (!trayReading198.current) void dropFiles198('menu-photos', user?.id ?? null); }, [tray141]); // eslint-disable-line react-hooks/exhaustive-deps -- the account's own effect empties the tray
   useEffect(() => { alive143.current = true; return () => { alive143.current = false; }; }, []);
   // 143: only once the list is on screen (never during the read, so the list is not delayed), only for a photo whose
   // wines the server did not place, once per photo, one photo at a time (the plugin has a single worker). No plugin,
@@ -612,6 +623,8 @@ const WineMenuScannerSession = ({
   }, [isNative, pageLines143, pagePhotos141, scannedWines]);
 
   useEffect(() => {
+    // The session ended by itself while a list was on screen: it can still be read; saving asks to sign in.
+    if (isNative && expired198 && !user && wines141.current.length > 0) { scanAbortRef.current?.abort(); setLoading(false); return; }
     owner198.current = user?.id ?? null;
     scanAbortRef.current?.abort();
     lastScanInputRef.current = null;
@@ -631,7 +644,13 @@ const WineMenuScannerSession = ({
     // 144: picked up here, after the tray of the previous account is emptied, so the handed photo is the one that stays.
     const handed = isNative ? takeMenuPhoto144() : null;
     if (handed) { const next = addToMenuTray141([], { file: handed, url: URL.createObjectURL(handed) }); trayRef141.current = next; setTray141(next); setHanded144(true); }
-    return () => { scanAbortRef.current?.abort(); estimateAbort139.current?.abort(); lastScanInputRef.current = null; partialMenuReadingRef.current = null; };
+    let live198 = true; trayKept198.current = Boolean(handed); trayReading198.current = false;
+    if (isNative && !handed && !isMatchrimFixtureQaEnabled) void readFiles198<File[]>('menu-photos', user?.id ?? null, data => Array.isArray(data) && data.length > 0 && data.every(file => file instanceof Blob)).then(kept => {
+      if (!live198) return; trayKept198.current = true;
+      if (trayRef141.current.length) { void keepFiles198('menu-photos', user?.id ?? null, trayRef141.current.map(item => item.file)); return; } // photographed meanwhile
+      if (!kept || wines141.current.length || driving141.current) return;
+      const next = kept.data.reduce<readonly { file: File; url: string }[]>((all, file) => addToMenuTray141(all, { file, url: URL.createObjectURL(file) }), []); trayRef141.current = next; setTray141(next); });
+    return () => { live198 = false; scanAbortRef.current?.abort(); estimateAbort139.current?.abort(); lastScanInputRef.current = null; partialMenuReadingRef.current = null; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user?.id]);
 
@@ -956,6 +975,7 @@ const WineMenuScannerSession = ({
       return;
     }
     if (trayRef141.current.length) clearTray141();
+    if (isNative && !batch && !addPage && !isMatchrimFixtureQaEnabled) void dropFiles198('menu-photos', user?.id ?? null); // another list instead of those photos
     const append = addPage && isNative && scannedWines.length > 0 && file.type.startsWith('image/');
 
     const isImage = file.type.startsWith('image/');
@@ -1024,7 +1044,7 @@ const WineMenuScannerSession = ({
           || detectionNoticeRef.current.generation !== noticeGeneration) return;
         setConvertingPdf(false);
         rendered197.current = image;
-        await processFile(image, 'image', noticeGeneration, readMode);
+        await untilRead198(noticeGeneration, () => processFile(image, 'image', noticeGeneration, readMode));
       } catch (failure) {
         if (scanAbortRef.current !== controller || !detectionNoticeRef.current.active) return;
         setScanFeedback(controller.signal.aborted ? 'Conversión cancelada. El PDF sigue disponible para reintentar.'
@@ -1383,6 +1403,7 @@ const WineMenuScannerSession = ({
         const metrics = nativeRun.finish(controller.signal.aborted ? 'cancelled' : outcome);
         console.info('matchrim.menu_scan.metrics', JSON.stringify(metrics));
       }
+      outcome198.current = controller.signal.aborted ? 'cancelled' : outcome;
       if (scanAbortRef.current === controller) setLoading(false);
       if (isNative && scanAbortRef.current === controller && !driving141.current) setMissing141(pendingPages141());
     }
@@ -1392,18 +1413,28 @@ const WineMenuScannerSession = ({
   // the reader left unread are asked again once, without a question, as the end of the same wait.
   const stopped141 = (generation: number) => Boolean(scanAbortRef.current?.signal.aborted) || !detectionNoticeRef.current.active
     || detectionNoticeRef.current.generation !== generation;
+  const untilRead198 = async (generation: number, read: () => Promise<void>) => { const watch = watchAway198();
+    try { await read(); if (outcome198.current !== 'failed' || !watch.away() || stopped141(generation)) return;
+      await watch.back(); if (!stopped141(generation)) await read(); } finally { watch.stop(); } };
+  const retryUnread198 = async () => {
+    if (!unread198.length || loading || savingRef.current || driving141.current) return;
+    invalidateDetailFocus(); dismissDetectionNotice(); invalidateProfileRetry(); resetSaveBatch();
+    setScanFeedback(null); setEditingWineIndex(null); setExpandedWineActionsIndex(null); setHighlightedWineIndex(null); setSelectedPinIndex(null);
+    const files = unread198; setUnread198([]);
+    await readPages141(files, detectionNoticeRef.current.generation, wines141.current.length > 0);
+  };
   const readPages141 = async (files: File[], generation: number, append: boolean) => {
-    const before = append ? wines141.current.length : 0;
+    const before = append ? wines141.current.length : 0, unread: File[] = [];
     driving141.current = true;
     try {
       for (let index = 0; index < files.length; index += 1) {
         const later = append || index > 0, page = later ? pageCount141.current : 0;
         if (index > 0) setMenuPages139(pages => pages + 1);
         setReading141({ index, total: files.length, finishing: false });
-        run141.current = { page, replacePage: false, quiet: true };
-        await processFile(files[index], 'image', generation, 'full', later);
+        await untilRead198(generation, () => { run141.current = { page, replacePage: false, quiet: true }; return processFile(files[index], 'image', generation, 'full', later); });
         pageCount141.current = page + 1;
         if (stopped141(generation)) return;
+        if (outcome198.current === 'failed') unread.push(files[index]);
         if (shouldAutoRetry141({ pending: partials141.current[page]?.failed.length ?? 0, retried: false, cancelled: false })) {
           setReading141({ index, total: files.length, finishing: true });
           run141.current = { page, replacePage: true, quiet: true };
@@ -1415,6 +1446,9 @@ const WineMenuScannerSession = ({
       await new Promise(resolve => window.setTimeout(resolve, 80));
       if (stopped141(generation)) return;
       const total = wines141.current.length, added = total - before;
+      setUnread198(unread); trayReading198.current = false;
+      if (!isMatchrimFixtureQaEnabled) void (unread.length && !total ? keepFiles198('menu-photos', owner198.current, unread) : dropFiles198('menu-photos', owner198.current));
+      if (append && added === 0 && unread.length === files.length) return; // it has just been said that it could not be read
       if (!total) setScanFeedback(current => current ?? 'No he encontrado vinos claros en las fotos. Prueba con una foto más cercana o con una sección más pequeña de la carta.');
       else detectionNoticeRef.current.id = toast.success(append ? added > 0 ? `${added} ${added === 1 ? 'vino añadido' : 'vinos añadidos'} a la lista` : 'Esa página no añade vinos nuevos'
         : `${total} ${total === 1 ? 'vino leído' : 'vinos leídos'} en la carta`);
@@ -1455,7 +1489,7 @@ const WineMenuScannerSession = ({
   const analyseTray141 = () => {
     const files = trayRef141.current.map(item => item.file);
     if (!files.length || loading) return;
-    clearTray141();
+    trayReading198.current = true; clearTray141();
     trayRun141.current = files;
     void handleFileSelect({ target: { files: [files[0]] } } as unknown as React.ChangeEvent<HTMLInputElement>);
   };
@@ -2693,7 +2727,9 @@ const WineMenuScannerSession = ({
               <p className="mt-1 text-sm text-amber-900">{scanFeedback}</p>
             </div>
             {isNative ? <div className="flex min-w-0 flex-wrap gap-2" data-testid="native-menu-retry-actions">
-              {lastScanInputRef.current && <>
+              {unread198.length > 1 ? <Button variant="outline" className="h-auto min-h-11 w-full gap-2 whitespace-normal bg-white" data-testid="menu-unread-all198" onClick={() => void retryUnread198()}>
+                <RefreshCw aria-hidden="true" className="shrink-0" style={{ width: 20, height: 20 }} />Reintentar las {unread198.length} fotos</Button>
+              : lastScanInputRef.current && <>
                 <Button variant="outline" className="h-auto min-h-[44px] min-w-0 w-full flex-col gap-[4px] whitespace-normal bg-white px-[12px] py-[10px]" onClick={() => retryNativeScan('full')}>
                   <RefreshCw aria-hidden="true" className="shrink-0" style={{ width: 20, height: 20 }} />
                   <span className="min-w-0 w-full text-center">Reintentar esta imagen</span>
@@ -2819,6 +2855,11 @@ const WineMenuScannerSession = ({
           </p>}
           {/* 141: «¿eso qué es?». Unread parts were already asked again once during the wait; what is still missing
               is one plain line and one action, with no reading jargon. */}
+          {isNative && unread198.length > 0 && !loading && <div role="status" className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-2 rounded-2xl bg-red-950 p-4 text-white" data-testid="native-menu-unread198">
+            <p className="min-w-0 flex-1 basis-48 text-sm leading-6">{unread198.length === 1 ? 'No hemos podido leer una de las fotos: faltan sus vinos. La conservamos.' : `No hemos podido leer ${unread198.length} de las fotos: faltan sus vinos. Las conservamos.`}</p>
+            <Button type="button" variant="outline" disabled={Boolean(savingWineKey)} className="h-auto min-h-[44px] shrink-0 gap-2 whitespace-normal border-0 bg-white px-[12px] text-stone-950"
+              onClick={() => void retryUnread198()}><RefreshCw aria-hidden="true" className="shrink-0" style={{ width: 18, height: 18 }} />{unread198.length === 1 ? 'Volver a leerla' : 'Volver a leerlas'}</Button>
+          </div>}
           {isNative && missing141.length > 0 && !loading && <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1" data-testid="native-menu-missing141">
             <p className="min-w-0 flex-1 text-sm text-stone-700">Puede que falten vinos de la carta.</p>
             <Button type="button" variant="outline" disabled={Boolean(savingWineKey)} className="h-auto min-h-[44px] shrink-0 gap-2 whitespace-normal px-[12px]"

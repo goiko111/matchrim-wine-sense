@@ -328,7 +328,10 @@ export const readRestaurantSession91 = async (owner: string): Promise<Restaurant
           file.onsuccess = () => { if (file.result instanceof Blob) doc.file = file.result as File; done(); };
           file.onerror = () => fail(new Error('No se pudo recuperar un archivo.'));
         }));
-        Promise.all(fileReads).then(() => resolve({ ...resetInterruptedRestaurant91(state), pairs: [], pairWarnings: [] }), reject);
+        // 198: the pairings (another reading, and a slow one) were gone after looking at another tab. Any change to the lists
+        // already clears them, so the ones kept belong to these rows; one whose dish or wine is missing is left out.
+        const ids = new Set(state.rows.map(row => row.id)), pairs = state.pairs.filter(pair => pair && ids.has(pair.foodId) && ids.has(pair.wineId));
+        Promise.all(fileReads).then(() => resolve({ ...resetInterruptedRestaurant91(state), pairs, pairWarnings: pairs.length && Array.isArray(state.pairWarnings) ? state.pairWarnings : [] }), reject);
       };
     });
   } finally { db.close(); }

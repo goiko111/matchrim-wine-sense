@@ -22,8 +22,9 @@ const mount = ({ native = true, owner = 'qa-current', profile = null, profileErr
   let cursor = 0, dirty = true, auth = { user: owner ? { id: owner } : null, loading: false }, result;
   let response = { profile, profileError, winesError };
   const deadlines = new Map(); let nextTimer = 0;
-  let kept = null; const saved = [];
-  const context = { exports: {}, console: { error() {} }, AbortController, DOMException, window: { setTimeout, clearTimeout },
+  let kept = null, offline = false; const saved = [], heard = new Set();
+  const context = { exports: {}, console: { error() {} }, AbortController, DOMException, offline198: () => offline,
+    window: { setTimeout, clearTimeout, addEventListener: (kind, run) => { if (kind === 'online') heard.add(run); }, removeEventListener: (_kind, run) => heard.delete(run) },
     setTimeout: callback => { const id = ++nextTimer; deadlines.set(id, callback); return id; },
     clearTimeout: id => deadlines.delete(id), Promise, Capacitor: { isNativePlatform: () => native },
     useAuth: () => auth, readMatchrimLocalProfile: () => ({ ...local }),
@@ -37,6 +38,7 @@ const mount = ({ native = true, owner = 'qa-current', profile = null, profileErr
     useState: initial => { const i = cursor++; if (!(i in slots)) slots[i] = typeof initial === 'function' ? initial() : initial;
       return [slots[i], update => { const next = typeof update === 'function' ? update(slots[i]) : update;
         if (!Object.is(next, slots[i])) { slots[i] = next; dirty = true; } }]; },
+    useRef: value => { const i = cursor++; if (!(i in slots)) slots[i] = { current: value }; return slots[i]; },
     useMemo: (work, deps) => { const i = cursor++, previous = slots[i];
       if (!previous || deps.some((value, n) => !Object.is(value, previous.deps[n]))) slots[i] = { deps, value: work() };
       return slots[i].value; },
@@ -68,6 +70,7 @@ const mount = ({ native = true, owner = 'qa-current', profile = null, profileErr
   };
   render();
   return { settle, render, requests, reads, storageWrites, saved, keep: value => { kept = value; },
+    network: on => { offline = !on; if (on) for (const run of [...heard]) run(); }, listening: () => heard.size,
     deadlines, expire: () => { for (const callback of [...deadlines.values()]) callback(); },
     changeOwner: id => { auth = { user: id ? { id } : null, loading: false }; dirty = true; },
     respond: next => { response = { ...response, ...next }; },
@@ -107,6 +110,11 @@ await test('192: with the network down the last Home of this account is shown, a
     h.changeOwner('qa-current'); await h.settle(); h.respond({ profile: current, profileError: false }); h.render().onRetryNativeHome(); view = await h.settle();
     assert.equal(view.nativeHomeOffline192, false); assert.equal(h.requests.length, 1);
   } finally { h.dispose(); }
+  // 198: without network nothing is asked nor waited for, and when it is back Home reads again without a tap.
+  const away = mount({ profile: current }); try { away.network(false); away.keep(snapshot); let view = await away.settle();
+    assert.equal(view.nativeHomeOffline192, true); assert.equal(view.recommendations[0].name, 'Kept'); assert.equal(away.reads.length > 0 && away.requests.length, 0); assert.equal(away.deadlines.size, 0);
+    away.network(true); view = await away.settle(); assert.equal(view.nativeHomeOffline192, false); assert.equal(away.requests.length, 1);
+    away.network(true); await away.settle(); assert.equal(away.requests.length, 1, 'A Home that was read is not read again'); } finally { away.dispose(); assert.equal(away.listening(), 0); }
   const broken = mount({ profile: { ...current, acidez: 6 } }); try { broken.keep(snapshot); const view = await broken.settle(); assert.equal(view.nativeHomeReadError, 'profile'); assert.equal(view.recommendations.length, 0); } finally { broken.dispose(); }
 });
 await test('Incomplete and out-of-range native server profiles cannot become recommendations', async () => {

@@ -1,11 +1,12 @@
 
 import { authErrorText135 } from '@/utils/authErrorText135';
-import React, { createContext, useContext, useEffect, useState } from 'react';
+import React, { createContext, useContext, useEffect, useRef, useState } from 'react';
 import { User, Session } from '@supabase/supabase-js';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from '@/hooks/use-toast';
 import { buildPasswordResetRedirect, buildSignupRedirect } from '@/utils/authRedirect';
-import { reconcileMatchrimLocalOwner } from '@/utils/matchrimLocalOwner';
+import { localAccount198, reconcileMatchrimLocalOwner } from '@/utils/matchrimLocalOwner';
+import { keptSession198, sameUser198, sessionKey198 } from '@/utils/keptSession198';
 import { Capacitor } from '@capacitor/core';
 
 interface AuthContextType {
@@ -16,6 +17,8 @@ interface AuthContextType {
   signIn: (email: string, password: string) => Promise<{ error: any }>;
   signOut: () => Promise<boolean>;
   resetPassword: (email: string) => Promise<{ error: any }>;
+  /** 198 (iOS): the session ended by itself, not because the person signed out. */
+  expired198?: boolean;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -29,9 +32,25 @@ export const useAuth = () => {
 };
 
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const [user, setUser] = useState<User | null>(null);
-  const [session, setSession] = useState<Session | null>(null);
-  const [loading, setLoading] = useState(true);
+  // 198 (iOS): the session left on the phone counts from the first paint. Renewing it is the library's work and needs network.
+  const native198 = Capacitor.isNativePlatform();
+  const kept198 = () => native198 ? keptSession198(sessionKey198(import.meta.env.VITE_SUPABASE_URL)) : null;
+  const [start198] = useState(() => { const kept = kept198(); if (kept) reconcileMatchrimLocalOwner(kept.user.id); return kept; });
+  const [user, setUser] = useState<User | null>(start198?.user ?? null);
+  const [session, setSession] = useState<Session | null>(start198);
+  const [loading, setLoading] = useState(!start198);
+  const [expired198, setExpired198] = useState(false);
+  const leaving198 = useRef(false), waiting198 = useRef(false);
+
+  const settle198 = (event: string, given: Session | null) => {
+    const next = given ?? (event === 'SIGNED_OUT' ? null : kept198());
+    const ended = !next && !leaving198.current && localAccount198() !== null;
+    reconcileMatchrimLocalOwner(next?.user?.id ?? null, event === 'SIGNED_OUT' && !ended, ended);
+    if (next) { leaving198.current = false; setExpired198(false); } else if (ended) setExpired198(true);
+    // Renewed after a while without network: another copy of the person, so that the screens read again what failed.
+    const back = Boolean(given) && waiting198.current; waiting198.current = Boolean(next) && !given;
+    setSession(next); setUser(before => !back && sameUser198(before, next?.user ?? null) ? before : next?.user ? { ...next.user } : null); setLoading(false);
+  };
 
   useEffect(() => {
     console.log('Setting up auth state listener...');
@@ -39,6 +58,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     // Set up auth state listener FIRST
     const { data: { subscription } } = supabase.auth.onAuthStateChange(
       (event, session) => {
+        if (native198) { settle198(event, session); return; }
         reconcileMatchrimLocalOwner(session?.user?.id ?? null, event === 'SIGNED_OUT');
         setSession(session);
         setUser(session?.user ?? null);
@@ -48,6 +68,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
     // THEN check for existing session
     supabase.auth.getSession().then(({ data: { session } }) => {
+      if (native198) { settle198('CHECKED', session); return; }
       reconcileMatchrimLocalOwner(session?.user?.id ?? null);
       setSession(session);
       setUser(session?.user ?? null);
@@ -55,7 +76,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     });
 
     return () => subscription.unsubscribe();
-  }, []);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps -- once; settle198 only uses refs and setters
+  useEffect(() => { if (!native198) return;
+    const again = () => { if (waiting198.current) void supabase.auth.getSession(); }; // the network is back: renew now, not at the next tick
+    window.addEventListener('online', again); return () => window.removeEventListener('online', again); }, [native198]);
 
   const signUp = async (email: string, password: string, firstName?: string, lastName?: string) => {
     try {
@@ -177,6 +201,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const signOut = async () => {
+    leaving198.current = true; // until somebody signs in again: this is not a session that ended by itself
     try {
       let { error } = await supabase.auth.signOut();
       // 134: without coverage the global sign-out fails before the session is removed and the
@@ -192,6 +217,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           description: Capacitor.isNativePlatform() ? "No se ha podido cerrar la sesión. Inténtalo de nuevo." : error.message,
           variant: "destructive"
         });
+        leaving198.current = false;
         return false;
       } else {
         toast({
@@ -202,6 +228,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       }
     } catch (error: any) {
       console.error('Unexpected signout error:', error);
+      leaving198.current = false;
       toast({
         title: "Error al cerrar sesión",
         description: "Ocurrió un error inesperado.",
@@ -234,6 +261,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     signIn,
     signOut,
     resetPassword,
+    expired198,
   };
 
   return (

@@ -1,6 +1,7 @@
 import { supabase } from '@/integrations/supabase/client';
 import { Capacitor } from '@capacitor/core';
 import { NATIVE_MATCHRIM_LEARNING_MODEL } from '@/utils/matchrimLearningPlatform';
+import { keptSession198, offline198, sessionKey198 } from '@/utils/keptSession198';
 
 export type AiRimFunctionType =
   | 'wine-for-dish'
@@ -41,6 +42,7 @@ export const streamAiRimResponse = async (
   onResponse: (response: string) => void,
   options: AiRimStreamOptions = {},
 ) => {
+  const native198 = Capacitor.isNativePlatform();
   const controller = new AbortController();
   const { signal } = controller;
   const abort = () => controller.abort(options.signal?.reason);
@@ -54,9 +56,11 @@ export const streamAiRimResponse = async (
 
   try {
     if (signal.aborted) throw signal.reason;
+    if (native198 && offline198()) throw new Error('Sin conexión.'); // 198: not after half a minute trying to renew the session
     if (options.ownerId !== undefined) {
       const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
-        if (event === 'SIGNED_OUT' || (session?.user?.id ?? null) !== options.ownerId) {
+        const id = session?.user?.id ?? (native198 && event !== 'SIGNED_OUT' ? keptSession198(sessionKey198(import.meta.env.VITE_SUPABASE_URL))?.user.id : null) ?? null;
+        if (event === 'SIGNED_OUT' || id !== options.ownerId) {
           controller.abort(new DOMException('La sesión ha cambiado.', 'AbortError'));
         }
       });

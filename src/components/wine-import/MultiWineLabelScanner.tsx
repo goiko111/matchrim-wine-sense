@@ -121,6 +121,9 @@ import {
 import { recordOwnedScanHistory } from '@/utils/scanHistory';
 import { saveLabelBatch, type LabelSaveBatch, type LabelSaveCallback, type LabelSaveResult } from '@/utils/labelScanSave';
 import { openCamera133, openGallery168 } from '@/utils/nativeCamera133';
+import { dropFiles198, keepFiles198, readFiles198 } from '@/utils/keptFiles198';
+import { readingAge198 } from '@/utils/lastReading198';
+import { LastReadingCard198 } from '@/components/LastReading198';
 import { saveOwnWinePhoto133 } from '@/utils/ownWinePhoto133';
 
 interface MultiWineLabelScannerProps {
@@ -194,6 +197,14 @@ const userFacingScanError = (error: unknown) => {
   }
   return message || 'No se pudo completar el análisis. La foto sigue lista para reintentar.';
 };
+
+// 198: a shelf read (half a minute, and what the person corrected on it) was lost by looking at another tab.
+type Shelf198 = { preview: string; regions: ScanRegion[]; coverage: ScanCoverage | null; quality: ImageQualityReport | null; size: { width: number; height: number };
+  saved: Record<string, 'wishlist' | 'tasted' | 'collection'>; file: File | null };
+const shelfOk198 = (data: unknown) => { const shelf = data as Shelf198 | null; return Boolean(shelf && typeof shelf.preview === 'string' && Array.isArray(shelf.regions) && shelf.regions.length > 1
+  && shelf.regions.every(region => typeof region?.id === 'string' && Array.isArray(region.candidates)) && shelf.size?.width > 0); };
+const shelfNames198 = (regions: readonly ScanRegion[]) => { const names = [...new Set(regions.map(region => getSelectedCandidate(region)?.name?.trim()).filter((name): name is string => Boolean(name)))];
+  return names.length ? `${names.slice(0, 2).join(', ')}${names.length > 2 ? ` y ${names.length - 2} más` : ''}, con lo que hayas corregido.` : 'Con lo que hayas corregido.'; };
 
 const MultiWineLabelScannerSession = ({ onExtractComplete }: MultiWineLabelScannerProps) => {
   const navigate = useNavigate();
@@ -333,6 +344,28 @@ const MultiWineLabelScannerSession = ({ onExtractComplete }: MultiWineLabelScann
     setPhase('idle');
     return () => { abortRef.current?.abort(); };
   }, [user?.id]);
+
+  const [shelf198, setShelf198] = useState<{ at: number; data: Shelf198 } | null>(null);
+  const shelfAt198 = useRef<number | null>(null), keepShelf198 = useRef<(() => void) | null>(null);
+  if (phase !== 'ready') shelfAt198.current = null;
+  // Bottles already saved (from their sheet or all at once) are marked, so that coming back does not save them twice; with
+  // none left to save, nothing is kept. One whose saving was cut half-way is not marked: saved is only what is known to be.
+  const shelfSaved198 = () => ({ ...savedOne158, ...Object.fromEntries((batchRef.current?.groups ?? []).flatMap((group, index) => batchRef.current?.results[index]?.status === 'saved' ? group.regionIds.map(id => [id, 'wishlist' as const]) : [])) });
+  keepShelf198.current = !isNative || isMatchrimFixtureQaEnabled || phase !== 'ready' || regions.length < 2 || !preview || !preparedSizeRef.current ? null : () => {
+    const saved = shelfSaved198(), size = preparedSizeRef.current; if (!size) return;
+    if (!regions.some(region => !saved[region.id] && (region.status === 'recognized' || region.status === 'uncertain'))) { void dropFiles198('shelf', user?.id ?? null); return; }
+    shelfAt198.current ??= Date.now(); void keepFiles198('shelf', user?.id ?? null, { preview, regions, coverage, quality, size, saved, file: lastFileRef.current } satisfies Shelf198, shelfAt198.current); };
+  useEffect(() => { const timer = window.setTimeout(() => keepShelf198.current?.(), 300); return () => window.clearTimeout(timer); }, [phase, regions, savedOne158, saveResults, coverage, preview]);
+  useEffect(() => () => keepShelf198.current?.(), []); // leaving right after a change
+  useEffect(() => { if (!isNative || phase !== 'idle') return; let live = true;
+    void readFiles198<Shelf198>('shelf', user?.id ?? null, shelfOk198).then(kept => { if (live) setShelf198(kept); }); return () => { live = false; }; }, [isNative, phase, user?.id]);
+  const openShelf198 = () => { if (!shelf198) return; const { at, data } = shelf198, controller = new AbortController();
+    abortRef.current?.abort(); abortRef.current = controller; shelfAt198.current = at; preparedSizeRef.current = data.size; lastFileRef.current = data.file ?? null;
+    setScanMode('cloud'); setLocalBatch(false); setLocalReading(null); setErrorMessage(null); setConfirmed(false); setPreview(data.preview); setQuality(data.quality); setCoverage(data.coverage);
+    setSavedOne158(data.saved ?? {}); setAnalysisProgress(100); setRegions(data.regions); setPhase('ready'); setShelf198(null);
+    // The verdicts are with the taste of today, not with the one of when it was read.
+    void loadNativeScanContext159(user?.id ?? null, controller.signal).then(context => { if (controller.signal.aborted || !context) return;
+      setNativeVerdicts(context.verdicts ?? null); scanProfileRef.current = context.profile; setScanProfile(context.profile); }).catch(() => undefined); };
 
   const selectedRegion = regions.find((region) => region.id === selectedRegionId) ?? null;
   const selectedCandidate = selectedRegion ? getSelectedCandidate(selectedRegion) : null;
@@ -1186,6 +1219,7 @@ const MultiWineLabelScannerSession = ({ onExtractComplete }: MultiWineLabelScann
       },
     });
     setConfirmed(true);
+    keepShelf198.current?.();
     // 146: saved from the bottle's own sheet: the scan is over, so the camera screen comes back instead of «Lectura terminada · Vinos (1)».
     if (closeAfterSave146.current) { closeAfterSave146.current = false; toast.success('Vino guardado en Por probar'); resetAfterSave146.current?.(); return; }
     toast.success(isNative ? groups.length === 1 ? 'Vino guardado en Por probar' : `${groups.length} vinos guardados en Por probar` : `Lote confirmado: ${groups.length} referencias`);
@@ -1452,6 +1486,7 @@ const MultiWineLabelScannerSession = ({ onExtractComplete }: MultiWineLabelScann
               )}
             </div>
           )}
+          {isNative && shelf198 && phase === 'idle' && <div className="mt-4"><LastReadingCard198 title={`Volver a las ${shelf198.data.regions.length} botellas que leíste ${readingAge198(shelf198.at)}`} detail={shelfNames198(shelf198.data.regions)} onOpen={openShelf198} /></div>}
         </div>
       ) : (
         <>

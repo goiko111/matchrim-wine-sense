@@ -14,11 +14,12 @@ import { Capacitor } from '@capacitor/core';
 import { toast } from 'sonner';
 import { peekPendingSave160, pendingLine196, settlePendingSave160 } from '@/utils/pendingSave160';
 import { savePending160 } from '@/components/NativeSaveChoice142';
+import { SESSION_EXPIRED198 } from '@/components/SessionExpired198';
 
 const Auth = () => {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
-  const { user, signIn } = useAuth();
+  const { user, signIn, expired198 } = useAuth();
   const { t } = useI18n();
   const isNative = Capacitor.isNativePlatform();
   const [isLoading, setIsLoading] = useState(false);
@@ -94,7 +95,8 @@ const Auth = () => {
             <img src="/lovable-uploads/cf98d0b7-f33d-40fe-bd49-d139d0354da1.png" alt="" aria-hidden="true" className="h-11 w-11" />
             <h1 className="text-3xl font-bold leading-9 text-stone-950">Matchrim</h1>
           </div>
-          {!pending160 && <>
+          {expired198 && !pending160 && <p role="status" data-testid="auth-expired198" className="mt-4 rounded-2xl bg-red-950 p-4 text-base font-semibold leading-6 text-white">{SESSION_EXPIRED198}</p>}
+          {!pending160 && !expired198 && <>
             <p className="mt-4 text-xl font-bold leading-7 text-stone-950">Tu gusto, guardado contigo</p>
             <ul className="mt-3 space-y-2 text-base leading-6 text-stone-700">
               {['Tus vinos y tus valoraciones no se pierden', 'Tu perfil te sigue si cambias de móvil', 'Cuanto más valoras, mejor acierta tu nota'].map(line => <li key={line} className="flex items-start gap-2">

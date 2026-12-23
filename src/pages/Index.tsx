@@ -1,6 +1,7 @@
 import { homeWines193 } from '@/utils/homeWines193';
+import { offline198 } from '@/utils/keptSession198';
 import { readHome192, saveHome192, type HomeSnapshot192 } from '@/utils/homeSnapshot192';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Capacitor } from '@capacitor/core';
 import { cellarTrainingRows } from '@/utils/bodegaAffinity';
 import { supabase } from '@/integrations/supabase/client';
@@ -91,10 +92,12 @@ const Index = () => {
           .from('user_wines')
           .select('id, name, producer, vintage, region, country, place_details, rating, sensory_attributes, use_for_profile_training, created_at, updated_at')
           .eq('user_id', user.id);
-      const pending = Promise.all([
+      const read198 = () => Promise.all([
         (nativeRead ? quizQuery.abortSignal(nativeRead.signal) : quizQuery).maybeSingle(),
         nativeRead ? winesQuery.abortSignal(nativeRead.signal) : winesQuery,
       ]);
+      // 198: without network the last Home is shown at once, not after eight seconds of grey boxes.
+      const pending = nativeRead && offline198() ? Promise.reject(new Error('OFFLINE')) as ReturnType<typeof read198> : read198();
       const [{ data, error }, { data: userWines, error: userWinesError }] = await (
         nativeRead ? withNativeHomeRead225(pending, nativeRead.signal, () => nativeRead.abort()) : pending
       ).catch(failure => {
@@ -176,6 +179,10 @@ const Index = () => {
       nativeRead?.abort();
     };
   }, [authLoading, user, nativeHomeRetry]);
+  const failed198 = useRef(false); failed198.current = Boolean(kept192 || nativeHomeReadError);
+  useEffect(() => { if (!Capacitor.isNativePlatform()) return; // 198: the network is back: Home reads again by itself
+    const again = () => { if (failed198.current) setNativeHomeRetry(value => value + 1); };
+    window.addEventListener('online', again); return () => window.removeEventListener('online', again); }, []);
 
   useEffect(() => {
     const expectedOwnerId = user?.id || 'anonymous';

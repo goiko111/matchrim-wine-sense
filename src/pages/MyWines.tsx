@@ -12,6 +12,7 @@ import { NativeCellarSearch187 } from '@/components/NativeCellarSearch187';
 import { CellarIdentity198 } from '@/components/CellarIdentity198';
 import { ownUpdate198 } from '@/utils/ownIdentity198';
 import { rejectWinerim198, teachesAgain198, winerimRejected198 } from '@/utils/rejectedSheet198';
+import { offline198 } from '@/utils/keptSession198';
 import { dropCellar198, keepCellar198, noteGone198, readCellar198 } from '@/utils/privateDraft198';
 import { readingAge198 } from '@/utils/lastReading198';
 import { CellarBottles198 } from '@/components/CellarBottles198';
@@ -333,7 +334,9 @@ const MyWinesForOwner = () => {
   // 198: what is kept of a section is what is on screen, with the changes made on it (they came back with the old count).
   useEffect(() => { const key = loadedSection134.current; if (!isNative || !key || disk198.current || seenAt198.current === null) return;
     lastSeenWines174.set(key, wines); const cut = key.lastIndexOf(':'); keepCellar198(key.slice(0, cut), key.slice(cut + 1), wines); }, [wines, isNative]);
-  const reload198 = useRef<() => void>(() => undefined);
+  const reload198 = useRef<() => void>(() => undefined), failed198 = useRef(false); failed198.current = wineLoadFailed;
+  useEffect(() => { if (!isNative) return; const again = () => { if (failed198.current) reload198.current(); }; // the network is back
+    window.addEventListener('online', again); return () => window.removeEventListener('online', again); }, [isNative]);
   useEffect(() => { if (!isNative) return; let timer: number | undefined;
     const undone = (event: Event) => { const section = (event as CustomEvent<WineSection>).detail; if (section !== statusFilterRef198.current) { navigateToWineSection(section); return; }
       timer = window.setTimeout(() => reload198.current(), 0); };
@@ -461,7 +464,7 @@ const MyWinesForOwner = () => {
 	    if (authLoading) return;
 
 	    if (!user) {
-	      navigate(buildAuthRedirectPath("/my-wines"));
+	      navigate(buildAuthRedirectPath(isNative ? `${window.location.pathname}${window.location.search}` : "/my-wines"));
 	      return;
 	    }
 	    // 160: a wine chosen before signing up (the sign-up path does not pass through the sign-in screen) is saved before the list loads.
@@ -626,6 +629,8 @@ const MyWinesForOwner = () => {
       if (kept198) { setWines(kept198.rows); loadedSection134.current = sectionKey174; disk198.current = { at: kept198.at, total: kept198.total }; seenAt198.current = kept198.at; }
 	    setLoading(true);
       setWineLoadFailed(false);
+      // 198: without network there is nothing to wait for (the library spends half a minute on the session alone).
+      if (isNative && offline198()) { window.clearTimeout(deadline); setWineLoadFailed(true); setLoading(false); return; }
       // 141: on iOS the section counts waited for the whole list to arrive before being asked for; they are
       // an independent read, so both now travel together (the list aborted the previous count just above).
       if (isNative) void loadSectionCounts();
@@ -659,7 +664,7 @@ const MyWinesForOwner = () => {
     } catch (error) {
       if (!isCurrent()) return;
       console.error("Error loading wines:", error);
-      if (attempt === 0 && !(isNative && navigator.onLine === false)) { window.clearTimeout(deadline); void loadWines(1); return; }
+      if (attempt === 0 && !(isNative && offline198())) { window.clearTimeout(deadline); void loadWines(1); return; }
       setWineLoadFailed(true);
     } finally {
         window.clearTimeout(deadline);
@@ -1006,7 +1011,7 @@ const MyWinesForOwner = () => {
 
   // 198: over the copy of the phone nothing is written: it could undo something newer.
   const onDisk198 = () => { if (!disk198.current) return false;
-    toast.info(navigator.onLine === false ? 'Sin conexión: ahora no se puede cambiar.' : 'Estamos actualizando tus vinos. Prueba en un momento.'); return true; };
+    toast.info(offline198() ? 'Sin conexión: ahora no se puede cambiar.' : 'Estamos actualizando tus vinos. Prueba en un momento.'); return true; };
   const handleToggleFavorite = async (wineId: string, currentFavorite: boolean) => {
     const ownerId = user?.id;
     if (!ownerId || !ownerLifetime.current.active || pendingFavorites.current.has(wineId) || onDisk198()) return;
@@ -1836,7 +1841,7 @@ const MyWinesForOwner = () => {
     </div>,
   });
 
-  const offline198 = isNative && wineLoadFailed && wines.length > 0 && loadedSection134.current === `${user?.id}:${statusFilter}`;
+  const fromDisk198 = isNative && wineLoadFailed && wines.length > 0 && loadedSection134.current === `${user?.id}:${statusFilter}`;
   if (loading && !(isNative && loadedSection134.current === `${user?.id}:${statusFilter}`)) {
     return (
       <div className="min-h-screen bg-gradient-to-br from-background to-secondary/20">
@@ -2206,8 +2211,8 @@ const MyWinesForOwner = () => {
                 </div>
 
                 {/* Wine Collection Grid */}
-                {offline198 && <p role="status" className="mb-3 text-sm leading-6 text-slate-700" data-testid="cellar-offline198">{navigator.onLine === false ? 'Sin conexión.' : 'No hemos podido actualizar tus vinos.'} Te enseñamos lo último que cargamos{seenAt198.current ? `, ${readingAge198(seenAt198.current)}` : ''}{disk198.current && disk198.current.total > wines.length ? ` (${wines.length} de ${disk198.current.total})` : ''}. <button type="button" className="min-h-[44px] font-semibold text-red-900" onClick={() => void loadWines()}>Actualizar</button></p>}
-                {wineLoadFailed && !offline198 ? (
+                {fromDisk198 && <p role="status" className="mb-3 text-sm leading-6 text-slate-700" data-testid="cellar-offline198">{offline198() ? 'Sin conexión.' : 'No hemos podido actualizar tus vinos.'} Te enseñamos lo último que cargamos{seenAt198.current ? `, ${readingAge198(seenAt198.current)}` : ''}{disk198.current && disk198.current.total > wines.length ? ` (${wines.length} de ${disk198.current.total})` : ''}. <button type="button" className="min-h-[44px] font-semibold text-red-900" onClick={() => void loadWines()}>Actualizar</button></p>}
+                {wineLoadFailed && !fromDisk198 ? (
                   <div ref={wineLoadErrorRef} role="alert" className="space-y-3 border-y border-amber-200 py-6">
                     <h2 className="font-semibold text-slate-950">No hemos podido cargar tus vinos</h2>
                     <p className="text-sm text-slate-600">Tus datos no se han borrado. Comprueba la conexión y vuelve a intentarlo.</p>

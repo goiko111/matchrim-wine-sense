@@ -1,5 +1,7 @@
 import { supabase } from '@/integrations/supabase/client';
 import { Capacitor } from '@capacitor/core';
+import { keptSession198, offline198, sessionKey198 } from '@/utils/keptSession198';
+import { againIfAway198 } from '@/utils/away198';
 import { NATIVE_MATCHRIM_LEARNING_MODEL } from '@/utils/matchrimLearningPlatform';
 import { EdgeFunctionError, parseRetryAfterMs } from '@/utils/edgeFunctionResilience';
 import { ensureMatchrimQaProfile, isMatchrimFixtureQaEnabled } from '@/utils/matchrimQaMode';
@@ -8,7 +10,10 @@ import { resolveMatchrimEdgeFunctionName } from '@/utils/matchrimEdgeRouting';
 const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL;
 const SUPABASE_PUBLISHABLE_KEY = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
 
-export const invokeEdgeFunction = async <ResponseBody>(
+export const invokeEdgeFunction = <ResponseBody>(functionName: string, body: Record<string, unknown>, signal?: AbortSignal): Promise<ResponseBody> =>
+  Capacitor.isNativePlatform() ? againIfAway198(() => invokeOnce198<ResponseBody>(functionName, body, signal), signal) : invokeOnce198<ResponseBody>(functionName, body, signal);
+
+const invokeOnce198 = async <ResponseBody>(
   functionName: string,
   body: Record<string, unknown>,
   signal?: AbortSignal,
@@ -22,7 +27,11 @@ export const invokeEdgeFunction = async <ResponseBody>(
     }
   }
 
+  // 198 (iOS): without network the session is not renewed: that is «no connection», not «sign in again», and it is said at once.
+  const native198 = Capacitor.isNativePlatform();
+  if (native198 && offline198()) throw new TypeError('Load failed');
   const { data: { session } } = await supabase.auth.getSession();
+  if (native198 && !session && keptSession198(sessionKey198(SUPABASE_URL))) throw new TypeError('Load failed');
   const requestBody = Capacitor.isNativePlatform()
     && ['detect-wine-regions', 'analyze-wine-region', 'scan-wine-menu'].includes(functionName)
     ? { ...body, matchrimLearningModel: NATIVE_MATCHRIM_LEARNING_MODEL }

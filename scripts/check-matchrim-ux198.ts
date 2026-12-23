@@ -2,9 +2,14 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { browseAsk198, chooseBrowse198 } from '../src/utils/storeBrowse198';
-import { activeRestaurantRows91, addRestaurantDocument91, completeRestaurantPage91, createRestaurantSession91, discardRestaurantRow91, editRestaurantRow91, removeRestaurantDocument91, restoreRestaurantRows198, type RestaurantSession91 } from '../src/utils/restaurantSession91';
+import { activeRestaurantRows91, addRestaurantDocument91, completeRestaurantPage91, createRestaurantSession91, discardRestaurantRow91, editRestaurantRow91, removeRestaurantDocument91, readRestaurantSession91, restoreRestaurantRows198, writeRestaurantSession91, type RestaurantSession91 } from '../src/utils/restaurantSession91';
 import { checkOwn198, draftFromStore198, ownDraft198, ownUpdate198, rejectWinerim198, savedStoreRow198, winerimRejected198 } from '../src/utils/ownIdentity198';
 import { DRAFT_PREFIXES198, dropCellar198, dropNote198, dropQuiz198, isNoteGone198, joinNotes198, noteGone198, keepCellar198, keepNote198, keepQuiz198, readCellar198, readNote198, readQuiz198 } from '../src/utils/privateDraft198';
+import { createClient } from '@supabase/supabase-js';
+import { dropFiles198, keepFiles198, readFiles198 } from '../src/utils/keptFiles198';
+import { againIfAway198 } from '../src/utils/away198';
+import { keptSession198, sameUser198, sessionKey198, signedFetch198 } from '../src/utils/keptSession198';
+import { isMatchrimLocalOwner, localAccount198, reconcileMatchrimLocalOwner } from '../src/utils/matchrimLocalOwner';
 import { teachesAgain198 } from '../src/utils/rejectedSheet198';
 import { cellarDisplayAffinity110 } from '../src/utils/cellarReferenceStyle110';
 import { identitySignature, isVerifiedCellarTrainingWine, makeCellarCatalogEvidence, readCellarSensoryEvidence } from '../src/utils/bodegaAffinity';
@@ -93,7 +98,8 @@ const item = readFileSync('src/components/NativeCellarItem98.tsx', 'utf8'), page
 ok('97: nothing of the rejected sheet counts', item.includes('native && !off198 && Boolean(') && item.includes('off198 ? null : readCellarPublicReference107(wine)') && page.includes('!rejected198 && Boolean(normalizeSensoryAttributesTo5(wine.sensory_attributes))') && page.includes('if (winerimRejected198(wine)) { toast.info('));
 
 // 92 and 94: what is read is not lost by leaving the screen, and a saved list keeps its corrections.
-const store = new Map<string, string>(); (globalThis as { localStorage?: unknown }).localStorage = { getItem: (key: string) => store.get(key) ?? null, setItem: (key: string, value: string) => { store.set(key, value); }, removeItem: (key: string) => { store.delete(key); } };
+const store = new Map<string, string>(); (globalThis as { localStorage?: unknown }).localStorage = { getItem: (key: string) => store.get(key) ?? null, setItem: (key: string, value: string) => { store.set(key, value); }, removeItem: (key: string) => { store.delete(key); },
+  clear: () => store.clear(), key: (index: number) => [...store.keys()][index] ?? null, get length() { return store.size; } };
 ok('94: opening or correcting a reading does not make it newer', readFileSync('src/components/wine-import/WineMenuScanner.tsx', 'utf8').includes('readAt198.current ??= Date.now())') && readFileSync('src/components/wine-import/WineMenuScanner.tsx', 'utf8').includes('readAt198.current = saved ? null : menu.at')
   && readFileSync('src/components/wine-import/FoodPairingScanner.tsx', 'utf8').includes('readAt198.current = kept ? reopenedAt198.current : null'));
 keepReading198('dish', 'u1', { a: 1 }, 1_000_000); const back = (owner: string | null, now: number) => readReading198<{ a: number }>('dish', owner, data => (data as { a?: number })?.a === 1, now)?.data ?? null;
@@ -122,8 +128,61 @@ ok('98: a wine that was not is forgotten in the four ways of saying so', labels.
   ok('all of it goes when the account changes', owner.includes('DRAFT_PREFIXES198.some(prefix => key?.startsWith(prefix))') && ['matchrim.note_draft198.', 'matchrim.quiz_progress198.', 'matchrim.cellar198.', 'matchrim.last_reading198.'].every(prefix => (DRAFT_PREFIXES198 as readonly string[]).includes(prefix)));
   ok('99: the note is saved on leaving', source('components/NativeWineNote139.tsx').includes('useEffect(() => () => leave198.current?.(), []);'));
   ok('100, 101: the last bottle and a rating that moves the wine can be undone', (cellarPage.match(/undo198\(action\.ownerId, wine, row => row\.status === 'tasted' && /g) ?? []).length === 2 && cellarPage.includes('toast.dismiss(`undo198-${lastUndo198}`)') && cellarPage.includes('<CellarBottles198 name={wine.name}'));
-  ok('102: nothing is written over the copy of the phone', (cellarPage.match(/onDisk198\(\)\) return/g) ?? []).length === 2 && cellarPage.includes('wineLoadFailed && !offline198 ?'));
+  ok('102: nothing is written over the copy of the phone', (cellarPage.match(/onDisk198\(\)\) return/g) ?? []).length === 2 && cellarPage.includes('wineLoadFailed && !fromDisk198 ?'));
   ok('105: the question says which wine and what is lost', cellarPage.includes('isNative ? deleteAsk198(wines.find(wine => wine.id === id))'));
   ok('106: without network the wine is not taken for one that does not exist', source('components/NativeHome98.tsx').includes('if (!rows) { toast.error('));
   ok('109: a double tap does not remove the list', /onClick=\{\(\) => setAsking\(null\)\}>No quitarla<\/button><button/.test(source('components/SavedMenus162.tsx'))); }
+// 110 to 116: what the iPhone interrupts. No network when the session has to be renewed, a session that ends by itself, a call half-way.
+{ const now = 1_800_000_000_000, day = 86_400_000, store = globalThis.localStorage, KEYED = sessionKey198('https://cbjynrbvrhcmpaojmqdp.supabase.co');
+  store.clear(); const session = { access_token: 'a', refresh_token: 'r', user: { id: 'u1' } };
+  same('110: the key is the one of the library', KEYED, (createClient('https://cbjynrbvrhcmpaojmqdp.supabase.co', 'k', { auth: { autoRefreshToken: false }, realtime: { transport: class {} as never } }).auth as unknown as { storageKey: string }).storageKey);
+  store.setItem(KEYED, JSON.stringify(session)); same('110: the session of the phone, whole or none', [keptSession198(KEYED)?.user.id, (store.setItem(KEYED, '{"user":{"id":"u1"}}'), keptSession198(KEYED)), (store.setItem(KEYED, 'nope'), keptSession198(KEYED))], ['u1', null, null]);
+  store.setItem(KEYED, JSON.stringify(session)); const sent: string[] = [], guarded = signedFetch198('PUBLIC', KEYED, (async (input: unknown) => { sent.push(String(input)); return new Response('[]'); }) as typeof fetch), as = (who: string) => ({ headers: { Authorization: `Bearer ${who}` } });
+  const refused = await guarded('https://x/rest/v1/user_wines', as('PUBLIC')).then(() => 'sent', error => error instanceof TypeError ? error.message : 'other');
+  await guarded('https://x/rest/v1/user_wines', as('TOKEN')); await guarded('https://x/auth/v1/token', as('PUBLIC')); store.removeItem(KEYED); await guarded('https://x/rest/v1/wines', as('PUBLIC'));
+  same('110: a signed-in person never asks as nobody', [refused, sent], ['Load failed', ['https://x/rest/v1/user_wines', 'https://x/auth/v1/token', 'https://x/rest/v1/wines']]);
+  const person = { id: 'u1', updated_at: '1', email: 'a', user_metadata: { a: 1 } } as never; same('110: another copy of the same person is the same person', [sameUser198(person, { ...(person as object) } as never), sameUser198(person, { ...(person as object), updated_at: '2' } as never), sameUser198(person, null)], [true, false, false]);
+  const fill = (id: string) => { store.clear(); store.setItem('matchrim.local_profile_owner.v1', id); store.setItem('matchrim.scan_history.v1', 'historia'); store.setItem('matchrim_quiz_result', 'test'); store.setItem('matchrim.affinity_feedback.roda', 'si'); keepNote198(id, 'w1', 'nota', '', now); }, seen = () => [store.getItem('matchrim.scan_history.v1'), store.getItem('matchrim_quiz_result'), store.getItem('matchrim.affinity_feedback.roda'), readNote198('u1', 'w1', '', now)];
+  fill('u1'); reconcileMatchrimLocalOwner(null, false, true, now); same('111: ended by itself, nothing of theirs is in sight', [seen().slice(0, 3), localAccount198(), isMatchrimLocalOwner(null)], [[null, null, null], null, true]);
+  reconcileMatchrimLocalOwner('u1', false, false, now + day); same('111: and it is all back with them', [seen(), localAccount198()], [['historia', 'test', 'si', 'nota'], 'u1']);
+  fill('u1'); reconcileMatchrimLocalOwner(null, false, true, now); reconcileMatchrimLocalOwner('u2', false, false, now); reconcileMatchrimLocalOwner('u1', false, false, now); same('111: somebody else signing in erases it', seen(), [null, null, null, null]);
+  fill('u1'); reconcileMatchrimLocalOwner(null, true, false, now); reconcileMatchrimLocalOwner('u1', false, false, now); same('111: signing out erases it', seen(), [null, null, null, null]);
+  fill('u1'); reconcileMatchrimLocalOwner(null, false, true, now); reconcileMatchrimLocalOwner('u1', false, false, now + 31 * day); same('111: and after a month', seen().slice(0, 3), [null, null, null]); store.clear();
+  let shown = 'visible'; const heard = new Set<() => void>(), page = { get visibilityState() { return shown; }, addEventListener: (_: string, run: () => void) => heard.add(run), removeEventListener: (_: string, run: () => void) => heard.delete(run) };
+  Object.assign(globalThis, { document: page }); (globalThis as unknown as { window: { setTimeout: unknown } }).window ??= globalThis as never; const turn = (value: string) => { shown = value; [...heard].forEach(run => run()); };
+  const cut = (times: number, error: Error, leave: boolean) => { let calls = 0; turn('visible'); return againIfAway198(async () => { calls += 1; if (calls <= times) { if (leave) { turn('hidden'); setTimeout(() => turn('visible'), 5); } throw error; } return 'leído'; }).then(value => [value, calls], () => ['falla', calls]); };
+  same('112: cut by locking the phone, it is asked again once', [await cut(1, new TypeError('Load failed'), true), await cut(2, new TypeError('Load failed'), true), await cut(1, new TypeError('Load failed'), false), await cut(1, new Error('Error 500'), true)], [['leído', 2], ['falla', 2], ['falla', 1], ['falla', 1]]); same('112: and nothing keeps listening', heard.size, 0);
+  const source = (file: string) => readFileSync(file, 'utf8'), menu = source('src/components/wine-import/WineMenuScanner.tsx'), auth = source('src/contexts/AuthContext.tsx'), swift = source('ios/App/App/MatchrimOCRPlugin106.swift');
+  ok('110: signed in from the first paint', auth.includes('useState<User | null>(start198?.user ?? null)') && auth.includes('useState(!start198)'));
+  ok('110: «Mis vinos» and Home do not wait without network, and read again when it is back', source('src/pages/MyWines.tsx').includes('if (isNative && offline198()) { window.clearTimeout(deadline); setWineLoadFailed(true);') && source('src/pages/Index.tsx').includes("nativeRead && offline198() ? Promise.reject(new Error('OFFLINE'))"));
+  ok('112: a photo that could not be read is said and kept', menu.includes("if (outcome198.current === 'failed') unread.push(files[index]);") && menu.includes('native-menu-unread198'));
+  ok('115: a refused camera is said, with the way to Ajustes', swift.includes('access == .denied || access == .restricted') && swift.includes('UIApplication.openSettingsURLString') && swift.includes('self.pickPhoto(call)'));
+  ok('114: no message in English in the restaurant', source('src/pages/Restaurant.tsx').includes("return 'No se ha podido conectar. Comprueba tu conexión y vuelve a intentarlo: lo que ya está leído se conserva.'")); }
+// 113 and 116: what was read and is kept on the phone: the pairings of a restaurant, a shelf, photos still to be read.
+{ type Ask = { result?: unknown; onsuccess?: () => void; onupgradeneeded?: () => void }; const bases = new Map<string, Map<string, Map<string, unknown>>>(), soon = (run: () => void) => { setTimeout(run, 0); };
+  const base = (stores: Map<string, Map<string, unknown>>) => ({ close() { /* nothing open */ }, objectStoreNames: { contains: (name: string) => stores.has(name) }, createObjectStore: (name: string) => { stores.set(name, new Map()); },
+    transaction: () => { let pending = 0; const transaction: { oncomplete?: () => void; objectStore: (name: string) => unknown } = { objectStore: name => { const rows = stores.get(name)!;
+      const ask = (work: () => unknown) => { const request: Ask = {}; pending += 1; soon(() => { request.result = work(); request.onsuccess?.(); pending -= 1; soon(() => { if (!pending) { transaction.oncomplete?.(); transaction.oncomplete = undefined; } }); }); return request; };
+      return { get: (key: string) => ask(() => structuredClone(rows.get(key))), put: (value: unknown, key: string) => { const copy = structuredClone(value); return ask(() => { rows.set(key, copy); return key; }); }, delete: (key: string) => ask(() => { rows.delete(key); }),
+        getKey: (key: string) => ask(() => rows.has(key) ? key : undefined), getAllKeys: (range: { from: string; to: string }) => ask(() => [...rows.keys()].filter(key => key >= range.from && key <= range.to)) }; } }; return transaction; } });
+  Object.assign(globalThis, { IDBKeyRange: { bound: (from: string, to: string) => ({ from, to }) }, indexedDB: {
+    open: (name: string) => { const request: Ask = {}; soon(() => { const fresh = !bases.has(name); if (fresh) bases.set(name, new Map()); request.result = base(bases.get(name)!); if (fresh) request.onupgradeneeded?.(); request.onsuccess?.(); }); return request; },
+    deleteDatabase: (name: string) => { const request: Ask = {}; soon(() => { bases.delete(name); request.onsuccess?.(); }); return request; } } });
+  const now = 1_800_000_000_000, hour = 3_600_000, any = () => true, held = async (kind: 'shelf' | 'menu-photos', owner: string | null, at = now) => (await readFiles198<string>(kind, owner, any, at))?.data ?? null;
+  void keepFiles198('shelf', 'u1', 'uno', now); void keepFiles198('shelf', 'u1', 'dos', now); void keepFiles198('menu-photos', 'u1', 'fotos', now);
+  same('116: the last one stays, for that account and for that reader', [await held('shelf', 'u1'), await held('menu-photos', 'u1'), await held('shelf', 'u2'), await held('shelf', null)], ['dos', 'fotos', null, null]);
+  same('116: a day the shelf, two hours the photos', [await held('shelf', 'u1', now + 23 * hour), await held('menu-photos', 'u1', now + 3 * hour), await held('menu-photos', 'u1'), await held('shelf', 'u1', now + 25 * hour), await held('shelf', 'u1')], ['dos', null, null, null, null]);
+  await keepFiles198('shelf', 'u1', { broken: true }, now); same('116: one that cannot be shown is not offered', [await readFiles198('shelf', 'u1', data => Array.isArray(data), now), await held('shelf', 'u1')], [null, null]);
+  await keepFiles198('shelf', 'u1', 'tres', now); await dropFiles198('shelf', 'u1'); same('116: saved, it is no longer offered', await held('shelf', 'u1'), null);
+  const page = globalThis.localStorage; page.clear(); page.setItem('matchrim.local_profile_owner.v1', 'u1'); await keepFiles198('shelf', 'u1', 'mía', now);
+  reconcileMatchrimLocalOwner(null, false, true, now); same('116: a session that ends by itself leaves it for its person', await held('shelf', 'u1'), 'mía');
+  reconcileMatchrimLocalOwner('u1', false, false, now); same('116: who finds it', await held('shelf', 'u1'), 'mía');
+  reconcileMatchrimLocalOwner(null, true, false, now); same('116: signing out erases it', await held('shelf', 'u1'), null);
+  await keepFiles198('shelf', 'u1', 'mía', now); page.setItem('matchrim.local_profile_owner.v1', 'u1'); reconcileMatchrimLocalOwner('u2', false, false, now); same('116: and so does somebody else', await held('shelf', 'u1'), null); page.clear();
+  const row = (id: string, kind: string) => ({ id, kind, name: id }), session = { ...createRestaurantSession91(), rows: [row('f1', 'food'), row('w1', 'wine')], pairs: [{ foodId: 'f1', wineId: 'w1' }, { foodId: 'f1', wineId: 'gone' }], pairWarnings: ['aviso'] } as unknown as RestaurantSession91;
+  await writeRestaurantSession91('u1', session); const back = await readRestaurantSession91('u1');
+  same('113: the pairings are still there, the ones whose wine is', [back?.pairs.map(pair => pair.wineId), back?.pairWarnings], [['w1'], ['aviso']]);
+  await writeRestaurantSession91('u1', { ...session, pairs: [] }); same('113: without pairings, no warnings either', (await readRestaurantSession91('u1'))?.pairWarnings, []);
+  const shelf = readFileSync('src/components/wine-import/MultiWineLabelScanner.tsx', 'utf8');
+  ok('116: a bottle already saved is marked in what is kept', shelf.includes("results[index]?.status === 'saved' ? group.regionIds.map(id => [id, 'wishlist' as const])") && shelf.includes('size, saved, file: lastFileRef.current } satisfies Shelf198')); }
 console.log(`ux198: ${count} comprobaciones correctas`);

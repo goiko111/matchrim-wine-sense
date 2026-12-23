@@ -11,7 +11,7 @@ export const nativeMenuScanFailure = (failure: unknown) => {
   if (failure instanceof EdgeFunctionError && failure.errorCode === 'invalid_model_response') {
     return 'No he recibido una lectura fiable. Conservo la foto para que puedas reintentarla o analizarla por zonas.';
   }
-  if (/network|fetch|offline|internet/i.test(message)) {
+  if (/network|load failed|fetch|offline|internet/i.test(message)) {
     return 'No se ha podido conectar. Comprueba tu conexión; la foto sigue disponible para reintentar.';
   }
   return 'No he podido analizar esta carta ahora. Conservo la foto para que puedas reintentarla o elegir otra imagen.';

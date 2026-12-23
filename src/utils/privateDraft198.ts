@@ -34,11 +34,13 @@ export const readQuiz198 = (owner: string | null, ids: readonly number[], valid:
   return { index: missing === -1 ? ids.length - 1 : missing, answers }; };
 
 /** The last list of each section of «Mis vinos»: shown at once, and all there is where there is no network. */
-const MOST = 1_200_000;
+// The phone gives the app five megabytes, two per letter, and the session itself lives there: a full store signs people out.
+const MOST = 220_000, MOST_SIDE = 60_000;
 export const keepCellar198 = (owner: string, section: string, rows: readonly unknown[], now = Date.now()) => { const key = KEY('cellar198', owner, section);
   if (!rows.length) { drop(key); return; }
   let kept = rows.slice(0, 200), text = JSON.stringify({ at: now, total: rows.length, rows: kept });
-  while (text.length > MOST && kept.length > 1) { kept = kept.slice(0, Math.floor(kept.length / 2)); text = JSON.stringify({ at: now, total: rows.length, rows: kept }); }
+  const most = section === 'favorites' || section === 'rejected' ? MOST_SIDE : MOST;
+  while (text.length > most && kept.length > 1) { kept = kept.slice(0, Math.max(1, Math.min(kept.length - 1, Math.floor(kept.length * most / text.length)))); text = JSON.stringify({ at: now, total: rows.length, rows: kept }); }
   try { globalThis.localStorage?.setItem(key, text); } catch { drop(key); } };
 export const readCellar198 = <T extends { id: string; name: string }>(owner: string, section: string, now = Date.now()): { at: number; total: number; rows: T[] } | null => {
   const kept = read<{ total: number; rows: T[] }>(KEY('cellar198', owner, section), 30, now);
