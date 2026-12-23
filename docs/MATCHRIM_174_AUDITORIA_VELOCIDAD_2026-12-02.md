@@ -791,3 +791,13 @@ Subida con el OK permanente de Goiko («Sí, sin preguntar», 10/12). Fuente `ce
 (`qa-artifacts/testflight197-20261223/upload197-r1`); que se pueda instalar no está confirmado hasta que la procese. Contiene lo que
 enseñó la 196 en el iPhone (hallazgos 72–90 en `docs/MATCHRIM_186_QA_IPHONE_185_2026-12-17.md`). QA nativo r424–r427 bien,
 archive197-r1 firmado. Sobre el binario: 29 baterías a letra normal y 12 a letra máxima, limpias. Sin probar en el iPhone.
+
+### 198 en TestFlight (23/12, 12:54)
+
+Subida con el OK permanente de Goiko («Sí, sin preguntar», 10/12). Fuente `5c19571`. Apple confirmó la recepción
+(`qa-artifacts/testflight198-20261223/upload198-r1`); que se pueda instalar no está confirmado hasta que la procese. Contiene los
+hallazgos 91–120 de `docs/MATCHRIM_186_QA_IPHONE_185_2026-12-17.md`: buscar por zona o gusto, lo corregido se recuerda, deshacer,
+sin cobertura, «En casa» y «En un restaurante» separados. QA nativo r428–r431 bien, archive198-r1 firmado. Sobre el binario: 45
+baterías a letra normal, limpias (el paso «acceso» de ux162 borra la sesión a mano, y la app ahora lo cuenta como sesión
+caducada: prueba adaptada). A letra máxima, limpias salvo el ancho: Mis vinos se sale 8 puntos cuando enseña la tarjeta de volver
+a las botellas leídas, y 1 punto en una vista de la última lectura; se arregla en la 199. Sin probar en el iPhone.
