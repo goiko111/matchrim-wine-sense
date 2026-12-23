@@ -1,0 +1,28 @@
+{
+  "build": 196,
+  "sourceCommit": "119a5ff6cff73809f2a76ab936daf0740599fa91",
+  "privateBetaOnly": true,
+  "humanExplicitUpload": true,
+  "knownLimitationsAccepted": true,
+  "exactHumanReply": "Sí, sin preguntar",
+  "questionAnswered": "«¿Subo las builds de Matchrim a TestFlight sin preguntarte cuando pasen las pruebas («Sí, sin preguntar») o prefieres que te pregunte cada una («Pregúntame cada build»)?» — the message before it said that with a yes to both things (uploading builds and deploying server functions without asking once the checks pass) builds would be uploaded when their QA finished, with a notice afterwards.",
+  "humanRequestDate": "2026-12-10",
+  "standingAuthorization": "Autonomy level 2 chosen by the owner on 2026-12-10 and confirmed in this session with the reply quoted above: Matchrim builds go to TestFlight without asking once the checks pass, with a notice afterwards. On 2026-12-22 the owner wrote that the 190 was installed and asked for six hours of work without stopping to ask; that message did not mention the 196. On 2026-12-23, with the build finished and not yet uploaded, the owner wrote: «sube la 196 no?».",
+  "acceptanceBasis": "candidate196-r2 (119a5ff) passed prepare, compile, native QA (r420, r421, r422, r423) and the signed archive196-r2. Simulator batteries on the signed-source binary: 25 at normal text and 11 at the largest text (ux186 to ux196, ancho194, j02, j03, j10, recarga196), all passed; the last two (ux191c, ux190 at the largest text) were run on 2026-12-23 after the session was interrupted. check-matchrim-anadas192 (8 groups) and check-matchrim-inicio193, check-matchrim-uvas194, check-matchrim-tipos195, check-matchrim-datos196. Full repository sweep: no new failure.",
+  "productChangeFrom193": "194 and 195 were built and not uploaded; 196 contains them. What a person saved is no longer overwritten: price and day when only the place is corrected, number of bottles, a note just written, the rating of another vintage, a wine waiting for sign-in, the taste test done before signing in, saved menus and the restaurant draft. The largest text survives a page reload. Joining two copies of a wine keeps the label photo, zone, grapes and Winerim link of the one removed (since 191 the photo could be lost). Aromas and guided tasting are cleared when another account signs in. Without network the list of what to open first says so. Touching a grape under an answer of aiRIM opens the search with it, and a search that is not a wine name can be asked to aiRIM. With the largest text the search and aiRIM use the whole width. When a person has said «No me gustó» to two or more wines of a kind, never «Me encantó», and rejected at least 60 % of them, Home does not propose that kind while three wines remain, and says why; the sheet of a wine of that kind says so in one line. No note changes. One «Me encantó» undoes it.",
+  "limits": [
+    "No web publication",
+    "No additional paid calls or budget",
+    "No claim that upload receipt proves installability",
+    "Internal/private TestFlight only; no external review submission"
+  ],
+  "knownLimitations": [
+    "Builds 191 to 196 not exercised on a real iPhone; their changes were seen only in the simulator",
+    "The answer of aiRIM with the vintages was not checked with the real model (no paid calls); only the text sent and the answer filter were",
+    "The share sheet of the file with the wines was replaced by a stub in the simulator: the real iOS sheet was not seen",
+    "Which bottle to open first depends on Winerim having a drinking window: 12 of 14 usual bottles had it when measured",
+    "Of the 24 wines of the list read on the owner's iPhone, 12 are not in Winerim",
+    "With the tannin-not-applicable rule (decision 145) whites, rosés and sparkling score high for people who rejected them; product decision pending",
+    "Checks that already failed before still fail"
+  ]
+}
