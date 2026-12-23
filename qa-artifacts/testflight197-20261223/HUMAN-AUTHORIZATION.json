@@ -1,0 +1,30 @@
+{
+  "build": 197,
+  "sourceCommit": "cee7984e10c13056ef6252b5576ba705d3d3acdf",
+  "privateBetaOnly": true,
+  "humanExplicitUpload": true,
+  "knownLimitationsAccepted": true,
+  "exactHumanReply": "Sí, sin preguntar",
+  "questionAnswered": "«¿Subo las builds de Matchrim a TestFlight sin preguntarte cuando pasen las pruebas («Sí, sin preguntar») o prefieres que te pregunte cada una («Pregúntame cada build»)?» — the message before it said that with a yes to both things (uploading builds and deploying server functions without asking once the checks pass) builds would be uploaded when their QA finished, with a notice afterwards.",
+  "humanRequestDate": "2026-12-10",
+  "standingAuthorization": "Autonomy level 2 chosen by the owner on 2026-12-10 and confirmed in this session with the reply quoted above: Matchrim builds go to TestFlight without asking once the checks pass, with a notice afterwards. On 2026-12-23, after installing the 196, the owner wrote: «ya puedes revisar la 196 en mi movil / si tuvieras que trabajar hasta las 16 h sin parar que harías?». That message does not mention the 197: its upload rests on the standing authorization.",
+  "acceptanceBasis": "candidate197-r1 (cee7984) passed prepare, compile, native QA (r424, r425, r426, r427) and the signed archive197-r1. On the installed simulator binary, 29 batteries passed at normal text size and 12 at the largest one (ux197 33/33 at both sizes). check-matchrim-ux197 (73 assertions), check-matchrim-datos196, check-matchrim-tipos195, check-matchrim-uvas194, check-matchrim-inicio193 and check-matchrim-anadas192. Full repository sweep: no new failure.",
+  "productChangeFrom196": "What the review of the 196 on the owner's iPhone found. aiRIM knows the wines a person has saved when asked about them (name, vintage, bottles, rating; never notes, place or price), shows them under the answer and opens their sheet; under other answers the wines are of the grape it recommends. The question that comes from the search is sent by itself, once. In a menu, prices the server did not read are filled from the phone's own reading when at least three wines of the page agree with it; a wine printed only with its grape shows its brand; legends are dropped. A saved menu says whose it is, does not ask for another photo and offers to save only when something changed. The tab of menus no longer shows the wines of the previous tab. The same wine saved in two tabs is noticed. Place, price and day can be removed. The search closes the keyboard and does not open it when it arrives with a word. What the person corrects on a line of a wine list (the wine chosen, one found by hand, \"this is not the wine\") is saved with that list.",
+  "limits": [
+    "No web publication",
+    "No additional paid calls or budget",
+    "No claim that upload receipt proves installability",
+    "Internal/private TestFlight only; no external review submission"
+  ],
+  "knownLimitations": [
+    "The changes of the 197 were seen only in the simulator; the 196 was reviewed on the owner's iPhone on 2026-12-23",
+    "The answers of aiRIM with the person's own wines were not checked with the real model (no paid calls); only the text sent and what is shown under a given answer were",
+    "Prices filled from the phone were checked with a drawn two-column menu and with the lines of one real menu",
+    "The answer of aiRIM with the vintages was not checked with the real model (no paid calls); only the text sent and the answer filter were",
+    "The share sheet of the file with the wines was replaced by a stub in the simulator: the real iOS sheet was not seen",
+    "Which bottle to open first depends on Winerim having a drinking window: 12 of 14 usual bottles had it when measured",
+    "Of the 24 wines of the list read on the owner's iPhone, 12 are not in Winerim",
+    "With the tannin-not-applicable rule (decision 145) whites, rosés and sparkling score high for people who rejected them; product decision pending",
+    "Checks that already failed before still fail"
+  ]
+}
