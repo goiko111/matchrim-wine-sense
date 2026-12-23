@@ -13,7 +13,10 @@ import { generateMatchrimCode, type MatchrimProfileLike } from '@/utils/matchrim
 import { airimLevelLine188, readLevel188 } from '@/utils/wineLevel188';
 import { AIRIM_EVIDENCE_GUARDRAILS, AIRIM_PLAIN_STYLE172, previousExchange178, plainContext178, historyTurns179 } from '@/utils/aiRimGrounding';
 import AiRimMark from '@/components/AiRimMark';
-import { picksFor172 } from '@/utils/airimPicks172';
+import { answerPicks197, choosesWine197, recommendedGrapes197, type AnswerPicks197 } from '@/utils/answerPicks197';
+import { asksOwnWines197, namedWines197, ownLine197, ownWineRoute197, sentence197, type OwnWine197 } from '@/utils/ownWines197';
+import { ownWines197 } from '@/utils/readOwnWines197';
+import { takeAsk197 } from '@/utils/airimDraft194';
 import { answerWords193 } from '@/utils/answerWords193';
 import { NativeAiRimChat99, type AiRimQuickAction99 } from '@/components/NativeAiRimChat99';
 import { cellarTrainingRows } from '@/utils/bodegaAffinity';
@@ -65,6 +68,8 @@ const AiRimConversation = ({ onBack, initialQuestion = '', onSelectFunction }: A
   currentOwner.current = ownerId;
   const [input, setInput] = useState(() => initialQuestion || (isNative ? readAiRimDraft136(ownerId) : ''));
   const [isLoading, setIsLoading] = useState(false);
+  const [ownAnswer197, setOwnAnswer197] = useState<{ id: string; wines: OwnWine197[] } | null>(null);
+  const palate197 = useRef<{ ownerId: string | null; profile: MatchrimProfileLike | null } | null>(null);
   // 186 (owner's iPhone, no connection): the question came back to the box and the only explanation was a message
   // that left by itself. What happened now stays written beside the send button until the next attempt.
   const [problem186, setProblem186] = useState<string | null>(null);
@@ -103,7 +108,7 @@ const AiRimConversation = ({ onBack, initialQuestion = '', onSelectFunction }: A
     if (isNative) {
       const controller = new AbortController();
       setNativeProfile(buildAiRimConsumer95(ownerId, null));
-      void loadAiRimConsumer95(ownerId, controller.signal, signal => loadMatchrimScanProfile(ownerId, signal))
+      void loadAiRimConsumer95(ownerId, controller.signal, signal => loadMatchrimScanProfile(ownerId, signal).then(snapshot => { palate197.current = { ownerId, profile: snapshot.profile as MatchrimProfileLike | null }; return snapshot; }))
         .then(context => {
           if (!controller.signal.aborted && currentOwner.current === ownerId) setNativeProfile(context);
         }).catch(() => { /* Owner change/unmount cancels this context, never the next owner's. */ });
@@ -205,6 +210,10 @@ const AiRimConversation = ({ onBack, initialQuestion = '', onSelectFunction }: A
     if (isNative) { setNativeRequestContext(requestContext); pendingNativeMessage.current = userMessage; }
 
     try {
+      // 197: a question about the person's own wines goes with their list (also «¿y si fuera pescado?» right after one).
+      const asked197 = isNative && Boolean(ownerId) && [question, messages.filter(message => message.role === 'user').at(-1)?.text ?? ''].some(asksOwnWines197);
+      const own197 = asked197 ? await ownWines197(ownerId!, controller.signal) : null;
+      if (controller.signal.aborted) throw new DOMException('Consulta cancelada', 'AbortError');
       const vintages192 = isNative ? await vintageFacts192(question, controller.signal) : ''; // 192: what Winerim says of the vintages asked about
       if (controller.signal.aborted) throw new DOMException('Consulta cancelada', 'AbortError');
       const { data, error } = await supabase.functions.invoke('ai-wine-chat', {
@@ -218,6 +227,7 @@ const AiRimConversation = ({ onBack, initialQuestion = '', onSelectFunction }: A
             'aiRIM dentro de Matchrim. Responde con una recomendación accionable, breve y trazable.',
             isNative ? requestContext!.context : profileContext,
             vintages192,
+            own197?.text ?? '',
             AIRIM_EVIDENCE_GUARDRAILS,
             isNative ? AIRIM_PLAIN_STYLE172 : '',
             isNative ? airimLevelLine188(readLevel188(user?.id)) : '', // 188: how much the person says they know
@@ -237,8 +247,10 @@ const AiRimConversation = ({ onBack, initialQuestion = '', onSelectFunction }: A
         answer = safeAiRimAnswer182(answer);
         pendingNativeMessage.current = null;
       }
+      const answerId = `assistant-${Date.now()}`;
+      if (isNative) setOwnAnswer197(own197 ? { id: answerId, wines: namedWines197(own197.wines, answer) } : null);
       setMessages((current) => [...current, {
-        id: `assistant-${Date.now()}`,
+        id: answerId,
         role: 'assistant',
         text: answer,
       }]);
@@ -262,6 +274,26 @@ const AiRimConversation = ({ onBack, initialQuestion = '', onSelectFunction }: A
     }
   };
 
+  // 197: the wines under the last answer. About the person's own wines, the ones it names; if it names grapes, wines made
+  // with them; otherwise the ones Home had, as before.
+  const last197 = messages.at(-1), answered197 = isNative && !isLoading && last197?.role === 'assistant' && last197.id !== 'welcome' ? last197 : null;
+  const question197 = answered197 ? [...messages].reverse().find(message => message.role === 'user')?.text ?? '' : '';
+  const about197 = Boolean(answered197) && (ownAnswer197?.id === answered197?.id || asksOwnWines197(question197));
+  const [found197, setFound197] = useState<{ id: string; picks: AnswerPicks197 | null } | null>(null);
+  const answerId197 = answered197?.id ?? null, answerText197 = answered197?.text ?? '';
+  useEffect(() => {
+    if (!answerId197 || about197 || !nativeCanSend) return; // the palate is read first
+    const controller = new AbortController(); setFound197({ id: answerId197, picks: null });
+    void answerPicks197(ownerId, question197, answerText197, palate197.current?.ownerId === ownerId ? palate197.current.profile : null, controller.signal)
+      .then(picks => { if (!controller.signal.aborted) setFound197({ id: answerId197, picks }); }, () => { if (!controller.signal.aborted) setFound197({ id: answerId197, picks: { picks: [], grapes: [] } }); });
+    return () => controller.abort();
+  }, [answerId197, about197, answerText197, question197, ownerId, nativeCanSend]);
+  // 197: the question of the search is asked on arrival, once.
+  useEffect(() => { if (!isNative || !nativeCanSend || isLoading || contextOwner.current !== user?.id) return; const asked = takeAsk197(ownerId); if (asked) void sendMessage(asked);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isNative, nativeCanSend, ownerId]);
+  const own197 = about197 && ownAnswer197?.id === answerId197 ? ownAnswer197.wines : [], picks197 = !about197 && found197?.id === answerId197 ? found197.picks : null;
+
   if (isNative && contextOwner.current !== user?.id) return <p role="status">Actualizando el contexto de esta cuenta...</p>;
 
   if (isNative) return <NativeAiRimChat99 input={input} messages={messages} loading={isLoading} canSend={nativeCanSend}
@@ -274,10 +306,13 @@ const AiRimConversation = ({ onBack, initialQuestion = '', onSelectFunction }: A
     onSelectFunction={onSelectFunction ? action => { cancelNativeMessage(); onSelectFunction(action); } : undefined}
     onFindGrape={grape => navigate('/', { state: { openSearch191: grape.toLowerCase() } })}
     words={!isLoading && messages.at(-1)?.role === 'assistant' && messages.at(-1)?.id !== 'welcome' ? answerWords193(messages.at(-1)?.text ?? '', readLevel188(user?.id)) : []}
-    picks={!isLoading && messages.at(-1)?.role === 'assistant' && messages.at(-1)?.id !== 'welcome' ? picksFor172(user?.id ?? null, [...messages].reverse().find(message => message.role === 'user')?.text ?? '', messages.at(-1)?.text ?? '') : []}
+    picks={own197.length ? own197.map(wine => ({ id: wine.id, name: [wine.name, wine.vintage].filter(Boolean).join(' '), winery: wine.producer ?? '', type: '', region: wine.region ?? '', score: null, line: ownLine197(wine) })) : picks197?.picks ?? []}
+    picksTitle={own197.length ? 'De Mis vinos' : picks197?.grapes.length ? `${sentence197(picks197.grapes)} en Winerim, para tu paladar` : undefined}
+    picksNote={own197.length ? 'Toca uno para ver su ficha.' : undefined} picksLoading={!about197 && Boolean(answered197) && found197?.id === answerId197 && !found197?.picks && recommendedGrapes197(answerText197).length > 0 && choosesWine197(question197)}
     onRestart={() => { cancelNativeMessage(); setMessages([AIRIM_WELCOME]); setInput(''); setProblem186(null); }}
     onFind={() => { cancelNativeMessage(); navigate('/escanear/encontrar-vino'); }}
-    onPick={id => navigate('/', { state: { openPick172: id } })} />;
+    onPick={id => { const mine = own197.find(wine => wine.id === id), row = picks197?.picks.find(pick => pick.id === id)?.row;
+      if (mine) navigate(ownWineRoute197(mine), { state: { openOwn197: mine.id } }); else navigate('/', { state: row ? { openRow197: row } : { openPick172: id } }); }} />;
 
   return (
     <main className="matchrim-native-safe-x mx-auto w-full max-w-2xl pb-[calc(8rem+var(--matchrim-safe-bottom))] pt-[calc(1rem+var(--matchrim-safe-top))] sm:pt-6">

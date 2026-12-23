@@ -5,7 +5,7 @@ import { Loader2, RefreshCw, Search, X } from 'lucide-react';
 import { NativeWinePhoto98 } from '@/components/NativeWinePhoto98';
 import { card150, ScorePill150, TypeDot150 } from '@/components/Relief150';
 import { storeScore139 } from '@/utils/storeListing139';
-import { searchWines193 } from '@/utils/searchWines193';
+import { askedName197, searchWines193 } from '@/utils/searchWines193';
 import { isCoded192, nameKey192, wineTitle193 } from '@/utils/storeName192';
 import { usableStoreSensory138 } from '@/utils/storeEstimate138';
 import type { MatchrimProfileLike } from '@/utils/matchrimPassport';
@@ -20,6 +20,8 @@ interface Props {
   onAsk?: (question: string) => void;
   /** 163: do not open the keyboard on arrival (inside a sheet the person may only want to read). */
   quiet?: boolean;
+  /** 197: the field is inside a sheet: when the keyboard opens, it goes to the top so the results are seen. */
+  inSheet?: boolean;
   /** 140: the text lives in the caller, so coming back from a wine's sheet finds the same search and results. */
   query: string;
   onQuery: (value: string) => void;
@@ -60,23 +62,26 @@ export const groupStoreRows139 = (rows: readonly PublicGlobalRow103[], query = '
 // 139: the Home search used a small catalogue of our own (no Ramón Bilbao, no Mar de Frades, three odd rows for
 // Viña Ardanza, the brand as winery). It now searches Winerim's public store: the bottle photo, the real winery
 // and the region are on each result, so the person can tell which wine they are picking.
-export const NativeStoreSearch139 = ({ onSelect, onManualEntry, onAsk, query, onQuery: setQuery, quiet = false, profile = null }: Props) => {
+export const NativeStoreSearch139 = ({ onSelect, onManualEntry, onAsk, query, onQuery: setQuery, quiet = false, inSheet = false, profile = null }: Props) => {
   const [retry, setRetry] = useState(0);
   const [state, setState] = useState<{ query: string; phase: 'idle' | 'loading' | 'ready' | 'error'; wines: PublicGlobalRow103[] }>({ query: '', phase: 'idle', wines: [] });
   const input = useRef<HTMLInputElement>(null);
   const trimmed = query.trim();
-  // One tap to type: the keyboard opens with the dialog.
-  useEffect(() => { if (quiet) return; const timer = setTimeout(() => input.current?.focus(), 150); return () => clearTimeout(timer); }, [quiet]);
+  // One tap to type: the keyboard opens with the dialog. 197: not when it opens with a search already written (a grape
+  // of aiRIM, back from a wine): the keyboard covered half of the wines the person came to see.
+  const arrived197 = useRef(trimmed.length >= 2);
+  useEffect(() => { if (quiet || arrived197.current) return; const timer = setTimeout(() => input.current?.focus(), 150); return () => clearTimeout(timer); }, [quiet]);
+  const reveal197 = () => { if (inSheet && document.activeElement === input.current) input.current?.scrollIntoView({ block: 'start', behavior: 'instant' as ScrollBehavior }); };
   useEffect(() => {
     if (trimmed.length < 2) { setState({ query: trimmed, phase: 'idle', wines: [] }); return; }
     const controller = new AbortController();
     // 141: each store query takes 3-5 s. While it runs, the previous results that still match what is typed stay on
     // screen, so adding a letter narrows the list at once instead of blanking it.
-    const words = key(trimmed).split(' ').filter(Boolean);
+    const words = key(askedName197(trimmed)).split(' ').filter(Boolean);
     setState(previous => ({ query: trimmed, phase: 'loading', wines: previous.wines.filter(wine => { const text = ` ${key(`${wine.name} ${wine.subname ?? ''} ${wine.winery}`)}`;
       return words.every(word => text.includes(` ${word}`)); }) }));
     const timer = setTimeout(() => {
-      searchWines193(trimmed, controller.signal).then(rows => { if (!controller.signal.aborted) setState({ query: trimmed, phase: 'ready', wines: grapeOrder194(groupStoreRows139(rows, trimmed), trimmed).slice(0, 20) }); },
+      searchWines193(trimmed, controller.signal).then(rows => { if (!controller.signal.aborted) setState({ query: trimmed, phase: 'ready', wines: grapeOrder194(groupStoreRows139(rows, askedName197(trimmed)), trimmed).slice(0, 20) }); },
         () => { if (!controller.signal.aborted) setState({ query: trimmed, phase: 'error', wines: [] }); });
     }, 250); // 174: the store answers in 0.4–0.7 s now (measured 2-dic-2026), so the pause before asking was the larger part of the wait
     return () => { clearTimeout(timer); controller.abort(); };
@@ -88,7 +93,10 @@ export const NativeStoreSearch139 = ({ onSelect, onManualEntry, onAsk, query, on
       <input ref={input} type="search" aria-label="Buscar vino o bodega" maxLength={120} value={query} placeholder="Nombre del vino o de la bodega"
         autoComplete="off" autoCorrect="off" enterKeyHint="search" aria-busy={current?.phase === 'loading'}
         onChange={event => setQuery(event.target.value.slice(0, 120))}
-        className="min-h-12 w-full min-w-0 rounded-md border border-stone-300 bg-white pl-10 pr-12 [html.matchrim-accessibility-text_&]:pl-[42px] [html.matchrim-accessibility-text_&]:pr-[48px] text-base text-stone-950 outline-none focus:border-red-900 [&::-webkit-search-cancel-button]:hidden" />
+        // 197 (owner's iPhone): «Buscar» on the keyboard did nothing; it closes it and leaves the wines in view.
+        onKeyDown={event => { if (event.key === 'Enter' && !event.nativeEvent.isComposing && trimmed.length >= 2) { event.preventDefault(); event.currentTarget.blur(); } }}
+        onFocus={() => { if (inSheet) for (const wait of [350, 700]) setTimeout(reveal197, wait); }}
+        className="scroll-mt-16 min-h-12 w-full min-w-0 rounded-md border border-stone-300 bg-white pl-10 pr-12 [html.matchrim-accessibility-text_&]:pl-[42px] [html.matchrim-accessibility-text_&]:pr-[48px] text-base text-stone-950 outline-none focus:border-red-900 [&::-webkit-search-cancel-button]:hidden" />
       {/* 191 (owner's iPhone): a new search was typed after the old one, because nothing cleared the field. */}
       {query && <button type="button" aria-label="Borrar la búsqueda" data-testid="search-clear191" className="absolute right-0 top-1/2 flex h-[44px] w-[44px] -translate-y-1/2 items-center justify-center text-stone-600"
         onClick={() => { setQuery(''); input.current?.focus(); }}><X aria-hidden="true" style={{ width: 20, height: 20 }} /></button>}

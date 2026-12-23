@@ -38,7 +38,9 @@ interface Props {
   words?: readonly WineWord191[];
   /** 194: opens the search with a grape of the answer. */
   onFindGrape?: (grape: string) => void;
-  picks?: AiRimPick172[];
+  picks?: Array<Omit<AiRimPick172, 'score'> & { score: number | null; line?: string }>;
+  /** 197: what the wines under the answer are, and the line under them. */
+  picksTitle?: string; picksNote?: string; picksLoading?: boolean;
   onPick?: (id: string) => void;
 }
 const actions: ReadonlyArray<[AiRimQuickAction99, string]> = [
@@ -99,16 +101,17 @@ export const NativeAiRimChat99 = (props: Props) => {
         </div>)}
       {!props.loading && props.words && props.words.length > 0 && <div className="ml-9 [html.matchrim-accessibility-text_&]:ml-0" data-testid="airim-words193"><WordChips193 key={props.messages.at(-1)?.id} title="Palabras de esta respuesta" words={props.words} onFind={props.onFindGrape} /></div>}
       {!props.loading && props.picks && props.picks.length > 0 && <div className="ml-9 rounded-2xl border border-stone-200 bg-white px-4 py-3 [html.matchrim-accessibility-text_&]:ml-0 [html.matchrim-accessibility-text_&]:px-[14px]" data-testid="airim-picks172">
-        <h3 className="text-[15px] font-semibold leading-6 text-stone-950">Del catálogo de Winerim, para tu paladar</h3>
+        <h3 className="text-[15px] font-semibold leading-6 text-stone-950">{props.picksTitle ?? 'Del catálogo de Winerim, para tu paladar'}</h3>
         <ul className="mt-1 divide-y divide-stone-100">{props.picks.map(pick => <li key={pick.id}>
-          <button type="button" onClick={() => props.onPick?.(pick.id)} aria-label={`Ver ${pick.name}. Afinidad orientativa ${pick.score} de 100`} className="matchrim-pressable flex min-h-14 w-full min-w-0 items-center gap-3 py-2 text-left [html.matchrim-accessibility-text_&]:flex-col [html.matchrim-accessibility-text_&]:items-start [html.matchrim-accessibility-text_&]:gap-[8px] [html.matchrim-accessibility-text_&]:[&>svg]:hidden">
-            <ScorePill150 score={pick.score} />
+          <button type="button" onClick={() => props.onPick?.(pick.id)} aria-label={pick.score === null ? `Ver ${pick.name}${pick.line ? `. ${pick.line}` : ''}` : `Ver ${pick.name}. Afinidad orientativa ${pick.score} de 100`} className="matchrim-pressable flex min-h-14 w-full min-w-0 items-center gap-3 py-2 text-left [html.matchrim-accessibility-text_&]:flex-col [html.matchrim-accessibility-text_&]:items-start [html.matchrim-accessibility-text_&]:gap-[8px] [html.matchrim-accessibility-text_&]:[&>svg]:hidden">
+            {pick.score !== null && <ScorePill150 score={pick.score} />}
             <span className="block min-w-0 flex-1 break-words [html.matchrim-accessibility-text_&]:w-full [html.matchrim-accessibility-text_&]:flex-none"><span className="block text-[15px] font-semibold leading-5 text-stone-950">{pick.name}</span>
-              <span className="block text-xs leading-5 text-stone-600">{[pick.winery, pick.type, pick.region].filter(Boolean).join(' · ')}</span></span>
+              <span className="block text-xs leading-5 text-stone-600">{pick.line ?? [pick.winery, pick.type, pick.region].filter(Boolean).join(' · ')}</span></span>
             <ChevronRight className="h-4 w-4 shrink-0 text-stone-400" aria-hidden="true" />
           </button></li>)}</ul>
-        <p className="mt-1 text-xs leading-5 text-stone-500">Son los que más encajan con tus gustos. No sabemos su precio ni si los tiene el sitio donde estás.</p>
+        <p className="mt-1 text-xs leading-5 text-stone-500">{props.picksNote ?? 'Son los que más encajan con tus gustos. No sabemos su precio ni si los tiene el sitio donde estás.'}</p>
       </div>}
+      {!props.loading && props.picksLoading && <p role="status" className="ml-9 flex items-center gap-2 text-sm leading-6 text-stone-600 [html.matchrim-accessibility-text_&]:ml-0" data-testid="airim-picks-loading197"><LoaderCircle className="h-[16px] w-[16px] shrink-0 animate-spin" aria-hidden="true" />Buscando vinos así en Winerim…</p>}
       {props.loading && <div className="flex flex-wrap items-center gap-2 text-sm text-stone-600">
         <span role="status" className="flex items-center gap-2 rounded-2xl rounded-bl-md border border-stone-200 bg-white px-4 py-3"><LoaderCircle className="h-[16px] w-[16px] shrink-0 animate-spin" aria-hidden="true" />Pensando la respuesta…</span>
         <Button type="button" variant="ghost" className="min-h-11" onClick={props.onCancel}>Cancelar consulta</Button>
@@ -144,6 +147,7 @@ export const NativeAiRimChat99 = (props: Props) => {
       {props.memoryLabel && <p className="mt-2 font-semibold">{props.memoryLabel}</p>}<p role="status" className="mt-2 leading-6">{props.notice}</p>
       <p className="mt-2 leading-6">Aquí te doy ideas generales, no una nota para una botella concreta.</p>
       <p className="mt-2 leading-6">Las fotos se hacen en Escanear. Lo que hablamos aquí no cambia tu perfil.</p>
+      <p className="mt-2 leading-6">Si me preguntas por tus vinos, miro tu lista de Mis vinos: nombre, añada, botellas y valoración. Tus notas, no.</p>
       <Button type="button" variant="ghost" className="mt-2 min-h-11" onClick={props.onScan}>Escanear etiqueta o carta</Button>
     </details>
   </div>

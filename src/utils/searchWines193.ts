@@ -11,7 +11,13 @@ export const spellings193 = (query: string): string[] => { const text = query.to
   out.delete(text); return [...out].filter(item => item.length >= 4).slice(0, 8); };
 const within = <T>(work: Promise<T>, ms: number): Promise<T | null> => { let timer: ReturnType<typeof setTimeout> | undefined;
   return Promise.race([work.catch(() => null), new Promise<null>(resolve => { timer = setTimeout(() => resolve(null), ms); })]).finally(() => clearTimeout(timer)); };
+/** 197: «bodegas muga» gave one wine and «muga» all of them: the word in front of a winery is not part of its name. */
+export const askedName197 = (query: string): string => query.trim().replace(/^(?:bodegas?|bod\.|vi[nñ]edos|vinos)(?: (?:y|&) (?:vi[nñ]edos|bodegas?))?(?: (?:de|del))?\s+(?=\S{3})/i, '');
 export const searchWines193 = async (query: string, signal?: AbortSignal): Promise<readonly StoreRow140[]> => {
+  const name = askedName197(query); if (name === query.trim()) return searchOne193(query, signal);
+  const [short, whole] = await Promise.all([searchOne193(name, signal), searchOne193(query, signal).catch(error => { if (signal?.aborted) throw error; return [] as readonly StoreRow140[]; })]);
+  const seen = new Set(short.map(row => row.id)); return [...short, ...whole.filter(row => !seen.has(row.id))]; };
+const searchOne193 = async (query: string, signal?: AbortSignal): Promise<readonly StoreRow140[]> => {
   const batch = query.trim().length >= 3 ? batchRows160(query.trim(), null).catch(() => null) : Promise.resolve(null);
   let rows: readonly StoreRow140[] = [], failed: unknown = null;
   try { rows = await searchStore139(query, signal); } catch (error) { if (signal?.aborted) throw error; failed = error; }

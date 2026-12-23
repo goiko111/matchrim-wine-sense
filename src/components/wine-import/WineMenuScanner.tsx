@@ -101,11 +101,13 @@ import { addToMenuTray141, menuBadge141, menuBadgePlacement141, menuPhotoReliabl
 import { MENU_BADGE_HEIGHT143, MENU_BADGE_WIDTH143, matchMenuPositions143, menuBadgePlacement143, menuPositionBox143, spreadMenuBadges143,
   type MenuPosition143, type MenuRow143 } from '@/utils/menuPositions143';
 import { readPageLines143, type PageLines143 } from '@/utils/nativeOcrLines143';
+import { devicePrices197, lacksPrice197, rowPrices197, withDevicePrice197 } from '@/utils/devicePrices197';
+import { menuName197 } from '@/utils/menuName197';
 import { takeMenuPhoto144 } from '@/utils/scanKind144';
 import { MenuQuickPreview145 } from '@/components/wine-import/MenuQuickPreview145';
 import { EvolutionAdvice166 } from '@/components/EvolutionAdvice166';
 import { clearPendingMenu166, keepPendingMenu166, PENDING_MENU_ID166, PENDING_MENU_RETURN166, readPendingMenu166 } from '@/utils/pendingMenu166';
-import { SaveMenu162, SavedMenus162 } from '@/components/SavedMenus162';
+import { MapLinks163, SaveMenu162, SavedMenus162 } from '@/components/SavedMenus162';
 import { useWineLevel188 } from '@/utils/wineLevel188';
 import { askWaiter189, levelPhrase189, levelPhrases189 } from '@/utils/affinityLevel189';
 import { listSavedMenus162, type SavedMenu162 } from '@/utils/savedMenus162';
@@ -173,6 +175,9 @@ const menuBottlePrice140 = (wine: ScannedWine): number | null => {
 const menuPage141 = (wine: ScannedWine) => (wine as ScannedWine & { pagina141?: number }).pagina141 ?? 0;
 // 143: what the on-device line matcher needs from a row: the name, the row as the list prints it (kept by the reader,
 // so a name corrected by hand still finds its line), words that may sit beside the name, and every price of the row.
+/** 197: what the person can change of a list: with nothing changed there is nothing to save. */
+const menuSignature197 = (wines: readonly ScannedWine[]) => JSON.stringify(wines.map(wine => [wine.nombre, wine.productor ?? null, wine.anada ?? null, wine.region ?? null, wine.tipo ?? null, wine.precio ?? null,
+  wine.precios?.copa ?? null, wine.precios?.botella ?? null, wine.moneda ?? null]));
 const menuRow143 = (wine: ScannedWine): MenuRow143 => ({ name: wine.nombre, producer: wine.productor, source: wine.texto_fuente,
   extra: [wine.region, ...(wine.uvas ?? [])], prices: [wine.precio, wine.precios?.copa, wine.precios?.botella] });
 const formatWineType = (type?: string | null) => type?.trim() || 'Sin tipo';
@@ -353,6 +358,8 @@ const WineMenuScannerSession = ({
   const [pageLines143, setPageLines143] = useState<({ src: string; read: PageLines143 | null } | undefined)[]>([]);
   const [photoHeights143, setPhotoHeights143] = useState<Record<number, number>>({});
   const asked143 = useRef(new Map<number, string>());
+  const rendered197 = useRef<File | null>(null);
+  const [opened163, setOpened163] = useState<SavedMenu162 | null>(null);
   const queue143 = useRef<Promise<void>>(Promise.resolve());
   const alive143 = useRef(true);
   const estimateRequested139 = useRef(new Set<string>());
@@ -561,13 +568,26 @@ const WineMenuScannerSession = ({
     pagePhotos141.forEach((src, page) => {
       if (!src || asked143.current.get(page) === src) return;
       const rows = scannedWines.filter(wine => menuPage141(wine) === page);
-      if (!rows.length || menuPhotoReliable141(rows.map(wine => wine.posicion))) return;
+      // 197: also when a wine came without its price: the phone looks for it on the wine's own line.
+      if (!rows.length || (menuPhotoReliable141(rows.map(wine => wine.posicion)) && !rows.some(lacksPrice197))) return;
       asked143.current.set(page, src);
       queue143.current = queue143.current.then(() => readPageLines143(src)).then(read => {
         if (alive143.current && asked143.current.get(page) === src) setPageLines143(current => { const next = current.slice(); next[page] = { src, read }; return next; });
       }, () => undefined);
     });
   }, [isNative, loading, convertingPdf, pagePhotos141, scannedWines]);
+  useEffect(() => {
+    if (!isNative || loading || convertingPdf || editingWineIndex !== null || opened163) return;
+    const give = new Map<ScannedWine, ScannedWine>();
+    pageLines143.forEach((found, page) => {
+      if (!found?.read || found.src !== pagePhotos141[page]) return;
+      const rows = scannedWines.filter(wine => menuPage141(wine) === page); if (!rows.some(lacksPrice197)) return;
+      const prices = devicePrices197(found.read.lines, matchMenuPositions143(found.read.lines, rows.map(menuRow143), found.read.aspect), rows.map(rowPrices197));
+      const coins = new Set(rows.filter(wine => !lacksPrice197(wine)).map(wine => wine.moneda ?? null)), coin = coins.size === 1 ? [...coins][0] : null;
+      rows.forEach((wine, index) => { const price = prices[index]; if (price && lacksPrice197(wine)) give.set(wine, withDevicePrice197(wine, price, coin)); });
+    });
+    if (give.size) setScannedWines(current => current.map(wine => give.get(wine) ?? wine));
+  }, [isNative, loading, convertingPdf, editingWineIndex, opened163, pageLines143, pagePhotos141, scannedWines]);
   // 143: each wine's printed line on its photo. Kept only when 70 % or more of the photo's wines found theirs, the
   // rule the server's positions already had to pass; matched again whenever a row changes.
   const devicePlaces143 = useMemo(() => {
@@ -613,7 +633,6 @@ const WineMenuScannerSession = ({
   // 163 (owner's video of the 162): a saved list opened again showed «Haz el test de paladar» on every wine and no
   // photos, because the person's profile is only loaded by a scan. Opening a saved list loads it too, and the notes
   // and bottle photos are worked out again from the lines kept.
-  const [opened163, setOpened163] = useState<SavedMenu162 | null>(null);
   const openSaved163 = (menu: SavedMenu162, saved = true) => {
     resetEstimates139(); setOpened163(saved ? menu : null); setScannedWines(menu.wines as unknown as ScannedWine[]); setHasProfile(true);
     if (scanProfile?.profile) return;
@@ -645,7 +664,7 @@ const WineMenuScannerSession = ({
         const key = menuLineKey139(wine);
         if (requested.has(key) || isLiteralWineStyle95(wine) || nativeMenuWineAffinity(wine, profile139).state === 'ready') return;
         requested.add(key);
-        void estimateListing139({ name: wine.nombre, producer: wine.productor, vintage: wine.anada, type: wine.tipo, grapes: wine.uvas }, controller.signal)
+        void estimateListing139({ name: wine.productor ? wine.nombre : menuName197(wine), producer: wine.productor, vintage: wine.anada, type: wine.tipo, grapes: wine.uvas }, controller.signal)
           .then(match => { if (!controller.signal.aborted) setEstimates139(current => new Map(current).set(key, match)); })
           .catch(() => { if (!controller.signal.aborted) setEstimates139(current => new Map(current).set(key, null)); });
       });
@@ -792,7 +811,7 @@ const WineMenuScannerSession = ({
       });
   }, [scanMaxPrice, scanSortMode, menuPriceRows, menuCurrency, isNative, verdicts139]);
 
-  const shownName140 = (wine: ScannedWine, verdict?: MenuVerdict139) => menuRowName140(wine.nombre, verdict ?? { kind: 'pending' });
+  const shownName140 = (wine: ScannedWine, verdict?: MenuVerdict139) => menuRowName140(menuName197(wine), verdict ?? { kind: 'pending' });
   const listPriceText = (wine: ScannedWine, index: number) => {
     if (wine.precio_manual_pendiente) return `Precio manual ${formatPrice(wine.precio, wine.moneda) ?? 'sin importe'}${isNative ? '' : ' · formato pendiente'}`;
     const evidence = { id: `menu-row-${index}`, name: wine.nombre, ...menuWinePriceEvidence(wine) };
@@ -969,6 +988,7 @@ const WineMenuScannerSession = ({
         if (controller.signal.aborted || scanAbortRef.current !== controller || !detectionNoticeRef.current.active
           || detectionNoticeRef.current.generation !== noticeGeneration) return;
         setConvertingPdf(false);
+        rendered197.current = image;
         await processFile(image, 'image', noticeGeneration, readMode);
       } catch (failure) {
         if (scanAbortRef.current !== controller || !detectionNoticeRef.current.active) return;
@@ -1063,7 +1083,8 @@ const WineMenuScannerSession = ({
       setPreview(prepared.dataUrl);
       if (isNative) { setPreviewPage141(page141);
         setPagePhotos141(current => { const next = current.slice(); next[page141] = prepared.dataUrl; return next; }); }
-      setMenuQualityWarnings(prepared.quality.warnings);
+      // 197: a PDF has no light, focus or reflections: «hay mucha luz» was said of a white page.
+      setMenuQualityWarnings(isNative && rendered197.current === file ? prepared.quality.warnings.filter(warning => !/mucha luz|oscura|contraste|desenfocada/.test(warning)) : prepared.quality.warnings);
       if (controller.signal.aborted) return;
       if (shouldRejectTextAnalysis(prepared.quality)) {
         setScanFeedback('La imagen es demasiado pequeña y desenfocada para leer la carta. Acerca la cámara o fotografía una sección con el texto enfocado.');
@@ -1800,6 +1821,7 @@ const WineMenuScannerSession = ({
   const nativeResultPreview = isNative && Boolean(preview) && scannedWines.length > 0 && !loading && !convertingPdf;
   // 141: while photos wait in the tray the screen is only the tray; an earlier list comes back if the tray is emptied.
   const trayOpen141 = isNative && tray141.length > 0 && !loading && !convertingPdf;
+  const savedOnScreen197 = isNative && Boolean(opened163) && scannedWines.length > 0 && !preview && !loading && !convertingPdf && !trayOpen141;
   // 141: the photos that gave rows, each with its rows. A photo carries numbers only when the reader placed its wines.
   const photoPages141 = !isNative ? [] : Array.from(pagePhotos141, (src, page) => ({ src, page,
     rows: scannedWines.flatMap((wine, index) => menuPage141(wine) === page ? [{ wine, index }] : []) }))
@@ -2353,8 +2375,18 @@ const WineMenuScannerSession = ({
         </div>
       )}
 
+      {/* 197 (owner's iPhone): a saved list opened again did not say whose it was: the card to upload another one came first. */}
+      {savedOnScreen197 && opened163 && <section className="min-w-0 rounded-2xl bg-white p-4 text-left ring-1 ring-stone-200" aria-labelledby="opened-menu197" data-testid="menu-opened197">
+        <div className="flex min-w-0 items-start gap-3 [html.matchrim-accessibility-text_&]:flex-wrap">
+          <h2 id="opened-menu197" className="min-w-0 flex-1 text-xl font-bold leading-7 text-stone-950 [overflow-wrap:anywhere]">Carta de {opened163.place.name}</h2>
+          <button type="button" className="flex min-h-11 shrink-0 items-center text-sm font-semibold text-red-900 underline underline-offset-4" onClick={clearScan} data-testid="menu-close197">Cerrar</button>
+        </div>
+        <p className="mt-1 text-sm leading-5 text-stone-600 [overflow-wrap:anywhere]">Guardada el {new Date(opened163.at).toLocaleDateString('es-ES', { day: 'numeric', month: 'long', year: 'numeric' })}{opened163.place.address ? ` · ${opened163.place.address}` : ''}. Los vinos y los precios pueden haber cambiado.</p>
+        <MapLinks163 place={opened163.place} />
+      </section>}
+
       {/* Scanner Section */}
-      <section aria-labelledby="wine-menu-upload-title">
+      <section aria-labelledby="wine-menu-upload-title" hidden={savedOnScreen197}>
           <div className={trayOpen141 ? "min-w-0 rounded-lg border border-slate-200 bg-white p-4 shadow-sm"
             // 141: the wait is the screen, not a small dark box: it takes the height there is, with the card in the middle.
             : isNative && (loading || convertingPdf) ? "flex min-h-[calc(100dvh-16rem)] min-w-0 flex-col justify-center"
@@ -2775,7 +2807,7 @@ const WineMenuScannerSession = ({
               }}>
                 <ChefHat className="mr-2 h-4 w-4 shrink-0" />Maridar con la carta de comida
               </Button>}
-              {isNative && <SaveMenu162 key={scannedWines.length} ownerId={user?.id ?? null} wines={scannedWines as unknown as Record<string, unknown>[]} restaurantName={restaurantName || opened163?.place.name} place={opened163?.place ?? null} replaceId={opened163?.id} />}
+              {isNative && (!opened163 || menuSignature197(scannedWines) !== menuSignature197(opened163.wines as unknown as ScannedWine[])) && <SaveMenu162 key={scannedWines.length} ownerId={user?.id ?? null} wines={scannedWines as unknown as Record<string, unknown>[]} restaurantName={restaurantName || opened163?.place.name} place={opened163?.place ?? null} replaceId={opened163?.id} />}
               {!hasProfile && !isNative && (
                 <Badge variant="outline" className="gap-1">
                   <AlertCircle className="h-3 w-3" />
@@ -3007,7 +3039,7 @@ const WineMenuScannerSession = ({
                               <span className="min-w-0 flex-1 [html.matchrim-accessibility-text_&]:basis-full">
                                 <span className="block whitespace-normal break-words font-semibold text-slate-950">{shown.name}{wine.anada ? ` ${wine.anada}` : ''}</span>
                                 <span className={"block whitespace-normal break-words text-sm text-slate-600"}>{price}</span>
-                                {shown.listed && <span className="block truncate text-xs text-stone-500">En la carta: {shown.listed}</span>}
+                                {shown.listed && <span className="line-clamp-2 text-xs leading-4 text-stone-500 [overflow-wrap:anywhere]">En la carta: {shown.listed}</span>}
                                 {renderNativeTakeawayPrice(wine, requestedServiceFormat === 'any' ? null : requestedServiceFormat)}
                                 <span hidden={!answer} className={`mt-1 flex items-center gap-2 whitespace-normal break-words text-sm ${menuVerdictCertain140(verdict) || verdict.kind === 'range' ? 'text-stone-800' : 'text-stone-500'}`} data-testid="native-menu-verdict139">
                                   {verdict.kind === 'loading' && <Loader2 className="h-3 w-3 shrink-0 animate-spin" aria-hidden="true" />}{answer}</span>

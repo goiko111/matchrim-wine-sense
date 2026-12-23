@@ -1,5 +1,5 @@
 import { AnonymousTest196 } from '@/components/AnonymousTest196';
-import { leaveAiRimDraft194 } from '@/utils/airimDraft194';
+import { askAiRim197 } from '@/utils/airimDraft194';
 import { cleanName192 } from '@/utils/storeName192';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { leaning172, orderByLeaning172 } from '@/utils/recommendOrder172';
@@ -57,10 +57,13 @@ export const NativeHome98 = ({ ownerId, hasProfile, loading, unavailable, exhaus
   const navigate = useNavigate();
   // 191: coming back from «Añadir un vino a mano» without adding it opens the search it was opened from, with its text.
   const back191 = (useLocation().state as { openSearch191?: unknown } | null)?.openSearch191;
+  // 197: a wine under an answer of aiRIM opens here, and closing it goes back to the conversation.
+  const row197 = (useLocation().state as { openRow197?: PublicGlobalRow103 } | null)?.openRow197;
+  const [fromAirim197, setFromAirim197] = useState(Boolean(row197?.id));
   const [searchOpen, setSearchOpen] = useState(typeof back191 === 'string');
-  useEffect(() => { if (typeof back191 === 'string') navigate('/', { replace: true, state: null }); }, [back191, navigate]);
+  useEffect(() => { if (typeof back191 === 'string' || row197) navigate('/', { replace: true, state: null }); }, [back191, row197, navigate]);
   const [allOpen, setAllOpen] = useState(false);
-  const [searched, setSearched] = useState<PublicGlobalRow103 | null>(null);
+  const [searched, setSearched] = useState<PublicGlobalRow103 | null>(row197?.id ? row197 : null);
   // 140: closing a wine opened from the search goes back to the search, with its text and results.
   const [searchQuery, setSearchQuery] = useState(typeof back191 === 'string' ? back191 : '');
   const [fromSearch, setFromSearch] = useState(false);
@@ -252,11 +255,11 @@ export const NativeHome98 = ({ ownerId, hasProfile, loading, unavailable, exhaus
           setSearchOpen(false);
           if (!ownerId) stashSignedOutWineDraft134({ name });
           navigate(ownerId ? '/my-wines/add' : buildAuthRedirectPath('/my-wines/add'), ownerId ? { state: { ...createNativeWineDraft98({ name }, ownerId), search191: searchQuery } } : undefined);
-        }} onAsk={question => { leaveAiRimDraft194(ownerId, question); navigate('/inteligencia-liquida'); }} query={searchQuery} onQuery={setSearchQuery} onSelect={wine => { setSearchOpen(false); setFromSearch(true); setCatalogueRule144(false); setSearched(wine); }} /></div>
+        }} onAsk={question => { askAiRim197(ownerId, question); navigate('/inteligencia-liquida'); }} query={searchQuery} onQuery={setSearchQuery} onSelect={wine => { setSearchOpen(false); setFromSearch(true); setCatalogueRule144(false); setSearched(wine); }} /></div>
       </Dialog.Content></Dialog.Portal>
     </Dialog.Root>
-    <NativeSearchWine138 wine={searched} profile={profile} catalogueRule={catalogueRule144} backLabel={fromSearch ? 'Volver a la búsqueda' : undefined}
-      onClose={() => { setSearched(null); if (fromSearch) { setFromSearch(false); setSearchOpen(true); } }} />
+    <NativeSearchWine138 wine={searched} profile={profile} catalogueRule={catalogueRule144} backLabel={fromSearch ? 'Volver a la búsqueda' : fromAirim197 ? 'Volver a aiRIM' : undefined}
+      onClose={() => { setSearched(null); if (fromAirim197) { setFromAirim197(false); navigate('/inteligencia-liquida'); return; } if (fromSearch) { setFromSearch(false); setSearchOpen(true); } }} />
     {detail}<MobileBottomNav />
   </div>;
 };

@@ -67,7 +67,7 @@ export const WinerimRich142 = ({ row, profile, vintage, onRelated }: { row: Publ
   // 186: the bottle is of one vintage and Winerim's data of another: say so, and keep quiet about when to drink it.
   const gap186 = looking192 ? 'Buscando la ficha de su añada…' : vintageGap186(year, data?.vintage ?? row.vintage); // 191: the sheet's own vintage, which the row does not always tell
   const facts: Array<[typeof Wine, string]> = ([[Wine, row.type ? formatWineType(row.type) : ''], [MapPin, [row.region, row.country ? formatCountryName(row.country) : ''].filter(Boolean).join(', ')],
-    [Grape, grapeNames(row).join(', ')], [Calendar, year ? `Añada ${year}` : ''], [Thermometer, [data?.temperature ? `Sírvelo a ${data.temperature}` : '', data?.alcohol ?? ''].filter(Boolean).join(' · ')],
+    [Grape, grapeNames(row).join(', ')], [Calendar, vintage === null && year ? `Ficha de la añada ${data?.vintage ?? year}. La de tu botella no está apuntada` : year ? `Añada ${year}` : ''], [Thermometer, [data?.temperature ? `Sírvelo a ${data.temperature}` : '', data?.alcohol ?? ''].filter(Boolean).join(' · ')],
     [Hourglass, gap186 ? '' : data?.drink ?? ''], [Award, data?.classification?.name ?? '']] as Array<[typeof Wine, string]>)
     .filter(([, value]) => value);
   const pairs = (items: Array<[string, string | null | undefined]>) => items.filter((item): item is [string, string] => Boolean(item[1]));

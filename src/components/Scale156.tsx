@@ -11,10 +11,11 @@ export const scaleRowAx190 = `[html.matchrim-accessibility-text_&]:h-auto [html.
 /** Class of the second word, so that it stays on the right when it drops to its own line. */
 export const scaleHighAx190 = `[html.matchrim-accessibility-text_&]:ml-auto [html.matchrim-accessibility-text_&]:text-right`;
 
+// 197: «Con cuerpo» and «Fresco y ácido» are longer than the 88 px left for them: at 5 of 5 the dot sat on the word.
 export const ScaleMarks156 = ({ wine = null, you = null, base = null }: { wine?: number | null; you?: number | null;
   /** The profile's starting point (the taste test), drawn as a small grey dot when it differs from today's. */
   base?: number | null }) =>
-  <span className={`pointer-events-none absolute inset-x-[5.5rem] inset-y-0 [html.matchrim-accessibility-text_&]:relative [html.matchrim-accessibility-text_&]:inset-x-0 [html.matchrim-accessibility-text_&]:order-last [html.matchrim-accessibility-text_&]:h-[36px] [html.matchrim-accessibility-text_&]:basis-full [html.matchrim-accessibility-text_&]:[--scale-pad190:16px]`} aria-hidden="true" data-testid="scale156"
+  <span className={`pointer-events-none absolute left-24 right-[7.25rem] inset-y-0 [html.matchrim-accessibility-text_&]:relative [html.matchrim-accessibility-text_&]:inset-x-0 [html.matchrim-accessibility-text_&]:order-last [html.matchrim-accessibility-text_&]:h-[36px] [html.matchrim-accessibility-text_&]:basis-full [html.matchrim-accessibility-text_&]:[--scale-pad190:16px]`} aria-hidden="true" data-testid="scale156"
     data-fit={wine !== null && you !== null ? (Math.abs(wine - you) <= 0.75 ? 'inside' : 'apart') : undefined}>
     <span className={`absolute inset-x-3 top-1/2 h-px -translate-y-1/2 bg-stone-300 [html.matchrim-accessibility-text_&]:inset-x-[16px]`} />
     {[0, 1.25, 2.5, 3.75, 5].map(mark => <span key={mark} className={`absolute top-1/2 h-2 w-px -translate-x-1/2 -translate-y-1/2 bg-stone-300 [html.matchrim-accessibility-text_&]:h-[10px]`} style={{ left: at(mark) }} />)}

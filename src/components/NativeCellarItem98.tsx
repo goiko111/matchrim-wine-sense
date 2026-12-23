@@ -45,11 +45,13 @@ interface Props {
   /** 196: a note saved in the sheet reaches the list at once. */
   onNote196?: (note: string | null) => void;
   rateBusy?: boolean;
+  /** 197: opened from an answer of aiRIM. */
+  startOpen197?: boolean;
   children: ReactNode;
 }
 
-export const NativeCellarItem98 = ({ native, wine, snapshot, resolveImage, sheet, onRate, onNote196, rateBusy, children }: Props) => {
-  const [open, setOpen] = useState(false);
+export const NativeCellarItem98 = ({ native, wine, snapshot, resolveImage, sheet, onRate, onNote196, rateBusy, startOpen197 = false, children }: Props) => {
+  const [open, setOpen] = useState(startOpen197);
   const [resolved, setResolved] = useState<{ key: string; url: string } | null>(null);
   const identityKey = JSON.stringify([wine.name, wine.producer, wine.vintage]);
   // 133: the catalogue photo was looked up only for the first four wines; the rest said "Sin foto"
@@ -143,7 +145,7 @@ export const NativeCellarItem98 = ({ native, wine, snapshot, resolveImage, sheet
         <button key={value} type="button" disabled={rateBusy} aria-busy={rateBusy} aria-label={label} title={label} onClick={() => onRate(value)} className={`flex h-11 w-11 items-center justify-center rounded-full border border-stone-200 bg-white disabled:opacity-50 [html.matchrim-accessibility-text_&]:h-[56px] [html.matchrim-accessibility-text_&]:w-[56px] ${tone}`}><Icon className="h-5 w-5 [html.matchrim-accessibility-text_&]:h-[28px] [html.matchrim-accessibility-text_&]:w-[28px]" aria-hidden="true" /></button>)}</span>
     </div>}
     </div>
-    <Dialog.Root open={open} onOpenChange={setOpen}><Dialog.Portal><Dialog.Overlay className="fixed inset-0 z-50 bg-black/40" /><Dialog.Content className="fixed inset-x-0 bottom-0 z-50 mx-auto flex max-h-[94dvh] w-full max-w-xl flex-col overflow-hidden rounded-t-2xl bg-white text-stone-950">
+    <Dialog.Root open={open} onOpenChange={setOpen}><Dialog.Portal><Dialog.Overlay className="fixed inset-0 z-50 bg-black/40" /><Dialog.Content className="fixed inset-x-0 bottom-0 z-50 mx-auto flex max-h-[min(94dvh,calc(100dvh-var(--matchrim-safe-top)))] w-full max-w-xl flex-col overflow-hidden rounded-t-2xl bg-white text-stone-950">
       <div className="flex shrink-0 items-center justify-between gap-3 border-b border-stone-200 px-4 py-2"><Dialog.Title className="min-w-0 break-words text-base font-semibold">Tu vino</Dialog.Title><Dialog.Close className="flex h-11 w-11 shrink-0 items-center justify-center" aria-label="Cerrar vino"><X className="h-5 w-5" /></Dialog.Close></div>
       <Dialog.Description className="sr-only">Ficha, afinidad y valoración de {wine.name}.</Dialog.Description>
       {/* 141: the sheet repeated the web card (affinity "por calcular", chips, five buttons, Winerim data on top).

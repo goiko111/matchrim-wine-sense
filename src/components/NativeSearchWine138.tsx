@@ -33,7 +33,7 @@ export const NativeSearchWine138 = ({ wine, profile, onClose, backLabel, catalog
   return <Dialog.Root open={Boolean(wine)} onOpenChange={open => { if (!open) onClose(); }}>
     <Dialog.Portal><Dialog.Overlay className="fixed inset-0 z-50 bg-black/40" />
       <Dialog.Content aria-describedby="search-wine138-description" data-testid="native-search-wine138"
-        className="fixed inset-x-0 bottom-0 z-50 mx-auto flex max-h-[94dvh] w-full max-w-xl flex-col overflow-hidden rounded-t-2xl bg-stone-50 text-stone-950">
+        className="fixed inset-x-0 bottom-0 z-50 mx-auto flex max-h-[min(94dvh,calc(100dvh-var(--matchrim-safe-top)))] w-full max-w-xl flex-col overflow-hidden rounded-t-2xl bg-stone-50 text-stone-950">
         {/* 166: with the largest text «Volver a la búsqueda» took four lines of a bar that does not scroll; there it is the arrow alone (the words stay for VoiceOver) and the paddings are fixed. */}
         <div className="flex shrink-0 items-center justify-between gap-3 border-b border-stone-200 bg-white px-4 py-2 [html.matchrim-accessibility-text_&]:px-[16px] [html.matchrim-accessibility-text_&]:py-[4px]" data-testid="search-wine-bar166">
           {trail.length ? <button type="button" className="flex min-h-11 min-w-[44px] items-center gap-2 text-sm font-semibold text-red-900 [html.matchrim-accessibility-text_&]:min-h-[44px]" onClick={() => setTrail(previous => previous.slice(0, -1))}><ArrowLeft className="h-5 w-5 shrink-0 [html.matchrim-accessibility-text_&]:h-[28px] [html.matchrim-accessibility-text_&]:w-[28px]" aria-hidden="true" /><span className="[html.matchrim-accessibility-text_&]:sr-only">Volver al vino anterior</span></button>

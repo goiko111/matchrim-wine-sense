@@ -19,13 +19,13 @@ const KINDS: Record<Mode, ReadonlyArray<readonly [Kind, string, typeof Home]>> =
 };
 const today = () => { const now = new Date(); return new Date(now.getTime() - now.getTimezoneOffset() * 60_000).toISOString().split('T')[0]; };
 
-export const NativeWherePanel162 = ({ mode, initial, onConfirm, onCancel }: { mode: Mode;
+export const NativeWherePanel162 = ({ mode, initial, onConfirm, onCancel, onClear }: { mode: Mode; /** 197: takes the place, the price and the day off the wine. */ onClear?: () => void;
   /** 196: what the wine already says; correcting only the place used to erase the price and the day. */
   initial?: { place: string | null; kind: string | null; price: number | null; date: string | null }; onConfirm: (data: WhereData162) => void; onCancel: () => void }) => {
   const was = initial && KINDS[mode].some(([value]) => value === initial.kind) ? initial.kind as Kind : null, noted = Boolean(initial && (initial.place || initial.kind));
   const [kind, setKind] = useState<Kind | null>(was);
   const [typed, setTyped] = useState(initial?.place ?? ''), [picked, setPicked] = useState<Place162 | null>(null);
-  const [price, setPrice] = useState(typeof initial?.price === 'number' && initial.price > 0 ? String(initial.price).replace('.', ',') : ''), [date, setDate] = useState(() => initial?.date ? initial.date.slice(0, 10) : noted ? '' : today());
+  const [price, setPrice] = useState(typeof initial?.price === 'number' && initial.price > 0 ? (Number.isInteger(initial.price) ? String(initial.price) : initial.price.toFixed(2)).replace('.', ',') : ''), [date, setDate] = useState(() => initial?.date ? initial.date.slice(0, 10) : noted ? '' : today());
   const searchable = kind === 'restaurant' || kind === 'store' || kind === 'other';
   const placeWord = kind === 'store' ? 'la tienda' : kind === 'other' ? 'el sitio' : 'el restaurante';
   const amount = Number(price.replace(',', '.'));
@@ -60,6 +60,7 @@ export const NativeWherePanel162 = ({ mode, initial, onConfirm, onCancel }: { mo
     <div className="grid gap-2 pt-1">
       <Button type="button" disabled={!kind} onClick={confirm} className="min-h-12 rounded-full bg-red-900 text-base hover:bg-red-950" data-testid="where-confirm162">Guardar</Button>
       <Button type="button" variant="ghost" onClick={onCancel} className="min-h-12 rounded-full text-base">Cancelar</Button>
+      {noted && onClear && <Button type="button" variant="ghost" onClick={onClear} className="h-auto min-h-12 whitespace-normal rounded-full py-2 text-base text-red-800" data-testid="where-clear197">Quitar el sitio, el precio y el día</Button>}
     </div>
   </section>;
 };

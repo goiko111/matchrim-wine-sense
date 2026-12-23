@@ -22,7 +22,7 @@ export const SaveMenu162 = ({ ownerId, wines, restaurantName, place: known, repl
   if (!open) return <button type="button" className="flex min-h-14 w-full items-center gap-3 rounded-2xl bg-red-900 px-4 py-3 text-left text-white shadow-sm active:bg-red-950 [html.matchrim-accessibility-text_&]:flex-col [html.matchrim-accessibility-text_&]:items-start [html.matchrim-accessibility-text_&]:gap-[8px] [html.matchrim-accessibility-text_&]:px-[12px]" onClick={() => setOpen(true)} data-testid="menu-save162">
     <BookmarkPlus className="h-6 w-6 shrink-0" aria-hidden="true" />
     <span className="min-w-0 flex-1 text-base font-semibold leading-5">{known ? `Guardar los cambios en la carta de ${known.name}` : 'Guardar esta carta'}
-      <span className="block text-sm font-normal leading-5 text-red-100">{known ? 'Añade otra foto para ponerla al día.' : 'Con su restaurante, para volver a ella sin fotografiarla.'}</span></span>
+      <span className="block text-sm font-normal leading-5 text-red-100">{known ? 'Lo que has corregido o añadido se queda guardado.' : 'Con su restaurante, para volver a ella sin fotografiarla.'}</span></span>
   </button>;
   const place: Place162 | null = picked ?? (typed.trim().length >= 2 ? { name: typed.trim(), address: '', lat: null, lng: null } : null);
   return <section className="w-full min-w-0 space-y-3 rounded-2xl bg-white p-4 ring-1 ring-stone-200" aria-labelledby="menu-save162-title" data-testid="menu-save-panel162">
@@ -39,7 +39,7 @@ export const SaveMenu162 = ({ ownerId, wines, restaurantName, place: known, repl
   </section>;
 };
 
-export const SavedMenus162 = ({ ownerId, onOpen, title = 'Cartas guardadas' }: { ownerId: string | null; onOpen: (menu: SavedMenu162) => void; title?: string }) => {
+export const SavedMenus162 = ({ ownerId, onOpen, onChanged, title = 'Cartas guardadas' }: { ownerId: string | null; onOpen: (menu: SavedMenu162) => void; /** 197: one was removed: whoever counts them counts again. */ onChanged?: () => void; title?: string }) => {
   const [menus, setMenus] = useState(() => listSavedMenus162(ownerId)), [asking, setAsking] = useState<string | null>(null);
   if (!menus.length) return null;
   return <section className="min-w-0 space-y-2 text-left" aria-labelledby="saved-menus162-title" data-testid="saved-menus162">
@@ -53,7 +53,7 @@ export const SavedMenus162 = ({ ownerId, onOpen, title = 'Cartas guardadas' }: {
         </button>
         <div className="flex items-center gap-4 pl-8 [html.matchrim-accessibility-text_&]:flex-wrap [html.matchrim-accessibility-text_&]:gap-[8px] [html.matchrim-accessibility-text_&]:pl-0">
           <MapPin className="h-4 w-4 shrink-0 text-red-900" aria-hidden="true" /><MapLinks163 place={menu.place} />
-          {asking === menu.id ? <button type="button" className="min-h-11 text-sm font-semibold text-red-800" onClick={() => { removeSavedMenu162(ownerId, menu.id); setMenus(listSavedMenus162(ownerId)); setAsking(null); }}>Sí, quitarla</button>
+          {asking === menu.id ? <button type="button" className="min-h-11 text-sm font-semibold text-red-800" onClick={() => { removeSavedMenu162(ownerId, menu.id); setMenus(listSavedMenus162(ownerId)); setAsking(null); onChanged?.(); }}>Sí, quitarla</button>
             : <button type="button" className="flex min-h-11 items-center gap-1 text-sm text-stone-600" onClick={() => setAsking(menu.id)}><Trash2 className="h-4 w-4" aria-hidden="true" />Quitar</button>}
         </div>
       </li>)}

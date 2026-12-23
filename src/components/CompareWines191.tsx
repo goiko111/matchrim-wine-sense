@@ -21,7 +21,7 @@ export const CompareWines191 = ({ row, profile }: { row: PublicGlobalRow103; pro
     <div className="flex items-center justify-between gap-3"><h4 className="text-base font-semibold text-stone-950">{theirs ? 'Los dos, uno al lado del otro' : '¿Con qué vino lo comparas?'}</h4>
       <button type="button" className="min-h-[44px] min-w-[52px] shrink-0 text-right text-sm font-semibold text-red-900" onClick={() => { setOpen(false); setOther(null); setQuery(''); setEmpty(false); }}>Cerrar</button></div>
     {!theirs || !other ? <div className="mt-2">{empty && <p role="status" className="mb-2 text-sm leading-6 text-stone-700">De ese vino Winerim no tiene los rasgos. Prueba con otro.</p>}
-      <NativeStoreSearch139 profile={profile} query={query} onQuery={setQuery} onSelect={wine => { if (usableStoreSensory138(wine)) { setOther(wine); setEmpty(false); } else setEmpty(true); }} /></div>
+      <NativeStoreSearch139 inSheet profile={profile} query={query} onQuery={setQuery} onSelect={wine => { if (usableStoreSensory138(wine)) { setOther(wine); setEmpty(false); } else setEmpty(true); }} /></div>
     : <><p className="mt-1 text-sm leading-6 text-stone-800" data-testid="compare-text191">{difference191(a, b, mine, theirs)}{verdict ? ` ${verdict}` : ''}</p>
       {/* At the largest iOS text three columns broke every word: the same figures go one under another. */}
       <dl className="mt-3 hidden space-y-[12px] text-base text-stone-950 [html.matchrim-accessibility-text_&]:block">{comparedTraits191(mine, theirs).map(([key, label]) => <div key={key}><dt className="font-semibold">{label}</dt><dd>{a}: {number(mine[key])}</dd><dd>{b}: {number(theirs[key])}</dd></div>)}

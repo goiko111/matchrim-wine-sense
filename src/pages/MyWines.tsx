@@ -283,6 +283,9 @@ const MyWinesForOwner = () => {
   const isAddWineRoute = location.pathname === '/my-wines/add';
   const initialSection = sectionFromRoute(section);
   const [wines, setWines] = useState<UserWine[]>([]);
+  // 197: the wine an answer of aiRIM named; only the first time its card is drawn.
+  const openOwn197 = useRef((location.state as { openOwn197?: string } | null)?.openOwn197 ?? null);
+  useEffect(() => { if (openOwn197.current && wines.some(wine => wine.id === openOwn197.current)) { openOwn197.current = null; navigate(location.pathname, { replace: true, state: null }); } }, [wines, navigate, location.pathname]);
   const [learningWines, setLearningWines] = useState<LearningWine[]>([]);
   const [cellarProfile, setCellarProfile] = useState<ScanProfileSnapshot | null>(null);
   const cellarProfileController = useRef<AbortController | null>(null);
@@ -364,12 +367,17 @@ const MyWinesForOwner = () => {
   const [filterType, setFilterType] = useState<'all' | 'favorites' | 'high_affinity'>('all');
   const [statusFilter, setStatusFilter] = useState<WineSection>(initialSection);
   const [menusOpen163, setMenusOpen163] = useState(false);
-  const menus163 = useMemo(() => listSavedMenus162(user?.id ?? null).length, [user?.id, menusOpen163]);
+  const [menusTurn197, setMenusTurn197] = useState(0);
+  const menus163 = useMemo(() => listSavedMenus162(user?.id ?? null).length, [user?.id, menusOpen163, menusTurn197]); // eslint-disable-line react-hooks/exhaustive-deps -- counted again on opening the lists and on removing one
+  useEffect(() => { if (menusOpen163 && menus163 === 0) setMenusOpen163(false); }, [menusOpen163, menus163]);
   const [manualWineSuggestions, setManualWineSuggestions] = useState<WineSuggestion[]>([]);
   const [manualWineLookupStatus, setManualWineLookupStatus] = useState<ManualWineLookupStatus>('idle');
   const [manualWineNameConfirmed, setManualWineNameConfirmed] = useState(false);
   const [manualWineSelectedFromResults, setManualWineSelectedFromResults] = useState(false);
   const [sectionCounts, setSectionCounts] = useState<SectionCounts>(emptySectionCounts);
+  // 197: a wine kept twice was only told in the tab that holds both; the other one may be in «Por probar» or «Probados».
+  const [all197, setAll197] = useState<{ owner: string; rows: Twin191[] } | null>(null);
+  const twin197 = (wine: Twin191): Twin191 | null => twinOf191<Twin191>(wine, wines as unknown as Twin191[]) ?? twinOf191<Twin191>(wine, all197?.owner === user?.id ? all197?.rows ?? [] : []);
   // 186 (owner's iPhone, no connection): the tabs said «En bodega, 0 · Probados, 0» over the wines the list still
   // showed, until the read gave up. A count is shown once it has been read; until then the tabs carry no number.
   const [countsRead186, setCountsRead186] = useState(false);
@@ -551,14 +559,14 @@ const MyWinesForOwner = () => {
     try {
       const { data, error } = await supabase
         .from("user_wines")
-        .select("id, status, rating, is_favorite")
+        .select(isNative ? "id, status, rating, is_favorite, name, producer, vintage, quantity" : "id, status, rating, is_favorite")
         .eq("user_id", user.id)
         .abortSignal(controller.signal);
 
       if (!isCurrent()) return;
       if (error) throw error;
 
-      const rows = ((data as WineSectionCountRow[]) || []);
+      const rows = ((data as unknown as WineSectionCountRow[]) || []);
       setSectionCounts({
         collection: rows.filter((wine) => wine.status === 'collection').length,
         wishlist: rows.filter((wine) => wine.status === 'wishlist').length,
@@ -567,6 +575,7 @@ const MyWinesForOwner = () => {
         rejected: rows.filter((wine) => wine.rating === 'not_for_me').length,
       });
       setCountsRead186(true);
+      if (isNative) setAll197({ owner: user.id, rows: rows as unknown as Twin191[] });
     } catch (error) {
       if (!isCurrent()) return;
       console.error("Error loading wine section counts:", error);
@@ -1132,7 +1141,7 @@ const MyWinesForOwner = () => {
       if (!action.isCurrent()) return false;
       if (error || data?.id !== wineId) throw error ?? new Error('Where update not confirmed');
       setWines(current => current.map(item => item.id === wineId ? { ...item, ...update } : item));
-      toast.success('Guardado');
+      toast.success(where.location_type || where.place_name ? 'Guardado' : 'Quitado');
       return true;
     } catch (error) {
       if (!action.isCurrent()) return false;
@@ -1164,7 +1173,7 @@ const MyWinesForOwner = () => {
 
   // 191: the same wine saved twice: the open entry stays, with what the other one knew, and only then the other is removed.
   const handleMerge191 = async (wine: UserWine) => {
-    const twin = twinOf191(wine, wines); if (!twin) return;
+    const twin = twin197(wine as unknown as Twin191); if (!twin) return;
     const action = beginWineAction(wine.id); if (!action) return;
     try {
       // 196: what is written comes from the rows as they are saved: the list hides what it cannot read and may be old.
@@ -1717,7 +1726,7 @@ const MyWinesForOwner = () => {
       {isNative && (wine.status === 'tasted' || wine.status === 'collection' || wine.status === 'wishlist') && <CellarWhere163 mode={wine.status} place={wine.consumption_place}
         kind={wine.consumption_place_type} price={wine.price} date={wine.consumption_date} busy={savingWineActions.has(wine.id)} onSave={where => handleWhere163(wine.id, where)} />}
     </div>,
-    twin: (() => { const twin = twinOf191(wine, wines);
+    twin: (() => { const twin = twin197(wine as unknown as Twin191);
       return twin && <CellarTwin191 wine={wine} twin={twin} busy={savingWineActions.has(wine.id)} onMerge={() => void handleMerge191(wine)} />; })(),
     extra: wine.menu_price_view ? <div role="group" aria-label={`Precio de carta de ${wine.name}`} className="space-y-1 text-xs leading-5 text-stone-600">
       {wine.menu_price_view.lines.map((line, index) => <p key={index} className="break-words">{line}</p>)}</div> : null,
@@ -1772,7 +1781,7 @@ const MyWinesForOwner = () => {
             menus={menus163} menusOpen={menusOpen163} onMenus={() => setMenusOpen163(open => !open)}
             search={<NativeCellarSearch187 ownerId={user?.id ?? null} profile={cellarProfile?.profile ?? null} onChanged={() => void loadWines()} />} />}
           {/* 163 (owner: «si he guardado la carta, no sé dónde está»): the lists kept on this phone, also here. */}
-          {isNative && menusOpen163 && <SavedMenus162 ownerId={user?.id ?? null} title="Cartas de restaurantes"
+          {isNative && menusOpen163 && <SavedMenus162 ownerId={user?.id ?? null} title="Cartas de restaurantes" onChanged={() => setMenusTurn197(turn => turn + 1)}
             onOpen={menu => navigate(`/escanear/carta-vinos?carta=${encodeURIComponent(menu.id)}`)} />}
           {!isNative && <>
           <Card className="border-red-100 bg-white">
@@ -2042,7 +2051,8 @@ const MyWinesForOwner = () => {
                 </TabsTrigger>
               </TabsList>}
 
-              <div className={isNative ? 'mt-2 space-y-3' : 'mt-6 space-y-6'}>
+              {/* 197: under the restaurants' lists the wines of the tab before them were still there. */}
+              <div className={isNative ? 'mt-2 space-y-3' : 'mt-6 space-y-6'} hidden={isNative && menusOpen163}>
                 {statusFilter === 'tasted' && !isNative && (
                   <Card className="border-green-200 bg-green-50/80">
                     <CardHeader>
@@ -2197,7 +2207,7 @@ const MyWinesForOwner = () => {
                   <div className={isNative ? 'grid grid-cols-1 gap-3' : 'grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6'}
                     style={isNative ? { gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 20rem), 1fr))' } : undefined}>
                     {filteredWines.map((wine, index) => (
-                      <NativeCellarItem98 key={wine.id} native={isNative} wine={wine} snapshot={cellarProfile} resolveImage={index < 4} sheet={isNative ? nativeSheet141(wine) : undefined}
+                      <NativeCellarItem98 key={wine.id} native={isNative} wine={wine} snapshot={cellarProfile} resolveImage={index < 4} sheet={isNative ? nativeSheet141(wine) : undefined} startOpen197={isNative && wine.id === openOwn197.current}
                         onRate={isNative ? rating => { void handleRating(wine.id, rating); } : undefined} rateBusy={savingWineActions.has(wine.id)} onNote196={note => setWines(current => current.map(item => item.id === wine.id ? { ...item, personal_note: note } : item))}>
                       {/* 141: this card is the web view. On iOS NativeCellarItem98 shows its own sheet built from `sheet`
                           and does not render it, so the isNative branches left inside are no longer reached. */}

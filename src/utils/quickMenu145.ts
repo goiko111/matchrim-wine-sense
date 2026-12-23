@@ -1,5 +1,6 @@
 import type { OcrLine143 } from './menuPositions143';
 import { isCountry191 } from './listGrapes191';
+import { isMenuNote197 } from './menuName197';
 
 // 145: the server needs about forty seconds to read a wine list, and the person watched a progress card all that
 // time. The phone reads the printed lines of the same photo in about a second: enough to show, right away, the
@@ -56,7 +57,7 @@ export const quickMenuLines145 = (lines: ReadonlyArray<OcrLine143>, max = 40): Q
     }
     // 191 (real list, 22-dec-2026): the page's own phrase («You are the guilty · Wine that I want»), its column titles
     // («Glass Bottle») and a name cut at a comma («Chablis,») were shown as wines. See keepWines191 below.
-    if (COLUMN191.test(text)) continue;
+    if (COLUMN191.test(text) || isMenuNote197(text, price)) continue;
     out.push({ text: text.slice(0, 160).replace(/[\s,;:]+$/, ''), price, y: middle, ...(section ? { section } : {}) });
     if (out.length >= max) break;
   }
