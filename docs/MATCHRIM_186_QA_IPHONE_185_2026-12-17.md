@@ -434,3 +434,5 @@ Un lector recorrió el código con tres preguntas: qué texto a medias se pierde
 - **105. La pregunta de borrar dice qué vino es y qué se pierde** («tu valoración, tu nota y tus botellas»).
 - **106. Sin conexión, «Tu último escaneo» lo dice**; antes abría «Añadir a mano» como si el vino no existiera. **107.** Si «¿Te gustó?» no se guarda, los pulgares siguen ahí.
 - **108. «Empezar otra conversación» se deshace** desde el aviso. **109.** Un doble toque en «Quitar» ya no borra una carta, y dice cuántos vinos se pierden.
+
+Un segundo lector encontró ocho fallos en esto mismo, corregidos antes de compilar: «Deshacer» no refrescaba la lista y podía pisar un cambio posterior (ahora comprueba que el vino siga como lo dejó ese toque, y el aviso se va con el cambio siguiente); una nota escrita mientras se guardaba la anterior se perdía; dos notas del mismo vino escritas en dos móviles se juntan en vez de pisarse; «Corregir» a medias solo guarda los campos tocados; borrar un vino ya no intenta guardar su nota; el número de botellas antiguo no reaparece al volver; el test a medias también se ofrece desde los resultados.
