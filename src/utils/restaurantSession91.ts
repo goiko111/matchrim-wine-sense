@@ -19,6 +19,8 @@ export type RestaurantSession91 = {
   version: 1; id: string; restaurant: string; revision: number;
   documents: RestaurantDocument91[]; pages: RestaurantPage91[];
   rows: SourcedRestaurantRow91[]; pairs: RestaurantPair91[]; pairWarnings: string[];
+  /** 198: lines the person took off the list. They stay off when the page is read again, and can be put back. */
+  removed198?: SourcedRestaurantRow91[];
 };
 export const RESTAURANT_SESSION_MAX_PAGES = 100;
 export const RESTAURANT_SESSION_MAX_FILES = 20;
@@ -49,6 +51,7 @@ export const removeRestaurantDocument91 = (state: RestaurantSession91, id: strin
   return { ...invalidate(state), documents: state.documents.filter(doc => doc.id !== id),
     pages: state.pages.filter(page => !removed.has(page.id)),
     rows: groupRestaurantRows91(withoutOrigins91(state.rows, origin => removed.has(origin.pageId)), state.pages),
+    ...(state.removed198 ? { removed198: state.removed198.filter(row => row.manual || restaurantRowOrigins91(row).some(origin => !removed.has(origin.pageId))) } : {}),
   };
 };
 const fold = (value: string | undefined) => (value ?? '').normalize('NFKD')
@@ -206,6 +209,20 @@ const groupRestaurantRows91 = (rows: SourcedRestaurantRow91[], pages: Restaurant
     return compareDisplay(restaurantRowOrigins91(a)[0], restaurantRowOrigins91(b)[0]);
   });
 };
+// 198: «Volver a analizar» read the page again and lost what the person had corrected on it, and the lines they had
+// taken off came back. A corrected line is found in the new reading by what was read of it before, by its text or by
+// the name the person gave it; one the new reading does not bring stays as it was.
+const again198 = (old: SourcedRestaurantRow91, pageId: string, rows: readonly RestaurantRow91[], taken: ReadonlySet<number>): number => {
+  const before = restaurantRowOrigins91(old).filter(origin => origin.pageId === pageId).map(origin => origin.row);
+  const fits = (test: (row: RestaurantRow91) => boolean) => rows.flatMap((row, index) => !taken.has(index) && row.kind === old.kind && test(row) ? [index] : []);
+  for (const read of before) {
+    const same = fits(row => fold(row.name) === fold(read.name) && (!row.vintage || !read.vintage || row.vintage === read.vintage));
+    const exact = same.filter(index => rows[index].price === read.price && rows[index].service === read.service);
+    if (exact.length || same.length) return (exact.length ? exact : same)[0];
+    const text = fits(row => fold(row.sourceText) === fold(read.sourceText)); if (text.length === 1) return text[0];
+  }
+  const named = fits(row => fold(row.name) === fold(old.name) && (!row.vintage || !old.vintage || row.vintage === old.vintage));
+  return named.length === 1 ? named[0] : -1; };
 export const completeRestaurantPage91 = (
   state: RestaurantSession91, pageId: string, rows: RestaurantRow91[], partial: boolean, warnings: string[],
 ): RestaurantSession91 => {
@@ -213,13 +230,22 @@ export const completeRestaurantPage91 = (
   const doc = state.documents.find(item => item.id === page?.documentId);
   if (!page || !doc) return state;
   if (rows.some(row => row.kind !== doc.kind || !row.sourceText.trim())) throw new Error('La lectura no coincide con esta página.');
-  const retained = withoutOrigins91(state.rows, origin => origin.pageId === pageId);
+  const onPage = (row: SourcedRestaurantRow91) => !row.manual && restaurantRowOrigins91(row).some(origin => origin.pageId === pageId);
+  const mine198 = state.rows.filter(row => row.reviewed && onPage(row)), off198 = (state.removed198 ?? []).filter(onPage);
+  const taken198 = new Set<number>(), found198 = new Map<number, SourcedRestaurantRow91>(), lost198: SourcedRestaurantRow91[] = [], skip198 = new Set<number>();
+  for (const row of mine198) { const index = again198(row, pageId, rows, taken198); if (index < 0) lost198.push(row); else { taken198.add(index); found198.set(index, row); } }
+  for (const row of off198) { const index = again198(row, pageId, rows, taken198); if (index >= 0) { taken198.add(index); skip198.add(index); } }
+  const whole198 = new Set(mine198.map(row => row.id));
+  const retained = [...withoutOrigins91(state.rows.filter(row => !whole198.has(row.id)), origin => origin.pageId === pageId), ...lost198];
   const usedIds = new Set(retained.flatMap(row => [row.id, ...restaurantRowOrigins91(row).map(origin => origin.row.id)]));
   for (const [ordinal, row] of rows.entries()) {
+    if (skip198.has(ordinal)) continue;
     const reading = restaurantRowForRequest91({ ...row, id: usedIds.has(row.id) ? `${row.id}-${crypto.randomUUID()}` : row.id });
     usedIds.add(reading.id);
     const mentionedNames = rows.filter(item => fold(item.sourceText) === fold(row.sourceText)).map(item => item.name);
-    retained.push({ ...reading, pageIds: [pageId], reviewed: Boolean(row.reviewed), origins: [{ pageId, row: reading, mentionedNames, ordinal }] });
+    const origin = { pageId, row: reading, mentionedNames, ordinal }, corrected = found198.get(ordinal);
+    retained.push(corrected ? materialize91([...restaurantRowOrigins91(corrected).filter(other => other.pageId !== pageId), origin], corrected)
+      : { ...reading, pageIds: [pageId], reviewed: Boolean(row.reviewed), origins: [origin] });
   }
   return { ...invalidate(state), rows: groupRestaurantRows91(retained, state.pages), pages: state.pages.map(item => item.id === pageId
     ? { ...item, status: 'read', partial, warnings, error: undefined } : item) };
@@ -250,7 +276,13 @@ export const discardRestaurantRow91 = (state: RestaurantSession91, id: string): 
   if (!row) return state;
   const discarded = new Set(restaurantRowOrigins91(row).map(originKey91));
   return { ...invalidate(state), rows: groupRestaurantRows91(row.manual ? state.rows.filter(item => item.id !== id)
-    : withoutOrigins91(state.rows, origin => discarded.has(originKey91(origin))), state.pages) };
+    : withoutOrigins91(state.rows, origin => discarded.has(originKey91(origin))), state.pages), removed198: [...(state.removed198 ?? []).filter(item => item.id !== row.id), row].slice(-200) };
+};
+/** 198: the lines taken off come back, as they were (with what the person had corrected on them). */
+export const restoreRestaurantRows198 = (state: RestaurantSession91, kind: MenuKind91): RestaurantSession91 => {
+  const pages = new Set(state.pages.map(page => page.id)), back = (state.removed198 ?? []).filter(row => row.kind === kind && !state.rows.some(item => item.id === row.id)
+    && (row.manual || restaurantRowOrigins91(row).some(origin => pages.has(origin.pageId))));
+  return { ...invalidate(state), rows: groupRestaurantRows91([...state.rows, ...back], state.pages), removed198: (state.removed198 ?? []).filter(row => row.kind !== kind) };
 };
 export const restaurantCoverage91 = (state: RestaurantSession91, kind: MenuKind91) => {
   const ids = new Set(state.documents.filter(doc => doc.kind === kind).map(doc => doc.id));

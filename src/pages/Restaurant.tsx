@@ -18,7 +18,7 @@ import { pageNotes182, pairReason182, tidyRestaurantName182 } from '@/utils/rest
 import { parseRestaurantRead91, restaurantRowPolicy91, RESTAURANT_MAX_ROWS181 } from '../../supabase/functions/_shared/matchrim-restaurant91';
 import { planRestaurantRanking91, runRestaurantRanking91 } from '@/utils/restaurantRanking91';
 import {
-  activeRestaurantRows91, addRestaurantDocument91, completeRestaurantPage91, createRestaurantSession91, discardRestaurantRow91, editRestaurantRow91,
+  activeRestaurantRows91, addRestaurantDocument91, completeRestaurantPage91, createRestaurantSession91, discardRestaurantRow91, editRestaurantRow91, restoreRestaurantRows198,
   readRestaurantSession91, removeRestaurantDocument91, resetInterruptedRestaurant91, restaurantCoverage91, restaurantRowAsRead179, restaurantRowHasUserFacts179,
   restaurantRowForRequest91, restaurantRowOrigins91,
   writeRestaurantSession91, type MenuKind91, type RestaurantSession91, type SourcedRestaurantRow91,
@@ -250,8 +250,10 @@ const RestaurantSession = ({ owner }: { owner: string }) => {
           mutate(current => completeRestaurantPage91(current, page.id, parsed.rows, parsed.partial, parsed.warnings));
         } catch (failure) {
           check(controller);
+          // 198: a page that had been read and could not be read again keeps its lines (they disappeared with the error).
+          const kept = stateRef.current.rows.some(row => row.pageIds.includes(page.id));
           mutate(current => ({ ...current, pages: current.pages.map(item => item.id === page.id
-            ? { ...item, status: 'error', partial: true, error: timeout.signal.aborted ? 'Tiempo agotado. Reintenta esta página.' : message(failure) } : item) }));
+            ? kept ? { ...item, status: 'read', error: 'No se ha podido volver a leer esta página. Se queda la lectura anterior.' } : { ...item, status: 'error', partial: true, error: timeout.signal.aborted ? 'Tiempo agotado. Reintenta esta página.' : message(failure) } : item) }));
         } finally { clearTimeout(timer); controller.signal.removeEventListener('abort', abort); }
       }
     } catch (failure) { if (!controller.signal.aborted) setError(message(failure)); }
@@ -484,6 +486,9 @@ const RestaurantSession = ({ owner }: { owner: string }) => {
           onClick={() => { const toPairs = tab === 'wine'; setTab(toPairs ? 'pairs' : 'wine'); setLinks([]); setUrl(''); setError(''); window.scrollTo({ top: 0 });
             if (toPairs && foods.length && wines.length && !state.pairs.length) void compare(); }}>
           {tab === 'food' ? (wines.length ? 'Siguiente: revisar los vinos' : 'Siguiente: añadir la carta de vinos') : foods.length ? 'Siguiente: ver los maridajes' : 'Ver maridajes'}<ArrowRight className="h-4 w-4 shrink-0" /></Button>}
+        {(() => { const off = (state.removed198 ?? []).filter(row => row.kind === tab).length;
+          return off > 0 && <p className="mt-3 flex flex-wrap items-center gap-x-3 text-sm text-slate-600" data-testid="restaurant-removed198">{off === 1 ? 'Has quitado 1 línea.' : `Has quitado ${off} líneas.`}
+            <button type="button" disabled={Boolean(busy)} className="min-h-11 font-semibold text-red-900 underline underline-offset-4 disabled:opacity-50" onClick={() => mutate(current => restoreRestaurantRows198(current, tab === 'food' ? 'food' : 'wine'))}>{off === 1 ? 'Devolverla' : 'Devolverlas'}</button></p>; })()}
         <ul className={native ? 'mt-3 space-y-2' : 'divide-y divide-slate-200'}>{(tab === 'food' ? foods : wines).map(row => <li key={row.id} id={`restaurant-row-${row.id}`} className={native ? `${card150} scroll-mt-24 p-4 [html.matchrim-accessibility-text_&]:p-[12px]` : 'py-4'}>
           <div className="flex items-start justify-between gap-2"><div className="min-w-0"><h3 className="break-words font-semibold">{tidyRestaurantName182(row.name)}</h3>
             <p className="mt-1 text-sm text-slate-600">{[row.price != null ? (native && row.currency ? formatScanPrice(row.price, row.currency) : null) ?? `${row.price} ${row.currency || ''}`.trim() : null, row.service === 'glass' ? 'Copa' : row.service === 'bottle' ? 'Botella' : null, row.priceByUser ? 'precio puesto por ti' : null].filter(Boolean).join(' · ') || 'Precio no leído'}</p>

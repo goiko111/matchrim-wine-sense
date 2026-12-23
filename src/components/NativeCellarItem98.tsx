@@ -16,10 +16,13 @@ import { estimateListing139, storeAffinity139 } from '@/utils/storeListing139';
 import type { StoreAttributes138 } from '@/utils/storeEstimate138';
 import { guessWineType154, rememberedWineType154, rememberWineType154 } from '@/utils/wineTypeGuess154';
 import { safeWineImageUrl98 } from '@/utils/wineImage98';
+import { isWinerimPhoto198, savedStoreRow198, savedType198, winerimRejected198 } from '@/utils/ownIdentity198';
 
 // 141: the pieces of the iOS sheet that need the page's handlers (rating, favourite, stock, delete). The sheet
 // decides their order; the page only supplies them.
-export interface NativeCellarSheet141 { verified: ReactNode; rate: ReactNode; extra?: ReactNode; twin?: ReactNode; more: ReactNode }
+export interface NativeCellarSheet141 { verified: ReactNode; rate: ReactNode; extra?: ReactNode; twin?: ReactNode; more: ReactNode;
+  /** 198: correct what was read wrong, and take away a Winerim sheet that is not of this wine. */
+  fix?: ReactNode; onWinerim198?: (off: boolean) => void; busy198?: boolean }
 
 // 141: one store match per wine identity per session (photo + flavour data for the row's estimate). Only matches
 // are kept: a miss may be a network failure, and the store search underneath already remembers its own answers.
@@ -50,8 +53,11 @@ interface Props {
   children: ReactNode;
 }
 
-export const NativeCellarItem98 = ({ native, wine, snapshot, resolveImage, sheet, onRate, onNote196, rateBusy, startOpen197 = false, children }: Props) => {
+export const NativeCellarItem98 = ({ native, wine: saved198, snapshot, resolveImage, sheet, onRate, onNote196, rateBusy, startOpen197 = false, children }: Props) => {
   const [open, setOpen] = useState(startOpen197);
+  // 198: «no es este vino»: nothing that came from that sheet counts, not its photo either.
+  const off198 = native && winerimRejected198(saved198 as { name: string; place_details?: unknown }), type198 = savedType198((saved198 as { place_details?: unknown }).place_details);
+  const wine = off198 ? { ...saved198, sensory_attributes: null, image_url: isWinerimPhoto198(saved198.image_url) ? null : saved198.image_url } : saved198;
   const [resolved, setResolved] = useState<{ key: string; url: string } | null>(null);
   const identityKey = JSON.stringify([wine.name, wine.producer, wine.vintage]);
   // 133: the catalogue photo was looked up only for the first four wines; the rest said "Sin foto"
@@ -83,7 +89,7 @@ export const NativeCellarItem98 = ({ native, wine, snapshot, resolveImage, sheet
   // 141: a wine saved from search or scan showed "Sin foto · Afinidad por calcular" although the same wine had a
   // bottle photo and an estimate a minute earlier. The row now asks Winerim's store (same lookup as those screens)
   // when it is missing a photo or a verdict; the answer is only displayed, never saved to the wine or the profile.
-  const canAskStore = native && Boolean(wine.name?.trim() && wine.producer?.trim());
+  const canAskStore = native && !off198 && Boolean(wine.name?.trim() && wine.producer?.trim());
   // 156: a rated wine asks too, so its sheet can say how it fitted on paper next to the person's own verdict.
   const wantsStore = canAskStore && near && (!wine.image_url || displayScore === null);
   const [store, setStore] = useState<{ key: string; hit: StoreHit141 | null } | null>(null);
@@ -102,7 +108,7 @@ export const NativeCellarItem98 = ({ native, wine, snapshot, resolveImage, sheet
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [wantsStore, identityKey]);
   if (!native) return <>{children}</>;
-  const reference = readCellarPublicReference107(wine);
+  const reference = off198 ? null : readCellarPublicReference107(wine);
   const storeHit = store?.key === identityKey ? store.hit : null;
   const storeSettled = !canAskStore || store?.key === identityKey;
   // 143: the estimate keeps its reasons (one sentence per trait) for the sheet; it is still only displayed.
@@ -127,7 +133,7 @@ export const NativeCellarItem98 = ({ native, wine, snapshot, resolveImage, sheet
     {/* 143: each wine is a card (bottle on a soft tile, winery, name, vintage · region, verdict chip) instead of a ruled row. */}
     <div className={`min-w-0 overflow-hidden ${card143}`} data-testid="native-cellar-card157">
     <button ref={rowRef} type="button" className="flex w-full min-w-0 items-center gap-3 p-3 text-left [html.matchrim-accessibility-text_&]:flex-col [html.matchrim-accessibility-text_&]:items-start [html.matchrim-accessibility-text_&]:p-[12px]" aria-label={rowLabel} onClick={() => setOpen(true)} data-testid="native-cellar-item98">
-      <NativeWinePhoto98 src={photo} ownedCapture name={wine.name} identity={identity} resolveMissing={!photo && open && storeSettled} onResolved={url => setResolved({ key: identityKey, url })} type={storeHit?.type ?? rememberedWineType154(identityKey) ?? guessWineType154(wine.name, (wine as { grape_varieties?: string[] | null }).grape_varieties)} className="h-[104px] w-[72px] !rounded-xl !bg-stone-100" />
+      <NativeWinePhoto98 src={photo} ownedCapture name={wine.name} identity={identity} resolveMissing={!photo && open && storeSettled} onResolved={url => setResolved({ key: identityKey, url })} type={type198 ?? storeHit?.type ?? rememberedWineType154(identityKey) ?? guessWineType154(wine.name, (wine as { grape_varieties?: string[] | null }).grape_varieties)} className="h-[104px] w-[72px] !rounded-xl !bg-stone-100" />
       <span className="min-w-0 flex-1 [html.matchrim-accessibility-text_&]:w-full [html.matchrim-accessibility-text_&]:flex-none">{wine.producer && <span className="block break-words text-[11px] font-semibold uppercase tracking-wide leading-5 text-stone-500">{wine.producer}</span>}
         <span className="block break-words text-base font-semibold leading-6 text-stone-950">{wine.name}</span>
         {(wine.vintage || wine.region) && <span className="block break-words text-xs leading-5 text-stone-500">{[wine.vintage, wine.region].filter(Boolean).join(' · ')}</span>}
@@ -156,7 +162,7 @@ export const NativeCellarItem98 = ({ native, wine, snapshot, resolveImage, sheet
             rating wins; then the verified score; then the store estimate. */}
         <header className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] items-center gap-2 bg-gradient-to-b from-stone-200 to-stone-50 px-4 pb-4 pt-6 [html.matchrim-accessibility-text_&]:grid-cols-1">
           {/* 157: the bottle always stands beside the answer; without a photo it is the drawn one in the wine's colour. */}
-          <NativeWinePhoto98 src={photo} ownedCapture name={wine.name} type={storeHit?.type ?? rememberedWineType154(identityKey) ?? guessWineType154(wine.name, (wine as { grape_varieties?: string[] | null }).grape_varieties)} className={`mx-auto !bg-transparent ${photo ? 'h-[260px] w-[130px]' : 'h-[200px] w-[100px]'}`} />
+          <NativeWinePhoto98 src={photo} ownedCapture name={wine.name} type={type198 ?? storeHit?.type ?? rememberedWineType154(identityKey) ?? guessWineType154(wine.name, (wine as { grape_varieties?: string[] | null }).grape_varieties)} className={`mx-auto !bg-transparent ${photo ? 'h-[260px] w-[130px]' : 'h-[200px] w-[100px]'}`} />
           <div className="min-w-0 text-center" data-testid="native-cellar-verdict141">
             {rated && RatedIcon ? <><span className={`mx-auto flex h-16 w-16 items-center justify-center rounded-full ${rated[2]}`}><RatedIcon className="h-8 w-8" aria-hidden="true" /></span>
               <p className="mt-3 text-lg font-semibold leading-6" role="status">{rated[0]}</p><p className="mt-1 text-xs text-stone-600">Tu valoración</p>
@@ -176,6 +182,7 @@ export const NativeCellarItem98 = ({ native, wine, snapshot, resolveImage, sheet
             {stock && <p className="mt-2 text-sm text-stone-600">{stock}</p>}
             {wine.consumption_place && <p className="mt-1 flex items-start gap-1 text-xs leading-5 text-stone-500"><MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" /><span className="min-w-0 break-words">{wine.consumption_place}</span></p>}
             {sheet?.extra && <div className="mt-2">{sheet?.extra}</div>}
+            {sheet?.fix}
           </div>
           {sheet?.twin}
           {/* 151: an unrated wine asks for its rating in the one dark block of the sheet (the request went unnoticed among white cards). */}
@@ -190,7 +197,10 @@ export const NativeCellarItem98 = ({ native, wine, snapshot, resolveImage, sheet
             {sheet?.verified}{reference?.catalogue_vintage === null && <p className="pb-3 text-xs leading-5 text-stone-600">Referencia sin añada. No confirma los datos sensoriales de tu botella.</p>}
           </details>}
           {/* 140: the Winerim sheet is shown here, inside the app; the link that opened Safari is gone. */}
-          <div className="empty:hidden" data-testid="cellar-winerim-facts140"><NativeWinerimFacts140 identity={identity} part="facts" profile={snapshot?.profile ?? null} saved={reference ? { id: reference.id, slug: reference.slug } : null} /></div>
+          {off198 ? <div className={`${card143} space-y-1 p-4 text-sm leading-6 text-stone-700`} data-testid="cellar-winerim-off198"><p>Has quitado los datos de Winerim porque no eran de este vino. Si corriges el nombre o la bodega, lo buscamos otra vez.</p>
+            <button type="button" disabled={sheet?.busy198} className="min-h-11 text-left font-semibold text-red-900 underline underline-offset-4 disabled:opacity-50" onClick={() => sheet?.onWinerim198?.(false)}>Sí era este vino. Volver a mostrarlos</button></div>
+          : <div className="empty:hidden" data-testid="cellar-winerim-facts140"><NativeWinerimFacts140 identity={identity} part="facts" profile={snapshot?.profile ?? null} saved={reference ? { id: reference.id, slug: reference.slug } : savedStoreRow198((wine as { place_details?: unknown }).place_details)}
+            reject198={sheet?.onWinerim198 && <button type="button" disabled={sheet.busy198} data-testid="cellar-winerim-no198" className="min-h-11 w-full px-1 text-left text-sm font-semibold text-red-900 underline underline-offset-4 disabled:opacity-50" onClick={() => sheet.onWinerim198?.(true)}>¿No es este vino? Quitar estos datos</button>} /></div>}
           <details className={`group min-w-0 px-4 ${card143}`} data-testid="native-cellar-more141">
             <summary aria-label="Más opciones" className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 py-3 text-sm font-semibold text-stone-800"><span aria-hidden="true">Más opciones</span><ChevronDown className="h-4 w-4 shrink-0 transition-transform group-open:rotate-180" aria-hidden="true" /></summary>
             {sheet?.more}

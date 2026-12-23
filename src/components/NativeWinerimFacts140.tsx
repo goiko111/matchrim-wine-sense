@@ -1,5 +1,5 @@
 import { rememberKind195 } from '@/utils/typeLeaning195';
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { NativeWinePhoto98 } from '@/components/NativeWinePhoto98';
 import { savedWinerimRow186, type SavedReference186 } from '@/utils/savedWinerimRow186';
 import type { PublicGlobalRow103 } from '@/utils/nativeGlobalCatalogue103';
@@ -15,7 +15,7 @@ export const WinerimFactsList140 = ({ row, vintage, profile, own }: { row: Publi
 // such wine. `part` lets the caller place the photo at the top and the data further down from one lookup each.
 // 186: `saved` is the public row the wine was saved from (Mis vinos): the sheet opens that row, not whichever the
 // name search answers today, and the bottle's vintage now counts when choosing (see savedWinerimRow186).
-export const NativeWinerimFacts140 = ({ identity, part, profile, saved }: { identity: { name: string; producer?: string | null; vintage?: string | number | null }; part: 'photo' | 'facts' | 'link'; profile?: MatchrimProfileLike | null; saved?: SavedReference186 }) => {
+export const NativeWinerimFacts140 = ({ identity, part, profile, saved, reject198 }: { /** 198: under the data, the way to say they are of another wine. */ reject198?: ReactNode; identity: { name: string; producer?: string | null; vintage?: string | number | null }; part: 'photo' | 'facts' | 'link'; profile?: MatchrimProfileLike | null; saved?: SavedReference186 }) => {
   const key = JSON.stringify([identity.name, identity.producer, identity.vintage ?? null, saved?.id ?? null]);
   const [found, setFound] = useState<{ key: string; row: PublicGlobalRow103 } | null>(null);
   useEffect(() => {
@@ -33,5 +33,5 @@ export const NativeWinerimFacts140 = ({ identity, part, profile, saved }: { iden
   // 142: the framed Winerim web page is gone (it let people wander off to the whole Winerim store); the data is shown here instead.
   if (part === 'link') return null;
   return part === 'photo' ? (row.photo ? <NativeWinePhoto98 src={row.photo} name={identity.name} className="mx-auto h-[200px] w-[110px]" /> : null)
-    : <WinerimFactsList140 row={row} vintage={identity.vintage} profile={profile} own={saved !== undefined} />;
+    : <><WinerimFactsList140 row={row} vintage={identity.vintage} profile={profile} own={saved !== undefined} />{reject198}</>;
 };

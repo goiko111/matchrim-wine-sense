@@ -108,10 +108,12 @@ import { takeMenuPhoto144 } from '@/utils/scanKind144';
 import { MenuQuickPreview145 } from '@/components/wine-import/MenuQuickPreview145';
 import { EvolutionAdvice166 } from '@/components/EvolutionAdvice166';
 import { clearPendingMenu166, keepPendingMenu166, PENDING_MENU_ID166, PENDING_MENU_RETURN166, readPendingMenu166 } from '@/utils/pendingMenu166';
-import { MapLinks163, SaveMenu162, SavedMenus162 } from '@/components/SavedMenus162';
+import { MapLinks163, MenuKept198, SaveMenu162, SavedMenus162 } from '@/components/SavedMenus162';
+import { LastReadingCard198 } from '@/components/LastReading198';
+import { dropReading198, keepReading198, readingAge198, readReading198 } from '@/utils/lastReading198';
 import { useWineLevel188 } from '@/utils/wineLevel188';
 import { askWaiter189, levelPhrase189, levelPhrases189 } from '@/utils/affinityLevel189';
-import { listSavedMenus162, type SavedMenu162 } from '@/utils/savedMenus162';
+import { listSavedMenus162, saveMenu162, type SavedMenu162 } from '@/utils/savedMenus162';
 import { NativeWinePhoto98 } from '@/components/NativeWinePhoto98';
 import { choiceAmong191, kindOfWine191, plainPrice191, withoutCurrency191 } from '@/utils/menuWords191';
 import { estimateListing139, readListingLine139, storeAffinity139, type ListingMatch139 } from '@/utils/storeListing139';
@@ -362,6 +364,8 @@ const WineMenuScannerSession = ({
   const asked143 = useRef(new Map<number, string>());
   const rendered197 = useRef<File | null>(null);
   const [opened163, setOpened163] = useState<SavedMenu162 | null>(null);
+  // 198: the list as it was last saved from this screen, and whether something was corrected on it afterwards.
+  const [kept198, setKept198] = useState<SavedMenu162 | null>(null), [changed198, setChanged198] = useState(false), [failed198, setFailed198] = useState(false);
   const queue143 = useRef<Promise<void>>(Promise.resolve());
   const alive143 = useRef(true);
   const estimateRequested139 = useRef(new Set<string>());
@@ -608,6 +612,7 @@ const WineMenuScannerSession = ({
   }, [isNative, pageLines143, pagePhotos141, scannedWines]);
 
   useEffect(() => {
+    owner198.current = user?.id ?? null;
     scanAbortRef.current?.abort();
     lastScanInputRef.current = null;
     partialMenuReadingRef.current = null;
@@ -639,7 +644,7 @@ const WineMenuScannerSession = ({
   // and bottle photos are worked out again from the lines kept.
   const openSaved163 = (menu: SavedMenu162, saved = true) => {
     const kept = menu.wines as unknown as ScannedWine[];
-    resetEstimates139(); setOpened163(saved ? menu : null); setScannedWines(kept.map(withoutChoice197)); setHasProfile(true);
+    resetEstimates139(); setOpened163(saved ? menu : null); setKept198(null); setChanged198(false); setFailed198(false); setScannedWines(kept.map(withoutChoice197)); setHasProfile(true);
     // 197: what the person said about a line comes back with it and is not looked up again.
     const said = kept.flatMap(wine => { const choice = choiceOf197(wine); return choice ? [{ key: menuLineKey139(wine), choice }] : []; });
     const chosen = said.flatMap(({ key, choice }): [string, StoreEstimate138][] => 'none' in choice ? [] : [[key, choice.estimate]]);
@@ -686,6 +691,20 @@ const WineMenuScannerSession = ({
     if (id === undefined && rejected178.has(key)) return withChoice197(wine, { none: true });
     const estimate = id !== undefined && match ? (match.kind === 'exact' ? [match.estimate] : match.options).find(option => option.row.id === id) : hand197.get(key);
     return withChoice197(wine, estimate ? { estimate } : null); }) : scannedWines;
+  // 198: what is corrected on a saved list is kept on its own (it asked to save again, from a card at the top that was
+  // out of sight, and after the first save not even that). Pages added are another matter: those are saved by hand.
+  const menu198 = opened163 ?? kept198, signed198 = isNative && scannedWines.length ? menuSignature197(said197.slice(0, 300)) : '';
+  const stale198 = Boolean(menu198 && signed198 && signed198 !== menuSignature197(menu198.wines as unknown as ScannedWine[])), added198 = Boolean(menu198 && Math.min(300, said197.length) > menu198.wines.length);
+  // 198: a list read and not saved waits on this phone for a day, corrections included.
+  const owner198 = useRef(user?.id ?? null), write198 = useRef<(() => void) | null>(null);
+  write198.current = !signed198 || loading || owner198.current !== (user?.id ?? null) || isMatchrimFixtureQaEnabled ? null : menu198 ? !stale198 || added198 || failed198 ? null : () => {
+    const done = saveMenu162(owner198.current, menu198.place, said197 as unknown as Record<string, unknown>[], menu198.at, menu198.id);
+    if (!done) { setFailed198(true); return; }
+    if (opened163) setOpened163(done); else setKept198(done); setChanged198(true);
+  } : () => keepReading198('wine-menu', owner198.current, said197.slice(0, 300).map(wine => { const { posicion: _p, pagina141: _g, ...line } = wine as ScannedWine & { pagina141?: number }; return line; }));
+  useEffect(() => { const timer = window.setTimeout(() => write198.current?.(), editingWineIndex === null ? 0 : 900); return () => window.clearTimeout(timer); }, [signed198, stale198, added198, failed198, loading, editingWineIndex]);
+  useEffect(() => () => write198.current?.(), []); // leaving while still typing
+  const lastMenu198 = useMemo(() => isNative && scannedWines.length === 0 ? readReading198<Record<string, unknown>[]>('wine-menu', user?.id ?? null, data => Array.isArray(data) && data.length > 0 && data.every(wine => Boolean(wine) && typeof (wine as ScannedWine).nombre === 'string')) : null, [isNative, scannedWines.length, user?.id]);
   const verdict139 = (wine: ScannedWine): MenuVerdict139 => {
     const verified = nativeMenuWineAffinity(wine, profile139);
     if (verified.state === 'ready') return menuVerdict139({ score: verified.score, title: verified.title }, null, profile139);
@@ -956,7 +975,7 @@ const WineMenuScannerSession = ({
     else { resetSaveBatch(); resetEstimates139(); }
     setLoading(true);
     // 196: a new reading is not the saved list that was open: saving it would have taken that list's place.
-    if (!append) { setScannedWines([]); setOpened163(null); }
+    if (!append) { setScannedWines([]); setOpened163(null); setKept198(null); setChanged198(false); setFailed198(false); }
     setScanFeedback(null);
     setFileType(isPDF ? 'pdf' : 'image');
     if (isNative && !append) {
@@ -1076,7 +1095,7 @@ const WineMenuScannerSession = ({
     pageCount141.current = Math.max(pageCount141.current, page141 + 1);
     // Mantener el loader activo durante todo el proceso real
     setLoading(true);
-    if (!append) { setScannedWines([]); setOpened163(null); if (isNative) resetEstimates139(); }
+    if (!append) { setScannedWines([]); setOpened163(null); setKept198(null); setChanged198(false); setFailed198(false); if (isNative) resetEstimates139(); }
     setScanFeedback(null);
     setMenuQualityWarnings([]);
     scanAbortRef.current?.abort();
@@ -1459,7 +1478,7 @@ const WineMenuScannerSession = ({
   };
 
   const clearScan = () => {
-    setOpened163(null);
+    setOpened163(null); setKept198(null); setChanged198(false); setFailed198(false);
     invalidateDetailFocus();
     dismissDetectionNotice();
     invalidateProfileRetry();
@@ -2702,6 +2721,8 @@ const WineMenuScannerSession = ({
       )}
 
       {/* Results Section */}
+      {lastMenu198 && !loading && !convertingPdf && !trayOpen141 && <LastReadingCard198 title={`Volver a la carta que leíste ${readingAge198(lastMenu198.at)}`} detail={`${lastMenu198.data.length === 1 ? '1 vino' : `${lastMenu198.data.length} vinos`}, con lo que hayas corregido. No la has guardado.`}
+        onOpen={() => openSaved163({ id: 'ultima198', at: lastMenu198.at, place: { name: 'Carta' } as SavedMenu162['place'], wines: lastMenu198.data }, false)} />}
       {/* 162: lists kept on this phone with their restaurant open again without a photo. */}
       {isNative && scannedWines.length === 0 && !loading && !convertingPdf && !trayOpen141 && <SavedMenus162 ownerId={user?.id ?? null}
         onOpen={openSaved163} />}
@@ -2824,7 +2845,9 @@ const WineMenuScannerSession = ({
               }}>
                 <ChefHat className="mr-2 h-4 w-4 shrink-0" />Maridar con la carta de comida
               </Button>}
-              {isNative && (!opened163 || menuSignature197(said197) !== menuSignature197(opened163.wines as unknown as ScannedWine[])) && <SaveMenu162 key={scannedWines.length} ownerId={user?.id ?? null} wines={said197 as unknown as Record<string, unknown>[]} restaurantName={restaurantName || opened163?.place.name} place={opened163?.place ?? null} replaceId={opened163?.id} />}
+              {isNative && (!menu198 || (stale198 && (added198 || failed198))) && <SaveMenu162 key={menu198 ? `${menu198.id}:${scannedWines.length}` : 'nueva'} ownerId={user?.id ?? null} wines={said197 as unknown as Record<string, unknown>[]} restaurantName={restaurantName || menu198?.place.name} place={menu198?.place ?? null} replaceId={menu198?.id}
+                onSaved={done => { dropReading198('wine-menu', user?.id ?? null); setFailed198(false); setChanged198(Boolean(menu198)); if (opened163) setOpened163(done); else setKept198(done); }} />}
+              {isNative && menu198 && !stale198 && (kept198 || changed198) && <MenuKept198 menu={menu198} changed={changed198} links={!opened163} />}
               {!hasProfile && !isNative && (
                 <Badge variant="outline" className="gap-1">
                   <AlertCircle className="h-3 w-3" />

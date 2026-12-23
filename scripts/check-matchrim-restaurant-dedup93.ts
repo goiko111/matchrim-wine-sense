@@ -401,7 +401,9 @@ check('Manual and reviewed entries never auto-merge or absorb new page readings'
   state = complete(state, 2, [bbq[0]]);
   assert.equal(active(state).length, 3);
   state = complete(state, 1, [bbq[0]]);
-  assert.equal(active(state).length, 2, 'reviewed origin is replaced, not resurrected on re-read');
+  // 198: what the person corrected stays when its page is read again: the reading is the new one, the correction is theirs.
+  assert.equal(active(state).length, 3, 'a corrected row keeps its correction on re-read, once');
+  assert.equal(active(state).filter(row => row.reviewed && !row.manual).length, 1);
   assert.equal(active(state).filter(row => row.manual).length, 1);
   state = removeRestaurantDocument91(state, 'food');
   assert.deepEqual(state.rows, [manual]);
@@ -424,7 +426,7 @@ check('Version-1 drafts without new fields still project, edit and reanalyze saf
   state = editRestaurantRow91(state, active(state)[0].id, { name: 'Legacy correction' });
   assert.equal(active(state, 'Legacy correction')[0].reviewed, true);
   state = complete(state, 1, []);
-  assert.equal(state.rows.length, 0);
+  assert.deepEqual(state.rows.map(row => row.name), ['Legacy correction'], '198: only the line the person corrected stays');
   assert.equal(state.version, 1);
 });
 

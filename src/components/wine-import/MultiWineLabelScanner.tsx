@@ -989,6 +989,7 @@ const MultiWineLabelScannerSession = ({ onExtractComplete }: MultiWineLabelScann
   const reopenCandidates139 = () => {
     const auto = autoLinked139;
     if (!auto || batchRef.current || loading || savingRef.current) return;
+    forgetScannedWine178(user?.id ?? null, { name: auto.linked.name, winery: auto.linked.producer, vintage: auto.linked.vintage }); // 198: Home kept asking «¿Te gustó?» about the wine that was not
     updateRegion(auto.regionId, region => region.status === 'discarded' || region.selectedCandidateId !== auto.previous.id ? region
       : { ...region, status: 'uncertain', error: null, fallback: null,
         candidates: region.candidates.map(value => value.id === auto.previous.id ? auto.previous : value) });
@@ -998,12 +999,14 @@ const MultiWineLabelScannerSession = ({ onExtractComplete }: MultiWineLabelScann
 
   const discardSelected = () => {
     if (batchRef.current || loading || !selectedRegion) return;
+    if (selectedCandidate) forgetScannedWine178(user?.id ?? null, { name: selectedCandidate.name, winery: selectedCandidate.producer, vintage: selectedCandidate.vintage });
     updateRegion(selectedRegion.id, (current) => ({ ...current, status: 'discarded' }));
     setSelectedRegionId(null);
   };
 
   const selectCandidate = (candidateId: string) => {
     if (batchRef.current || loading || !selectedRegion) return;
+    if (selectedCandidate && selectedCandidate.id !== candidateId) forgetScannedWine178(user?.id ?? null, { name: selectedCandidate.name, winery: selectedCandidate.producer, vintage: selectedCandidate.vintage });
     updateRegion(selectedRegion.id, (current) => {
       const candidate = current.candidates.find((item) => item.id === candidateId);
       return {

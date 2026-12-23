@@ -9,6 +9,8 @@ import { Capacitor } from '@capacitor/core';
 import { CellarWineAffinity } from '@/components/CellarWineAffinity';
 import { NativeCellarToolbar98 } from '@/components/NativeCellarToolbar98';
 import { NativeCellarSearch187 } from '@/components/NativeCellarSearch187';
+import { CellarIdentity198 } from '@/components/CellarIdentity198';
+import { ownUpdate198, rejectWinerim198, winerimRejected198 } from '@/utils/ownIdentity198';
 import { CellarVintage187 } from '@/components/CellarVintage187';
 import { SavedMenus162 } from '@/components/SavedMenus162';
 import { CellarEvolution164 } from '@/components/CellarEvolution164';
@@ -672,7 +674,7 @@ const MyWinesForOwner = () => {
 	      if (error) throw error;
 	      setLearningWines(((data as LearningWine[]) || []).map((wine) => ({
 	        ...wine,
-	        sensory_attributes: (isNative && !readCellarSensoryEvidence(wine, true)) || (readMenuPrice(wine.place_details, null) && !hasStoredMenuCatalogEvidence(wine.place_details))
+	        sensory_attributes: (isNative && (winerimRejected198(wine as unknown as UserWine) || !readCellarSensoryEvidence(wine, true))) || (readMenuPrice(wine.place_details, null) && !hasStoredMenuCatalogEvidence(wine.place_details))
             ? null : normalizeSensoryAttributesTo5(wine.sensory_attributes),
 	        use_for_profile_training: wine.use_for_profile_training && (!readMenuPrice(wine.place_details, null)
             || hasStoredMenuCatalogEvidence(wine.place_details)),
@@ -1173,6 +1175,21 @@ const MyWinesForOwner = () => {
       toast.error('No se ha podido guardar la añada. Comprueba la conexión.');
       return false;
     } finally { action.finish(); }
+  };
+
+  // 198: anything read wrong of a saved wine is corrected (see CellarIdentity198); read again first, the list may be old.
+  const saveOwn198 = async (wineId: string, make: (row: UserWine) => Record<string, unknown>, said: string) => {
+    const action = beginWineAction(wineId); if (!action) return false;
+    try {
+      const { data: row, error: unread } = await supabase.from("user_wines").select("*").eq("id", wineId).eq("user_id", action.ownerId).single();
+      if (!action.isCurrent()) return false; if (unread || !row) throw unread ?? new Error('Wine not read');
+      const update = make(row as unknown as UserWine);
+      const { data, error } = await supabase.from("user_wines").update(update as never).eq("id", wineId).eq("user_id", action.ownerId).select('id').single();
+      if (!action.isCurrent()) return false; if (error || data?.id !== wineId) throw error ?? new Error('Wine update not confirmed');
+      setWines(current => current.map(item => item.id === wineId ? { ...item, ...update } as UserWine : item));
+      void loadSectionCounts(); void loadLearningWines(); ratedWinesChanged168(); toast.success(said); return true;
+    } catch (error) { if (!action.isCurrent()) return false; console.error("Error saving wine data:", error); toast.error('No se ha podido guardar. Comprueba la conexión.'); return false; }
+    finally { action.finish(); }
   };
 
   // 191: the same wine saved twice: the open entry stays, with what the other one knew, and only then the other is removed.
@@ -1736,6 +1753,9 @@ const MyWinesForOwner = () => {
       return twin && <CellarTwin191 wine={wine} twin={twin} busy={savingWineActions.has(wine.id)} onMerge={() => void handleMerge191(wine)} />; })(),
     extra: wine.menu_price_view ? <div role="group" aria-label={`Precio de carta de ${wine.name}`} className="space-y-1 text-xs leading-5 text-stone-600">
       {wine.menu_price_view.lines.map((line, index) => <p key={index} className="break-words">{line}</p>)}</div> : null,
+    fix: <CellarIdentity198 wine={wine} busy={savingWineActions.has(wine.id)} onSave={({ identity, type, store }) => saveOwn198(wine.id, row => ({ ...ownUpdate198(row, identity, type, store) }), 'Datos corregidos')} />,
+    busy198: savingWineActions.has(wine.id),
+    onWinerim198: off => { void saveOwn198(wine.id, row => ({ place_details: rejectWinerim198(row, row.place_details, off), ...(off ? { use_for_profile_training: false } : {}) }), off ? 'Datos quitados' : 'Datos de vuelta'); },
     more: <div className="grid gap-2 pb-2">
       <Button type="button" variant="outline" className="h-auto min-h-11 justify-start gap-2 whitespace-normal py-2" onClick={() => askAiRimAboutWine(wine, 'dish')}>
         <Utensils className="h-4 w-4 shrink-0" aria-hidden="true" />{'Qu\u00e9 comer con este vino'}</Button>

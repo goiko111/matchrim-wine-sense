@@ -11,13 +11,15 @@ export const MapLinks163 = ({ place }: { place: Place162 }) => <span className="
   <a href={googleMapUrl163(place)} target="_blank" rel="noreferrer" className="flex min-h-11 items-center underline underline-offset-4">Google Maps</a>
 </span>;
 
+/** 198: once saved, what is corrected on the list is kept on its own: there was no way to save it again. */
+export const MenuKept198 = ({ menu, changed, links = true }: { menu: SavedMenu162; changed: boolean; links?: boolean }) => <p role="status" className="flex min-h-11 items-center gap-2 rounded-2xl bg-emerald-50 px-3 text-sm font-medium text-emerald-900 [html.matchrim-accessibility-text_&]:flex-wrap [html.matchrim-accessibility-text_&]:px-[12px] [html.matchrim-accessibility-text_&]:py-[8px]" data-testid="menu-saved162">
+  <Check className="h-4 w-4 shrink-0" aria-hidden="true" /><span className="min-w-0 flex-1 py-2 [overflow-wrap:anywhere]">{changed ? `Tus cambios están guardados en la carta de ${menu.place.name}.` : `Carta de ${menu.place.name} guardada. La tienes en Mis vinos › Cartas.`}</span>
+  {links && <MapLinks163 place={menu.place} />}</p>;
+
 // 162: keep a wine list that was read, with its restaurant, on this phone; open it again; find it on the map.
-export const SaveMenu162 = ({ ownerId, wines, restaurantName, place: known, replaceId }: { replaceId?: string; ownerId: string | null; wines: readonly Record<string, unknown>[]; restaurantName?: string | null; place?: Place162 | null }) => {
+export const SaveMenu162 = ({ ownerId, wines, restaurantName, place: known, replaceId, onSaved }: { onSaved: (menu: SavedMenu162) => void; replaceId?: string; ownerId: string | null; wines: readonly Record<string, unknown>[]; restaurantName?: string | null; place?: Place162 | null }) => {
   const [open, setOpen] = useState(false), [typed, setTyped] = useState(restaurantName ?? ''), [picked, setPicked] = useState<Place162 | null>(known ?? null);
-  const [saved, setSaved] = useState<SavedMenu162 | null>(null), [failed, setFailed] = useState(false), [full, setFull] = useState(false);
-  if (saved) return <p role="status" className="flex min-h-11 items-center gap-2 rounded-2xl bg-emerald-50 px-3 text-sm font-medium text-emerald-900 [html.matchrim-accessibility-text_&]:flex-wrap [html.matchrim-accessibility-text_&]:px-[12px] [html.matchrim-accessibility-text_&]:py-[8px]" data-testid="menu-saved162">
-    <Check className="h-4 w-4 shrink-0" aria-hidden="true" /><span className="min-w-0 flex-1 [overflow-wrap:anywhere]">Carta de {saved.place.name} guardada. La tienes en Mis vinos › Cartas.</span>
-    <MapLinks163 place={saved.place} /></p>;
+  const [failed, setFailed] = useState(false), [full, setFull] = useState(false);
   // 163 (owner: «este de guardar esta carta se tiene que ver mucho más»): a full-width card, not a small outline button.
   if (!open) return <button type="button" className="flex min-h-14 w-full items-center gap-3 rounded-2xl bg-red-900 px-4 py-3 text-left text-white shadow-sm active:bg-red-950 [html.matchrim-accessibility-text_&]:flex-col [html.matchrim-accessibility-text_&]:items-start [html.matchrim-accessibility-text_&]:gap-[8px] [html.matchrim-accessibility-text_&]:px-[12px]" onClick={() => setOpen(true)} data-testid="menu-save162">
     <BookmarkPlus className="h-6 w-6 shrink-0" aria-hidden="true" />
@@ -34,7 +36,7 @@ export const SaveMenu162 = ({ ownerId, wines, restaurantName, place: known, repl
     <div className="grid grid-cols-2 gap-2">
       <Button type="button" variant="ghost" className="min-h-12 rounded-full" onClick={() => setOpen(false)}>Ahora no</Button>
       <Button type="button" disabled={!place} className="min-h-12 rounded-full bg-red-900 hover:bg-red-950" data-testid="menu-save-confirm162"
-        onClick={() => { if (!place) return; const instead = place === known ? replaceId : undefined; if (savedMenusFull196(ownerId, place, instead)) { setFull(true); return; } const done = saveMenu162(ownerId, place, wines, undefined, instead); if (done) setSaved(done); else setFailed(true); }}>Guardar</Button>
+        onClick={() => { if (!place) return; const instead = place === known ? replaceId : undefined; if (savedMenusFull196(ownerId, place, instead)) { setFull(true); return; } const done = saveMenu162(ownerId, place, wines, undefined, instead); if (done) onSaved(done); else setFailed(true); }}>Guardar</Button>
     </div>
   </section>;
 };

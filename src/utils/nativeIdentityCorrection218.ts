@@ -30,6 +30,11 @@ export const correctNativeIdentity218 = (candidate: WineCandidate, identity: Nat
   if (candidate.name === next.name && candidate.producer === next.producer && candidate.vintage === next.vintage) return candidate;
   // Harvest changes invalidate the same catalogue/sensory authority as a name
   // correction; retain only the explicitly entered new harvest, never old facts.
-  return { ...correctWineCandidateIdentity(candidate, { name: next.name, producer: next.producer }),
+  // 198: with only the vintage wrong, the zone, the country and the grapes the label itself says are still those of the
+  // bottle (they were wiped, and the wine was saved without them). What was inferred goes, as before.
+  const printed = candidate.name === next.name && candidate.producer === next.producer && candidate.source === 'label'
+    ? { ...(candidate.inferredFields.some(field => /^region$/i.test(field)) ? {} : { region: candidate.region }), ...(candidate.inferredFields.some(field => /^(country|pais|país)$/i.test(field)) ? {} : { country: candidate.country }),
+      ...(candidate.inferredFields.some(field => /^(grapes?|uvas?)$/i.test(field)) ? {} : { grapes: candidate.grapes }) } : {};
+  return { ...correctWineCandidateIdentity(candidate, { name: next.name, producer: next.producer }), ...printed,
     masterRecord: null, masterLink259: null, vintage: next.vintage };
 };

@@ -1,0 +1,53 @@
+import type { Json } from '@/integrations/supabase/types';
+import { COUNTRY_NAMES, formatCountryName } from './wineFormatters';
+import { kindOf195, type WineKind195 } from './typeLeaning195';
+import { identitySignature } from './bodegaAffinity';
+import type { PublicGlobalRow103 } from './nativeGlobalCatalogue103';
+
+// 198: what the label or the list said of a wine could only be corrected before saving it. In «Mis vinos» the name, the
+// winery, the kind, the zone, the country and the grapes stayed wrong for good, and a Winerim sheet that was not of that
+// wine could not be taken away.
+export type OwnIdentity198 = { name: string; producer: string | null; vintage: number | null; region: string | null; country: string | null; grape_varieties: string[] | null };
+type Saved198 = OwnIdentity198 & { place_details?: unknown; image_url?: string | null };
+export type OwnDraft198 = { name: string; producer: string; vintage: string; type: WineKind195 | ''; region: string; country: string; grapes: string; store: { id: number; slug: string } | null };
+const fold = (value: unknown) => String(value ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+const record = (value: unknown): Record<string, unknown> => value && typeof value === 'object' && !Array.isArray(value) ? value as Record<string, unknown> : {};
+const tidy = (value: string, max: number) => Array.from(value).map(char => { const code = char.charCodeAt(0); return code < 32 || (code >= 127 && code <= 159) || (code >= 0x202a && code <= 0x202e) || (code >= 0x2066 && code <= 0x2069) ? ' ' : char; }).join('').replace(/\s+/g, ' ').trim().slice(0, max);
+export const wineSignature198 = (wine: { name?: string | null; producer?: string | null; vintage?: number | string | null }) => JSON.stringify([fold(wine.name), fold(wine.producer), String(wine.vintage ?? '')]);
+const REJECTED = 'winerim_rejected198';
+/** The person said that Winerim's sheet is not of this wine. Correcting the wine asks again. */
+export const winerimRejected198 = (wine: { name?: string | null; producer?: string | null; vintage?: number | null; place_details?: unknown }) => record(wine.place_details)[REJECTED] === wineSignature198(wine);
+export const rejectWinerim198 = (wine: { name?: string | null; producer?: string | null; vintage?: number | null }, details: unknown, off: boolean): Json => { const { [REJECTED]: _before, ...rest } = record(details);
+  return (off ? { ...rest, [REJECTED]: wineSignature198(wine) } : rest) as Json; };
+/** The row of the store the wine was saved from: its sheet opens that one, not whichever a search by name answers. */
+export const savedStoreRow198 = (details: unknown): { id: number; slug: string } | null => { const { store_id: id, store_slug: slug } = record(details);
+  return typeof id === 'number' && Number.isSafeInteger(id) && id > 0 && typeof slug === 'string' && /^[a-z0-9][a-z0-9_-]{0,239}$/i.test(slug) ? { id, slug } : null; };
+export const savedType198 = (details: unknown): string | null => { const type = record(details).wine_type; return typeof type === 'string' && kindOf195(type) ? type : null; };
+export const isWinerimPhoto198 = (url: string | null | undefined) => /^https:\/\/([a-z0-9-]+\.)*winerim\.(com|wine)\//i.test(url ?? '');
+
+export const ownDraft198 = (wine: Saved198): OwnDraft198 => ({ name: wine.name, producer: wine.producer ?? '', vintage: wine.vintage ? String(wine.vintage) : '', type: kindOf195(typeof record(wine.place_details).wine_type === 'string' ? record(wine.place_details).wine_type as string : null) ?? '',
+  region: wine.region ?? '', country: formatCountryName(wine.country ?? undefined), grapes: (wine.grape_varieties ?? []).join(', '), store: null });
+/** The draft with what Winerim says of the wine chosen; the bottle's own vintage stays. */
+export const draftFromStore198 = (draft: OwnDraft198, row: PublicGlobalRow103, title: string): OwnDraft198 => { const grapes = (Array.isArray(row.grapes) ? row.grapes as unknown[] : []).flatMap(grape => typeof grape === 'string' ? [grape] : typeof record(grape).name === 'string' ? [record(grape).name as string] : []);
+  return { name: title, producer: row.winery ?? draft.producer, vintage: draft.vintage || String(row.vintage ?? ''), type: kindOf195(row.type) ?? draft.type, region: row.region ?? draft.region, country: formatCountryName(row.country ?? undefined) || draft.country, grapes: grapes.length ? grapes.join(', ') : draft.grapes, store: { id: row.id, slug: row.slugname } }; };
+const countryOf = (text: string, before: string | null) => { const typed = tidy(text, 80); if (!typed) return null; if (before && fold(formatCountryName(before)) === fold(typed)) return before;
+  const code = Object.entries(COUNTRY_NAMES).find(([iso, name]) => fold(name) === fold(typed) || fold(iso) === fold(typed))?.[0]; return code && (!before || /^[A-Z]{2}$/.test(before)) ? code : typed; };
+export type OwnCheck198 = { ok: true; identity: OwnIdentity198; type: WineKind195 | '' } | { ok: false; field: 'name' | 'vintage'; message: string };
+export const checkOwn198 = (wine: Saved198, draft: OwnDraft198, now = new Date().getFullYear()): OwnCheck198 => {
+  const name = tidy(draft.name, 200), vintage = draft.vintage.trim(); if (!name) return { ok: false, field: 'name', message: 'Escribe el nombre del vino.' };
+  if (vintage && (!/^\d{4}$/.test(vintage) || Number(vintage) < 1900 || Number(vintage) > now)) return { ok: false, field: 'vintage', message: `La añada es un año de cuatro cifras, entre 1900 y ${now}. Si no la lleva, déjala vacía.` };
+  const seen = new Set<string>(), grapes = draft.grapes.split(/[,;/]|\s+y\s+/i).map(grape => tidy(grape, 60)).filter(grape => { const id = fold(grape); if (!id || seen.has(id)) return false; seen.add(id); return true; }).slice(0, 12);
+  return { ok: true, type: draft.type, identity: { name, producer: tidy(draft.producer, 160) || null, vintage: vintage ? Number(vintage) : null, region: tidy(draft.region, 120) || null, country: countryOf(draft.country, wine.country), grape_varieties: grapes.length ? grapes : null } }; };
+/** What is written. With another name or winery, what had been matched to the wrong one (sheet, photo, note) goes. */
+export const ownUpdate198 = (saved: Saved198, identity: OwnIdentity198, type: WineKind195 | '', store: OwnDraft198['store']): OwnIdentity198 & { place_details: Json; image_url?: null; matchrim_affinity?: null; use_for_profile_training?: false } => {
+  const other = fold(saved.name) !== fold(identity.name) || fold(saved.producer) !== fold(identity.producer), details = { ...record(saved.place_details) };
+  if (other || store) for (const field of ['store_id', 'store_slug', 'winerim_public_catalogue', 'bodega_sensory_evidence', 'matchrim_affinity_initial', 'matchrim_affinity_initial_v3', REJECTED]) delete details[field];
+  // Only the zone or the country was wrong: it is the same wine, and what was verified of it stays verified.
+  else if ((saved.vintage ?? null) === identity.vintage) {
+    const before = identitySignature(saved), after = identitySignature(identity);
+    for (const field of ['bodega_sensory_evidence', 'matchrim_affinity_initial', 'matchrim_affinity_initial_v3']) { const item = record(details[field]); if (item.identity_signature === before) details[field] = { ...item, identity_signature: after }; }
+    const linked = record(details.winerim_public_catalogue), { name, producer, vintage, region, country } = identity; if (linked.bottle_identity) details.winerim_public_catalogue = { ...linked, bottle_identity: { name, producer, vintage, region, country } };
+  }
+  if (store) { details.store_id = store.id; details.store_slug = store.slug; }
+  const before = kindOf195(typeof details.wine_type === 'string' ? details.wine_type as string : null) ?? ''; if (type !== before) { if (type) details.wine_type = type; else delete details.wine_type; }
+  return { ...identity, place_details: details as Json, ...(other ? { matchrim_affinity: null, use_for_profile_training: false as const, ...(isWinerimPhoto198(saved.image_url) ? { image_url: null } : {}) } : {}) }; };

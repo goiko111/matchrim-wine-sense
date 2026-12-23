@@ -21,7 +21,7 @@ const record = (value: unknown): Record<string, unknown> | null =>
   value && typeof value === 'object' && !Array.isArray(value) ? value as Record<string, unknown> : null;
 const normalize = (value?: string | null) => (value ?? '').normalize('NFD')
   .replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
-const identitySignature = (wine: CellarAffinityWine) => JSON.stringify([
+export const identitySignature = (wine: CellarAffinityWine) => JSON.stringify([
   normalize(wine.name), normalize(wine.producer), wine.vintage ?? null,
   normalize(wine.region), normalize(wine.country),
 ]);

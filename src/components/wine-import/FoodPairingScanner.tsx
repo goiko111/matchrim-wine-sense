@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { Capacitor } from "@capacitor/core";
 import {
@@ -37,6 +37,8 @@ import { FoodScanResponseError, parseFoodScanResponse, type FoodScanResult, type
 import { invokeEdgeFunction } from '@/utils/invokeEdgeFunction';
 import { scanFoodMenu89 } from '@/utils/foodMenuScan89';
 import { foodRowPolicy90, foodPairingContext90 } from '@/utils/foodRowPolicy90';
+import { LastReadingCard198 } from "@/components/LastReading198";
+import { keepReading198, readingAge198, readReading198 } from "@/utils/lastReading198";
 import { readRestaurantCarry, restaurantCarryIsForeign, restaurantCarryState, restaurantScanPath, unsupportedRestaurantClaim } from "@/utils/restaurantPairingContext";
 import { openCamera133 } from '@/utils/nativeCamera133';
 
@@ -95,7 +97,12 @@ const FoodPairingScannerSession = ({ initialMode = "menu", restaurantName, lockM
   // A server that does not know `dishCorrection` (or any failure) leaves the two buttons of the 176.
   const [redone179, setRedone179] = useState<Record<number, { text: string; loading: boolean; recs?: FoodWineRecommendation[] }>>({});
   const redoRun179 = useRef(0);
-  useEffect(() => { setCorrected176({}); setEditing176(null); setRemoved178(new Set()); setRedone179({}); redoRun179.current += 1; }, [result]);
+  // 198: going to aiRIM or to the wine list for a dish and coming back lost the reading and what had been corrected on it.
+  type Kept198 = { result: FoodScanResult; corrected: Record<number, string>; removed: number[]; redone: Record<number, { text: string; recs?: FoodWineRecommendation[] }>; saved: string[]; rows: [string, string][] };
+  const back198 = useRef<Kept198 | null>(null), kind198 = mode === 'dish' ? 'dish' as const : 'food-menu' as const;
+  useEffect(() => { const kept = back198.current; back198.current = null; redoRun179.current += 1; setEditing176(null);
+    setCorrected176(kept?.corrected ?? {}); setRemoved178(new Set(kept?.removed ?? []));
+    setRedone179(Object.fromEntries(Object.entries(kept?.redone ?? {}).map(([index, item]) => [index, { ...item, loading: false }]))); }, [result]);
   const redoIdeas179 = (index: number, text: string) => {
     const run = redoRun179.current;
     setRedone179(current => ({ ...current, [index]: { text, loading: true } }));
@@ -119,6 +126,13 @@ const FoodPairingScannerSession = ({ initialMode = "menu", restaurantName, lockM
   const savedRows = useRef(new Map<string, string>());
   const savingRef = useRef(false);
   const mountedRef = useRef(true);
+  useEffect(() => { if (!isNative || !result?.dishes?.length || back198.current) return;
+    keepReading198(kind198, user?.id ?? null, { result, corrected: corrected176, removed: [...removed178], redone: Object.fromEntries(Object.entries(redone179).filter(([, item]) => !item.loading && item.recs).map(([index, { text, recs }]) => [index, { text, recs }])),
+      saved: [...savedKeys], rows: [...savedRows.current] } satisfies Kept198);
+  }, [isNative, kind198, user?.id, result, corrected176, removed178, redone179, savedKeys]);
+  const last198 = useMemo(() => isNative && !result ? readReading198<Kept198>(kind198, user?.id ?? null, data => { const kept = data as Kept198 | null;
+    return Boolean(kept?.result && Array.isArray(kept.result.dishes) && kept.result.dishes.length && kept.corrected && Array.isArray(kept.removed) && kept.redone && Array.isArray(kept.saved) && Array.isArray(kept.rows)); }) : null, [isNative, result, kind198, user?.id]);
+  const reopen198 = () => { if (!last198 || savingRef.current) return; const kept = last198.data; back198.current = kept; savedRows.current = new Map(kept.rows); setSavedKeys(new Set(kept.saved)); setScanError(null); setResult(kept.result); };
   const scanController = useRef<AbortController | null>(null);
   const resetFileInputs = () => {
     if (fileInputRef.current) fileInputRef.current.value = '';
@@ -462,6 +476,8 @@ const FoodPairingScannerSession = ({ initialMode = "menu", restaurantName, lockM
           {carriedContext.budget && <p className="text-sm text-slate-600">Límite solicitado: {carriedContext.budget} {carriedContext.currency}; {carriedContext.service === 'glass' ? 'copa' : carriedContext.service === 'bottle' ? 'botella' : 'formato sin indicar'}. Precio y servicio sin confirmar.</p>}
         </div>
       )}
+      {last198 && !loading && <LastReadingCard198 title={mode === 'dish' ? `Volver a «${last198.data.corrected[0] ?? last198.data.result.dishes[0].nombre}»` : 'Volver al menú que leíste'}
+        detail={`${mode === 'dish' ? 'Lo leíste' : `${last198.data.result.dishes.length - last198.data.removed.length === 1 ? '1 plato' : `${last198.data.result.dishes.length - last198.data.removed.length} platos`}, leídos`} ${readingAge198(last198.at)}, con lo que hayas corregido.`} onOpen={reopen198} />}
       {!lockMode && (
         <div className="grid grid-cols-2 gap-2 rounded-lg border border-stone-200 bg-white p-1">
           <Button

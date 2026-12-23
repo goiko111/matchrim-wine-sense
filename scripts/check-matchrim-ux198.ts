@@ -2,6 +2,10 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { browseAsk198, chooseBrowse198 } from '../src/utils/storeBrowse198';
+import { activeRestaurantRows91, addRestaurantDocument91, completeRestaurantPage91, createRestaurantSession91, discardRestaurantRow91, editRestaurantRow91, removeRestaurantDocument91, restoreRestaurantRows198, type RestaurantSession91 } from '../src/utils/restaurantSession91';
+import { checkOwn198, draftFromStore198, ownDraft198, ownUpdate198, rejectWinerim198, savedStoreRow198, winerimRejected198 } from '../src/utils/ownIdentity198';
+import { identitySignature } from '../src/utils/bodegaAffinity';
+import { keepReading198, readReading198, readingAge198 } from '../src/utils/lastReading198';
 import type { PublicGlobalRow103 } from '../src/utils/nativeGlobalCatalogue103';
 
 let count = 0; const ok = (name: string, value: unknown) => { assert.ok(value, name); count += 1; };
@@ -23,5 +27,55 @@ same('without a palate, the best known first', chosen('rioja', null), [1, 3, 5, 
 same('a reserva is not a gran reserva', [chosen('rioja reserva'), chosen('rioja gran reserva'), chosen('rioja crianza')], [[2], [3], [1]]);
 const search = readFileSync('src/components/NativeStoreSearch139.tsx', 'utf8'), home = readFileSync('src/components/NativeHome98.tsx', 'utf8');
 ok('91: the search of Home looks for kinds of wine', home.includes('<NativeStoreSearch139 browse') && search.includes('data-testid="search-kind198"') && search.includes('browseIdeas198()'));
+
+// 93: «Comida y vino»: a page read again keeps what the person corrected and what they took off.
+type Read = Parameters<typeof completeRestaurantPage91>[2][number];
+const line = (id: string, name: string, price: number, more: Partial<Read> = {}): Read => ({ id, kind: 'wine', name, sourceText: `${name} ${price} €`, price, currency: 'EUR', service: 'bottle', ...more });
+const read = (state: RestaurantSession91, page: number, rows: Read[]) => completeRestaurantPage91(state, `w-p${page}`, rows, false, []);
+const seen = (state: RestaurantSession91) => activeRestaurantRows91(state).map(row => [row.name, row.price, row.reviewed]);
+const idOf = (state: RestaurantSession91, name: string) => activeRestaurantRows91(state).find(row => row.name === name)!.id;
+const blank = () => addRestaurantDocument91(createRestaurantSession91(), { id: 'w', kind: 'wine', name: 'Vinos.pdf', digest: 'w', pageCount: 2 });
+let menu = read(blank(), 1, [line('a', 'Muqa Reserva', 30), line('b', 'Alión', 95), line('c', 'Vinos de la casa', 12)]);
+menu = editRestaurantRow91(menu, idOf(menu, 'Muqa Reserva'), { name: 'Muga Reserva' }); menu = editRestaurantRow91(menu, idOf(menu, 'Alión'), { price: 90, currency: 'EUR', service: 'bottle' });
+menu = discardRestaurantRow91(menu, idOf(menu, 'Vinos de la casa'));
+same('corrected and taken off', seen(menu), [['Muga Reserva', 30, true], ['Alión', 90, true]]);
+const twice = read(menu, 1, [line('a2', 'Muqa Reserva', 30), line('b2', 'Alión', 95), line('c2', 'Vinos de la casa', 12), line('d2', 'Pesquera', 40)]);
+same('93: the same page again: the corrections stay, what was off stays off, the new line comes', seen(twice), [['Muga Reserva', 30, true], ['Alión', 90, true], ['Pesquera', 40, false]]);
+same('93: and a third time', seen(read(twice, 1, [line('a3', 'Muqa Reserva', 30), line('b3', 'Alión', 95), line('c3', 'Vinos de la casa', 12)])), [['Muga Reserva', 30, true], ['Alión', 90, true]]);
+same('93: read well this time, it is the same wine', seen(read(menu, 1, [line('a4', 'Muga Reserva', 32), line('b4', 'Alión', 95)])).map(row => row[0]), ['Muga Reserva', 'Alión']);
+same('93: a corrected line the new reading does not bring stays', seen(read(menu, 1, [line('b5', 'Alión', 95)])).map(row => row[0]).sort(), ['Alión', 'Muga Reserva']);
+same('93: what was taken off can be put back', seen(restoreRestaurantRows198(menu, 'wine')).map(row => row[0]).sort(), ['Alión', 'Muga Reserva', 'Vinos de la casa']);
+same('93: once only', [restoreRestaurantRows198(menu, 'wine').removed198, seen(restoreRestaurantRows198(restoreRestaurantRows198(menu, 'wine'), 'wine')).length], [[], 3]);
+let pair = read(read(blank(), 1, [line('x', 'Roda I', 70)]), 2, [line('y', 'Roda I', 70)]); pair = editRestaurantRow91(pair, idOf(pair, 'Roda I'), { name: 'Roda I 2019', vintage: '2019' });
+same('93: a wine on two pages stays one wine', seen(read(pair, 1, [line('x2', 'Roda I', 70)])), [['Roda I 2019', 70, true]]);
+same('93: without its file nothing is left to put back', removeRestaurantDocument91(menu, 'w').removed198, []);
+
+// 95 and 97: a saved wine is corrected, and a Winerim sheet that is not of that wine is taken away.
+const own = { name: 'Muqa Reserva', producer: 'Muqa', vintage: 2019, region: 'Rioxa', country: 'ES', grape_varieties: ['Tempranillo'], image_url: 'https://app.winerim.com/media/x.png',
+  place_details: { source: 'winerim_store', store_id: 7, store_slug: 'otro-vino', wine_type: 'Tinto', matchrim_evolution164: 'mejor', bodega_sensory_evidence: { identity_signature: 'x' } } };
+const draft = ownDraft198(own); same('the draft is what was saved', [draft.name, draft.vintage, draft.type, draft.country, draft.grapes], ['Muqa Reserva', '2019', 'tinto', 'España', 'Tempranillo']);
+const fixed = checkOwn198(own, { ...draft, name: '  Muga   Reserva ', producer: 'Muga', region: 'Rioja', grapes: 'Tempranillo, graciano y Graciano; Mazuelo' }); assert.ok(fixed.ok);
+same('tidy, each grape once, the country as it was kept', fixed.ok && fixed.identity, { name: 'Muga Reserva', producer: 'Muga', vintage: 2019, region: 'Rioja', country: 'ES', grape_varieties: ['Tempranillo', 'graciano', 'Mazuelo'] });
+const written = ownUpdate198(own, fixed.ok ? fixed.identity : (null as never), 'tinto', null);
+same('95: with another name, what was matched to the wrong one goes; what the person said stays', [written.place_details, written.image_url, written.matchrim_affinity, written.use_for_profile_training], [{ source: 'winerim_store', wine_type: 'Tinto', matchrim_evolution164: 'mejor' }, null, null, false]);
+const zone = { ...own, place_details: { ...own.place_details, bodega_sensory_evidence: { identity_signature: identitySignature(own) } } }, moved = { name: own.name, producer: own.producer, vintage: 2019, region: 'Rioja', country: 'ES', grape_varieties: own.grape_varieties }, kept = ownUpdate198(zone, moved, 'blanco', null);
+same('95: only the zone was wrong: the same wine keeps its sheet, its photo and its note', [(kept.place_details as Record<string, { identity_signature?: string }>).bodega_sensory_evidence.identity_signature === identitySignature(moved), 'image_url' in kept, 'matchrim_affinity' in kept, savedStoreRow198(kept.place_details), (kept.place_details as Record<string, unknown>).wine_type], [true, false, false, { id: 7, slug: 'otro-vino' }, 'blanco']);
+const copied = draftFromStore198(draft, { ...wine(33, 'Prado Enea', 'Muga', 'tinto', 4), slugname: 'prado-enea', vintage: '2015', grapes: [{ name: 'Tempranillo' }, 'Garnacha'] } as never, 'Prado Enea');
+same('95: copied from Winerim, with the vintage of the bottle', [copied.name, copied.producer, copied.vintage, copied.region, copied.grapes, copied.store], ['Prado Enea', 'Muga', '2019', 'Rioja', 'Tempranillo, Garnacha', { id: 33, slug: 'prado-enea' }]);
+same('95: what cannot be saved says why', ['', '2090', '19'].map((value, index) => { const checked = checkOwn198(own, index ? { ...draft, vintage: value } : { ...draft, name: value }, 2026); return checked.ok ? null : checked.field; }), ['name', 'vintage', 'vintage']);
+same('95: a country typed by hand', ['francia', 'Alsacia', ''].map(country => { const checked = checkOwn198({ ...own, country: null }, { ...draft, country }); return checked.ok ? checked.identity.country : 0; }), ['FR', 'Alsacia', null]);
+const off = { ...own, place_details: rejectWinerim198(own, own.place_details, true) };
+same('97: rejected, undone, and asked again when the wine is corrected', [winerimRejected198(own), winerimRejected198(off), winerimRejected198({ ...off, place_details: rejectWinerim198(off, off.place_details, false) }), winerimRejected198({ ...off, name: 'Muga Reserva' })], [false, true, false, false]);
+const item = readFileSync('src/components/NativeCellarItem98.tsx', 'utf8'), page = readFileSync('src/pages/MyWines.tsx', 'utf8');
+ok('97: nothing of the rejected sheet counts', item.includes('native && !off198 && Boolean(') && item.includes('off198 ? null : readCellarPublicReference107(wine)') && page.includes('winerimRejected198(wine as unknown as UserWine)'));
+
+// 92 and 94: what is read is not lost by leaving the screen, and a saved list keeps its corrections.
+const store = new Map<string, string>(); (globalThis as { localStorage?: unknown }).localStorage = { getItem: (key: string) => store.get(key) ?? null, setItem: (key: string, value: string) => { store.set(key, value); }, removeItem: (key: string) => { store.delete(key); } };
+keepReading198('dish', 'u1', { a: 1 }, 1_000_000); const back = (owner: string | null, now: number) => readReading198<{ a: number }>('dish', owner, data => (data as { a?: number })?.a === 1, now)?.data ?? null;
+same('94: a day, and only for that person', [back('u1', 1_000_000 + 3_600_000), back('u2', 1_000_000 + 3_600_000), back(null, 1_000_001), back('u1', 1_000_000 + 25 * 3_600_000)], [{ a: 1 }, null, null, null]);
+same('94: how long ago', [0, 5, 65, 200].map(minutes => readingAge198(0, minutes * 60_000)), ['hace un momento', 'hace 5 minutos', 'hace una hora', 'hace 3 horas']);
+const scanner = readFileSync('src/components/wine-import/WineMenuScanner.tsx', 'utf8'), labels = readFileSync('src/components/wine-import/MultiWineLabelScanner.tsx', 'utf8');
+ok('92: a saved list is saved again on its own, and only by hand when pages were added', scanner.includes('!stale198 || added198 || failed198 ? null') && scanner.includes('menu198.at, menu198.id'));
+ok('98: a wine that was not is forgotten in the four ways of saying so', labels.split('forgetScannedWine178(user').length === 5);
 
 console.log(`ux198: ${count} comprobaciones correctas`);
