@@ -14,6 +14,8 @@ export type SourcedRestaurantRow91 = RestaurantRow91 & {
   pageIds: string[]; reviewed: boolean; manual?: boolean;
   origins?: Array<{ pageId: string; row: RestaurantRow91; mentionedNames?: string[]; ordinal?: number }>;
   correction?: Partial<RestaurantRow91>;
+  /** 198: a bottle of the person's own cellar, not a line of a menu. */
+  home198?: { id: string; quantity: number };
 };
 export type RestaurantSession91 = {
   version: 1; id: string; restaurant: string; revision: number;

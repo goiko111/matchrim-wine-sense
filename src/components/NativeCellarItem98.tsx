@@ -109,7 +109,7 @@ export const NativeCellarItem98 = ({ native, wine: saved198, snapshot, resolveIm
   }, [wantsStore, identityKey]);
   if (!native) return <>{children}</>;
   const reference = off198 ? null : readCellarPublicReference107(wine);
-  const storeHit = store?.key === identityKey ? store.hit : null;
+  const storeHit = !off198 && store?.key === identityKey ? store.hit : null; // rejected: what had already been fetched of that wine does not count either
   const storeSettled = !canAskStore || store?.key === identityKey;
   // 143: the estimate keeps its reasons (one sentence per trait) for the sheet; it is still only displayed.
   const estimated = !wine.rating && displayScore === null && storeHit ? storeAffinity139(snapshot?.profile, storeHit.attributes) : null;

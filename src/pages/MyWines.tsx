@@ -37,7 +37,7 @@ import { findOriginalWinerimWineForLabel, findWinerimWineForLabel } from '@/serv
 import { applyScanWineEvidence } from '@/utils/scanWineEvidence';
 import { normalizeWineAttributesForInsight, type WineAttributeInput } from '@/utils/wineAffinityExplanation';
 import { optionalScanNumber } from '../../supabase/functions/_shared/matchrim-scan-values';
-import { useLocation, useNavigate, useParams } from "react-router-dom";
+import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import AppNav from "@/components/AppNav";
 import { useAuth } from "@/contexts/AuthContext";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -334,6 +334,8 @@ const MyWinesForOwner = () => {
   // 198: what is kept of a section is what is on screen, with the changes made on it (they came back with the old count).
   useEffect(() => { const key = loadedSection134.current; if (!isNative || !key || disk198.current || seenAt198.current === null) return;
     lastSeenWines174.set(key, wines); const cut = key.lastIndexOf(':'); keepCellar198(key.slice(0, cut), key.slice(cut + 1), wines); }, [wines, isNative]);
+  const [late198, setLate198] = useState(false); // with a weak signal the kept list stayed up to half a minute without a word
+  useEffect(() => { if (!isNative || !loading) { setLate198(false); return; } const timer = window.setTimeout(() => setLate198(true), 2500); return () => window.clearTimeout(timer); }, [isNative, loading]);
   const reload198 = useRef<() => void>(() => undefined), failed198 = useRef(false); failed198.current = wineLoadFailed;
   useEffect(() => { if (!isNative) return; const again = () => { if (failed198.current) reload198.current(); }; // the network is back
     window.addEventListener('online', again); return () => window.removeEventListener('online', again); }, [isNative]);
@@ -2211,6 +2213,7 @@ const MyWinesForOwner = () => {
                 </div>
 
                 {/* Wine Collection Grid */}
+                {late198 && loading && !wineLoadFailed && disk198.current && wines.length > 0 && <p role="status" className="mb-3 text-sm leading-6 text-slate-700" data-testid="cellar-late198">Actualizando tus vinos… De momento ves lo último que cargamos{seenAt198.current ? `, ${readingAge198(seenAt198.current)}` : ''}.</p>}
                 {fromDisk198 && <p role="status" className="mb-3 text-sm leading-6 text-slate-700" data-testid="cellar-offline198">{offline198() ? 'Sin conexión.' : 'No hemos podido actualizar tus vinos.'} Te enseñamos lo último que cargamos{seenAt198.current ? `, ${readingAge198(seenAt198.current)}` : ''}{disk198.current && disk198.current.total > wines.length ? ` (${wines.length} de ${disk198.current.total})` : ''}. <button type="button" className="min-h-[44px] font-semibold text-red-900" onClick={() => void loadWines()}>Actualizar</button></p>}
                 {wineLoadFailed && !fromDisk198 ? (
                   <div ref={wineLoadErrorRef} role="alert" className="space-y-3 border-y border-amber-200 py-6">
@@ -2297,7 +2300,8 @@ const MyWinesForOwner = () => {
                 ) : (
                   // 143: on iOS the wines are cards with their own border, so they sit closer together than the web cards.
                   <>
-                  {isNative && statusFilter === 'collection' && filterType === 'all' && <CellarOpenSoon191 key={user?.id} wines={filteredWines.filter(wine => (wine.quantity ?? 1) > 0)} />}
+                  {isNative && statusFilter === 'collection' && filterType === 'all' && <div className="mb-3 grid grid-cols-2 gap-2 [html.matchrim-accessibility-text_&]:grid-cols-1"><CellarOpenSoon191 key={user?.id} wines={filteredWines.filter(wine => (wine.quantity ?? 1) > 0)} />
+                    <Link to="/restaurante" data-testid="dinner198" className="flex min-h-[48px] items-center justify-center gap-2 rounded-2xl border border-stone-300 bg-white px-3 py-2 text-sm font-semibold text-stone-900 only:col-span-full"><Utensils aria-hidden="true" className="shrink-0" style={{ width: 18, height: 18 }} />¿Qué abro con la comida?</Link></div>}
                   <div className={isNative ? 'grid grid-cols-1 gap-3' : 'grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6'}
                     style={isNative ? { gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 20rem), 1fr))' } : undefined}>
                     {filteredWines.map((wine, index) => (

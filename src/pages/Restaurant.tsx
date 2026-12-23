@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ChangeEvent } from 'react';
 import { confirm135 } from '@/utils/nativeConfirm135';
 import { formatScanPrice } from '@/utils/scanMoney';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { ArrowLeft, ArrowRight, Camera, Check, ChefHat, ChevronDown, ExternalLink, FilePlus2, Link2, Loader2, Pencil, RefreshCw, ScanLine, Trash2, Wine, X } from 'lucide-react';
 import { Capacitor } from '@capacitor/core';
 import MobileBottomNav from '@/components/MobileBottomNav';
@@ -37,6 +37,10 @@ import { ownRating184, ownRatingText184 } from '@/utils/ownRating184';
 import { storeAffinity139 } from '@/utils/storeListing139';
 import type { ScanProfileSnapshot } from '@/utils/scanProfile';
 import { openCamera133 } from '@/utils/nativeCamera133';
+import { DishAtHome198 } from '@/components/DishAtHome198';
+import { useHomeWines198 } from '@/hooks/useHomeWines198';
+import { bottlesAtHome198, dishRow198, homeMissing198, homeNow198, homeRows198 } from '@/utils/homeWines198';
+import { askAiRim197 } from '@/utils/airimDraft194';
 
 const actionClass = 'h-auto min-h-[44px] min-w-0 flex-wrap whitespace-normal [overflow-wrap:anywhere] gap-[8px] px-[12px] py-[8px]';
 const iconClass = 'h-[44px] w-[44px] min-w-[44px] shrink-0';
@@ -89,7 +93,7 @@ const RestaurantSession = ({ owner }: { owner: string }) => {
   const { user } = useAuth();
   const native = Capacitor.isNativePlatform();
   const [state, setState] = useState<RestaurantSession91>(createRestaurantSession91);
-  const stateRef = useRef(state);
+  const stateRef = useRef(state), navigate = useNavigate(), home198 = useHomeWines198(user?.id, native);
   const [ready, setReady] = useState(false);
   const [tab, setTab] = useState<Tab>('food');
   const [busy, setBusy] = useState<string | null>(null);
@@ -159,6 +163,8 @@ const RestaurantSession = ({ owner }: { owner: string }) => {
     window.addEventListener('beforeunload', beforeUnload);
     return () => window.removeEventListener('beforeunload', beforeUnload);
   }, [savingDraft]);
+  useEffect(() => { if (!ready || !home198 || homeNow198(stateRef.current, home198) === stateRef.current) return; // a bottle opened or bought since
+    mutate(current => homeNow198(current, home198)); }, [ready, home198]);
   const start = (name: string) => {
     if (request.current) return null;
     const controller = new AbortController();
@@ -270,8 +276,11 @@ const RestaurantSession = ({ owner }: { owner: string }) => {
   // 134: a dish or wine that left the menus (discarded, page unticked, re-read) is no longer selected.
   const selectedFood = foods.some(row => row.id === selectedFoodState) ? selectedFoodState : '';
   const selectedWine = wines.some(row => row.id === selectedWineState) ? selectedWineState : '';
-  const compare = async () => {
+  // 198: `home`: what the person wrote, among the wines at home, whatever menus are still here.
+  const compare = async (home = false) => {
     if (!user) { setError('Inicia sesión para combinar las cartas.'); return; }
+    const rows198 = activeRestaurantRows91(stateRef.current), foods = rows198.filter(row => row.kind === 'food' && (!home || row.manual)), wines = rows198.filter(row => row.kind === 'wine' && (!home || row.home198));
+    const dish198 = home ? '' : selectedFood, wine198 = home ? '' : selectedWine;
     if (budget && (!/^\d+(?:[.,]\d{1,2})?$/.test(budget) || Number(budget.replace(',', '.')) <= 0)) {
       setError('Indica un presupuesto positivo con hasta dos decimales.'); return;
     }
@@ -279,21 +288,21 @@ const RestaurantSession = ({ owner }: { owner: string }) => {
     // 179: if the server does not accept yet what the person typed (price, format, «hoy sí lo tienen»), the cartas are
     // compared once more as they were read, and the person is told so.
     const userFacts179 = [...foods, ...wines].some(restaurantRowHasUserFacts179);
-    const plan179 = (asRead: boolean) => planRestaurantRanking91(foods.map(asRead ? restaurantRowAsRead179 : restaurantRowForRequest91), wines.map(asRead ? restaurantRowAsRead179 : restaurantRowForRequest91), { selectedFoodId: selectedFood || undefined,
-        selectedWineId: selectedWine || undefined, service,
-        ...(budget ? { budget: { amount: Number(budget.replace(',', '.')), currency, service } } : {}),
+    const plan179 = (asRead: boolean) => planRestaurantRanking91(foods.map(asRead ? restaurantRowAsRead179 : restaurantRowForRequest91), wines.map(asRead ? restaurantRowAsRead179 : restaurantRowForRequest91), { selectedFoodId: dish198 || (foods.length === 1 && !wine198 ? foods[0].id : undefined), // one dish: up to five wines for it, not two
+        selectedWineId: wine198 || undefined, service: home ? 'any' : service,
+        ...(budget && !home ? { budget: { amount: Number(budget.replace(',', '.')), currency, service } } : {}),
       });
     try {
       batches = plan179(false);
     } catch (failure) { setError(message(failure)); return; }
     if (batches.length > 1 && !(await confirm135(`La carta requiere ${batches.length} bloques de IA. Se analizarán todos, uno a uno. ¿Continuar?`, { ok: 'Continuar' }))) return;
-    const controller = start('Contrastando combinaciones'); if (!controller) return;
+    const controller = start(home ? 'Eligiendo entre tus vinos de casa' : 'Contrastando combinaciones'); if (!controller) return;
     const revision = stateRef.current.revision;
     mutate(current => ({ ...current, pairs: [], pairWarnings: [] }));
     try {
       const run179 = (plan: typeof batches) => runRestaurantRanking91(plan, controller.signal,
         (body, signal) => invokeEdgeFunction('restaurant-workspace91', body, signal),
-        (completed, total) => setProgress(`Bloque ${Math.min(completed + 1, total)} de ${total}`));
+        (completed, total) => setProgress(total > 1 ? `Bloque ${Math.min(completed + 1, total)} de ${total}` : ''));
       let parsed: Awaited<ReturnType<typeof run179>>;
       try { parsed = await run179(batches); } catch (failure) {
         if (!userFacts179 || controller.signal.aborted || !(failure instanceof Error) || failure.message !== 'invalid_request') throw failure;
@@ -305,11 +314,16 @@ const RestaurantSession = ({ owner }: { owner: string }) => {
       mutate(current => ({ ...current, pairs: parsed.pairs, pairWarnings: parsed.warnings }));
       // 136: at large text the results rendered below the fold and looked like nothing happened.
       if (parsed.pairs.length) requestAnimationFrame(() => { pairsList.current?.scrollIntoView({ block: 'start', behavior: 'smooth' }); pairsFocus183.current?.focus({ preventScroll: true }); });
-      if (!parsed.pairs.length) setError('No hemos encontrado ninguna pareja que recomendar con estas cartas. Prueba con un plato concreto o revisa que los vinos estén bien leídos.');
+      if (!parsed.pairs.length) setError(home ? 'No hemos encontrado entre tus vinos de casa ninguno que le vaya bien. Prueba a escribir el plato con otras palabras.' : 'No hemos encontrado ninguna pareja que recomendar con estas cartas. Prueba con un plato concreto o revisa que los vinos estén bien leídos.');
     } catch (failure) {
       if (mounted.current) setError(controller.signal.aborted ? 'Análisis cancelado o tiempo agotado. Puedes intentarlo de nuevo.' : message(failure));
     } finally { finish(controller); }
   };
+  const addDish198 = (dish: string) => { const row = dishRow198(dish, crypto.randomUUID()); if (!row) return;
+    mutate(current => current.rows.some(item => item.kind === 'food' && item.name.toLowerCase() === row.name.toLowerCase()) ? current : { ...current, revision: current.revision + 1, pairs: [], pairWarnings: [], rows: [...current.rows, row] }); };
+  const chooseAtHome198 = (dish: string) => { addDish198(dish); if (!home198) return;
+    mutate(current => ({ ...current, revision: current.revision + 1, pairs: [], pairWarnings: [], rows: [...current.rows.filter(row => !row.home198), ...homeRows198(home198, current.removed198)] }));
+    setSelectedFood(''); setSelectedWine(''); setTab('pairs'); setError(''); window.scrollTo({ top: 0 }); void compare(true); };
   const addManualWine = () => {
     const name = manualWine.trim(); if (!name) return;
     const id = `manual-${crypto.randomUUID()}`;
@@ -407,9 +421,13 @@ const RestaurantSession = ({ owner }: { owner: string }) => {
     dulzura: sheet.sensoryAttributes.sweetness, taninos: sheet.sensoryAttributes.tannin, afrutado: sheet.sensoryAttributes.fruity } : null;
   const affinity = calculateLocalMatchrimAffinity(profile?.profile, attributes);
   if (!ready) return <p role="status" className="py-8">Recuperando cartas...</p>;
+  const readHere198 = (kind: MenuKind91) => state.documents.some(doc => doc.kind === kind), listed198 = tab === 'food' ? foods : wines;
+  const atHome198 = native && !state.documents.length && wines.some(row => row.home198); // eating at home: nothing here is about a menu
   return <>
+    {native && user && tab === 'food' && !readHere198('food') && <DishAtHome198 written={foods.map(row => row.name)} home={home198 ? homeRows198(home198, state.removed198).length : null} busy={Boolean(busy)} onAdd={addDish198} onHome={chooseAtHome198}
+      onMenu={dish => { addDish198(dish); setTab('wine'); setLinks([]); setUrl(''); setError(''); window.scrollTo({ top: 0 }); }} onAsk={dishes => { askAiRim197(user.id, `¿Qué vino compro para ${dishes}?`); navigate('/inteligencia-liquida'); }} />}
     <div className="restaurant91-header flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-4">
-      <div className="min-w-0 flex-1"><label htmlFor="restaurant-name" className="text-xs font-semibold text-slate-500">Restaurante (opcional)</label>
+      <div className={atHome198 ? 'hidden' : 'min-w-0 flex-1'}><label htmlFor="restaurant-name" className="text-xs font-semibold text-slate-500">Restaurante (opcional)</label>
         <Input id="restaurant-name" placeholder="Nombre del restaurante" value={state.restaurant} maxLength={200} disabled={Boolean(busy)}
           onChange={event => mutate(current => ({ ...current, restaurant: event.target.value }))} className="mt-1 h-auto min-h-11" /></div>
       <Button variant="ghost" className={actionClass} disabled={Boolean(busy)} onClick={async () => {
@@ -456,7 +474,7 @@ const RestaurantSession = ({ owner }: { owner: string }) => {
         {state.documents.some(doc => doc.kind === tab) && <div className="mt-6 flex flex-wrap items-center justify-between gap-3"><h2 className="text-base font-semibold">{tab === 'food' ? 'Carta de platos' : 'Carta de vinos'}</h2>
           {state.pages.some(page => page.enabled && page.status !== 'read' && state.documents.find(doc => doc.id === page.documentId)?.kind === tab) && <Button disabled={Boolean(busy)} className={`${actionClass} bg-slate-950`} onClick={() => void analyze(tab)}><ScanLine className="h-4 w-4 shrink-0" />Leer la carta</Button>}</div>}
         {!user && <Link to="/auth?redirect=/restaurante" className="mt-3 inline-flex min-h-11 items-center text-sm font-semibold text-red-900 underline">Entra con tu cuenta para leer la carta</Link>}
-        {!state.documents.some(doc => doc.kind === tab) && <p className="py-8 text-sm text-slate-500">{tab === 'food' ? 'Aún no has añadido la carta de platos.' : 'Aún no has añadido la carta de vinos.'}</p>}
+        {!state.documents.some(doc => doc.kind === tab) && !(native && listed198.length) && <p className="py-8 text-sm text-slate-500">{tab === 'food' ? 'Aún no has añadido la carta de platos.' : 'Aún no has añadido la carta de vinos.'}</p>}
         <ul className={native ? 'mt-3 space-y-2 empty:hidden' : 'mt-3 divide-y divide-slate-200 border-y border-slate-200'}>{state.documents.filter(doc => doc.kind === tab).map(doc => <li key={doc.id} className={native ? `${card150} px-4 py-3` : 'py-3'}>
           <div className="flex items-start justify-between gap-2"><div className="min-w-0"><h3 className="break-words text-sm font-semibold">{doc.name}</h3><p className="text-xs text-slate-500">{doc.pageCount} {doc.pageCount === 1 ? 'página' : 'páginas'}</p></div>
             <Button size="icon" variant="ghost" className={iconClass} title="Eliminar archivo" aria-label={`Eliminar ${doc.name}`} disabled={Boolean(busy)} onClick={async () => {
@@ -481,10 +499,10 @@ const RestaurantSession = ({ owner }: { owner: string }) => {
           {(() => { const notes = [...new Set(state.pages.filter(page => page.documentId === doc.id && page.enabled && page.status !== 'error').flatMap(page => pageNotes182(page.warnings, doc.kind)))].slice(0, 3);
             return notes.length > 0 && <div className="mt-2 space-y-1 text-sm text-amber-800 peer-open:hidden" data-testid="restaurant-page-warnings181">{notes.map((note, index) => <p key={index}>{note}</p>)}</div>; })()}
         </li>)}</ul>
-        <div className={(tab === 'food' ? foods : wines).length || state.documents.some(doc => doc.kind === tab) ? 'mt-5 border-b border-slate-200 pb-3' : 'hidden'}><h2 className="text-base font-semibold">{tab === 'food' ? 'Platos leídos' : 'Vinos leídos'}</h2>
-          {(tab === 'food' ? foods : wines).length > 0 && <p className="mt-1 text-sm text-slate-500">Si algún nombre está mal leído, corrígelo con el lápiz.</p>}
+        <div className={(tab === 'food' ? foods : wines).length || state.documents.some(doc => doc.kind === tab) ? 'mt-5 border-b border-slate-200 pb-3' : 'hidden'}><h2 className="text-base font-semibold">{native && !readHere198(tab) ? tab === 'food' ? 'Lo que vas a comer' : atHome198 ? 'Tus vinos de casa' : 'Tus vinos' : tab === 'food' ? 'Platos leídos' : 'Vinos leídos'}</h2>
+          {(tab === 'food' ? foods : wines).length > 0 && !(native && !readHere198(tab)) && <p className="mt-1 text-sm text-slate-500">Si algún nombre está mal leído, corrígelo con el lápiz.</p>}
           {(restaurantCoverage91(state, tab).read < restaurantCoverage91(state, tab).total || restaurantCoverage91(state, tab).omitted > 0) && <p className="mt-1 text-sm text-slate-500">{restaurantCoverage91(state, tab).read} de {restaurantCoverage91(state, tab).total} páginas leídas{restaurantCoverage91(state, tab).omitted > 0 ? ` · ${restaurantCoverage91(state, tab).omitted} sin incluir` : ''}</p>}</div>
-        {(tab === 'food' ? foods : wines).length > 0 && <Button className={`${actionClass} mt-4 w-full bg-red-900 text-white hover:bg-red-950`} disabled={Boolean(busy)} data-testid="restaurant-next137"
+        {(tab === 'food' ? foods : wines).length > 0 && !(native && tab === 'food' && !readHere198('food')) && <Button className={`${actionClass} mt-4 w-full bg-red-900 text-white hover:bg-red-950`} disabled={Boolean(busy)} data-testid="restaurant-next137"
           onClick={() => { const toPairs = tab === 'wine'; setTab(toPairs ? 'pairs' : 'wine'); setLinks([]); setUrl(''); setError(''); window.scrollTo({ top: 0 });
             if (toPairs && foods.length && wines.length && !state.pairs.length) void compare(); }}>
           {tab === 'food' ? (wines.length ? 'Siguiente: revisar los vinos' : 'Siguiente: añadir la carta de vinos') : foods.length ? 'Siguiente: ver los maridajes' : 'Ver maridajes'}<ArrowRight className="h-4 w-4 shrink-0" /></Button>}
@@ -493,11 +511,11 @@ const RestaurantSession = ({ owner }: { owner: string }) => {
             <button type="button" disabled={Boolean(busy)} className="min-h-11 font-semibold text-red-900 underline underline-offset-4 disabled:opacity-50" onClick={() => mutate(current => restoreRestaurantRows198(current, tab === 'food' ? 'food' : 'wine'))}>{off === 1 ? 'Devolverla' : 'Devolverlas'}</button></p>; })()}
         <ul className={native ? 'mt-3 space-y-2' : 'divide-y divide-slate-200'}>{(tab === 'food' ? foods : wines).map(row => <li key={row.id} id={`restaurant-row-${row.id}`} className={native ? `${card150} scroll-mt-24 p-4 [html.matchrim-accessibility-text_&]:p-[12px]` : 'py-4'}>
           <div className="flex items-start justify-between gap-2"><div className="min-w-0"><h3 className="break-words font-semibold">{tidyRestaurantName182(row.name)}</h3>
-            <p className="mt-1 text-sm text-slate-600">{[row.price != null ? (native && row.currency ? formatScanPrice(row.price, row.currency) : null) ?? `${row.price} ${row.currency || ''}`.trim() : null, row.service === 'glass' ? 'Copa' : row.service === 'bottle' ? 'Botella' : null, row.priceByUser ? 'precio puesto por ti' : null].filter(Boolean).join(' · ') || 'Precio no leído'}</p>
-            {(row.manual || row.reviewed) && <p className="mt-1 text-xs text-slate-500">{row.manual ? 'Vino añadido por ti · puede no estar en la carta' : 'Corregido por ti'}</p>}</div>
+            <p className="mt-1 text-sm text-slate-600 empty:hidden">{native && row.manual && row.price == null ? null : [row.price != null ? (native && row.currency ? formatScanPrice(row.price, row.currency) : null) ?? `${row.price} ${row.currency || ''}`.trim() : null, row.service === 'glass' ? 'Copa' : row.service === 'bottle' ? 'Botella' : null, row.priceByUser ? 'precio puesto por ti' : null].filter(Boolean).join(' · ') || 'Precio no leído'}</p>
+            {(row.manual || row.reviewed) && <p className="mt-1 text-xs text-slate-500">{row.home198 ? bottlesAtHome198(row.home198.quantity) : row.manual ? native && row.kind === 'food' ? 'Escrito por ti' : 'Vino añadido por ti · puede no estar en la carta' : 'Corregido por ti'}</p>}</div>
             <Button size="icon" variant="ghost" className={iconClass} aria-label={`Corregir ${row.name}`} title="Corregir lectura" disabled={Boolean(busy)} onClick={() => setEditing({ ...row })}><Pencil className="h-4 w-4" /></Button></div>
           {row.pageIds.length > 0 ? <details className="mt-1"><summary className="min-h-[44px] cursor-pointer py-[8px] text-xs text-slate-500">Ver el texto original de la carta</summary>{readingDetails(row)}</details>
-            : <p className="mt-2 break-words text-xs text-slate-500">{row.sourceText}</p>}
+            : native && row.kind === 'food' ? null : <p className="mt-2 break-words text-xs text-slate-500">{row.home198 ? [row.producer, row.vintage, row.description].filter(Boolean).join(' · ') : row.sourceText}</p>}
           {row.availability && row.availability !== 'unknown' && <p className="mt-1 text-sm text-amber-800">{row.availability === 'available' ? 'Tú dices que hoy lo tienen' : row.availability === 'unavailable' ? 'No disponible según la lectura' : row.availability === 'coming_soon' ? 'Próximamente · no entra en los maridajes' : 'Pregunta si está disponible'}</p>}
           <div className="mt-3 flex flex-wrap gap-2"><Button variant="outline" className={actionClass} disabled={Boolean(busy)} onClick={() => { if (row.kind === 'food') { setSelectedFood(row.id); setSelectedWine(''); } else { setSelectedWine(row.id); setSelectedFood(''); } setTab('pairs'); }}>
             {row.kind === 'food' ? <Wine className="h-4 w-4 shrink-0" /> : <ChefHat className="h-4 w-4 shrink-0" />}{row.kind === 'food' ? 'Vinos para este plato' : 'Platos para este vino'}</Button>
@@ -512,8 +530,8 @@ const RestaurantSession = ({ owner }: { owner: string }) => {
           </> : <><WinerimOriginalSheet sheet={sheet} />{affinity != null ? <><p className="mt-3 font-semibold">Afinidad contigo: {affinity}%</p><AffinityExplanation wineKey={`restaurant91:${row.id}:${sheet.id}`} attributes={attributes} profile={profile?.profile} score={affinity} sensorySource="catalog" catalogIdentityLinked /></> : <p className="mt-2 text-sm text-slate-500">Afinidad pendiente: faltan perfil o atributos sensoriales verificados.</p>}</>)}
         </li>)}</ul>
       </> : <>
-        <Button className={`${actionClass} w-full bg-red-900 text-white hover:bg-red-950`} disabled={Boolean(busy) || !foods.length || !wines.length} onClick={() => void compare()}><ChefHat className="h-4 w-4 shrink-0" />{selectedFood && !selectedWine ? 'Elegir vinos para este plato' : selectedWine && !selectedFood ? 'Elegir platos para este vino' : 'Ver qué vino va con cada plato'}</Button>
-        <details className={native ? `mt-3 px-4 ${card150}` : 'mt-3 border-y border-slate-200'} open={Boolean(selectedFood || selectedWine || budget || service !== 'any')} data-testid="restaurant-filters137">
+        <Button className={`${actionClass} w-full bg-red-900 text-white hover:bg-red-950`} disabled={Boolean(busy) || !foods.length || !wines.length} onClick={() => void compare(atHome198 && !selectedFood && !selectedWine)}><ChefHat className="h-4 w-4 shrink-0" />{atHome198 && !selectedFood && !selectedWine ? 'Volver a elegir entre mis vinos de casa' : selectedFood && !selectedWine ? 'Elegir vinos para este plato' : selectedWine && !selectedFood ? 'Elegir platos para este vino' : 'Ver qué vino va con cada plato'}</Button>
+        {!atHome198 && <details className={native ? `mt-3 px-4 ${card150}` : 'mt-3 border-y border-slate-200'} open={Boolean(selectedFood || selectedWine || budget || service !== 'any')} data-testid="restaurant-filters137">
           <summary className="flex min-h-11 cursor-pointer items-center text-sm font-medium text-slate-700">Afinar: un plato concreto, precio máximo, copa o botella</summary>
           <div className="pb-4">
         <div className="grid gap-4 sm:grid-cols-2"><label className="min-w-0 text-sm font-semibold">Plato<select aria-label="Plato" value={selectedFood} disabled={Boolean(busy)} onChange={event => { setSelectedFood(event.target.value); invalidateSelection(); }} className="mt-1 min-h-11 w-full min-w-0 rounded-md border border-slate-300 bg-white p-2 text-base"><option value="">Todos los platos</option>{foods.map(row => <option key={row.id} value={row.id}>{row.name}</option>)}</select></label>
@@ -523,10 +541,10 @@ const RestaurantSession = ({ owner }: { owner: string }) => {
           <label className="text-sm">Moneda<select aria-label="Moneda" value={currency} onChange={event => { setCurrency(event.target.value); invalidateSelection(); }} disabled={Boolean(busy)} className="mt-1 min-h-11 w-full rounded-md border border-slate-300 bg-white p-2">{['EUR', 'USD', 'GBP', 'CHF', 'MXN', 'JPY'].map(code => <option key={code}>{code}</option>)}</select></label>
           <label className="text-sm">Copa o botella<select aria-label="Servicio" value={service} onChange={event => { setService(event.target.value as typeof service); invalidateSelection(); }} disabled={Boolean(busy)} className="mt-1 min-h-11 w-full rounded-md border border-slate-300 bg-white p-2"><option value="any">Sin preferencia</option><option value="glass">Copa</option><option value="bottle">Botella</option></select></label></div>
           </div>
-        </details>
+        </details>}
         {(!foods.length || !wines.length) && <p className="mt-3 text-sm text-slate-500">{foods.length ? 'Falta la carta de vinos: añádela en el paso 2.' : wines.length ? 'Falta la carta de platos: añádela en el paso 1.' : 'Primero añade la carta de platos (paso 1) y la de vinos (paso 2).'}</p>}
         {(restaurantCoverage91(state, 'food').partial || restaurantCoverage91(state, 'wine').partial) && <p className="mt-4 border-l-2 border-amber-500 pl-3 text-sm text-amber-900">Las cartas tienen páginas pendientes o lecturas parciales. Las combinaciones solo cubren lo leído, no toda la oferta.</p>}
-        <p className="mt-4 text-sm text-slate-500">{native ? 'Maridajes orientativos hechos con IA. Bajo cada vino te decimos además si encaja con tus gustos, cuando tenemos su ficha. Confirma alergias, precio y disponibilidad con el restaurante.' : 'Maridajes orientativos hechos con IA: dicen qué va bien con el plato, no si el vino te gustará a ti (para eso, toca «¿Me gustará este vino?»). Confirma alergias, precio y disponibilidad con el restaurante.'}</p>
+        <p className="mt-4 text-sm text-slate-500">{atHome198 ? 'Maridajes orientativos hechos con IA. Bajo cada vino te decimos además si encaja con tus gustos, cuando tenemos su ficha.' : native ? 'Maridajes orientativos hechos con IA. Bajo cada vino te decimos además si encaja con tus gustos, cuando tenemos su ficha. Confirma alergias, precio y disponibilidad con el restaurante.' : 'Maridajes orientativos hechos con IA: dicen qué va bien con el plato, no si el vino te gustará a ti (para eso, toca «¿Me gustará este vino?»). Confirma alergias, precio y disponibilidad con el restaurante.'}</p>
         {state.pairWarnings.map((warning, index) => <p key={index} className="mt-2 text-sm text-amber-800">{warning}</p>)}
         <h3 ref={pairsFocus183} tabIndex={-1} className="sr-only" data-testid="restaurant-pairs-heading183">{orderedPairs138.length === 0 ? 'Aún no hay maridajes' : `${orderedPairs138.length === 1 ? '1 maridaje' : `${orderedPairs138.length} maridajes`}, del mejor al más justo`}</h3>
         {/* 184: someone who has not done the taste test read «haz el test» on every card with no way to reach it. */}
@@ -544,11 +562,12 @@ const RestaurantSession = ({ owner }: { owner: string }) => {
                   : mine.state === 'ready' ? `Para ti: ${mine.title.toLowerCase()} · ≈${mine.score}/100${mine.estimated ? ' (estimación)' : ''}`
                     : mine.reason === 'profile' ? 'Para ti: aún no conocemos tus gustos.'
                       : 'Para ti: no tenemos la ficha de este vino, así que no podemos saberlo.'}</p>; })()}
-            {wine.manual && <p className="mt-2 text-xs text-slate-500">Vino añadido por ti; puede no estar en la carta.</p>}
+            {wine.home198 ? <p className="mt-2 flex flex-wrap items-center gap-x-3 text-sm text-stone-600" data-testid="pair-home198">{bottlesAtHome198(wine.home198.quantity)}<Link to="/my-wines/collection" state={{ openOwn197: wine.home198.id }} className="inline-flex min-h-11 items-center font-semibold text-red-900 underline underline-offset-4">Abrir su ficha</Link></p>
+              : wine.manual && <p className="mt-2 text-xs text-slate-500">Vino añadido por ti; puede no estar en la carta.</p>}
             <h3 className="mt-4 text-sm font-semibold">Por qué van bien juntos</h3><ul className="mt-1 list-disc space-y-1 pl-5 text-sm text-slate-700">{pair.positives.map((text, i) => <li key={i}>{pairReason182(text, food.name, wine.name)}</li>)}</ul>
             {pair.frictions.length > 0 && <><h3 className="mt-3 text-sm font-semibold">A tener en cuenta</h3><ul className="mt-1 list-disc space-y-1 pl-5 text-sm text-slate-700">{pair.frictions.map((text, i) => <li key={i}>{text}</li>)}</ul></>}
-            {pair.missing.length > 0 && <p className="mt-3 text-sm text-amber-800">Falta confirmar: {pair.missing.join(' · ')}</p>}
-            <details className="mt-3"><summary className="min-h-11 cursor-pointer py-2 text-xs text-slate-500">Ver el texto original de la carta</summary><p className="mb-2 text-sm font-semibold">Comida</p>{readingDetails(food)}<p className="mb-2 mt-3 text-sm font-semibold">Vino</p>{wine.manual ? <p className="break-words text-sm text-slate-600">{wine.sourceText}</p> : readingDetails(wine)}</details>
+            {(() => { const missing = native && (food.manual || wine.home198) ? homeMissing198(pair.missing) : pair.missing; return missing.length > 0 && <p className="mt-3 text-sm text-amber-800">Falta confirmar: {missing.join(' · ')}</p>; })()}
+            {!(food.manual && wine.home198) && <details className="mt-3"><summary className="min-h-11 cursor-pointer py-2 text-xs text-slate-500">Ver el texto original de la carta</summary>{!food.manual && <><p className="mb-2 text-sm font-semibold">Comida</p>{readingDetails(food)}</>}<p className="mb-2 mt-3 text-sm font-semibold">Vino</p>{wine.manual ? <p className="break-words text-sm text-slate-600">{wine.sourceText}</p> : readingDetails(wine)}</details>}
             {(() => { const mine = native ? personal138[wine.id] : undefined; const known = mine && mine !== 'loading' ? mine : null;
               // 181: when we already know there is no sheet (or no test) the line above says it; the button led nowhere.
               if (known && known.state !== 'ready') return null;

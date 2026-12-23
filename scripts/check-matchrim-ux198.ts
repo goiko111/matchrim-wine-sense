@@ -7,6 +7,10 @@ import { checkOwn198, draftFromStore198, ownDraft198, ownUpdate198, rejectWineri
 import { DRAFT_PREFIXES198, dropCellar198, dropNote198, dropQuiz198, isNoteGone198, joinNotes198, noteGone198, keepCellar198, keepNote198, keepQuiz198, readCellar198, readNote198, readQuiz198 } from '../src/utils/privateDraft198';
 import { createClient } from '@supabase/supabase-js';
 import { beforeSaving198, namesIn198, savedSaid198 } from '../src/utils/beforeSaving198';
+import { dishRow198, homeMissing198, homeNow198, homeRows198 } from '../src/utils/homeWines198';
+import { checkLine198, lineDraft198, sameWineLine198 } from '../src/utils/menuLineFix198';
+import { restaurantRowForRequest91 } from '../src/utils/restaurantSession91';
+import { parseRestaurantRequest91 } from '../supabase/functions/_shared/matchrim-restaurant91';
 import { arePhotos198, dropFiles198, keepFiles198, readFiles198 } from '../src/utils/keptFiles198';
 import { againIfAway198 } from '../src/utils/away198';
 import { forgetSession198, keptSession198, sameUser198, sessionEnd198, sessionKey198, signedFetch198, soon198 } from '../src/utils/keptSession198';
@@ -220,4 +224,26 @@ ok('98: a wine that was not is forgotten in the four ways of saying so', labels.
   same('117: what is said', [savedSaid198([], 1), savedSaid198([], 3), savedSaid198(['tasted'], 1), savedSaid198([undefined, 'collection', undefined], 3), savedSaid198(['tasted', 'wishlist'], 3), savedSaid198(['tasted', 'wishlist'], 2)],
     ['Vino guardado en Por probar', '3 vinos guardados en Por probar', 'Ya lo tenías en Probados', '2 vinos guardados en Por probar. Otro ya lo tenías en casa', '1 vino guardado en Por probar. Otros 2 ya los tenías', 'Ya los tenías todos en Mis vinos']); }
 { const asks = readFileSync('src/components/SessionExpired198.tsx', 'utf8'); ok('111: the end of the session is asked once, not on every screen', asks.includes('}, [expired198, user]);') && !/\[[^\]]*navigate[^\]]*\]\)/.test(asks)); }
+// 119: eating at home. What is written is a dish, the bottles at home are the list to choose from, and the server takes both as they are.
+{ const home = (id: string, name: string, vintage: number | null, quantity: number | null, more: object = {}) => ({ id, name, producer: 'Bodega', vintage, region: 'Rioja', country: 'España', grape_varieties: ['Tempranillo', 'Graciano'], quantity, place_details: { wine_type: 'tinto' }, ...more });
+  const cellar = [home('a', 'Uno', 2018, 2), home('b', ' uno ', 2018, 1), home('c', 'Dos', null, null, { region: null, country: null, grape_varieties: null, place_details: null, producer: null }), home('d', '', 2020, 1)], rows = homeRows198(cellar);
+  same('119: one line per wine, with its bottles added up', rows.map(row => [row.id, row.name, row.vintage, row.home198]), [['home-a', 'Uno', '2018', { id: 'a', quantity: 3 }], ['home-c', 'Dos', undefined, { id: 'c', quantity: 1 }]]);
+  same('119: what helps to choose travels with it', [rows[0].sourceText, rows[1].sourceText], ['Uno · Bodega · 2018 · tinto · Rioja · España · Tempranillo, Graciano', 'Dos']);
+  const dish = dishRow198('  Cordero   asado ', 'x')!; same('119: the dish as it is written', [dish.name, dish.id, dishRow198('   ', 'x')], ['Cordero asado', 'manual-x', null]);
+  const ask = parseRestaurantRequest91({ operation: 'rank', foods: [restaurantRowForRequest91(dish)], wines: rows.map(restaurantRowForRequest91), selectedFoodId: dish.id, service: 'any' }) as { foods: unknown[]; wines: Array<{ name: string }> };
+  same('119: the server takes them, and nothing about the cellar leaves the phone', [ask.foods.length, ask.wines.map(wine => wine.name), JSON.stringify(rows.map(restaurantRowForRequest91)).includes('home198')], [1, ['Uno', 'Dos'], false]);
+  same('119: one taken off the list stays off, whichever of its copies it was', [homeRows198(cellar, [rows[0]]).map(row => row.name), homeRows198(cellar, [{ ...rows[0], home198: { id: 'b', quantity: 1 } }]).map(row => row.name)], [['Dos'], ['Dos']]);
+  const state = { rows: [dish, ...rows], pairs: [{ wineId: 'home-a' }, { wineId: 'home-c' }] }; ok('119: nothing new, nothing written', homeNow198(state, cellar) === state);
+  const later = homeNow198(state, [home('a', 'Uno', 2018, 1)]); same('119: a bottle opened since is one less, and the last one leaves with its pairs', [later.rows.map(row => row.home198?.quantity ?? null), later.pairs], [[null, 1], [{ wineId: 'home-a' }]]);
+  same('119: no «it is not on the menu» of one\'s own bottle', homeMissing198(['Lo has añadido tú; no sale de la carta.', 'Pregunta el precio']), ['Pregunta el precio']);
+  same('119: a hundred and twenty at most', homeRows198(Array.from({ length: 150 }, (_, i) => home(`w${i}`, `Vino ${i}`, 2020, 1))).length, 120); }
+// 120: a line of the list read wrong is corrected in its own sheet, and only what was touched changes.
+{ const line = { nombre: 'Punta le Loro-', productor: null, anada: 2019, region: 'Rioja', tipo: 'tinto' }, draft = lineDraft198(line);
+  same('120: nothing touched, nothing changed', checkLine198(line, draft, 2026), { ok: true, fix: {} });
+  same('120: the name and the winery', checkLine198(line, { ...draft, name: ' Puntalloro ', producer: 'Bodega X' }, 2026), { ok: true, fix: { nombre: 'Puntalloro', productor: 'Bodega X' } });
+  same('120: a line without a year', checkLine198(line, { ...draft, vintage: '' }, 2026), { ok: true, fix: { anada: null } });
+  same('120: without a name it is not saved', checkLine198(line, { ...draft, name: '  ' }, 2026), { ok: false, field: 'name', message: 'Escribe el nombre del vino.' });
+  same('120: nor with a year that is not one', (checkLine198(line, { ...draft, vintage: '2091' }, 2026) as { field?: string }).field, 'vintage');
+  same('120: the year alone does not undo the wine chosen by hand; the name does', [sameWineLine198(line, { anada: 2020 }), sameWineLine198(line, { nombre: 'Otro' }), sameWineLine198(line, {})], [true, false, false]);
+  same('120: a kind Winerim does not name is left as it was read', checkLine198({ ...line, tipo: 'naranja' }, lineDraft198({ ...line, tipo: 'naranja' }), 2026), { ok: true, fix: {} }); }
 console.log(`ux198: ${count} comprobaciones correctas`);

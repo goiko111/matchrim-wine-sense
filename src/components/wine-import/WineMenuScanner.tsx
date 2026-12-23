@@ -34,6 +34,8 @@ import { renderRestaurantPage, RestaurantDocumentError91 } from '@/utils/restaur
 import { AiRimContextGuide } from "@/components/AiRimContextGuide";
 import { WineComparisonWorkspace } from "@/components/wine-import/WineComparisonWorkspace";
 import { MenuPriceEditor } from '@/components/wine-import/MenuPriceEditor';
+import { MenuLineFix198 } from '@/components/wine-import/MenuLineFix198';
+import { sameWineLine198 } from '@/utils/menuLineFix198';
 import { clearMenuManualPriceOrigin, formatMenuPriceAmount, manualMenuPriceLines } from '@/utils/menuPriceReview';
 import { menuReadingSourceLabel96, nativeMenuTakeawayText96 } from '@/utils/menuReadingPresentation96';
 import { menuWineSensorySimilarity, menuWineSimilarityBand, menuWineSimilarityUnavailable } from '@/utils/menuWineSimilarity';
@@ -1571,6 +1573,12 @@ const WineMenuScannerSession = ({
       )
     );
   };
+
+  const fixLine198 = (index: number, fix: Partial<ScannedWine>) => { const wine = scannedWines[index]; if (!wine) return;
+    const before = menuLineKey139(wine), after = menuLineKey139({ ...wine, ...fix }), chosen = hand197.get(before);
+    if (chosen && sameWineLine198(wine, fix)) { estimateRequested139.current.add(after); setHand197(current => new Map(current).set(after, chosen)); setEstimates139(current => new Map(current).set(after, { kind: 'exact', estimate: chosen })); }
+    // What the person writes is no longer a guess of the reader.
+    updateScannedWine(index, { ...fix, ...(wine.campos_inferidos?.some(name => name in fix) ? { campos_inferidos: wine.campos_inferidos.filter(name => !(name in fix)) } : {}) }); };
 
   const getCompatibilityColor = (score: number) => {
     if (score >= 80) return "bg-green-500";
@@ -3274,6 +3282,8 @@ const WineMenuScannerSession = ({
                 {isNative && renderWineAffinityExplanation(selectedPinWine)}
                 {isNative && <p className="my-3 text-sm text-slate-600">{[selectedPinWine.productor, selectedPinWine.region,
                   formatPrice(selectedPinWine.precio, selectedPinWine.moneda)].filter(Boolean).join(' · ')}</p>}
+                {isNative && !loading && <MenuLineFix198 key={`fix198-${selectedPinIndex}`} wine={selectedPinWine} index={selectedPinIndex} onFix={fix => fixLine198(selectedPinIndex, fix)} onPrice={updated => updateScannedWine(selectedPinIndex, updated)}
+                  locked={Boolean(savedCardsRef.current.has(selectedPinIndex) || pendingIdentitiesRef.current.has(selectedPinIndex) || unconfirmedWineIndexes.has(selectedPinIndex) || identityHoldIndexes.has(selectedPinIndex) || savingWineKey)} />}
                 {renderNativeTakeawayPrice(selectedPinWine)}
                 {(() => {
                   // 140: saving a wine of the list took «Más opciones → Guardar o corregir un vino». A wine we are

@@ -32,7 +32,8 @@ export const CellarIdentity198 = ({ wine, busy, onSave }: { wine: OwnIdentity198
     onSubmit={event => { event.preventDefault(); if (busy) return; const checked = checkOwn198(wine, draft);
       if (checked.ok === false) { setError(checked); form.current?.querySelector<HTMLInputElement>(`[name="own-${checked.field}"]`)?.focus(); return; }
       void onSave({ ...checked, store: draft.store }).then(done => { if (done) { forget(); setOpen(false); } }); }}>
-    {query === null ? <Button type="button" variant="outline" className="h-auto min-h-11 w-full justify-start gap-2 whitespace-normal py-2 text-left" data-testid="cellar-fix-search198" onClick={() => setQuery([draft.name, draft.producer].filter(Boolean).join(' ').slice(0, 80))}>
+    {query === null ? <Button type="button" variant="outline" className="h-auto min-h-11 w-full justify-start gap-2 whitespace-normal py-2 text-left" data-testid="cellar-fix-search198" onClick={() => { const read = ownDraft198(wine); // with another name, the winery read with the wrong one only gets in the way
+      setQuery([draft.name, draft.name.trim() !== read.name.trim() && draft.producer === read.producer ? '' : draft.producer].filter(Boolean).join(' ').slice(0, 80)); }}>
       <Search className="h-4 w-4 shrink-0" aria-hidden="true" />Buscarlo en Winerim y copiar sus datos</Button>
       : <section aria-label="Buscar el vino en Winerim" className="min-w-0 space-y-2" data-testid="cellar-fix-results198"><p className="text-sm leading-5 text-stone-600">Toca tu vino y copiamos sus datos. La añada sigue siendo la de tu botella.</p>
         <NativeStoreSearch139 quiet inSheet query={query} onQuery={setQuery} onSelect={row => { put(draftFromStore198(draft, row, wineTitle193(row))); setQuery(null); }} />
