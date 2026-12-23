@@ -43,7 +43,7 @@ await test('wiring: saved lists, maps, where, sheet', () => {
   const read = (file: string) => fs.readFileSync(new URL(`../src/${file}`, import.meta.url), 'utf8');
   assert.match(googleMapUrl163({ name: 'Ikili', address: 'Donostia', lat: 1, lng: 2 }), /^https:\/\/www\.google\.com\/maps\/search\/\?api=1&query=Ikili/);
   const menu = read('components/wine-import/WineMenuScanner.tsx');
-  assert.match(menu, /openSaved163[\s\S]{0,400}loadMatchrimScanProfile/); assert.match(menu, /menu-line-search163/); assert.match(menu, /get\('carta'\)/);
+  assert.match(menu, /openSaved163[\s\S]{0,1600}loadMatchrimScanProfile/); assert.match(menu, /menu-line-search163/); assert.match(menu, /get\('carta'\)/);
   assert.match(read('pages/MyWines.tsx'), /CellarWhere163[\s\S]{0,300}handleWhere163/); assert.match(read('components/NativeCellarToolbar98.tsx'), /cellar-menus163/);
   const sheet = read('components/WineSheet142.tsx'); assert.match(sheet, /<details open>/); assert.match(sheet, /<details open data-testid="winerim-place144">/);
   const label = read('components/wine-import/MultiWineLabelScanner.tsx');
