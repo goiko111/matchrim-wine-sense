@@ -138,7 +138,7 @@ const RestaurantSession = ({ owner }: { owner: string }) => {
     unread196.current = false;
     readRestaurantSession91(owner).catch(() => new Promise<void>(done => setTimeout(done, 400)).then(() => readRestaurantSession91(owner))).then(saved => {
       if (!mounted.current) return;
-      if (saved) { stateRef.current = saved; setState(saved); if (native && saved.pairs.length) setTab('pairs'); }
+      if (saved) { const kept = native ? saved : { ...saved, pairs: [], pairWarnings: [] }; stateRef.current = kept; setState(kept); if (kept.pairs.length) setTab('pairs'); }
     }).catch(() => { unread196.current = true; if (mounted.current) setStorageError('El borrador local no está disponible. Conserva las cartas hasta terminar.'); })
       .finally(() => { if (mounted.current) setReady(true); });
     return () => { mounted.current = false; request.current?.abort(); };

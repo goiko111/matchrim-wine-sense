@@ -7,6 +7,11 @@ export const sessionKey198 = (url: string) => `sb-${new URL(url).hostname.split(
 export const keptSession198 = (key: string): Session | null => {
   try { const kept = JSON.parse(globalThis.localStorage?.getItem(key) || 'null') as Session | null;
     return kept && typeof kept.access_token === 'string' && typeof kept.refresh_token === 'string' && kept.refresh_token !== '' && typeof kept.user?.id === 'string' ? kept : null; } catch { return null; } };
+/** The phone forgets the session without asking anybody: for signing out where the library cannot (no network). */
+export const forgetSession198 = (key: string) => { for (const name of [key, `${key}-code-verifier`, `${key}-user`]) { try { globalThis.localStorage?.removeItem(name); } catch { /* nothing kept there */ } } };
+/** What the end of a session means. `left`: the person signed out, and what is theirs is erased. `ended`: it ended by itself, and
+ *  waits for them. The library says «signed out» twice when a renewal is refused: only the person's own tap erases. */
+export const sessionEnd198 = (event: string, signedIn: boolean, leaving: boolean, account: string | null) => ({ left: event === 'SIGNED_OUT' && !signedIn && leaving, ended: !signedIn && !leaving && account !== null });
 export const offline198 = () => typeof navigator !== 'undefined' && navigator.onLine === false;
 /** Each renewal brings another copy of the same person: the screens do not have to be read again for it. */
 export const sameUser198 = (a: User | null, b: User | null) => a === b || Boolean(a && b && a.id === b.id && a.updated_at === b.updated_at
@@ -15,5 +20,8 @@ export const sameUser198 = (a: User | null, b: User | null) => a === b || Boolea
  *  has them, and the app believed it. Such a request counts as «no network» and is not sent. */
 export const signedFetch198 = (publicKey: string, key: string, send: typeof fetch = (input, init) => fetch(input, init)): typeof fetch => async (input, init) => {
   const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
+  if (/\/auth\/v1\/logout/.test(url)) { // eight seconds at most: a late answer would close the session of whoever signs in next
+    const stop = new AbortController(), timer = setTimeout(() => stop.abort(new TypeError('Load failed')), 8000);
+    return send(input, { ...init, signal: stop.signal }).finally(() => clearTimeout(timer)); }
   if (/\/(?:rest|functions)\/v1\//.test(url) && new Headers(init?.headers).get('Authorization') === `Bearer ${publicKey}` && keptSession198(key)) throw new TypeError('Load failed');
   return send(input, init); };

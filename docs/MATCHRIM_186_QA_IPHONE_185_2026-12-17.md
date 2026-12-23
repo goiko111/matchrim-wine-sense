@@ -436,3 +436,40 @@ Un lector recorrió el código con tres preguntas: qué texto a medias se pierde
 - **108. «Empezar otra conversación» se deshace** desde el aviso. **109.** Un doble toque en «Quitar» ya no borra una carta, y dice cuántos vinos se pierden.
 
 Un segundo lector encontró ocho fallos en esto mismo, corregidos antes de compilar: «Deshacer» no refrescaba la lista y podía pisar un cambio posterior (ahora comprueba que el vino siga como lo dejó ese toque, y el aviso se va con el cambio siguiente); una nota escrita mientras se guardaba la anterior se perdía; dos notas del mismo vino escritas en dos móviles se juntan en vez de pisarse; «Corregir» a medias solo guarda los campos tocados; borrar un vino ya no intenta guardar su nota; el número de botellas antiguo no reaparece al volver; el test a medias también se ofrece desde los resultados.
+
+### 110–116: sin red, sesión caducada e interrupciones del iPhone
+
+Tercera lectura del código, con una sola pregunta: qué le pasa a la persona cuando el iPhone se cruza (un sótano, una llamada,
+el móvil bloqueado a media lectura, el permiso de cámara negado, la página cerrada para dejar sitio a la cámara).
+
+- **110. Abrir sin cobertura pasada una hora ya no parece una cuenta vacía.** La sesión dura una hora y renovarla necesita red: la
+  librería esperaba medio minuto y contestaba «no hay nadie». Mis vinos pedía la contraseña y se borraba lo que el móvil
+  guardaba de esa cuenta. Ahora manda la sesión que quedó en el teléfono (`keptSession198.ts`), se ve lo último al momento y, al volver
+  la red, se renueva y se actualiza sola. Una petición que saldría firmada como «nadie» teniendo sesión no se envía: el servidor
+  contestaría «cero vinos» y la app se lo creía.
+- **111. La sesión que caduca sola se dice una vez** («Tu sesión ha caducado. Entra otra vez para seguir donde estabas») y al entrar
+  vuelve al mismo sitio. Lo de la persona (historial, test, aromas, notas a medias) se aparta 30 días y vuelve con ella; si cierra sesión o entra
+  otra cuenta, se borra como antes.
+- **112. Una foto de la carta cortada al bloquear el móvil se vuelve a pedir sola, una vez.** Si aun así no se lee, lo dice, la
+  conserva y ofrece «Volver a leerla»; antes faltaban esos vinos y nadie lo decía. También en etiquetas, platos y PDF.
+- **113. Los maridajes de «Comida y vino» siguen al volver** de otra pestaña (se perdían y había que pedirlos otra vez).
+- **114. «Load failed»** salía en inglés en «Comida y vino».
+- **115. Cámara sin permiso:** se abría en negro. Ahora lo dice, con «Abrir Ajustes» y «Elegir de la galería» (código nativo).
+- **116. Un estante leído se conserva un día y las fotos por leer de una carta, dos horas** (`keptFiles198.ts`, en el almacén de ficheros del
+  teléfono): mirar otra pestaña los perdía. Las botellas ya guardadas vuelven marcadas, para no guardarlas dos veces.
+
+La web se queda como estaba: todo esto solo actúa en iOS.
+
+Una tercera lectura independiente, antes de probar nada en el simulador, encontró siete fallos en 110–116. Los siete, arreglados:
+
+- Al rechazar el servidor la renovación, la biblioteca avisa dos veces de que la sesión ha terminado. La segunda se tomaba por un
+  «Cerrar sesión» de la persona y borraba justo lo que decíamos conservar. Ahora solo borra el botón de la persona (`sessionEnd198`).
+- Sin red, «Cerrar sesión» se quedaba más de un minuto y no cerraba. Ahora el iPhone olvida la sesión en el momento.
+- La foto de la carta que no se pudo leer se perdía si otras sí se leyeron. Vuelve con su lista, durante un día.
+- Una foto desenfocada se ofrecía como «Volver a leerla». Ahora se dice que ha salido desenfocada y se ofrece hacerla otra vez.
+- Tras reintentar una foto con éxito, volvía a la bandeja como pendiente.
+- La web recuperaba el maridaje de la última carta, algo pensado solo para el iPhone.
+- **117.** Guardar varias botellas a la vez las añadía sin mirar: una que ya tenías salía repetida, y también la que se quedó a medias
+  al cortarse. Antes de guardarlas se mira cuáles están ya en Mis vinos, y se dice («2 vinos guardados en Por probar. Otro ya lo tenías
+  en casa»). Si no se puede mirar, no se envía nada y la lista sigue como estaba (`beforeSaving198`).
+

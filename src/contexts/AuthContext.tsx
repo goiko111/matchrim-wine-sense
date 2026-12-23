@@ -6,7 +6,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { toast } from '@/hooks/use-toast';
 import { buildPasswordResetRedirect, buildSignupRedirect } from '@/utils/authRedirect';
 import { localAccount198, reconcileMatchrimLocalOwner } from '@/utils/matchrimLocalOwner';
-import { keptSession198, sameUser198, sessionKey198 } from '@/utils/keptSession198';
+import { forgetSession198, keptSession198, offline198, sameUser198, sessionEnd198, sessionKey198 } from '@/utils/keptSession198';
 import { Capacitor } from '@capacitor/core';
 
 interface AuthContextType {
@@ -40,13 +40,13 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [session, setSession] = useState<Session | null>(start198);
   const [loading, setLoading] = useState(!start198);
   const [expired198, setExpired198] = useState(false);
-  const leaving198 = useRef(false), waiting198 = useRef(false);
+  const leaving198 = useRef(false), closing198 = useRef(false), waiting198 = useRef(false);
 
   const settle198 = (event: string, given: Session | null) => {
     const next = given ?? (event === 'SIGNED_OUT' ? null : kept198());
-    const ended = !next && !leaving198.current && localAccount198() !== null;
-    reconcileMatchrimLocalOwner(next?.user?.id ?? null, event === 'SIGNED_OUT' && !ended, ended);
-    if (next) { leaving198.current = false; setExpired198(false); } else if (ended) setExpired198(true);
+    const { left, ended } = sessionEnd198(event, Boolean(next), leaving198.current, localAccount198());
+    reconcileMatchrimLocalOwner(next?.user?.id ?? null, left, ended);
+    if (next) { if (!closing198.current) leaving198.current = false; setExpired198(false); } else if (ended) setExpired198(true);
     // Renewed after a while without network: another copy of the person, so that the screens read again what failed.
     const back = Boolean(given) && waiting198.current; waiting198.current = Boolean(next) && !given;
     setSession(next); setUser(before => !back && sameUser198(before, next?.user ?? null) ? before : next?.user ? { ...next.user } : null); setLoading(false);
@@ -201,23 +201,25 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const signOut = async () => {
-    leaving198.current = true; // until somebody signs in again: this is not a session that ended by itself
+    leaving198.current = true; closing198.current = true; // until somebody signs in again: this is not a session that ended by itself
     try {
-      let { error } = await supabase.auth.signOut();
-      // 134: without coverage the global sign-out fails before the session is removed and the
-      // iPhone stayed signed in. The app then closes the session on this device only.
-      if (error && Capacitor.isNativePlatform()) {
-        console.error('Signout error, closing the session on this device:', error);
-        ({ error } = await supabase.auth.signOut({ scope: 'local' }));
+      if (native198) {
+        // 134 and 198: without coverage the library cannot close a session, not even «local» (it asks the server first, and one
+        // that must be renewed kept trying for more than a minute). The phone then forgets it; the server's copy ends on its own.
+        const closed = !offline198() && await Promise.race([supabase.auth.signOut().then(({ error }) => !error, () => false),
+          new Promise<boolean>(done => window.setTimeout(() => done(false), 10_000))]);
+        if (!closed) { forgetSession198(sessionKey198(import.meta.env.VITE_SUPABASE_URL)); settle198('SIGNED_OUT', null); }
+        toast({ title: 'Sesión cerrada', description: closed ? 'Has cerrado sesión exitosamente.' : 'La hemos cerrado en este iPhone.' });
+        return true;
       }
+      const { error } = await supabase.auth.signOut();
       if (error) {
         console.error('Signout error:', error);
         toast({
           title: "Error al cerrar sesión",
-          description: Capacitor.isNativePlatform() ? "No se ha podido cerrar la sesión. Inténtalo de nuevo." : error.message,
+          description: error.message,
           variant: "destructive"
         });
-        leaving198.current = false;
         return false;
       } else {
         toast({
@@ -235,7 +237,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         variant: "destructive"
       });
       return false;
-    }
+    } finally { closing198.current = false; }
   };
 
   const resetPassword = async (email: string) => {

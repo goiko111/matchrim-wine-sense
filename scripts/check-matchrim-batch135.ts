@@ -38,7 +38,7 @@ await test('No app screen reachable on iOS still calls window.confirm directly',
 await test('Shared screens name the iOS sections as the tabs do', () => {
   assert.match(read('src/components/wine-import/WineMenuScanner.tsx'), /guardado en \$\{isNative \? 'Probados' : 'Ya Probados'\}/);
   assert.match(read('src/components/wine-import/FoodPairingScanner.tsx'), /isNative \? "Guardar en Por probar" : "Guardar en Quiero Probar"/);
-  assert.match(read('src/components/wine-import/MultiWineLabelScanner.tsx'), /isNative \? 'Guardado en Por probar' : 'Guardado en Quiero Probar'/);
+  assert.match(read('src/components/wine-import/MultiWineLabelScanner.tsx'), /isNative \? batchRef\.current\?\.had198\?\.\[savedIndex\] \? savedSaid198\(\[batchRef\.current\.had198\[savedIndex\]\], 1\) : 'Guardado en Por probar' : 'Guardado en Quiero Probar'/);
   assert.match(read('src/pages/MyWines.tsx'), /wine\.status === 'tasted' && \(isNative \? 'Probado' : 'Ya Probado'\)/);
 });
 await test('aiRIM keeps the chat per owner for the app session, at most 40 messages, without a dangling question', () => {

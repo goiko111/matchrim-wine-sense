@@ -6,9 +6,10 @@ import { activeRestaurantRows91, addRestaurantDocument91, completeRestaurantPage
 import { checkOwn198, draftFromStore198, ownDraft198, ownUpdate198, rejectWinerim198, savedStoreRow198, winerimRejected198 } from '../src/utils/ownIdentity198';
 import { DRAFT_PREFIXES198, dropCellar198, dropNote198, dropQuiz198, isNoteGone198, joinNotes198, noteGone198, keepCellar198, keepNote198, keepQuiz198, readCellar198, readNote198, readQuiz198 } from '../src/utils/privateDraft198';
 import { createClient } from '@supabase/supabase-js';
-import { dropFiles198, keepFiles198, readFiles198 } from '../src/utils/keptFiles198';
+import { beforeSaving198, namesIn198, savedSaid198 } from '../src/utils/beforeSaving198';
+import { arePhotos198, dropFiles198, keepFiles198, readFiles198 } from '../src/utils/keptFiles198';
 import { againIfAway198 } from '../src/utils/away198';
-import { keptSession198, sameUser198, sessionKey198, signedFetch198 } from '../src/utils/keptSession198';
+import { forgetSession198, keptSession198, sameUser198, sessionEnd198, sessionKey198, signedFetch198 } from '../src/utils/keptSession198';
 import { isMatchrimLocalOwner, localAccount198, reconcileMatchrimLocalOwner } from '../src/utils/matchrimLocalOwner';
 import { teachesAgain198 } from '../src/utils/rejectedSheet198';
 import { cellarDisplayAffinity110 } from '../src/utils/cellarReferenceStyle110';
@@ -141,10 +142,19 @@ ok('98: a wine that was not is forgotten in the four ways of saying so', labels.
   const refused = await guarded('https://x/rest/v1/user_wines', as('PUBLIC')).then(() => 'sent', error => error instanceof TypeError ? error.message : 'other');
   await guarded('https://x/rest/v1/user_wines', as('TOKEN')); await guarded('https://x/auth/v1/token', as('PUBLIC')); store.removeItem(KEYED); await guarded('https://x/rest/v1/wines', as('PUBLIC'));
   same('110: a signed-in person never asks as nobody', [refused, sent], ['Load failed', ['https://x/rest/v1/user_wines', 'https://x/auth/v1/token', 'https://x/rest/v1/wines']]);
+  { let stopped: unknown = null; const slow = signedFetch198('PUBLIC', KEYED, ((_: unknown, init?: RequestInit) => new Promise((_ok, fail) => { init?.signal?.addEventListener('abort', () => { stopped = init.signal!.reason; fail(stopped); }); })) as typeof fetch), realTimer = globalThis.setTimeout;
+    (globalThis as { setTimeout: unknown }).setTimeout = ((run: () => void, ms: number) => realTimer(run, ms === 8000 ? 5 : ms)) as never; const end = await slow('https://x/auth/v1/logout', { method: 'POST' }).then(() => 'sent', error => error.message); globalThis.setTimeout = realTimer; same('111: a sign-out that nobody answers does not stay waiting', [end, stopped instanceof TypeError], ['Load failed', true]); }
+  store.setItem(KEYED, JSON.stringify(session)); store.setItem(`${KEYED}-code-verifier`, 'x'); forgetSession198(KEYED); same('111: without network the phone forgets the session', [store.getItem(KEYED), store.getItem(`${KEYED}-code-verifier`)], [null, null]);
   const person = { id: 'u1', updated_at: '1', email: 'a', user_metadata: { a: 1 } } as never; same('110: another copy of the same person is the same person', [sameUser198(person, { ...(person as object) } as never), sameUser198(person, { ...(person as object), updated_at: '2' } as never), sameUser198(person, null)], [true, false, false]);
   const fill = (id: string) => { store.clear(); store.setItem('matchrim.local_profile_owner.v1', id); store.setItem('matchrim.scan_history.v1', 'historia'); store.setItem('matchrim_quiz_result', 'test'); store.setItem('matchrim.affinity_feedback.roda', 'si'); keepNote198(id, 'w1', 'nota', '', now); }, seen = () => [store.getItem('matchrim.scan_history.v1'), store.getItem('matchrim_quiz_result'), store.getItem('matchrim.affinity_feedback.roda'), readNote198('u1', 'w1', '', now)];
   fill('u1'); reconcileMatchrimLocalOwner(null, false, true, now); same('111: ended by itself, nothing of theirs is in sight', [seen().slice(0, 3), localAccount198(), isMatchrimLocalOwner(null)], [[null, null, null], null, true]);
   reconcileMatchrimLocalOwner('u1', false, false, now + day); same('111: and it is all back with them', [seen(), localAccount198()], [['historia', 'test', 'si', 'nota'], 'u1']);
+  // As AuthContext does it. A refused renewal: the library says SIGNED_OUT twice and then «there was no session».
+  const events = (list: string[], leaving: boolean) => list.forEach(event => { const { left, ended } = sessionEnd198(event, false, leaving, localAccount198()); reconcileMatchrimLocalOwner(null, left, ended, now); });
+  fill('u1'); events(['SIGNED_OUT', 'SIGNED_OUT', 'INITIAL_SESSION', 'CHECKED'], false); same('111: said twice, still out of sight and not erased', [seen().slice(0, 3), Object.keys(JSON.parse(store.getItem('matchrim.aside198.u1') ?? '{}').kept ?? {}).length > 0], [[null, null, null], true]);
+  reconcileMatchrimLocalOwner('u1', false, false, now); same('111: and back with them', seen(), ['historia', 'test', 'si', 'nota']);
+  fill('u1'); events(['SIGNED_OUT', 'SIGNED_OUT', 'INITIAL_SESSION'], true); reconcileMatchrimLocalOwner('u1', false, false, now); same('111: with their own tap, erased', seen(), [null, null, null, null]);
+  fill('u1'); same('111: a session still there is neither', sessionEnd198('SIGNED_OUT', true, true, 'u1'), { left: false, ended: false });
   fill('u1'); reconcileMatchrimLocalOwner(null, false, true, now); reconcileMatchrimLocalOwner('u2', false, false, now); reconcileMatchrimLocalOwner('u1', false, false, now); same('111: somebody else signing in erases it', seen(), [null, null, null, null]);
   fill('u1'); reconcileMatchrimLocalOwner(null, true, false, now); reconcileMatchrimLocalOwner('u1', false, false, now); same('111: signing out erases it', seen(), [null, null, null, null]);
   fill('u1'); reconcileMatchrimLocalOwner(null, false, true, now); reconcileMatchrimLocalOwner('u1', false, false, now + 31 * day); same('111: and after a month', seen().slice(0, 3), [null, null, null]); store.clear();
@@ -179,10 +189,20 @@ ok('98: a wine that was not is forgotten in the four ways of saying so', labels.
   reconcileMatchrimLocalOwner('u1', false, false, now); same('116: who finds it', await held('shelf', 'u1'), 'mía');
   reconcileMatchrimLocalOwner(null, true, false, now); same('116: signing out erases it', await held('shelf', 'u1'), null);
   await keepFiles198('shelf', 'u1', 'mía', now); page.setItem('matchrim.local_profile_owner.v1', 'u1'); reconcileMatchrimLocalOwner('u2', false, false, now); same('116: and so does somebody else', await held('shelf', 'u1'), null); page.clear();
+  await keepFiles198('menu-unread', 'u1', [new Blob(['a'])], now); same('112: a photo without reading comes back with its list, for a day', [(await readFiles198<Blob[]>('menu-unread', 'u1', arePhotos198, now + 20 * hour))?.data.length, arePhotos198([]), arePhotos198(['a'])], [1, false, false]); await dropFiles198('menu-unread', 'u1');
   const row = (id: string, kind: string) => ({ id, kind, name: id }), session = { ...createRestaurantSession91(), rows: [row('f1', 'food'), row('w1', 'wine')], pairs: [{ foodId: 'f1', wineId: 'w1' }, { foodId: 'f1', wineId: 'gone' }], pairWarnings: ['aviso'] } as unknown as RestaurantSession91;
   await writeRestaurantSession91('u1', session); const back = await readRestaurantSession91('u1');
   same('113: the pairings are still there, the ones whose wine is', [back?.pairs.map(pair => pair.wineId), back?.pairWarnings], [['w1'], ['aviso']]);
   await writeRestaurantSession91('u1', { ...session, pairs: [] }); same('113: without pairings, no warnings either', (await readRestaurantSession91('u1'))?.pairWarnings, []);
   const shelf = readFileSync('src/components/wine-import/MultiWineLabelScanner.tsx', 'utf8');
-  ok('116: a bottle already saved is marked in what is kept', shelf.includes("results[index]?.status === 'saved' ? group.regionIds.map(id => [id, 'wishlist' as const])") && shelf.includes('size, saved, file: lastFileRef.current } satisfies Shelf198')); }
+  ok('116: a bottle already saved is marked in what is kept', shelf.includes("results[index]?.status === 'saved' ? group.regionIds.map(id => [id, batchRef.current?.had198?.[index] ?? 'wishlist'] as const)") && shelf.includes('size, saved, file: lastFileRef.current } satisfies Shelf198')); }
+// 117: several wines at once: what the person already has is not repeated, nor one whose saving was cut.
+{ const wines = [{ nombre: 'Uno', productor: 'B', anada: 2019 }, { nombre: 'Dos', productor: 'B', anada: null }, { nombre: 'Tres', productor: 'B', anada: 2020 }], mine = (id: string, name: string, status: string, vintage: number | null = null) => ({ id, name, producer: 'B', vintage, status, rating: null });
+  const first = beforeSaving198({ wines, results: [] }, [mine('a', 'Uno', 'tasted', 2019), mine('x', 'Tres', 'wishlist', 2011)], 'u1'); same('117: the one they had is not added; another vintage is another wine', [first.results.map(result => result?.status), first.had], [['saved', undefined, undefined], ['tasted']]);
+  const cut = beforeSaving198({ wines, results: [{ status: 'saved', rowId: 'a', ownerId: 'u1' }, { status: 'ambiguous' }, undefined] }, [mine('d', 'Dos', 'wishlist')], 'u1'); same('117: cut half-way and it was there', [cut.results.map(result => result?.status), cut.had], [['saved', 'saved', undefined], []]);
+  same('117: cut half-way and it was not', beforeSaving198({ wines, results: [undefined, { status: 'ambiguous' }, { status: 'rejected' }] }, [], 'u1').results.map(result => result?.status), [undefined, undefined, 'rejected']);
+  same('117: two wines with one name do not share a row', beforeSaving198({ wines: [{ nombre: 'Uno', productor: 'B', anada: 2018 }, { nombre: 'Uno', productor: 'B', anada: 2019 }], results: [] }, [mine('a', 'Uno', 'collection')], 'u1').results.map(result => result?.status), ['saved', undefined]);
+  same('117: names with commas, brackets and quotes', namesIn198(['Uno, el (bueno)', 'Dos "Alto"', 'Dos "Alto"']), '("Uno, el (bueno)","Dos \\"Alto\\"")');
+  same('117: what is said', [savedSaid198([], 1), savedSaid198([], 3), savedSaid198(['tasted'], 1), savedSaid198([undefined, 'collection', undefined], 3), savedSaid198(['tasted', 'wishlist'], 3), savedSaid198(['tasted', 'wishlist'], 2)],
+    ['Vino guardado en Por probar', '3 vinos guardados en Por probar', 'Ya lo tenías en Probados', '2 vinos guardados en Por probar. Otro ya lo tenías en casa', '1 vino guardado en Por probar. Otros 2 ya los tenías', 'Ya los tenías todos en Mis vinos']); }
 console.log(`ux198: ${count} comprobaciones correctas`);

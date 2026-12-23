@@ -122,6 +122,9 @@ import { recordOwnedScanHistory } from '@/utils/scanHistory';
 import { saveLabelBatch, type LabelSaveBatch, type LabelSaveCallback, type LabelSaveResult } from '@/utils/labelScanSave';
 import { openCamera133, openGallery168 } from '@/utils/nativeCamera133';
 import { dropFiles198, keepFiles198, readFiles198 } from '@/utils/keptFiles198';
+import { beforeSaving198, namesIn198, savedSaid198, type Mine198, type Place198 } from '@/utils/beforeSaving198';
+import { offline198 } from '@/utils/keptSession198';
+import { supabase } from '@/integrations/supabase/client';
 import { readingAge198 } from '@/utils/lastReading198';
 import { LastReadingCard198 } from '@/components/LastReading198';
 import { saveOwnWinePhoto133 } from '@/utils/ownWinePhoto133';
@@ -247,7 +250,7 @@ const MultiWineLabelScannerSession = ({ onExtractComplete }: MultiWineLabelScann
   const [saveResults, setSaveResults] = useState<Array<LabelSaveResult | undefined>>([]);
   const savingRef = useRef(false);
   const saveLifetime = useRef({ active: false, generation: 0 });
-  const batchRef = useRef<(LabelSaveBatch & { groups: ReturnType<typeof getConfirmableWineGroups> }) | null>(null);
+  const batchRef = useRef<(LabelSaveBatch & { groups: ReturnType<typeof getConfirmableWineGroups>; had198?: Array<Place198 | undefined> }) | null>(null);
   const [nativeResultView, setNativeResultView] = useState<NativeResultView>('scene');
   const cameraInputRef = useRef<HTMLInputElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -349,8 +352,8 @@ const MultiWineLabelScannerSession = ({ onExtractComplete }: MultiWineLabelScann
   const shelfAt198 = useRef<number | null>(null), keepShelf198 = useRef<(() => void) | null>(null);
   if (phase !== 'ready') shelfAt198.current = null;
   // Bottles already saved (from their sheet or all at once) are marked, so that coming back does not save them twice; with
-  // none left to save, nothing is kept. One whose saving was cut half-way is not marked: saved is only what is known to be.
-  const shelfSaved198 = () => ({ ...savedOne158, ...Object.fromEntries((batchRef.current?.groups ?? []).flatMap((group, index) => batchRef.current?.results[index]?.status === 'saved' ? group.regionIds.map(id => [id, 'wishlist' as const]) : [])) });
+  // none left to save, nothing is kept. One whose saving was cut half-way is not marked: it is looked for before saving it again.
+  const shelfSaved198 = () => ({ ...savedOne158, ...Object.fromEntries((batchRef.current?.groups ?? []).flatMap((group, index) => batchRef.current?.results[index]?.status === 'saved' ? group.regionIds.map(id => [id, batchRef.current?.had198?.[index] ?? 'wishlist'] as const) : [])) });
   keepShelf198.current = !isNative || isMatchrimFixtureQaEnabled || phase !== 'ready' || regions.length < 2 || !preview || !preparedSizeRef.current ? null : () => {
     const saved = shelfSaved198(), size = preparedSizeRef.current; if (!size) return;
     if (!regions.some(region => !saved[region.id] && (region.status === 'recognized' || region.status === 'uncertain'))) { void dropFiles198('shelf', user?.id ?? null); return; }
@@ -408,6 +411,7 @@ const MultiWineLabelScannerSession = ({ onExtractComplete }: MultiWineLabelScann
   // 136: an uncertain save outranks a rejection; the rejection message claims the rest was saved.
   const saveFailure = saveResults.find((result) => result && result.status !== 'saved' && result.status !== 'rejected')
     ?? saveResults.find((result) => result?.status === 'rejected');
+  const looksFirst198 = isNative && Boolean(user) && !isMatchrimFixtureQaEnabled && saveFailure?.status === 'ambiguous';
   // 160 (video of the 159): on a real phone the bottles of a shelf come back «uncertain» (name read on the label,
   // note estimated from the store), not «recognized»: the sheet only offered «Volver a la lista para guardar» and the
   // list had nothing to save. Those wines are saved from their sheet too, and the photo counts as done only when no
@@ -1199,11 +1203,22 @@ const MultiWineLabelScannerSession = ({ onExtractComplete }: MultiWineLabelScann
     savingRef.current = true;
     setSaving(true);
     setBatchLocked(true);
+    if (isNative && user && !isMatchrimFixtureQaEnabled) {
+      const stop = new AbortController(), timer = window.setTimeout(() => stop.abort(), 10_000), names = batch.wines.filter((_, index) => batch.results[index]?.status !== 'saved').map(wine => wine.nombre);
+      const mine = offline198() ? null : await supabase.from('user_wines').select('id,name,producer,vintage,status,rating').eq('user_id', user.id).filter('name', 'in', namesIn198(names)).limit(500).abortSignal(stop.signal)
+        .then(({ data, error }) => error ? null : data as Mine198[], () => null); window.clearTimeout(timer);
+      if (!isCurrent()) return;
+      if (!mine) { // nothing has been sent: the list can be corrected and saved again
+        savingRef.current = false; setSaving(false); const begun = batch.results.some(Boolean); if (!begun) { batchRef.current = null; setBatchLocked(false); }
+        toast.error(begun ? 'No hemos podido comprobar lo que falta. Prueba otra vez cuando tengas conexión.' : 'Todavía no se ha guardado: no hay conexión. Prueba otra vez en un momento.'); return; }
+      const before = beforeSaving198(batch, mine, user.id); batch.had198 = batch.wines.map((_, index) => batch.had198?.[index] ?? before.had[index]);
+      batch.results.splice(0, batch.results.length, ...before.results); setSaveResults([...batch.results]);
+    }
     const outcome = await saveLabelBatch(batch, onExtractComplete, isCurrent, () => setSaveResults([...batch.results]));
     if (isNative) batch.groups.forEach((group, index) => {
       const result = batch.results[index];
       const crop = regions.find(region => region.id === group.regionIds[0])?.cropDataUrl || (localBatch && batch.groups.length === 1 ? preview : null);
-      if (result?.status === 'saved') void saveOwnWinePhoto133(result.rowId, crop);
+      if (result?.status === 'saved' && !batch.had198?.[index]) void saveOwnWinePhoto133(result.rowId, crop);
     });
     if (!isCurrent()) return;
     savingRef.current = false;
@@ -1221,8 +1236,8 @@ const MultiWineLabelScannerSession = ({ onExtractComplete }: MultiWineLabelScann
     setConfirmed(true);
     keepShelf198.current?.();
     // 146: saved from the bottle's own sheet: the scan is over, so the camera screen comes back instead of «Lectura terminada · Vinos (1)».
-    if (closeAfterSave146.current) { closeAfterSave146.current = false; toast.success('Vino guardado en Por probar'); resetAfterSave146.current?.(); return; }
-    toast.success(isNative ? groups.length === 1 ? 'Vino guardado en Por probar' : `${groups.length} vinos guardados en Por probar` : `Lote confirmado: ${groups.length} referencias`);
+    if (closeAfterSave146.current) { closeAfterSave146.current = false; toast.success(savedSaid198(batch.had198 ?? [], 1)); resetAfterSave146.current?.(); return; }
+    toast.success(isNative ? savedSaid198(batch.had198 ?? [], groups.length) : `Lote confirmado: ${groups.length} referencias`);
   };
 
   const scanDiagnostics = <>
@@ -1712,7 +1727,7 @@ const MultiWineLabelScannerSession = ({ onExtractComplete }: MultiWineLabelScann
                       {isNative && savedOne158[group.regionIds[0]] && <span className="mt-1 flex items-center gap-1 text-xs font-semibold text-emerald-800" data-testid="row-saved158"><Check className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />{savedPlace158[savedOne158[group.regionIds[0]]]}</span>}
                       {batchLocked && savedIndex >= 0 && (
                         <span className="mt-1 block text-xs font-medium text-slate-700">
-                          {saveResult?.status === 'saved' ? (isNative ? 'Guardado en Por probar' : 'Guardado en Quiero Probar')
+                          {saveResult?.status === 'saved' ? (isNative ? batchRef.current?.had198?.[savedIndex] ? savedSaid198([batchRef.current.had198[savedIndex]], 1) : 'Guardado en Por probar' : 'Guardado en Quiero Probar')
                             : saveResult?.status === 'rejected' ? 'No guardado: rechazo'
                               : saveResult ? 'Guardado sin confirmar' : 'Pendiente de guardar'}
                         </span>
@@ -1764,6 +1779,7 @@ const MultiWineLabelScannerSession = ({ onExtractComplete }: MultiWineLabelScann
                   <div role="alert" className="border-l-4 border-amber-600 bg-amber-50 p-3 text-sm leading-6 text-amber-950">
                     {saveFailure.status === 'rejected'
                       ? `${saveResults.filter(result => result?.status === 'rejected').length === 1 ? 'Una referencia no se pudo guardar' : 'Algunas referencias no se pudieron guardar'}: sus datos no son válidos. El resto del lote se ha guardado; puedes reintentar las pendientes sin repetir las guardadas.`
+                      : looksFirst198 ? 'Se ha cortado la conexión y no sabemos si uno de los vinos se ha guardado. Vuelve a intentarlo: antes de guardarlo miramos si ya está.'
                       : 'No podemos confirmar el guardado de una referencia. Puede haberse guardado. Revisa tu Bodega antes de volver a escanear; no repetiremos esta inserción.'}
                   </div>
                 )}
@@ -1780,11 +1796,11 @@ const MultiWineLabelScannerSession = ({ onExtractComplete }: MultiWineLabelScann
                   type="button"
                   className="matchrim-pressable h-auto min-h-12 w-full gap-2 whitespace-normal bg-red-950 py-3 hover:bg-red-900"
                   onClick={() => void confirmBatch()}
-                  disabled={saving || confirmed || confirmableGroups.length === 0 || Boolean(saveFailure && saveFailure.status !== 'rejected')}
+                  disabled={saving || confirmed || confirmableGroups.length === 0 || Boolean(saveFailure && saveFailure.status !== 'rejected' && !looksFirst198)}
                 >
                   {saving ? <Loader2 aria-hidden="true" className="h-4 w-4 shrink-0 animate-spin motion-reduce:animate-none" />
                     : saveFailure ? <AlertTriangle aria-hidden="true" className="h-4 w-4 shrink-0" /> : <Check aria-hidden="true" className="h-4 w-4 shrink-0" />}
-                  {saving ? (isNative ? 'Guardando' : 'Guardando lote') : confirmed ? (isNative ? 'Guardado en Por probar' : 'Lote confirmado') : saveFailure?.status === 'rejected' ? 'Reintentar pendientes' : saveFailure ? 'Guardado sin confirmar'
+                  {saving ? (isNative ? 'Guardando' : 'Guardando lote') : confirmed ? (isNative ? 'Guardado en Por probar' : 'Lote confirmado') : saveFailure?.status === 'rejected' ? 'Reintentar pendientes' : saveFailure && looksFirst198 ? 'Guardar lo que falta' : saveFailure ? 'Guardado sin confirmar'
                     : isNative ? confirmableGroups.length === 1 ? 'Guardar este vino en Por probar' : `Guardar los ${confirmableGroups.length} vinos en Por probar`
                     : `Confirmar ${confirmableGroups.length} referencia${confirmableGroups.length === 1 ? '' : 's'}`}
                 </Button>}
