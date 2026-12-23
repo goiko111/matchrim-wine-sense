@@ -512,3 +512,33 @@ Al probarlo en el simulador salieron otras cinco cosas, arregladas:
 - Con la red lenta, Mis vinos enseñaba lo último cargado sin decir que estaba actualizando. Ahora lo dice a los 2,5 s.
 - Cerrar sesión sin red desde Perfil acababa en la pantalla de entrar en vez de en Inicio, y el aviso «Sesión cerrada» se borraba solo: la
   app limpia los avisos al cambiar de cuenta y este salía justo antes.
+
+## 199: que un dato roto no deje a nadie sin pantalla (23/12, desde las 12:00)
+
+Se probó rompiendo a propósito, dato a dato, lo que guarda el móvil, lo que llega de la cuenta y lo que contesta la red, y pasando por
+todas las pantallas después de cada rotura (`harness/headless/romper.mjs` y `red.mjs`: la misma app en un navegador sin pantalla).
+
+- **121. Una copia rota tiraba la pantalla y «Reintentar» volvía a caer en ella.** La única salida era borrar la app, con las cartas
+  guardadas dentro. Ahora se tiran las copias que se pueden volver a pedir (las de la tienda) y la pantalla se carga otra vez, sin que
+  la persona haga nada. Si no basta, van también las últimas listas de Mis vinos y de Inicio, salvo sin cobertura, porque entonces son
+  lo único que hay. Lo escrito o guardado por la persona no se toca nunca. Si aun así falla, se dice en llano («Esta pantalla ha
+  fallado. El fallo es nuestro…»), sin inglés ni código, con «Contarnos qué ha pasado», que abre un correo ya escrito
+  (`heal199`, `AppErrorBoundary`). Hay una segunda red de seguridad alrededor de la cuenta y el idioma: un fallo ahí dejaba la app en
+  blanco.
+- **122. El iPhone da cinco megas a la app, y ahí vive también la sesión.** Con muchas cartas guardadas (unas treinta de cien vinos) se
+  llenaban: la sesión renovada no cabía y la persona se quedaba fuera; el test sin cuenta se cortaba en la última pregunta. Ahora las copias
+  ceden el sitio a lo que importa, y las cartas guardadas llegan como mucho a tres megas: al pasarse se dice «No caben más cartas en
+  este iPhone. Quita alguna que ya no uses» (`room199`, `savedMenus162`).
+- **123. El día elegido se veía como el anterior en América.** Se guarda a medianoche de Greenwich y se enseñaba con el reloj del teléfono.
+  Corregido en la ficha, en el formulario y en el archivo de «Sacar mis vinos» (`day199`, comprobado en seis husos). Una carta guardada
+  el año pasado dice su año.
+- **124. Enviar un vino a alguien.** Estaba apuntado para probarlo desde el 17/12 y resulta que no existía en la app. «Enviar», arriba en las
+  dos fichas, abre la hoja del iPhone con el nombre, la añada, la bodega y la zona, «Me encantó» si es así, y la página pública de
+  Winerim de ese vino. Nunca van la nota, el precio, el sitio ni otra valoración, ni la página de otra añada (`shareWine199`).
+- **125.** Los grises de la letra pequeña pasan de 4,2 a más de 4,5 de contraste.
+- **126.** El iPad, que no se había mirado nunca: doce pantallas en vertical y apaisado. Nada se sale ni se corta; no se ha cambiado nada.
+
+El cambio de año se probó con el reloj de la app en el 2 de enero de 2027.
+
+Un lector independiente vio cuatro cosas, corregidas: sin cobertura se tiraban las listas de Mis vinos; «Enviar» podía enlazar la página de otra
+añada, o decir dos años si el nombre ya llevaba uno; y el aviso de un test sin guardar decía que se había repetido.
