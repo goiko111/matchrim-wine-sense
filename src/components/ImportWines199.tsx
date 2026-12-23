@@ -1,0 +1,73 @@
+import { useMemo, useRef, useState } from 'react';
+import { FileUp } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
+import { ratedWinesChanged168 } from '@/hooks/useRatedWines157';
+import { keepImport199, lastImport199, loadMine199, saveImport199, undoImport199 } from '@/services/saveImport199';
+import { columns199, drafts199, fresh199, merge199, MOST199, readFiles199, row199, scale199, winesIn199, type Columns199, type Draft199, type Field199, type Mine199, type Table199, type Where199 } from '@/utils/importWines199';
+
+const RATING = { love: 'Me encantó', ok: 'Correcto', not_for_me: 'No me gustó' } as const, SCALE = { 5: ['4 estrellas', '3'], 10: ['un 8', 'un 6'], 20: ['16 puntos', '12'], 100: ['90 puntos', '80'] } as const;
+const ASKED: ReadonlyArray<[Field199, string]> = [['name', 'Vino'], ['producer', 'Bodega'], ['vintage', 'Añada'], ['rating', 'Mi valoración'], ['note', 'Mi nota'], ['quantity', 'Botellas en casa'], ['region', 'Zona']];
+const FAILED = { empty: 'Ese archivo no trae una lista de vinos.', excel: 'Es un archivo de Excel o de Numbers. Ábrelo, expórtalo como CSV y elige ese.', zip: 'No hemos podido abrir ese .zip. Tócalo en Archivos para descomprimirlo y elige el archivo de dentro.', big: 'Ese archivo es demasiado grande para ser una lista de vinos.',
+  net: 'Hace falta conexión para ver qué vinos tienes ya. No se ha guardado nada.' } as const;
+const some = (count: number, one = 'vino', many = 'vinos') => `${count.toLocaleString('es-ES')} ${count === 1 ? one : many}`;
+const picker = 'block min-h-[48px] w-full min-w-0 rounded-xl border border-stone-300 bg-white px-3 text-base text-stone-900';
+type Step199 = { at: 'idle' | 'reading' | 'seen' } | { at: 'failed'; why: keyof typeof FAILED } | { at: 'saving'; done: number; total: number } | { at: 'cut'; left: number } | { at: 'saved'; ids: string[]; had: number } | { at: 'undoing'; ids: string[] } | { at: 'undone'; count: number } | { at: 'stuck'; ids: string[] } | { at: 'sure'; ids: string[] };
+
+/** 199: the wines the person keeps in Vivino, in CellarTracker, in a spreadsheet or in this app's own file. */
+export const ImportWines199 = ({ ownerId, onChanged }: { ownerId: string; onChanged: () => void }) => {
+  const navigate = useNavigate(), input = useRef<HTMLInputElement>(null), [step, setStep] = useState<Step199>({ at: 'idle' }), [tables, setTables] = useState<Table199[]>([]), [columns, setColumns] = useState<Columns199[]>([]), [mine, setMine] = useState<Mine199[]>([]), [loose, setLoose] = useState<Where199 | 'skip' | ''>(''), brought = useRef<string[]>([]);
+  const last = step.at === 'idle' || step.at === 'failed' ? lastImport199(ownerId) : [];
+  const all = useMemo(() => merge199(tables.map((table, index) => drafts199(table, columns[index]))), [tables, columns]);
+  const plan = (have: readonly Mine199[]) => { const { fresh, had } = fresh199(all, have), unsaid = fresh.filter(wine => !wine.where), put = loose || (all.some(wine => wine.where) ? 'skip' : 'wishlist');
+    const list: Array<[Draft199, Where199]> = fresh.flatMap((wine): Array<[Draft199, Where199]> => wine.where ? [[wine, wine.where]] : put === 'skip' ? [] : [[wine, put]]); return { had, unsaid, put, list: list.slice(0, MOST199), more: Math.max(0, list.length - MOST199) }; };
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const read = useMemo(() => plan(mine), [all, mine, loose]);
+  const pick = async (files: File[]) => { if (!files.length) return; setStep({ at: 'reading' }); setLoose(''); brought.current = [];
+    const result = await readFiles199(files).catch(() => ({ ok: false as const, why: 'empty' as const })); if (result.ok === false) { setStep({ at: 'failed', why: result.why }); return; }
+    const kept = winesIn199(result.tables); try { setMine(await loadMine199(ownerId)); } catch { setStep({ at: 'failed', why: 'net' }); return; } setTables(kept); setColumns(kept.map(columns199)); setStep({ at: 'seen' }); };
+  // After a cut nobody knows how many arrived: what is there is looked at first, or some would be there twice.
+  const save = async () => { const before = step; let list = read.list; setStep({ at: 'saving', done: 0, total: list.length }); if (before.at === 'cut') { try { const have = await loadMine199(ownerId); setMine(have); list = plan(have).list; } catch { setStep(before); return; } }
+    const now = Date.now(), rows = list.map(([wine, where], index) => row199(wine, ownerId, where, new Date(now - index * 1000).toISOString())); setStep({ at: 'saving', done: 0, total: rows.length });
+    const result = await saveImport199(rows, done => setStep({ at: 'saving', done, total: rows.length })); brought.current = [...brought.current, ...result.ids]; keepImport199(ownerId, brought.current); ratedWinesChanged168(); onChanged();
+    if (result.left) { const again = await loadMine199(ownerId).catch(() => null); if (again) setMine(again); setStep({ at: 'cut', left: result.left }); } else setStep({ at: 'saved', ids: brought.current, had: result.had }); };
+  const undo = async (ids: string[]) => { setStep({ at: 'undoing', ids }); const left = await undoImport199(ownerId, ids); keepImport199(ownerId, left); ratedWinesChanged168(); onChanged(); setStep(left.length ? { at: 'stuck', ids: left } : { at: 'undone', count: ids.length }); };
+  const choose = (table: number, field: Field199, value: string) => { setLoose(''); setColumns(current => current.map((item, index) => index === table ? { ...item, [field]: value === '' ? undefined : [Number(value)] } : item)); };
+  const known = tables.length > 0 && columns.some(item => item.name), scored = tables.flatMap((table, index) => columns[index].rating && read.list.some(([wine]) => wine.rating) ? [scale199(table, columns[index])] : [])[0];
+  const tally = ([['tasted', 'probado', 'probados'], ['collection', 'en casa', 'en casa'], ['wishlist', 'por probar', 'por probar']] as const).flatMap(([where, one, many]) => { const count = read.list.filter(item => item[1] === where).length; return count ? [some(count, one, many)] : []; }).join(' · ');
+  return <section className="mt-6 border-t border-stone-200 pt-3" data-testid="import-wines199" aria-label="Traer mis vinos">
+    <input ref={input} type="file" multiple className="sr-only" tabIndex={-1} aria-hidden="true" accept=".csv,.tsv,.txt,.zip,.xlsx,.xls,.numbers,text/csv,text/plain,application/zip" onChange={event => { const files = [...(event.target.files ?? [])]; event.target.value = ''; void pick(files); }} />
+    {step.at === 'idle' || step.at === 'reading' || step.at === 'failed' || step.at === 'undone' ? <>
+      <button type="button" className="flex min-h-[44px] w-full items-center gap-2 text-left text-sm font-semibold text-red-900 disabled:opacity-60" disabled={step.at === 'reading'} onClick={() => input.current?.click()}><FileUp aria-hidden="true" className="shrink-0" style={{ width: 18, height: 18 }} />Traer mis vinos de Vivino, de otra app o de una hoja</button>
+      <p role="status" className="text-xs leading-5 text-stone-500">{step.at === 'reading' ? 'Leyendo tus vinos…' : step.at === 'failed' ? FAILED[step.why] : step.at === 'undone' ? `Hecho: ${some(step.count, 'vino quitado', 'vinos quitados')}. Los que ya tenías siguen igual.` : 'Primero ves lo que hemos entendido. No se guarda nada hasta que digas que sí.'}</p>
+      <details className="text-sm leading-6 text-stone-700"><summary className="flex min-h-[44px] cursor-pointer items-center text-xs font-semibold text-stone-600 underline underline-offset-2">Cómo sacarlos de Vivino</summary>
+        <ol className="mb-2 list-decimal space-y-1 pl-5"><li>En un ordenador, entra en vivino.com con tu cuenta.</li><li>Toca tu foto › Settings › Account Management › Start an export.</li><li>Te da un archivo .zip. Pásalo a este iPhone (correo, AirDrop o iCloud) y elígelo aquí tal cual.</li></ol>
+        <p className="mb-2">También vale lo que exporta CellarTracker, una hoja guardada como CSV con una columna «Vino», o el archivo que sacas de Matchrim.</p></details>
+      {last.length > 0 && <button type="button" className="min-h-[44px] text-left text-xs font-semibold text-stone-600 underline underline-offset-2" onClick={() => setStep({ at: 'sure', ids: last })}>Quitar {last.length === 1 ? 'el vino' : `los ${last.length.toLocaleString('es-ES')} vinos`} que trajiste de un archivo</button>}</>
+    : <div className="space-y-3 rounded-2xl bg-white p-4 text-base leading-6 text-stone-800 shadow-sm [html.matchrim-accessibility-text_&]:p-[12px]" data-testid="import-seen199">
+      {step.at === 'seen' || step.at === 'cut' ? <>
+        <h3 className="text-lg font-semibold leading-7 text-stone-950">{!known ? 'No sabemos qué columna es el vino' : all.length ? `${some(all.length)} en ${tables.length > 1 ? `${tables.length} archivos` : 'tu archivo'}` : 'No hay ningún vino en ese archivo'}</h3>
+        {step.at === 'cut' && <p role="alert" className="font-semibold text-red-900">Se ha cortado: {some(step.left, 'vino no se ha guardado', 'vinos no se han guardado')}. Los demás ya están en Mis vinos. Sigue cuando tengas conexión.</p>}
+        {read.more > 0 && <p>De una vez caben {MOST199.toLocaleString('es-ES')}. Los otros {read.more.toLocaleString('es-ES')} los puedes traer después con el mismo archivo.</p>}
+        {read.had > 0 && <p>{read.had === all.length ? 'Ya los tienes todos en Mis vinos.' : read.had === 1 ? 'Uno ya lo tienes: se queda como está.' : `${read.had.toLocaleString('es-ES')} ya los tienes: se quedan como están.`}</p>}
+        {read.unsaid.length > 0 && <label className="block space-y-1"><span className="block">{!all.some(wine => wine.where) ? 'El archivo no dice si los has probado. ¿Dónde los ponemos?' : `${some(read.unsaid.length, 'vino está', 'vinos están')} sin valorar. ¿Qué hacemos con ${read.unsaid.length === 1 ? 'él' : 'ellos'}?`}</span>
+          <select className={picker} value={read.put} data-testid="import-loose199" onChange={event => setLoose(event.target.value as Where199 | 'skip')}><option value="skip">No traerlos</option><option value="wishlist">Ponerlos en Por probar</option><option value="tasted">Ponerlos en Probados</option><option value="collection">Los tengo en casa</option></select></label>}
+        {read.list.length > 0 && <><p className="font-semibold text-stone-950" data-testid="import-tally199">{tally}</p>
+          {scored && <p className="text-sm leading-6 text-stone-600">Aquí hay tres valoraciones: {SCALE[scored][0]} o más pasa a «Me encantó»; desde {SCALE[scored][1]}, a «Correcto»; menos, a «No me gustó».</p>}
+          <div><p className="text-sm font-semibold text-stone-600">Así los hemos leído</p><ul className="divide-y divide-stone-200" data-testid="import-sample199">{read.list.slice(0, 4).map(([wine], index) => <li key={index} className="py-2 [overflow-wrap:anywhere]"><span className="font-semibold text-stone-950">{wine.name}</span>
+            <span className="block text-sm leading-5 text-stone-600">{[wine.producer, wine.vintage, wine.region, wine.rating && RATING[wine.rating], wine.quantity && some(wine.quantity, 'botella', 'botellas'), wine.note && 'con nota'].filter(Boolean).join(' · ')}</span></li>)}</ul></div></>}
+        <details open={!known || undefined}><summary className="flex min-h-[44px] cursor-pointer items-center text-sm font-semibold text-stone-700 underline underline-offset-2">¿Algo está donde no toca? Cámbialo</summary>
+          {tables.map((table, at) => <fieldset key={at} className="mb-3 grid grid-cols-1 gap-2 sm:grid-cols-2"><legend className="text-sm font-semibold text-stone-600 [overflow-wrap:anywhere]">{tables.length > 1 ? table.file : 'Columnas del archivo'}</legend>
+            {ASKED.map(([field, label]) => <label key={field} className="block min-w-0 text-sm text-stone-700">{label}<select className={picker} value={columns[at][field]?.[0] ?? ''} onChange={event => choose(at, field, event.target.value)}><option value="">Ninguna</option>{table.headers.map((head, index) => <option key={index} value={index}>{head || `Columna ${index + 1}`}</option>)}</select></label>)}</fieldset>)}</details>
+        <div className="grid gap-2">{read.list.length > 0 && <button type="button" className="min-h-[48px] rounded-full bg-red-900 px-4 py-2 text-base font-semibold text-white" data-testid="import-save199" onClick={() => void save()}>{step.at === 'cut' ? 'Seguir' : 'Traer'}: {some(read.list.length)}</button>}
+          <button type="button" className="min-h-[48px] rounded-full border border-stone-300 px-4 py-2 text-base font-semibold text-stone-800" onClick={() => setStep({ at: 'idle' })}>{read.list.length ? step.at === 'cut' ? 'Dejarlo así' : 'No traer nada' : 'Cerrar'}</button></div></>
+      : step.at === 'saving' ? <p role="status">Guardando… {step.done.toLocaleString('es-ES')} de {some(step.total)}</p>
+      : step.at === 'undoing' ? <p role="status">Quitando los vinos del archivo…</p>
+      : step.at === 'sure' ? <><p>{step.ids.length === 1 ? 'Se quita el vino que trajiste' : `Se quitan los ${step.ids.length.toLocaleString('es-ES')} vinos que trajiste`} de un archivo, con lo que hayas apuntado después. No se puede recuperar.</p>
+        <div className="grid gap-2"><button type="button" className="min-h-[48px] rounded-full bg-red-900 px-4 text-base font-semibold text-white" onClick={() => void undo(step.ids)}>Quitarlos</button><button type="button" className="min-h-[48px] rounded-full border border-stone-300 px-4 text-base font-semibold text-stone-800" onClick={() => setStep({ at: 'idle' })}>Dejarlos</button></div></>
+      : step.at === 'stuck' ? <><p role="alert">Quedan {some(step.ids.length)} por quitar. Comprueba la conexión.</p><button type="button" className="min-h-[48px] w-full rounded-full border border-stone-300 px-4 text-base font-semibold text-stone-800" onClick={() => void undo(step.ids)}>Volver a intentarlo</button></>
+      : step.at === 'saved' ? <><p role="status" className="font-semibold text-stone-950">Listo: {some(step.ids.length, 'vino traído', 'vinos traídos')} a Mis vinos.</p>
+        <div className="grid gap-2"><button type="button" className="min-h-[48px] rounded-full bg-red-900 px-4 text-base font-semibold text-white" onClick={() => { const first = (['tasted', 'collection', 'wishlist'] as const).find(where => read.list.some(item => item[1] === where)) ?? 'tasted'; setStep({ at: 'idle' }); navigate(`/my-wines/${first}`); window.scrollTo(0, 0); }}>Verlos</button>
+          <button type="button" className="min-h-[48px] rounded-full border border-stone-300 px-4 text-base font-semibold text-stone-800" data-testid="import-undo199" onClick={() => void undo(step.ids)}>Deshacer: quitar los que acabo de traer</button></div></> : null}
+    </div>}
+  </section>;
+};

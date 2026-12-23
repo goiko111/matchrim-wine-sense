@@ -1,6 +1,6 @@
 // 198: what a person has half written, or was looking at, stays on this phone for their account until it is finished:
 // a note, the taste test, the last list of «Mis vinos». Everything goes when the account changes (matchrimLocalOwner).
-export const DRAFT_PREFIXES198 = ['matchrim.note_draft198.', 'matchrim.quiz_progress198.', 'matchrim.cellar198.', 'matchrim.last_reading198.'] as const;
+export const DRAFT_PREFIXES198 = ['matchrim.note_draft198.', 'matchrim.quiz_progress198.', 'matchrim.cellar198.', 'matchrim.last_reading198.', 'matchrim.import199.'] as const;
 type Kind198 = 'note_draft198' | 'quiz_progress198' | 'cellar198';
 const KEY = (kind: Kind198, owner: string | null, id = '') => `matchrim.${kind}.${owner ?? 'anon'}${id ? `.${id}` : ''}`;
 const put = (key: string, value: unknown) => { try { globalThis.localStorage?.setItem(key, JSON.stringify(value)); return true; } catch { return false; } };

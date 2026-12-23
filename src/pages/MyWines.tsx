@@ -4,6 +4,7 @@ import { useCallback, useState, useEffect, useLayoutEffect, useMemo, useRef, typ
 import { confirm135 } from '@/utils/nativeConfirm135';
 import { CellarOpenSoon191 } from '@/components/CellarOpenSoon191';
 import { ExportWines191 } from '@/components/ExportWines191';
+import { ImportWines199 } from '@/components/ImportWines199';
 import { MoreWines199, STEP199 } from '@/components/MoreWines199';
 import { allRows199 } from '@/utils/allRows199';
 import { CellarTwin191 } from '@/components/CellarTwin191';
@@ -2561,6 +2562,7 @@ const MyWinesForOwner = () => {
               <p className="text-sm leading-6 text-stone-600">{cellarProfile?.note || 'Cargando tu perfil.'}</p>
               <Button type="button" variant="outline" className="mt-3 min-h-11" onClick={() => navigate('/profile')}>Ver mi perfil</Button>
             </details>}
+            {isNative && user && <ImportWines199 key={`import-${user.id}`} ownerId={user.id} onChanged={() => { void loadWines(); }} />}
             {isNative && user && <ExportWines191 key={user.id} ownerId={user.id} />}
         </div>
 
