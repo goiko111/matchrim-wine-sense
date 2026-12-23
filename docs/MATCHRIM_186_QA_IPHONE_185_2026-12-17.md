@@ -421,3 +421,16 @@ Dos hilos salidos de la 197: qué escribe quien no conoce ningún vino, y dónde
 - **96. Corregir solo la añada de una etiqueta ya no borra la zona, el país y las uvas** que la propia etiqueta decía. El resto se corrige en la ficha guardada (95).
 - **97. «¿No es este vino? Quitar estos datos»** en la ficha guardada: desaparecen los datos, la foto y la estimación de Winerim, y ese vino deja de afinar el perfil. Se puede deshacer, y corregir el vino lo busca otra vez. De paso, la ficha abre la fila de la tienda desde la que se guardó (se anotaba y no se leía).
 - **98. El vino rechazado en Escanear se olvida en Inicio**, que seguía preguntando «¿Te gustó?».
+
+### 99–109: lo escrito no se pierde, un desliz se deshace y sin cobertura se ve lo último
+
+Un lector recorrió el código con tres preguntas: qué texto a medias se pierde, qué no se puede deshacer y qué pasa en un sótano.
+
+- **99. «Mi nota» se guarda sola al cerrar la ficha** (o al valorar, que cambia el vino de sección). Si no hay red, queda escrita en la ficha con «La dejaste sin guardar». «Corregir» a medias se retoma mientras la app siga abierta.
+- **100. Botellas: «Tienes 3 botellas · Cambiar»**, con más y menos. La última que se bebe se puede deshacer desde el aviso.
+- **101. Un pulgar sin querer en «Por probar» se deshace** desde el aviso (9 segundos, también desde otra pantalla): vuelve sin valorar y a su sección. Más tarde, sin valoración, «Aún no lo he probado» en «Más opciones».
+- **102. Mis vinos se abre con lo último que cargó** (hasta 200 vinos por sección, 30 días, solo de esa cuenta y se borra al cerrar sesión). Sin red, o con red mala, lo dice y ofrece «Actualizar» en vez de 30 segundos de espera y un error. Mientras no contesta el servidor no deja cambiar nada: podría pisar algo más nuevo.
+- **103. El test a medias se retoma** por su pregunta durante una semana. **104.** Terminado sin red, «Guardar otra vez»; antes mira si ya se había guardado.
+- **105. La pregunta de borrar dice qué vino es y qué se pierde** («tu valoración, tu nota y tus botellas»).
+- **106. Sin conexión, «Tu último escaneo» lo dice**; antes abría «Añadir a mano» como si el vino no existiera. **107.** Si «¿Te gustó?» no se guarda, los pulgares siguen ahí.
+- **108. «Empezar otra conversación» se deshace** desde el aviso. **109.** Un doble toque en «Quitar» ya no borra una carta, y dice cuántos vinos se pierden.
