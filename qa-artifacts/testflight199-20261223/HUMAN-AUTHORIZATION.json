@@ -1,0 +1,32 @@
+{
+  "build": 199,
+  "sourceCommit": "57b647643188ab0894ab9aa1995a33eee2d4f574",
+  "privateBetaOnly": true,
+  "humanExplicitUpload": true,
+  "knownLimitationsAccepted": true,
+  "exactHumanReply": "Sí, sin preguntar",
+  "questionAnswered": "«¿Subo las builds de Matchrim a TestFlight sin preguntarte cuando pasen las pruebas («Sí, sin preguntar») o prefieres que te pregunte cada una («Pregúntame cada build»)?» — the message before it said that with a yes to both things (uploading builds and deploying server functions without asking once the checks pass) builds would be uploaded when their QA finished, with a notice afterwards.",
+  "humanRequestDate": "2026-12-10",
+  "standingAuthorization": "Autonomy level 2 chosen by the owner on 2026-12-10 and confirmed in this session with the reply quoted above: Matchrim builds go to TestFlight without asking once the checks pass, with a notice afterwards. On 2026-12-23, after installing the 196, the owner wrote: «ya puedes revisar la 196 en mi movil / si tuvieras que trabajar hasta las 16 h sin parar que harías?». That message does not mention the 199: its upload rests on the standing authorization.",
+  "acceptanceBasis": "candidate199-r2 (57b6476) passed prepare, compile, native QA (r433, r434, r435, r436) and the signed archive199-r2. Over the binary, on the one simulator the owner allows: 52 batteries at normal text and 14 at the largest text, all passing. Two of them needed a repeat: the restaurant one had found menus left by an earlier battery and showed that «Empezar de cero» stays on the third step (an old fault, fixed on the branch for the 200; 9 of 9 going back to the first step by hand), and ux198c ran out of time twice on a loaded Mac and passed 31 of 31 with a longer limit. One more, lleno, fills the storage in a way that only works in the desktop browser (9 of 9 there, 6 of 9 inside the app); inside the app its place is taken by llenoreal, 5 of 5. The file picker and the share sheet were opened by hand on the binary. Repository checks: check-matchrim-ux199 (58 assertions), check-matchrim-import199 (43 assertions) and check-matchrim-ux198 (135 assertions). Three independent readings of the change; every finding fixed. The 302 repository checks that mention the changed files: no new failure.",
+  "productChangeFrom198": "Bring your wines, find your own ones, and a broken datum never leaves anybody without a screen. My wines can be filled from the file Vivino gives (as it is, zipped), from CellarTracker, from a spreadsheet or from this app's own file: the person sees first what was understood and nothing is saved until they say so; wines they already have stay as they are; imported ratings do not change the taste profile; it goes on while they use another tab, a cut can be resumed without repeating any, and the wines of a file can be taken away together, saying how many. Searching, from Home or My wines, shows first the wines the person already has, with their bottles and rating, and opens their sheet. A cellar of more than a thousand wines is seen and counted whole, and opens quickly. A wine can be sent to someone with the phone's own sheet: name, vintage, winery, zone and its public Winerim page, never the note, the price, the place or a bad rating. If something kept on the phone is broken it is dropped and the screen loads again by itself; if the failure stays it is told in plain words. When the phone's room for the app is full, copies give way to the session and to what the person saves. The chosen day is the same one everywhere (it was the day before in America). A list asked for just before saving no longer hides for half a minute what was just saved. Joining two entries of the same wine keeps what is the person's. At the largest text the scan drawing, the menu notices and the import panel fit the screen.",
+  "limits": [
+    "No web publication",
+    "No additional paid calls or budget",
+    "No claim that upload receipt proves installability",
+    "Internal/private TestFlight only; no external review submission"
+  ],
+  "knownLimitations": [
+    "The changes of the 197, the 198 and the 199 were seen only in the simulator; the 196 was reviewed on the owner's iPhone on 2026-12-23",
+    "The Vivino and CellarTracker files were written for the test from the formats those services document, not exported from a real account",
+    "An Excel or Numbers file is not read: the app says to export it as CSV",
+    "A rating given to a wine saved from the search does not teach the taste profile: only bottles identified by the camera do. Found on 2026-12-23 after this build was compiled; fixed on the branch for the 200",
+    "What opens at the foot of some screens stays under the tab bar until the person scrolls; fixed on the branch for the 200",
+    "The first search of a zone or kind takes 5 to 8 seconds in the public store; afterwards it is kept on the phone",
+    "The searches by taste depend on Winerim having the tasting data of the wine",
+    "The public Winerim page of a wine has no preview picture when it is sent by message",
+    "The answers of aiRIM with the person's own wines were not checked with the real model (no paid calls)",
+    "With the tannin-not-applicable rule (decision 145) whites, rosés and sparkling score high for people who rejected them; product decision pending",
+    "Checks that already failed before still fail"
+  ]
+}
