@@ -10,7 +10,8 @@ import { CellarWineAffinity } from '@/components/CellarWineAffinity';
 import { NativeCellarToolbar98 } from '@/components/NativeCellarToolbar98';
 import { NativeCellarSearch187 } from '@/components/NativeCellarSearch187';
 import { CellarIdentity198 } from '@/components/CellarIdentity198';
-import { ownUpdate198, rejectWinerim198, winerimRejected198 } from '@/utils/ownIdentity198';
+import { ownUpdate198 } from '@/utils/ownIdentity198';
+import { rejectWinerim198, teachesAgain198, winerimRejected198 } from '@/utils/rejectedSheet198';
 import { CellarVintage187 } from '@/components/CellarVintage187';
 import { SavedMenus162 } from '@/components/SavedMenus162';
 import { CellarEvolution164 } from '@/components/CellarEvolution164';
@@ -674,7 +675,7 @@ const MyWinesForOwner = () => {
 	      if (error) throw error;
 	      setLearningWines(((data as LearningWine[]) || []).map((wine) => ({
 	        ...wine,
-	        sensory_attributes: (isNative && (winerimRejected198(wine as unknown as UserWine) || !readCellarSensoryEvidence(wine, true))) || (readMenuPrice(wine.place_details, null) && !hasStoredMenuCatalogEvidence(wine.place_details))
+	        sensory_attributes: (isNative && !readCellarSensoryEvidence(wine, true)) || (readMenuPrice(wine.place_details, null) && !hasStoredMenuCatalogEvidence(wine.place_details))
             ? null : normalizeSensoryAttributesTo5(wine.sensory_attributes),
 	        use_for_profile_training: wine.use_for_profile_training && (!readMenuPrice(wine.place_details, null)
             || hasStoredMenuCatalogEvidence(wine.place_details)),
@@ -1040,7 +1041,8 @@ const MyWinesForOwner = () => {
     };
   };
 
-  const resolveCellarWine = async (wine: UserWine, phase: 'saved' | 'first_verified' = 'first_verified') => {
+  const resolveCellarWine = async (wine: UserWine, phase: 'saved' | 'first_verified' = 'first_verified', quiet198 = false) => {
+    if (winerimRejected198(wine)) { toast.info('Has quitado los datos de Winerim de este vino. Corrige el nombre o la bodega y lo buscamos otra vez.'); return; }
     const action = beginWineAction(wine.id);
     if (!action) return;
     try {
@@ -1068,7 +1070,7 @@ const MyWinesForOwner = () => {
       const evidence = verified ? savedDetails?.bodega_sensory_evidence ?? null
         : catalog?.id && attributes ? makeCellarCatalogEvidence(wine, catalog.id, attributes) : null;
       if (!evidence || !attributes) {
-        toast.info('Vino guardado. No encontramos una ficha sensorial completa y verificable; afinidad pendiente.');
+        if (!quiet198) toast.info('Vino guardado. No encontramos una ficha sensorial completa y verificable; afinidad pendiente.');
         return;
       }
       const controller = new AbortController();
@@ -1103,7 +1105,7 @@ const MyWinesForOwner = () => {
     } catch (error) {
       if (action.isCurrent()) {
         console.error('Error verifying cellar sensory record:', error);
-        toast.error('El vino sigue guardado. No se pudo verificar su ficha; puedes reintentarlo.');
+        if (!quiet198) toast.error('El vino sigue guardado. No se pudo verificar su ficha; puedes reintentarlo.');
       }
     } finally {
       action.finish();
@@ -1309,11 +1311,11 @@ const MyWinesForOwner = () => {
     try {
       const wine = wines.find(w => w.id === wineId);
       if (!wine) throw new Error('Wine unavailable for rating');
-      const hasSensoryAttributes = Boolean(normalizeSensoryAttributesTo5(wine.sensory_attributes));
+      const rejected198 = isNative && winerimRejected198(wine), hasSensoryAttributes = !rejected198 && Boolean(normalizeSensoryAttributesTo5(wine.sensory_attributes));
       const priorDetails = wine.place_details && typeof wine.place_details === 'object' && !Array.isArray(wine.place_details)
         ? wine.place_details : {};
       const excluded = priorDetails.matchrim_training_policy === 'excluded'
-        || (Boolean(wine.rating) && wine.use_for_profile_training === false);
+        || (!rejected198 && Boolean(wine.rating) && wine.use_for_profile_training === false);
       
       const updateData: {
         rating: typeof rating;
@@ -1753,9 +1755,14 @@ const MyWinesForOwner = () => {
       return twin && <CellarTwin191 wine={wine} twin={twin} busy={savingWineActions.has(wine.id)} onMerge={() => void handleMerge191(wine)} />; })(),
     extra: wine.menu_price_view ? <div role="group" aria-label={`Precio de carta de ${wine.name}`} className="space-y-1 text-xs leading-5 text-stone-600">
       {wine.menu_price_view.lines.map((line, index) => <p key={index} className="break-words">{line}</p>)}</div> : null,
-    fix: <CellarIdentity198 wine={wine} busy={savingWineActions.has(wine.id)} onSave={({ identity, type, store }) => saveOwn198(wine.id, row => ({ ...ownUpdate198(row, identity, type, store) }), 'Datos corregidos')} />,
+    fix: <CellarIdentity198 wine={wine} busy={savingWineActions.has(wine.id)} onSave={async ({ identity, type, store }) => {
+      let next: UserWine | null = null, again = false;
+      const done = await saveOwn198(wine.id, row => { const update = ownUpdate198(row, identity, type, store); again = 'sensory_attributes' in update || Boolean(store); next = { ...row, ...update } as UserWine; return { ...update }; }, 'Datos corregidos');
+      // The wine it really is may have its own verified sheet: it is looked for at once, without a word if there is none.
+      if (done && again && next) void resolveCellarWine(normalizeUserWine(next), 'first_verified', true);
+      return done; }} />,
     busy198: savingWineActions.has(wine.id),
-    onWinerim198: off => { void saveOwn198(wine.id, row => ({ place_details: rejectWinerim198(row, row.place_details, off), ...(off ? { use_for_profile_training: false } : {}) }), off ? 'Datos quitados' : 'Datos de vuelta'); },
+    onWinerim198: off => { void saveOwn198(wine.id, row => ({ place_details: rejectWinerim198(row, row.place_details, off), use_for_profile_training: !off && teachesAgain198(row) }), off ? 'Datos quitados' : 'Datos de vuelta'); },
     more: <div className="grid gap-2 pb-2">
       <Button type="button" variant="outline" className="h-auto min-h-11 justify-start gap-2 whitespace-normal py-2" onClick={() => askAiRimAboutWine(wine, 'dish')}>
         <Utensils className="h-4 w-4 shrink-0" aria-hidden="true" />{'Qu\u00e9 comer con este vino'}</Button>

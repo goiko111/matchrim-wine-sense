@@ -643,7 +643,7 @@ const WineMenuScannerSession = ({
   // photos, because the person's profile is only loaded by a scan. Opening a saved list loads it too, and the notes
   // and bottle photos are worked out again from the lines kept.
   const openSaved163 = (menu: SavedMenu162, saved = true) => {
-    const kept = menu.wines as unknown as ScannedWine[];
+    const kept = menu.wines as unknown as ScannedWine[]; readAt198.current = saved ? null : menu.at;
     resetEstimates139(); setOpened163(saved ? menu : null); setKept198(null); setChanged198(false); setFailed198(false); setScannedWines(kept.map(withoutChoice197)); setHasProfile(true);
     // 197: what the person said about a line comes back with it and is not looked up again.
     const said = kept.flatMap(wine => { const choice = choiceOf197(wine); return choice ? [{ key: menuLineKey139(wine), choice }] : []; });
@@ -696,12 +696,13 @@ const WineMenuScannerSession = ({
   const menu198 = opened163 ?? kept198, signed198 = isNative && scannedWines.length ? menuSignature197(said197.slice(0, 300)) : '';
   const stale198 = Boolean(menu198 && signed198 && signed198 !== menuSignature197(menu198.wines as unknown as ScannedWine[])), added198 = Boolean(menu198 && Math.min(300, said197.length) > menu198.wines.length);
   // 198: a list read and not saved waits on this phone for a day, corrections included.
-  const owner198 = useRef(user?.id ?? null), write198 = useRef<(() => void) | null>(null);
+  const owner198 = useRef(user?.id ?? null), readAt198 = useRef<number | null>(null), write198 = useRef<(() => void) | null>(null);
+  if (!scannedWines.length || loading) readAt198.current = null;
   write198.current = !signed198 || loading || owner198.current !== (user?.id ?? null) || isMatchrimFixtureQaEnabled ? null : menu198 ? !stale198 || added198 || failed198 ? null : () => {
     const done = saveMenu162(owner198.current, menu198.place, said197 as unknown as Record<string, unknown>[], menu198.at, menu198.id);
     if (!done) { setFailed198(true); return; }
     if (opened163) setOpened163(done); else setKept198(done); setChanged198(true);
-  } : () => keepReading198('wine-menu', owner198.current, said197.slice(0, 300).map(wine => { const { posicion: _p, pagina141: _g, ...line } = wine as ScannedWine & { pagina141?: number }; return line; }));
+  } : () => keepReading198('wine-menu', owner198.current, said197.slice(0, 300).map(wine => { const { posicion: _p, pagina141: _g, ...line } = wine as ScannedWine & { pagina141?: number }; return line; }), readAt198.current ??= Date.now());
   useEffect(() => { const timer = window.setTimeout(() => write198.current?.(), editingWineIndex === null ? 0 : 900); return () => window.clearTimeout(timer); }, [signed198, stale198, added198, failed198, loading, editingWineIndex]);
   useEffect(() => () => write198.current?.(), []); // leaving while still typing
   const lastMenu198 = useMemo(() => isNative && scannedWines.length === 0 ? readReading198<Record<string, unknown>[]>('wine-menu', user?.id ?? null, data => Array.isArray(data) && data.length > 0 && data.every(wine => Boolean(wine) && typeof (wine as ScannedWine).nombre === 'string')) : null, [isNative, scannedWines.length, user?.id]);

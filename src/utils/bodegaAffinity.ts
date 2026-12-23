@@ -5,6 +5,7 @@ import type { ScanProfileSnapshot } from './scanProfile';
 import type { MatchrimProfileLike } from './matchrimPassport';
 import type { TrainableWine } from './matchrimLearning';
 import type { WineAttributeInput } from './wineAffinityExplanation';
+import { winerimRejected198 } from './rejectedSheet198';
 import { calculateLocalMatchrimAffinity, currentLocalAffinityModel187, normalizeWineAttributesForInsight } from './wineAffinityExplanation';
 
 export interface CellarAffinityWine {
@@ -74,7 +75,7 @@ export const makeCellarCatalogEvidence = (
 
 export const readCellarSensoryEvidence = (wine: CellarAffinityWine, native = false) => {
   const attributes = record(wine.sensory_attributes) as WineAttributeInput | null;
-  if (!attributes || !normalizeWineAttributesForInsight(attributes)) return null;
+  if (!attributes || !normalizeWineAttributesForInsight(attributes) || winerimRejected198(wine)) return null;
   const details = record(wine.place_details);
   const trace = evidenceSchema.safeParse(details?.bodega_sensory_evidence);
   if (trace.success && !(native && hasLegacyPublicSensory184(wine))

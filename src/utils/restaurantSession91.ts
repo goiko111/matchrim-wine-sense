@@ -237,7 +237,8 @@ export const completeRestaurantPage91 = (
   for (const row of off198) { const index = again198(row, pageId, rows, taken198); if (index >= 0) { taken198.add(index); skip198.add(index); } }
   const whole198 = new Set(mine198.map(row => row.id));
   const retained = [...withoutOrigins91(state.rows.filter(row => !whole198.has(row.id)), origin => origin.pageId === pageId), ...lost198];
-  const usedIds = new Set(retained.flatMap(row => [row.id, ...restaurantRowOrigins91(row).map(origin => origin.row.id)]));
+  // Identities are positions on the page: a new line must not take the one of a line kept or taken off (it could not come back).
+  const usedIds = new Set([...retained, ...(state.removed198 ?? [])].flatMap(row => [row.id, ...restaurantRowOrigins91(row).map(origin => origin.row.id)]));
   for (const [ordinal, row] of rows.entries()) {
     if (skip198.has(ordinal)) continue;
     const reading = restaurantRowForRequest91({ ...row, id: usedIds.has(row.id) ? `${row.id}-${crypto.randomUUID()}` : row.id });

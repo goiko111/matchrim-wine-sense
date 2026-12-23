@@ -99,8 +99,8 @@ const FoodPairingScannerSession = ({ initialMode = "menu", restaurantName, lockM
   const redoRun179 = useRef(0);
   // 198: going to aiRIM or to the wine list for a dish and coming back lost the reading and what had been corrected on it.
   type Kept198 = { result: FoodScanResult; corrected: Record<number, string>; removed: number[]; redone: Record<number, { text: string; recs?: FoodWineRecommendation[] }>; saved: string[]; rows: [string, string][] };
-  const back198 = useRef<Kept198 | null>(null), kind198 = mode === 'dish' ? 'dish' as const : 'food-menu' as const;
-  useEffect(() => { const kept = back198.current; back198.current = null; redoRun179.current += 1; setEditing176(null);
+  const back198 = useRef<Kept198 | null>(null), readAt198 = useRef<number | null>(null), reopenedAt198 = useRef<number | null>(null), kind198 = mode === 'dish' ? 'dish' as const : 'food-menu' as const;
+  useEffect(() => { const kept = back198.current; back198.current = null; readAt198.current = kept ? reopenedAt198.current : null; redoRun179.current += 1; setEditing176(null);
     setCorrected176(kept?.corrected ?? {}); setRemoved178(new Set(kept?.removed ?? []));
     setRedone179(Object.fromEntries(Object.entries(kept?.redone ?? {}).map(([index, item]) => [index, { ...item, loading: false }]))); }, [result]);
   const redoIdeas179 = (index: number, text: string) => {
@@ -128,11 +128,11 @@ const FoodPairingScannerSession = ({ initialMode = "menu", restaurantName, lockM
   const mountedRef = useRef(true);
   useEffect(() => { if (!isNative || !result?.dishes?.length || back198.current) return;
     keepReading198(kind198, user?.id ?? null, { result, corrected: corrected176, removed: [...removed178], redone: Object.fromEntries(Object.entries(redone179).filter(([, item]) => !item.loading && item.recs).map(([index, { text, recs }]) => [index, { text, recs }])),
-      saved: [...savedKeys], rows: [...savedRows.current] } satisfies Kept198);
+      saved: [...savedKeys], rows: [...savedRows.current] } satisfies Kept198, readAt198.current ??= Date.now());
   }, [isNative, kind198, user?.id, result, corrected176, removed178, redone179, savedKeys]);
   const last198 = useMemo(() => isNative && !result ? readReading198<Kept198>(kind198, user?.id ?? null, data => { const kept = data as Kept198 | null;
     return Boolean(kept?.result && Array.isArray(kept.result.dishes) && kept.result.dishes.length && kept.corrected && Array.isArray(kept.removed) && kept.redone && Array.isArray(kept.saved) && Array.isArray(kept.rows)); }) : null, [isNative, result, kind198, user?.id]);
-  const reopen198 = () => { if (!last198 || savingRef.current) return; const kept = last198.data; back198.current = kept; savedRows.current = new Map(kept.rows); setSavedKeys(new Set(kept.saved)); setScanError(null); setResult(kept.result); };
+  const reopen198 = () => { if (!last198 || savingRef.current) return; const kept = last198.data; back198.current = kept; reopenedAt198.current = last198.at; savedRows.current = new Map(kept.rows); setSavedKeys(new Set(kept.saved)); setScanError(null); setResult(kept.result); };
   const scanController = useRef<AbortController | null>(null);
   const resetFileInputs = () => {
     if (fileInputRef.current) fileInputRef.current.value = '';

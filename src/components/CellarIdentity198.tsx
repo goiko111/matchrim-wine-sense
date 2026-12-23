@@ -20,7 +20,9 @@ export const CellarIdentity198 = ({ wine, busy, onSave }: { wine: OwnIdentity198
   const text = (label: string, name: 'name' | 'producer' | 'vintage' | 'region' | 'country' | 'grapes', hint?: string) => <label className="block min-w-0 text-sm font-medium text-stone-800" htmlFor={`${id}-${name}`}>{label}
     <input id={`${id}-${name}`} name={`own-${name}`} type="text" autoComplete="off" value={draft[name]} maxLength={name === 'vintage' ? 4 : name === 'grapes' ? 300 : 200} inputMode={name === 'vintage' ? 'numeric' : undefined} placeholder={hint}
       aria-invalid={error?.field === name || undefined} aria-describedby={error?.field === name ? `${id}-error` : undefined} className={field}
-      onChange={event => set({ [name]: name === 'vintage' ? event.target.value.replace(/\D/g, '').slice(0, 4) : event.target.value })} /></label>;
+      onChange={event => set({ [name]: name === 'vintage' ? event.target.value.replace(/\D/g, '').slice(0, 4) : event.target.value,
+        // Another name written by hand is another wine: it is no longer the one touched in Winerim.
+        ...(name === 'name' || name === 'producer' ? { store: null } : {}) })} /></label>;
   return <form ref={form} noValidate data-testid="cellar-fix-form198" aria-label={`Corregir los datos de ${wine.name}`} className="mt-2 min-w-0 scroll-mt-2 space-y-3 rounded-2xl bg-white p-4 ring-1 ring-stone-200 [html.matchrim-accessibility-text_&]:p-[12px]"
     onSubmit={event => { event.preventDefault(); if (busy) return; const checked = checkOwn198(wine, draft);
       if (checked.ok === false) { setError(checked); form.current?.querySelector<HTMLInputElement>(`[name="own-${checked.field}"]`)?.focus(); return; }

@@ -4,8 +4,9 @@
 export type LastReading198<T> = { at: number; data: T };
 export type ReadingKind198 = 'wine-menu' | 'food-menu' | 'dish';
 const HOURS = 24, KEY = (kind: ReadingKind198, owner: string | null) => `matchrim.last_reading198.${kind}.${owner ?? 'anon'}`;
-export const keepReading198 = (kind: ReadingKind198, owner: string | null, data: unknown, now = Date.now()) => {
-  try { globalThis.localStorage?.setItem(KEY(kind, owner), JSON.stringify({ at: now, data })); } catch { /* No room: the reading stays on screen as always. */ } };
+/** `at` is when it was read: opening it or correcting it later does not make it newer. */
+export const keepReading198 = (kind: ReadingKind198, owner: string | null, data: unknown, at = Date.now()) => {
+  try { globalThis.localStorage?.setItem(KEY(kind, owner), JSON.stringify({ at, data })); } catch { /* No room: the reading stays on screen as always. */ } };
 export const readReading198 = <T,>(kind: ReadingKind198, owner: string | null, valid: (data: unknown) => boolean, now = Date.now()): LastReading198<T> | null => {
   try { const kept = JSON.parse(globalThis.localStorage?.getItem(KEY(kind, owner)) || 'null') as LastReading198<T> | null;
     return kept && typeof kept.at === 'number' && now >= kept.at && now - kept.at < HOURS * 3_600_000 && valid(kept.data) ? kept : null; } catch { return null; } };

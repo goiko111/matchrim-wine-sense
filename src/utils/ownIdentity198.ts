@@ -2,23 +2,19 @@ import type { Json } from '@/integrations/supabase/types';
 import { COUNTRY_NAMES, formatCountryName } from './wineFormatters';
 import { kindOf195, type WineKind195 } from './typeLeaning195';
 import { identitySignature } from './bodegaAffinity';
+import { REJECTED198, rejectWinerim198, teachesAgain198, UNTAUGHT198, winerimRejected198 } from './rejectedSheet198';
 import type { PublicGlobalRow103 } from './nativeGlobalCatalogue103';
 
 // 198: what the label or the list said of a wine could only be corrected before saving it. In «Mis vinos» the name, the
 // winery, the kind, the zone, the country and the grapes stayed wrong for good, and a Winerim sheet that was not of that
 // wine could not be taken away.
 export type OwnIdentity198 = { name: string; producer: string | null; vintage: number | null; region: string | null; country: string | null; grape_varieties: string[] | null };
-type Saved198 = OwnIdentity198 & { place_details?: unknown; image_url?: string | null };
+type Saved198 = OwnIdentity198 & { place_details?: unknown; image_url?: string | null; rating?: string | null; use_for_profile_training?: boolean | null };
 export type OwnDraft198 = { name: string; producer: string; vintage: string; type: WineKind195 | ''; region: string; country: string; grapes: string; store: { id: number; slug: string } | null };
 const fold = (value: unknown) => String(value ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
 const record = (value: unknown): Record<string, unknown> => value && typeof value === 'object' && !Array.isArray(value) ? value as Record<string, unknown> : {};
 const tidy = (value: string, max: number) => Array.from(value).map(char => { const code = char.charCodeAt(0); return code < 32 || (code >= 127 && code <= 159) || (code >= 0x202a && code <= 0x202e) || (code >= 0x2066 && code <= 0x2069) ? ' ' : char; }).join('').replace(/\s+/g, ' ').trim().slice(0, max);
-export const wineSignature198 = (wine: { name?: string | null; producer?: string | null; vintage?: number | string | null }) => JSON.stringify([fold(wine.name), fold(wine.producer), String(wine.vintage ?? '')]);
-const REJECTED = 'winerim_rejected198';
-/** The person said that Winerim's sheet is not of this wine. Correcting the wine asks again. */
-export const winerimRejected198 = (wine: { name?: string | null; producer?: string | null; vintage?: number | null; place_details?: unknown }) => record(wine.place_details)[REJECTED] === wineSignature198(wine);
-export const rejectWinerim198 = (wine: { name?: string | null; producer?: string | null; vintage?: number | null }, details: unknown, off: boolean): Json => { const { [REJECTED]: _before, ...rest } = record(details);
-  return (off ? { ...rest, [REJECTED]: wineSignature198(wine) } : rest) as Json; };
+export { rejectWinerim198, winerimRejected198 };
 /** The row of the store the wine was saved from: its sheet opens that one, not whichever a search by name answers. */
 export const savedStoreRow198 = (details: unknown): { id: number; slug: string } | null => { const { store_id: id, store_slug: slug } = record(details);
   return typeof id === 'number' && Number.isSafeInteger(id) && id > 0 && typeof slug === 'string' && /^[a-z0-9][a-z0-9_-]{0,239}$/i.test(slug) ? { id, slug } : null; };
@@ -39,9 +35,9 @@ export const checkOwn198 = (wine: Saved198, draft: OwnDraft198, now = new Date()
   const seen = new Set<string>(), grapes = draft.grapes.split(/[,;/]|\s+y\s+/i).map(grape => tidy(grape, 60)).filter(grape => { const id = fold(grape); if (!id || seen.has(id)) return false; seen.add(id); return true; }).slice(0, 12);
   return { ok: true, type: draft.type, identity: { name, producer: tidy(draft.producer, 160) || null, vintage: vintage ? Number(vintage) : null, region: tidy(draft.region, 120) || null, country: countryOf(draft.country, wine.country), grape_varieties: grapes.length ? grapes : null } }; };
 /** What is written. With another name or winery, what had been matched to the wrong one (sheet, photo, note) goes. */
-export const ownUpdate198 = (saved: Saved198, identity: OwnIdentity198, type: WineKind195 | '', store: OwnDraft198['store']): OwnIdentity198 & { place_details: Json; image_url?: null; matchrim_affinity?: null; use_for_profile_training?: false } => {
+export const ownUpdate198 = (saved: Saved198, identity: OwnIdentity198, type: WineKind195 | '', store: OwnDraft198['store']): OwnIdentity198 & { place_details: Json; image_url?: null; matchrim_affinity?: null; sensory_attributes?: null; use_for_profile_training?: boolean } => {
   const other = fold(saved.name) !== fold(identity.name) || fold(saved.producer) !== fold(identity.producer), details = { ...record(saved.place_details) };
-  if (other || store) for (const field of ['store_id', 'store_slug', 'winerim_public_catalogue', 'bodega_sensory_evidence', 'matchrim_affinity_initial', 'matchrim_affinity_initial_v3', REJECTED]) delete details[field];
+  if (other || store) for (const field of ['store_id', 'store_slug', 'winerim_public_catalogue', 'bodega_sensory_evidence', 'matchrim_affinity_initial', 'matchrim_affinity_initial_v3', REJECTED198, UNTAUGHT198]) delete details[field];
   // Only the zone or the country was wrong: it is the same wine, and what was verified of it stays verified.
   else if ((saved.vintage ?? null) === identity.vintage) {
     const before = identitySignature(saved), after = identitySignature(identity);
@@ -50,4 +46,6 @@ export const ownUpdate198 = (saved: Saved198, identity: OwnIdentity198, type: Wi
   }
   if (store) { details.store_id = store.id; details.store_slug = store.slug; }
   const before = kindOf195(typeof details.wine_type === 'string' ? details.wine_type as string : null) ?? ''; if (type !== before) { if (type) details.wine_type = type; else delete details.wine_type; }
-  return { ...identity, place_details: details as Json, ...(other ? { matchrim_affinity: null, use_for_profile_training: false as const, ...(isWinerimPhoto198(saved.image_url) ? { image_url: null } : {}) } : {}) }; };
+  return { ...identity, place_details: details as Json, ...(other || store ? { use_for_profile_training: teachesAgain198(saved) } : {}),
+    // The taste data were of the wrong wine: without them the rating waits, and teaches again with the right sheet.
+    ...(other ? { matchrim_affinity: null, sensory_attributes: null, ...(isWinerimPhoto198(saved.image_url) ? { image_url: null } : {}) } : {}) }; };
