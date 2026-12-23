@@ -415,17 +415,19 @@ const RestaurantSession = ({ owner }: { owner: string }) => {
     dulzura: sheet.sensoryAttributes.sweetness, taninos: sheet.sensoryAttributes.tannin, afrutado: sheet.sensoryAttributes.fruity } : null;
   const affinity = calculateLocalMatchrimAffinity(profile?.profile, attributes);
   if (!ready) return <p role="status" className="py-8">Recuperando cartas...</p>;
+  const started200 = Boolean(state.restaurant.trim() || state.documents.length || state.pages.length || state.rows.length || state.pairs.length || links.length || url || manualWine || dish198 || budget || error);
   return <>
     <div className="restaurant91-header flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-4">
       <div className="min-w-0 flex-1"><label htmlFor="restaurant-name" className="text-xs font-semibold text-slate-500">Restaurante (opcional)</label>
         <Input id="restaurant-name" placeholder="Nombre del restaurante" value={state.restaurant} maxLength={200} disabled={Boolean(busy)}
           onChange={event => mutate(current => ({ ...current, restaurant: event.target.value }))} className="mt-1 h-auto min-h-11" /></div>
-      <Button variant="ghost" className={actionClass} disabled={Boolean(busy)} onClick={async () => {
+      {/* 200: with nothing added yet there is nothing to start over from, and it was the first thing one read. */}
+      {(!native || busy || started200) && <Button variant="ghost" className={actionClass} disabled={Boolean(busy)} onClick={async () => {
         if (!(await confirm135('¿Borrar las cartas, fotos y maridajes de este restaurante y empezar de cero?', { ok: 'Borrar', destructive: true }))) return;
         mutate(() => createRestaurantSession91()); setSelectedFood(''); setSelectedWine(''); setSheet(null); setLinks([]);
         // 134: a new restaurant starts without the previous budget, filters or error.
         setBudget(''); setCurrency('EUR'); setService('any'); setManualWine(''); setDish198(''); setUrl(''); setError(''); setSheetRow(''); setEditing(null);
-      }}><Trash2 className="h-4 w-4 shrink-0" />Empezar de cero</Button>
+      }}><Trash2 className="h-4 w-4 shrink-0" />Empezar de cero</Button>}
     </div>
     {/* 156: «hay que explicar bien que esto es para el restaurante: saco la carta de platos, luego la de vinos…». Three numbered steps say it before anything is asked. */}
     {/* 178: once a menu is in, the three steps pushed the lists and «Siguiente» off the first screen; they are for the empty start only. */}
