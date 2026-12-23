@@ -57,6 +57,12 @@ const free = fixed(known, 'Imperial Gran Reserva');
 same('un vino que contaba, corregido, no queda como dejado fuera', [free.use_for_profile_training, keptOut200(free), offers200(free), KEPTOUT200 in (free.place_details as object)], [true, false, true, false]);
 same('las marcas propias se conservan', settled200(chosen).matchrim_training_policy, 'excluded');
 
+// Los estados que había en producción el 23/12: de 28 vinos valorados, solo 4 tenían el sabor verificado. Los otros 24 se ofrecen.
+const loose = { power: 4, sweetness: 1, acidity: 3, tannin: 4, fruity: 3, scale: 5 };
+for (const [name, extra] of Object.entries({ 'sin sabor (15)': {}, 'sin sabor y con la marca de la app (1)': { place_details: { matchrim_training_policy: 'excluded' } },
+  'con sabor sin verificar, figurando como usado (4)': { sensory_attributes: loose, use_for_profile_training: true, place_details: null }, 'con sabor sin verificar, sin usar (4)': { sensory_attributes: loose, place_details: { source: 'label_scanner' } } }))
+  same(`${name}: Perfil lo ofrece, y al valorarlo otra vez pregunta`, [offers200(wine(extra)), waits200(wine(extra), 'first'), keptOut200(wine(extra))], [true, true, false]);
+
 // Dos entradas del mismo vino que se juntan.
 const twin = (row: ReturnType<typeof wine>, extra: Record<string, unknown> = {}) => ({ ...row, status: 'tasted', quantity: null, ...extra }) as never as Parameters<typeof mergePatch191>[0];
 const unrated = { ...known, rating: null, use_for_profile_training: false } as ReturnType<typeof wine>;
