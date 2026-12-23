@@ -87,4 +87,11 @@ const OWNER = '00000000-0000-4000-8000-00000000a133';
   nav(async () => { throw Object.assign(new Error('x'), { name: 'AbortError' }); }); same('124: closing the sheet is not a failure', await sendWine199(wine, link), 'cancelled');
   const copied: string[] = []; nav(async () => { throw Object.assign(new Error('x'), { name: 'NotAllowedError' }); }, copied); same('124: if the sheet does not open it is copied', [await sendWine199(wine, link), copied[0]], ['copied', `Mira este vino: Imperial Reserva 2018, de CVNE. ${link}`]);
   nav(undefined); same('124: and if not even that, it is said', await sendWine199(wine, link), 'failed'); }
+
+// A list asked for before a save and answered after it: it is neither kept nor given to whoever asks next.
+{ const { createReadCache174 } = await import('../src/utils/readCache174'); let rows = 1; const waiting: Array<() => void> = []; const url = 'https://x.supabase.co/rest/v1/user_wines?select=id';
+  const cache = createReadCache174((async (_input: unknown, init?: RequestInit) => { if (init?.method === 'POST') { await new Promise<void>(resolve => waiting.push(resolve)); rows += 1; return new Response(null, { status: 201 }); } const seen = rows; await new Promise<void>(resolve => waiting.push(resolve)); return new Response(String(seen)); }) as typeof fetch);
+  const go = async () => { waiting.splice(0).forEach(run => run()); await new Promise(resolve => setTimeout(resolve, 5)); }, text = async (reply: Promise<Response>) => (await reply).text();
+  const before = text(cache.fetch(url)), save = cache.fetch(url, { method: 'POST' }), during = text(cache.fetch(url)); await go(); await save; await go(); same('the old lists reach whoever asked for them', [await before, await during], ['1', '1']);
+  const after = text(cache.fetch(url)); await go(); same('and the next one asks again', await after, '2'); same('that one is remembered', await text(cache.fetch(url)), '2'); }
 console.log(`ux199: ${count} comprobaciones correctas`);

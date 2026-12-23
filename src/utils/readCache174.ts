@@ -21,7 +21,10 @@ const MAX_ENTRIES = 80;
 export const createReadCache174 = (network: typeof fetch, now: () => number = Date.now) => {
   const kept = new Map<string, Kept>();
   const flying = new Map<string, Promise<Kept | Response>>();
-  const forget = (table?: string) => { for (const key of [...kept.keys()]) if (!table || key.includes(`/rest/v1/${table}`)) kept.delete(key); };
+  // 199: a list asked for before a save and answered after it brought the old one, and it was kept for half a minute: what
+  // had just been saved «was not there». What was on its way when something changed is neither kept nor shared.
+  let changes = 0;
+  const forget = (table?: string) => { changes += 1; for (const all of [kept, flying]) for (const key of [...all.keys()]) if (!table || key.includes(`/rest/v1/${table}`)) all.delete(key); };
   const answer = (entry: Kept) => new Response(entry.body.slice(0), { status: entry.status, statusText: entry.statusText, headers: entry.headers });
   const cached = async (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
     const request = typeof input === 'object' && 'url' in input ? input : null;
@@ -32,8 +35,9 @@ export const createReadCache174 = (network: typeof fetch, now: () => number = Da
       // A write: what was remembered of that table is no longer true. A function may write anywhere, so it clears the
       // person's own tables too.
       const table = url.match(/\/rest\/v1\/([a-z_]+)/)?.[1];
-      if (table) forget(table); else if (/\/functions\/v1\//.test(url)) { forget('user_wines'); forget('quiz_results'); }
-      return network(input, init);
+      const changed = () => { if (table) forget(table); else if (/\/functions\/v1\//.test(url)) { forget('user_wines'); forget('quiz_results'); } };
+      changed(); const sent = network(input, init); void sent.then(changed, changed); // before, and when it is really done
+      return sent;
     }
     const rule = RULES.find(item => item.test.test(url));
     if (!rule) return network(input, init);
@@ -46,14 +50,14 @@ export const createReadCache174 = (network: typeof fetch, now: () => number = Da
     let flight = flying.get(key);
     if (!flight) {
       // The shared request does not carry one caller's abort signal: another caller may still be waiting for it.
-      flight = network(input, { ...init, signal: undefined }).then(async response => {
+      const asked = changes, mine: Promise<Kept | Response> = network(input, { ...init, signal: undefined }).then(async response => {
         if (!response.ok) return response;
         const entry: Kept = { at: now(), status: response.status, statusText: response.statusText, headers: [...response.headers.entries()], body: await response.arrayBuffer() };
-        kept.set(key, entry);
+        if (asked === changes) kept.set(key, entry);
         if (kept.size > MAX_ENTRIES) kept.delete(kept.keys().next().value as string);
         return entry;
-      }).finally(() => { flying.delete(key); });
-      flying.set(key, flight);
+      }).finally(() => { if (flying.get(key) === mine) flying.delete(key); });
+      flight = mine; flying.set(key, flight);
     }
     const result = signal ? await Promise.race([flight, new Promise<never>((_, reject) => {
       signal.addEventListener('abort', () => reject(signal.reason ?? new DOMException('Aborted', 'AbortError')), { once: true }); })]) : await flight;

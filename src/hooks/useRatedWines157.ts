@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
 import type { RatedWine157 } from '@/utils/history157';
+import { RATED_EVENT168 } from '@/utils/ratedEvent168';
 
 // 157: the person's rated wines (zone, grapes, rating) for the sheet's «Lo que ya has probado». Read once per
 // minute per account at most; a failure simply shows nothing.
@@ -9,7 +10,6 @@ let cache: { owner: string; at: number; rows: RatedWine157[] } | null = null;
 // 168: a wine rated a moment ago (from the search, on the same screen) was unknown here for a minute, so Home kept
 // asking «¿Lo has probado?» about it. Saving a rating, a glass note or deleting a wine says so, and whoever is
 // reading the list reads it again (Home reads it on opening, so without this a sheet opened within the minute was stale).
-export const RATED_EVENT168 = 'matchrim:rated168';
 export const ratedWinesChanged168 = () => { cache = null; if (typeof window !== 'undefined') window.dispatchEvent(new Event(RATED_EVENT168)); };
 export const useRatedWines157 = (enabled = true) => {
   const { user } = useAuth();
