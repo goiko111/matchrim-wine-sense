@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { PilotFeedback130 } from '@/components/PilotFeedback130';
 import { heal199 } from '@/utils/heal199';
+import { offline198 } from '@/utils/keptSession198';
 
 interface AppErrorBoundaryProps {
   children: ReactNode;
@@ -44,7 +45,7 @@ export class AppErrorBoundary extends Component<AppErrorBoundaryProps, AppErrorB
 
     const message = error.message || '';
     if (!isRecoverableAssetError(message)) {
-      if (Capacitor.isNativePlatform() && heal199()) { this.setState({ healing199: true }); window.location.reload(); }
+      if (Capacitor.isNativePlatform() && heal199(offline198())) { this.setState({ healing199: true }); window.location.reload(); }
       return;
     }
 

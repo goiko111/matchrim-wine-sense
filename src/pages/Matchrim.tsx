@@ -441,7 +441,7 @@ const MatchrimSession = () => {
               <Button variant="outline" className="min-h-11" onClick={() => navigate('/profile')}>Revisar mi perfil</Button></div>}
           </section>}
           {half198 && <section className="mx-auto mb-5 max-w-2xl space-y-3 rounded-2xl bg-stone-100 p-4 text-sm leading-6 text-stone-800" data-testid="quiz-half-results198" aria-label="Test a medias">
-            <p>{Object.keys(half198.answers).length === questions.length ? 'Repetiste el test, pero no se pudo guardar.' : 'Estás repitiendo el test y lo dejaste a medias.'}</p>
+            <p>{Object.keys(half198.answers).length === questions.length ? 'Has terminado el test, pero no se ha podido guardar.' : 'Estás repitiendo el test y lo dejaste a medias.'}</p>
             <Button className="h-auto min-h-11 whitespace-normal bg-red-900 py-2 hover:bg-red-950" onClick={handleResume198}>{Object.keys(half198.answers).length === questions.length ? 'Terminar y guardar' : `Seguir por la pregunta ${half198.index + 1} de ${questions.length}`}</Button>
           </section>}
           <QuizResults

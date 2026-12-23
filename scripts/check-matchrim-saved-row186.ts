@@ -59,7 +59,8 @@ test('the sheet says whose vintage the data is', () => {
 });
 test('wired into the saved-wine sheet and the data block', () => {
   const item = read('src/components/NativeCellarItem98.tsx'), facts = read('src/components/NativeWinerimFacts140.tsx'), sheet = read('src/components/WineSheet142.tsx');
-  assert.match(item, /NativeWinerimFacts140 identity=\{identity\} part="facts"[^>]*saved=\{reference \? \{ id: reference\.id, slug: reference\.slug \} : savedStoreRow198\(/); // 198: without a verified link, the row it was saved from
+  assert.match(item, /storeRow199 = off198 \? null : reference \? \{ id: reference\.id, slug: reference\.slug \} : savedStoreRow198\(/);
+  assert.match(item, /NativeWinerimFacts140 identity=\{identity\} part="facts"[^>]*saved=\{storeRow199\}/); // 198: without a verified link, the row it was saved from
   assert.match(facts, /savedWinerimRow186\(identity, saved, controller\.signal\)/);
   assert.match(facts, /JSON\.stringify\(\[identity\.name, identity\.producer, identity\.vintage \?\? null, saved\?\.id \?\? null\]\)/, 'a corrected vintage asks again');
   assert.match(sheet, /const gap186 = looking192 \? 'Buscando la ficha de su añada…' : vintageGap186\(year, data\?\.vintage \?\? row\.vintage\)/);

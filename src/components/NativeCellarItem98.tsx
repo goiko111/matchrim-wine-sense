@@ -156,7 +156,7 @@ export const NativeCellarItem98 = ({ native, wine: saved198, snapshot, resolveIm
       <div className="flex shrink-0 items-center justify-between gap-3 border-b border-stone-200 px-4 py-2"><Dialog.Title className="min-w-0 break-words text-base font-semibold">Tu vino</Dialog.Title>
         {/* 199: closing stays the first thing reached; «Enviar» is drawn before it. */}
         <div className="flex shrink-0 flex-row-reverse items-center gap-1"><Dialog.Close className="flex h-11 w-11 shrink-0 items-center justify-center" aria-label="Cerrar vino"><X className="h-5 w-5" /></Dialog.Close>
-          {open && <ShareWine199 wine={{ name: wine.name, producer: wine.producer, vintage: wine.vintage, region: wine.region, loved: wine.rating === 'love' }} store={storeRow199} find={!off198} />}</div></div>
+          {open && <ShareWine199 wine={{ name: wine.name, producer: wine.producer, vintage: wine.vintage, region: wine.region, loved: wine.rating === 'love' }} saved={off198 ? undefined : storeRow199} />}</div></div>
       <Dialog.Description className="sr-only">Ficha, afinidad y valoración de {wine.name}.</Dialog.Description>
       {/* 141: the sheet repeated the web card (affinity "por calcular", chips, five buttons, Winerim data on top).
           It now reads like the other wine sheets: bottle and name, verdict, your rating, your note, Winerim data,

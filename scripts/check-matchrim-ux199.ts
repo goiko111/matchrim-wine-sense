@@ -31,13 +31,16 @@ const OWNER = '00000000-0000-4000-8000-00000000a133';
     'sb-cbjynrbvrhcmpaojmqdp-auth-token', 'matchrim.local_profile_owner', 'matchrim.scan_privacy_notice.openai-local.v4', 'matchrim.cata185.v1', `matchrim.affinity_feedback.${OWNER}`, 'matchrim.home_place198'];
   same('121: the copies', copies.map(isCopy199), copies.map(() => true)); same('121: never what the person wrote, saved or needs to stay signed in', mine.filter(isCopy199), []);
   for (const key of [...copies, ...mine]) store.setItem(key, 'x');
-  const at = Date.UTC(2026, 11, 23, 12); ok('121: the first failure is healed', heal199(at)); same('121: only the copies are gone', keys(store.box).sort(), [...mine].sort());
-  same('121: a second one within the minute is told', heal199(at + 59_000), false); ok('121: later it is tried again', heal199(at + 61_000)); same('121: a clock set back does not lock it', heal199(at - 5_000), true);
-  same('121: nothing to drop', dropCopies199(), 0); store.clear(); }
+  const at = Date.UTC(2026, 11, 23, 12), lists = ['matchrim.home192.v1', `matchrim.cellar198.${OWNER}.tasted`], fill = () => { for (const key of [...copies, ...mine]) store.setItem(key, 'x'); };
+  ok('121: the first failure is healed', heal199(false, at)); same('121: the lists stay: without network they are all there is', keys(store.box).sort(), [...mine, ...lists].sort());
+  ok('121: if it fails again they go too', heal199(false, at + 3_000)); same('121: and nothing of the person does', keys(store.box).sort(), [...mine].sort()); same('121: a third one is told', heal199(false, at + 6_000), false);
+  fill(); ok('121: later it is tried again', heal199(false, at + 70_000)); same('121: without network the lists never go', [heal199(true, at + 73_000), lists.every(key => store.getItem(key))], [false, true]);
+  fill(); ok('121: a clock set back does not lock it', heal199(false, at - 5_000)); same('121: with nothing left to drop it is told at once', [dropCopies199(), dropCopies199(true), heal199(false, at + 900_000)], [0, 2, false]); store.clear(); }
 
 // 122: the five megabytes of the phone.
-{ installRoom199(); store.box.most = 400; store.setItem('matchrim.store_search.v2', 'x'.repeat(300));
-  store.setItem('sb-cbjynrbvrhcmpaojmqdp-auth-token', 's'.repeat(200)); same('122: the renewed session fits: the copies give way', keys(store.box), ['sb-cbjynrbvrhcmpaojmqdp-auth-token']);
+{ installRoom199(); store.box.most = 400; store.setItem('matchrim.home192.v1', 'h'.repeat(20));  store.setItem('matchrim.store_search.v2', 'x'.repeat(300));
+  store.setItem('sb-cbjynrbvrhcmpaojmqdp-auth-token', 's'.repeat(200)); same('122: the renewed session fits: the copies give way, the lists only if needed', keys(store.box), ['matchrim.home192.v1', 'sb-cbjynrbvrhcmpaojmqdp-auth-token']);
+  store.setItem('matchrim.store_browse.v1', 'z'.repeat(20)); store.setItem('matchrim.scanned_wines.v1', 'y'.repeat(110)); same('122: needed', keys(store.box), ['sb-cbjynrbvrhcmpaojmqdp-auth-token', 'matchrim.scanned_wines.v1']); store.removeItem('matchrim.scanned_wines.v1');
   assert.throws(() => store.setItem('matchrim.scanned_wines.v1', 'y'.repeat(300))); count += 1; same('122: with nothing to give way it fails as always, and nothing else is lost', store.getItem('sb-cbjynrbvrhcmpaojmqdp-auth-token')?.length, 200);
   store.setItem('matchrim.store_browse.v1', 'z'.repeat(50)); assert.throws(() => store.setItem('matchrim.store_search.v2', 'x'.repeat(300))); count += 1; ok('122: a copy does not push another out', store.getItem('matchrim.store_browse.v1')); store.box.most = Infinity; store.clear(); }
 { const place = (name: string) => ({ name, address: '', lat: null, lng: null }), line = (n: number) => ({ nombre: `Vino ${n}`, razon: 'r'.repeat(480) }), lines = [...Array(100)].map((_, n) => line(n)); let saved = 0;
@@ -73,7 +76,9 @@ const OWNER = '00000000-0000-4000-8000-00000000a133';
   same('124: what is said', [wineMessage199({ name: 'Imperial Reserva', producer: 'CVNE', vintage: 2018, region: 'Rioja', loved: true }), wineMessage199({ name: 'Imperial Reserva', producer: 'CVNE', vintage: '2018', region: 'Rioja' }), wineMessage199({ name: ' Fino  en Rama ' })],
     ['Me encantó este vino: Imperial Reserva 2018, de CVNE (Rioja).', 'Mira este vino: Imperial Reserva 2018, de CVNE (Rioja).', 'Mira este vino: Fino en Rama.']);
   same('124: nothing twice', [wineMessage199({ name: 'Viña Tondonia Reserva 2011', producer: 'VIÑA TONDONIA', vintage: 2011, region: 'Rioja' }), wineMessage199({ name: 'Viña Ardanza', producer: 'La Rioja Alta', vintage: 'NV', region: 'Rioja' })], ['Mira este vino: Viña Tondonia Reserva 2011 (Rioja).', 'Mira este vino: Viña Ardanza, de La Rioja Alta.']);
-  same('124: the page of Winerim, or none', [wineLink199({ id: 20740, slug: 'Imperial-Reserva' }), wineLink199({ id: '20740', slug: 'x' }), wineLink199({ id: 7, slug: '../x' }), wineLink199(null)], ['https://web.winerim.com/matchrim/store/20740/Imperial-Reserva', null, null, null]);
+  same('124: never two vintages', wineMessage199({ name: 'Pintia 2016', producer: 'Pintia', vintage: 2021 }), 'Mira este vino: Pintia 2016.');
+  same('124: the page of Winerim, or none', [wineLink199({ id: 20740, slugname: 'Imperial-Reserva' }), wineLink199({ id: '20740', slugname: 'x' }), wineLink199({ id: 7, slugname: '../x' }), wineLink199(null)], ['https://web.winerim.com/matchrim/store/20740/Imperial-Reserva', null, null, null]);
+  same('124: never the page of another vintage', [[2020, '2018'], [2018, '2018'], [2018, null], [null, '2018']].map(([mine, theirs]) => Boolean(wineLink199({ id: 1, slugname: 'x', vintage: theirs }, mine))), [false, true, true, true]);
   const said: unknown[] = [], nav = (share: unknown, copied?: string[]) => Object.defineProperty(globalThis, 'navigator', { configurable: true, value: { share, clipboard: copied ? { writeText: async (text: string) => { copied.push(text); } } : undefined } });
   const wine = { name: 'Imperial Reserva', producer: 'CVNE', vintage: 2018, personal_note: 'para María', price: 30 }, link = 'https://web.winerim.com/matchrim/store/20740/Imperial-Reserva';
   nav(async (data: unknown) => { said.push(data); }); same('124: sent', await sendWine199(wine, link), 'sent'); same('124: nothing of the person goes', said, [{ title: 'Imperial Reserva', text: 'Mira este vino: Imperial Reserva 2018, de CVNE.', url: link }]);

@@ -7,7 +7,9 @@ export const installRoom199 = () => {
   const put = Storage.prototype.setItem;
   Storage.prototype.setItem = function (this: Storage, key: string, value: string) {
     try { put.call(this, key, value); } catch (error) {
-      if (this !== globalThis.localStorage || isCopy199(key) || !dropCopies199()) throw error;
+      if (this !== globalThis.localStorage || isCopy199(key)) throw error;
+      if (dropCopies199()) try { put.call(this, key, value); return; } catch { /* still no room: the lists go too */ }
+      if (!dropCopies199(true)) throw error;
       put.call(this, key, value);
     }
   };

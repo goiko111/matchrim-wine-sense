@@ -41,7 +41,7 @@ export const NativeSearchWine138 = ({ wine, profile, onClose, backLabel, catalog
             : backLabel ? <Dialog.Close className="flex min-h-11 min-w-[44px] items-center gap-2 text-sm font-semibold text-red-900 [html.matchrim-accessibility-text_&]:min-h-[44px]"><ArrowLeft className="h-5 w-5 shrink-0 [html.matchrim-accessibility-text_&]:h-[28px] [html.matchrim-accessibility-text_&]:w-[28px]" aria-hidden="true" /><span className="[html.matchrim-accessibility-text_&]:sr-only">{backLabel}</span></Dialog.Close> : null}
           <Dialog.Title className={trail.length || backLabel ? 'sr-only' : 'text-base font-semibold'}>El vino y tú</Dialog.Title>
           <div className="flex shrink-0 flex-row-reverse items-center gap-1"><Dialog.Close className="flex h-11 w-11 items-center justify-center [html.matchrim-accessibility-text_&]:h-[44px] [html.matchrim-accessibility-text_&]:w-[44px]" aria-label="Cerrar explicación del vino"><X className="h-5 w-5 [html.matchrim-accessibility-text_&]:h-[28px] [html.matchrim-accessibility-text_&]:w-[28px]" aria-hidden="true" /></Dialog.Close>
-            {shown && <ShareWine199 wine={{ name, producer: shown.winery, vintage: shown.vintage, region: shown.region }} store={{ id: shown.id, slug: shown.slugname }} />}</div>
+            {shown && <ShareWine199 wine={{ name, producer: shown.winery, vintage: shown.vintage, region: shown.region }} row={shown} />}</div>
         </div>
         <div ref={body} className="min-h-0 overflow-y-auto px-4 pb-[calc(1rem+var(--matchrim-safe-bottom))] [html.matchrim-accessibility-text_&]:px-[16px]">
           <Dialog.Description id="search-wine138-description" className="sr-only">El vino que has buscado y cómo encaja con tus gustos.</Dialog.Description>
