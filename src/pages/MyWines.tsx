@@ -1136,8 +1136,8 @@ const MyWinesForOwner = () => {
     } catch (error) { console.error('Error undoing:', error); toast.error('No se ha podido deshacer. Comprueba la conexión.'); }
   })(); } } });
   const deleteAsk198 = (wine: UserWine | undefined) => { if (!wine) return '¿Eliminar este vino?';
-    const lost = [wine.rating && 'tu valoración', wine.personal_note && 'tu nota', wine.status === 'collection' && (wine.quantity ?? 0) > 0 && 'tus botellas', (wine.consumption_place || wine.price) && 'dónde lo tomaste y su precio'].filter(Boolean) as string[];
-    return `¿Eliminar «${[wine.name, wine.vintage].filter(Boolean).join(' ')}»?${lost.length ? ` Se borra también ${lost.length > 1 ? `${lost.slice(0, -1).join(', ')} y ${lost.at(-1)}` : lost[0]}.` : ''} No se puede deshacer.`; };
+    const lost = [wine.rating && 'tu valoración', wine.personal_note && 'tu nota', wine.status === 'collection' && (wine.quantity ?? 0) > 0 && 'tus botellas', (wine.consumption_place || wine.price) && 'el sitio y el precio'].filter(Boolean) as string[];
+    return `¿Eliminar «${[wine.name, wine.vintage].filter(Boolean).join(' ')}»?${lost.length ? ` ${lost.length > 1 || /^(tus|el sitio)/.test(lost[0]) ? 'Se borran' : 'Se borra'} también ${lost.length > 1 ? `${lost.slice(0, -1).join(', ')} y ${lost.at(-1)}` : lost[0]}.` : ''} No se puede deshacer.`; };
 
   // 134: on iOS a bottle in "En bodega" could never be used up; it stayed "N botellas" forever.
   // One tap takes one bottle; the last one moves the wine to Probados (rating stays the person's call).
