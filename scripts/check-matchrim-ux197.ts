@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { matchMenuPositions143, type OcrLine143 } from '../src/utils/menuPositions143';
+import { choiceKey197, choiceOf197, withChoice197, withoutChoice197 } from '../src/utils/menuChoice197';
 import { inTurn197 } from '../src/utils/nativeOcrLines143';
 import { devicePrices197, lacksPrice197, rowPrices197, withDevicePrice197 } from '../src/utils/devicePrices197';
 import { menuName197, isMenuNote197 } from '../src/utils/menuName197';
@@ -117,7 +118,7 @@ askAiRim197('ana', 'otra'); same('a minute later it is only a draft', takeAsk197
 // Screens.
 const source = (file: string) => readFileSync(`src/${file}`, 'utf8');
 const scanner = source('components/wine-import/WineMenuScanner.tsx'), mine = source('pages/MyWines.tsx'), chat = source('components/NativeAiRimChat99.tsx');
-ok('78: a saved list says whose it is and hides the upload card', scanner.includes('Carta de {opened163.place.name}') && scanner.includes('aria-labelledby="wine-menu-upload-title" hidden={savedOnScreen197}') && scanner.includes('menuSignature197(scannedWines) !== menuSignature197(opened163.wines'));
+ok('78: a saved list says whose it is and hides the upload card', scanner.includes('Carta de {opened163.place.name}') && scanner.includes('aria-labelledby="wine-menu-upload-title" hidden={savedOnScreen197}') && scanner.includes('menuSignature197(said197) !== menuSignature197(opened163.wines'));
 ok('77: no light warnings for a PDF', scanner.includes('rendered197.current === file'));
 ok('79: the wines of the other tab are hidden and the count follows', mine.includes('hidden={isNative && menusOpen163}') && mine.includes('onChanged={() => setMenusTurn197'));
 ok('83: twins across tabs, of this account only', mine.includes('all197?.owner === user?.id') && mine.includes('!shown.has(item.id)') && mine.includes('if (!twinOf191(mine, [other]))'));
@@ -125,4 +126,11 @@ ok('72: it is said in the privacy panel', chat.includes('Si me preguntas por tus
 ok('80 and 81: search key closes the keyboard; no keyboard over results already there', /event\.key === 'Enter'/.test(source('components/NativeStoreSearch139.tsx')) && source('components/NativeStoreSearch139.tsx').includes('arrived197.current) return'));
 ok('87: a place can be removed', source('components/NativeWherePanel162.tsx').includes('Quitar el sitio, el precio y el día'));
 ok('86: a bottle without vintage is not given the one of the sheet', source('components/WineSheet142.tsx').includes('La de tu botella no está apuntada'));
+// What the person says about a line stays with the saved list.
+const estimate197 = { row: { id: 77, name: 'Millenium' }, attributes: { power: 3 }, typicalPrice: 25 } as never, bareLine = { nombre: 'ONDARE', precio: 25 };
+same('a choice travels in the line and leaves it', [choiceOf197(withChoice197(bareLine, { estimate: estimate197 })), withoutChoice197(withChoice197(bareLine, { none: true })), withChoice197(withChoice197(bareLine, { none: true }), null)], [{ estimate: estimate197 }, bareLine, bareLine]);
+same('and says what changed', [bareLine, withChoice197(bareLine, { none: true }), withChoice197(bareLine, { estimate: estimate197 }), { ...bareLine, eleccion197: { estimate: { row: {} } } }].map(choiceKey197), [null, 'no', 77, null]);
+const scanner197 = readFileSync('src/components/wine-import/WineMenuScanner.tsx', 'utf8');
+ok('the hand search takes back «no es este vino»', /setHand197\(current => new Map\(current\)\.set\(key, estimate\)\);[^]{0,200}setRejected178\(current => \{ const next = new Set\(current\); next\.delete\(key\)/.test(scanner197));
+
 console.log(`ux197: ${count} comprobaciones correctas`);

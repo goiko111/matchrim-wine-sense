@@ -103,6 +103,7 @@ import { MENU_BADGE_HEIGHT143, MENU_BADGE_WIDTH143, matchMenuPositions143, menuB
 import { readPageLines143, type PageLines143 } from '@/utils/nativeOcrLines143';
 import { devicePrices197, lacksPrice197, rowPrices197, withDevicePrice197 } from '@/utils/devicePrices197';
 import { menuName197 } from '@/utils/menuName197';
+import { choiceKey197, choiceOf197, withChoice197, withoutChoice197 } from '@/utils/menuChoice197';
 import { takeMenuPhoto144 } from '@/utils/scanKind144';
 import { MenuQuickPreview145 } from '@/components/wine-import/MenuQuickPreview145';
 import { EvolutionAdvice166 } from '@/components/EvolutionAdvice166';
@@ -114,7 +115,7 @@ import { listSavedMenus162, type SavedMenu162 } from '@/utils/savedMenus162';
 import { NativeWinePhoto98 } from '@/components/NativeWinePhoto98';
 import { choiceAmong191, kindOfWine191, plainPrice191, withoutCurrency191 } from '@/utils/menuWords191';
 import { estimateListing139, readListingLine139, storeAffinity139, type ListingMatch139 } from '@/utils/storeListing139';
-import { usableStoreSensory138 } from '@/utils/storeEstimate138';
+import { usableStoreSensory138, type StoreEstimate138 } from '@/utils/storeEstimate138';
 import { NativeStoreSearch139 } from '@/components/NativeStoreSearch139';
 import { menuCoverageWarning139, menuLikelyText140, menuLineKey139, menuRowName140, menuVerdict139, menuVerdictCertain140, menuVerdictScore140,
   menuVerdictText139, mergeMenuPages139, shownMenuOptions140, sortMenuVerdicts139, storeOptionName139, type MenuOption140, type MenuVerdict139 } from '@/utils/menuEstimates139';
@@ -177,7 +178,7 @@ const menuPage141 = (wine: ScannedWine) => (wine as ScannedWine & { pagina141?: 
 // so a name corrected by hand still finds its line), words that may sit beside the name, and every price of the row.
 /** 197: what the person can change of a list: with nothing changed there is nothing to save. */
 const menuSignature197 = (wines: readonly ScannedWine[]) => JSON.stringify(wines.map(wine => [wine.nombre, wine.productor ?? null, wine.anada ?? null, wine.region ?? null, wine.tipo ?? null, wine.precio ?? null,
-  wine.precios?.copa ?? null, wine.precios?.botella ?? null, wine.precios?.llevar ?? null, wine.moneda ?? null, wine.uvas ?? [], wine.pais ?? null, wine.descripcion ?? null, wine.servicio ?? null, wine.formato ?? null, wine.canonicalId ?? null]));
+  wine.precios?.copa ?? null, wine.precios?.botella ?? null, wine.precios?.llevar ?? null, wine.moneda ?? null, wine.uvas ?? [], wine.pais ?? null, wine.descripcion ?? null, wine.servicio ?? null, wine.formato ?? null, wine.canonicalId ?? null, choiceKey197(wine)]));
 const menuRow143 = (wine: ScannedWine): MenuRow143 => ({ name: wine.nombre, producer: wine.productor, source: wine.texto_fuente,
   extra: [wine.region, ...(wine.uvas ?? [])], prices: [wine.precio, wine.precios?.copa, wine.precios?.botella] });
 const formatWineType = (type?: string | null) => type?.trim() || 'Sin tipo';
@@ -330,6 +331,7 @@ const WineMenuScannerSession = ({
   // 178: a line matched by itself to a wine of the store could not be told «no es este»; the note stood. Lines the
   // person rejects show no note until they say otherwise.
   const [rejected178, setRejected178] = useState<Set<string>>(new Set());
+  const [hand197, setHand197] = useState<Map<string, StoreEstimate138>>(new Map()); // the wine the person looked for by hand
   const [lineQuery163, setLineQuery163] = useState<Map<string, string>>(new Map());
   const [menuPages139, setMenuPages139] = useState(1);
   // 140: which lines have their other wines open. Closed until asked: six options under every line made the list endless.
@@ -534,6 +536,7 @@ const WineMenuScannerSession = ({
     setEstimates139(new Map());
     setPicked139(new Map());
     setRejected178(new Set());
+    setHand197(new Map());
     setOpenChoices140(new Set());
     setMenuPages139(1);
   };
@@ -635,7 +638,13 @@ const WineMenuScannerSession = ({
   // photos, because the person's profile is only loaded by a scan. Opening a saved list loads it too, and the notes
   // and bottle photos are worked out again from the lines kept.
   const openSaved163 = (menu: SavedMenu162, saved = true) => {
-    resetEstimates139(); setOpened163(saved ? menu : null); setScannedWines(menu.wines as unknown as ScannedWine[]); setHasProfile(true);
+    const kept = menu.wines as unknown as ScannedWine[];
+    resetEstimates139(); setOpened163(saved ? menu : null); setScannedWines(kept.map(withoutChoice197)); setHasProfile(true);
+    // 197: what the person said about a line comes back with it and is not looked up again.
+    const said = kept.flatMap(wine => { const choice = choiceOf197(wine); return choice ? [{ key: menuLineKey139(wine), choice }] : []; });
+    const chosen = said.flatMap(({ key, choice }): [string, StoreEstimate138][] => 'none' in choice ? [] : [[key, choice.estimate]]);
+    setRejected178(new Set(said.filter(({ choice }) => 'none' in choice).map(({ key }) => key))); setHand197(new Map(chosen));
+    setEstimates139(new Map(chosen.map(([key, estimate]) => [key, { kind: 'exact', estimate }]))); chosen.forEach(([key]) => estimateRequested139.current.add(key));
     if (scanProfile?.profile) return;
     void loadMatchrimScanProfile(user?.id ?? null, new AbortController().signal).then(snapshot => {
       setScanProfile(snapshot); setHasProfile(Boolean(snapshot.profile));
@@ -672,6 +681,11 @@ const WineMenuScannerSession = ({
     }, editingWineIndex === null ? 0 : 900);
     return () => window.clearTimeout(timer);
   }, [estimatesOn139, loading, profile139, scannedWines, editingWineIndex]);
+  // 197: the lines with what the person said about each one, as they are saved.
+  const said197 = isNative ? scannedWines.map(wine => { const key = menuLineKey139(wine), id = picked139.get(key), match = estimates139.get(key);
+    if (id === undefined && rejected178.has(key)) return withChoice197(wine, { none: true });
+    const estimate = id !== undefined && match ? (match.kind === 'exact' ? [match.estimate] : match.options).find(option => option.row.id === id) : hand197.get(key);
+    return withChoice197(wine, estimate ? { estimate } : null); }) : scannedWines;
   const verdict139 = (wine: ScannedWine): MenuVerdict139 => {
     const verified = nativeMenuWineAffinity(wine, profile139);
     if (verified.state === 'ready') return menuVerdict139({ score: verified.score, title: verified.title }, null, profile139);
@@ -2810,7 +2824,7 @@ const WineMenuScannerSession = ({
               }}>
                 <ChefHat className="mr-2 h-4 w-4 shrink-0" />Maridar con la carta de comida
               </Button>}
-              {isNative && (!opened163 || menuSignature197(scannedWines) !== menuSignature197(opened163.wines as unknown as ScannedWine[])) && <SaveMenu162 key={scannedWines.length} ownerId={user?.id ?? null} wines={scannedWines as unknown as Record<string, unknown>[]} restaurantName={restaurantName || opened163?.place.name} place={opened163?.place ?? null} replaceId={opened163?.id} />}
+              {isNative && (!opened163 || menuSignature197(said197) !== menuSignature197(opened163.wines as unknown as ScannedWine[])) && <SaveMenu162 key={scannedWines.length} ownerId={user?.id ?? null} wines={said197 as unknown as Record<string, unknown>[]} restaurantName={restaurantName || opened163?.place.name} place={opened163?.place ?? null} replaceId={opened163?.id} />}
               {!hasProfile && !isNative && (
                 <Badge variant="outline" className="gap-1">
                   <AlertCircle className="h-3 w-3" />
@@ -3221,7 +3235,11 @@ const WineMenuScannerSession = ({
                           onSelect={row => { const attributes = usableStoreSensory138(row);
                             if (!attributes) { toast.error('Ese vino no tiene todavía los datos para calcular tu nota.'); return; }
                             edited141.current.add(menuPage141(selectedPinWine));
-                            setEstimates139(current => new Map(current).set(key, { kind: 'exact', estimate: { row, attributes, typicalPrice: (row as { bottlePrice?: number | null }).bottlePrice ?? null } })); }} />
+                            const estimate: StoreEstimate138 = { row, attributes, typicalPrice: (row as { bottlePrice?: number | null }).bottlePrice ?? null };
+                            setEstimates139(current => new Map(current).set(key, { kind: 'exact', estimate })); setHand197(current => new Map(current).set(key, estimate));
+                            // 197: after «¿No es este vino?» the one found by hand was not shown: the line stayed without a wine.
+                            setRejected178(current => { const next = new Set(current); next.delete(key); return next; });
+                            setPicked139(current => { const next = new Map(current); next.delete(key); return next; }); }} />
                       </section>; })()}
                     {wrapLookup139(!selectedPinWine.originalSheet?.detailVerified, <>
                     {!selectedPinWine.originalSheet?.detailVerified && <WinerimSheetLookup identity={{

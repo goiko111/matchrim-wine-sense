@@ -394,6 +394,9 @@ cata guiada, archivo de vinos, carta «Asia vinos» 11 de 24 con nota (6 con la 
 - **83. El aviso de repetido solo salía si las dos copias estaban en la misma pestaña.**
 - **84. Inicio proponía un vermut.** **86.** «Añada 2022» en una botella sin añada apuntada: ahora lo dice.
 - **87. El sitio, el precio y el día de compra se pueden quitar.** **89.** El punto de «Cómo es» ya no pisa la palabra.
+- **90. Lo que se corrige en una línea de la carta se guarda con ella**: el vino elegido, el buscado a mano y «¿No es este vino?»
+  (`src/utils/menuChoice197.ts`). Antes, al reabrirla volvía el error. Además, tras «¿No es este vino?» el que se buscaba a mano no
+  salía: la línea seguía como no encontrada.
 
 Se quedan como están: **85** (el orden sale de las uvas que a la persona le encantan) y **88** (lo que lee VoiceOver en Escanear
 se entiende y lo usan las pruebas nativas).
@@ -404,4 +407,4 @@ correcciones de uvas, país y notas; un número del nombre podía salir como pre
 El simulador encontró otro: el lector del iPhone rechaza una segunda lectura mientras hace la primera, y los precios que faltaban
 se perdían. Ahora van en cola (`inTurn197`).
 
-`scripts/check-matchrim-ux197.ts` (70) y batería `ux197` (33, a letra normal y máxima).
+`scripts/check-matchrim-ux197.ts` (73) y batería `ux197` (33, a letra normal y máxima).
