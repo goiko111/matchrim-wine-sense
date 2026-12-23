@@ -505,6 +505,30 @@ html.matchrim-native-platform [data-sonner-toaster].matchrim-notices [data-icon]
   margin-top: 4px;
 }
 
+/* 198: «Deshacer» in a notice: after the text, tall enough for a finger. */
+html.matchrim-native-platform [data-sonner-toaster].matchrim-notices [data-button] {
+  order: 2;
+  align-self: center;
+  height: auto;
+  min-height: 44px;
+  margin: 0 0 0 auto;
+  padding: 0 14px;
+  flex-shrink: 0;
+  border-radius: 9999px;
+  background: #7f1d1d;
+  color: #fff;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+html.matchrim-native-platform.matchrim-accessibility-text [data-sonner-toaster].matchrim-notices [data-sonner-toast]:has([data-button]) {
+  flex-wrap: wrap;
+}
+
+html.matchrim-native-platform.matchrim-accessibility-text [data-sonner-toaster].matchrim-notices [data-sonner-toast]:has([data-button]) [data-content] {
+  flex: 1 1 60%;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .matchrim-quick-guide[data-state] {
     animation: none !important;
