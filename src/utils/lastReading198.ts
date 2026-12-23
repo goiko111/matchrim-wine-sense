@@ -2,7 +2,7 @@
 // wine list for a dish: coming back showed an empty screen and the photo had to be taken and read again. The last
 // reading of each kind stays on this phone for a day, for that account, and is offered where a new photo is taken.
 export type LastReading198<T> = { at: number; data: T };
-export type ReadingKind198 = 'wine-menu' | 'food-menu' | 'dish';
+export type ReadingKind198 = 'wine-menu' | 'food-menu' | 'dish' | 'home-dinner';
 const HOURS = 24, KEY = (kind: ReadingKind198, owner: string | null) => `matchrim.last_reading198.${kind}.${owner ?? 'anon'}`;
 /** `at` is when it was read: opening it or correcting it later does not make it newer. */
 export const keepReading198 = (kind: ReadingKind198, owner: string | null, data: unknown, at = Date.now()) => {

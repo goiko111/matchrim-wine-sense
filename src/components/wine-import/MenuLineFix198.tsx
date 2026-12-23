@@ -12,7 +12,7 @@ const TYPES = [['', 'Sin indicar'], ['tinto', 'Tinto'], ['blanco', 'Blanco'], ['
 export const MenuLineFix198 = ({ wine, index, locked, onFix, onPrice }: { wine: MenuScanWine; index: number; locked: boolean; onFix: (fix: Extract<LineCheck198, { ok: true }>['fix']) => void; onPrice: (wine: MenuScanWine) => void }) => {
   const id = useId(), [open, setOpen] = useState(false), [draft, setDraft] = useState<LineDraft198>(() => lineDraft198(wine)), [error, setError] = useState<{ field: string; message: string } | null>(null), [done, setDone] = useState('');
   const form = useRef<HTMLFormElement>(null), opener = useRef<HTMLButtonElement>(null), was = useRef(false);
-  useEffect(() => { if (open) form.current?.scrollIntoView({ block: 'nearest' }); else if (was.current) opener.current?.focus({ preventScroll: true }); was.current = open; }, [open]);
+  useEffect(() => { if (open) { form.current?.focus({ preventScroll: true }); form.current?.scrollIntoView({ block: 'nearest' }); } else if (was.current) opener.current?.focus({ preventScroll: true }); was.current = open; }, [open]);
   if (locked) return null;
   if (!open) return <div className="min-w-0"><button ref={opener} type="button" data-testid="menu-line-fix198" className="flex min-h-11 items-center gap-2 text-left text-sm font-semibold text-red-900 underline underline-offset-4"
     aria-label={`Corregir lo leído de ${wine.nombre}`} onClick={() => { setDraft(lineDraft198(wine)); setError(null); setDone(''); setOpen(true); }}><Pencil className="h-4 w-4 shrink-0" aria-hidden="true" />¿Está mal leído? Corregir</button>
@@ -21,7 +21,7 @@ export const MenuLineFix198 = ({ wine, index, locked, onFix, onPrice }: { wine: 
     <input id={`${id}-${name}`} name={`line-${name}`} type="text" autoComplete="off" value={draft[name]} maxLength={name === 'vintage' ? 4 : 200} inputMode={name === 'vintage' ? 'numeric' : undefined} placeholder={hint} aria-invalid={error?.field === name || undefined}
       aria-describedby={error?.field === name ? `${id}-error` : undefined} className={field} onChange={event => { setDraft({ ...draft, [name]: name === 'vintage' ? event.target.value.replace(/\D/g, '').slice(0, 4) : event.target.value }); setError(null); }} /></label>;
   return <div className="my-2 min-w-0 space-y-3 rounded-2xl bg-white p-4 ring-1 ring-stone-200 [html.matchrim-accessibility-text_&]:p-[12px]">
-    <form ref={form} noValidate data-testid="menu-line-form198" aria-label={`Corregir lo leído de ${wine.nombre}`} className="min-w-0 space-y-3" onSubmit={event => { event.preventDefault(); const checked = checkLine198(wine, draft);
+    <form ref={form} tabIndex={-1} noValidate data-testid="menu-line-form198" aria-label={`Corregir lo leído de ${wine.nombre}`} className="min-w-0 space-y-3 outline-none" onSubmit={event => { event.preventDefault(); const checked = checkLine198(wine, draft);
       if (checked.ok === false) { setError(checked); form.current?.querySelector<HTMLInputElement>(`[name="line-${checked.field}"]`)?.focus(); return; }
       const changed = Object.keys(checked.fix).length > 0; if (changed) onFix(checked.fix); setDone(changed ? 'Corregido.' : ''); setOpen(false); }}>
       {text('Vino', 'name')}{text('Bodega', 'producer')}

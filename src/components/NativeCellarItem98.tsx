@@ -8,7 +8,7 @@ import { cellarAffinityView, type CellarAffinityWine } from '@/utils/bodegaAffin
 import type { ScanProfileSnapshot } from '@/utils/scanProfile';
 import { useOwnWinePhoto133 } from '@/utils/ownWinePhoto133';
 import { NativeWineNote139 } from '@/components/NativeWineNote139';
-import { shownScore145 } from '@/utils/consumerAffinity95';
+import { cellarScore198, scoreWords198 } from '@/utils/cellarScore198';
 import { WhyLines144 } from '@/components/WineSheet142';
 import { card150, ScorePill150 } from '@/components/Relief150';
 import { NativeWinerimFacts140 } from '@/components/NativeWinerimFacts140';
@@ -35,7 +35,6 @@ const storeHits141 = new Map<string, StoreHit141>();
 const card143 = card150;
 const rated143 = { love: ['Te encantó', ThumbsUp, 'bg-emerald-100 text-emerald-800', 'bg-emerald-50 text-emerald-900'], ok: ['Te pareció correcto', Meh, 'bg-white text-stone-700', 'bg-stone-100 text-stone-800'],
   not_for_me: ['No te gustó', ThumbsDown, 'bg-white text-stone-700', 'bg-stone-100 text-stone-700'] } as const;
-const title143 = (score: number) => score >= 80 ? 'Muy de tu estilo' : score >= 65 ? 'Probablemente te guste' : score >= 45 ? 'Puede que sí, puede que no' : 'No es tu estilo';
 
 interface Props {
   native: boolean;
@@ -80,7 +79,7 @@ export const NativeCellarItem98 = ({ native, wine: saved198, snapshot, resolveIm
   const view = native ? cellarAffinityView(wine, snapshot, true) : null;
   const style = native && view?.current === null ? cellarReferenceStyleView110(wine, snapshot) : null;
   // 145: the same number as the scan and the search sheet (a tannin of 0 does not count; see buildConsumerAffinity).
-  const displayScore = (view?.current != null ? shownScore145(snapshot?.profile, view.attributes, view.current) : null) ?? style?.current ?? null;
+  const displayScore = native ? cellarScore198(wine, snapshot) : null;
   // 143: the affinity history is folded so the sheet stays short, but it starts open while «Guardar afinidad de
   // hoy» is pending (nobody would find that button folded) and does not fold itself again once it is saved.
   const affinityUnsaved = view?.current != null && !view.initial;
@@ -169,7 +168,7 @@ export const NativeCellarItem98 = ({ native, wine: saved198, snapshot, resolveIm
               {/* 156: a rated wine still says how it fitted the person's taste on paper («no te gustó» next to a 77 is what teaches the profile). */}
               {fit156 !== null && <p className="mt-3 flex flex-wrap items-center justify-center gap-2 text-xs text-stone-600" data-testid="native-cellar-fit156"><span>Por tus gustos encajaba</span><ScorePill150 score={fit156} estimate={displayScore === null} /></p>}</>
               : score !== null ? <><p className={`text-5xl font-bold tabular-nums leading-none ${score >= 65 ? 'text-emerald-800' : 'text-stone-800'}`} aria-label={`Afinidad orientativa: ${score} de 100`}>{score}<span className="text-lg font-semibold text-stone-500">/100</span></p>
-                <p className="mt-2 text-lg font-semibold leading-6">{ready ? ready.title : title143(score)}</p>
+                <p className="mt-2 text-lg font-semibold leading-6">{ready ? ready.title : scoreWords198(score)}</p>
                 <p className="mt-1 text-xs text-stone-600">{ready ? 'estimación para tu paladar' : view?.current != null ? 'para tu paladar' : 'por estilo'}</p></>
                 : storeSettled && <p className="text-sm leading-6 text-stone-600">Aún no tenemos datos de este vino para decirte cuánto encaja contigo.</p>}
           </div>

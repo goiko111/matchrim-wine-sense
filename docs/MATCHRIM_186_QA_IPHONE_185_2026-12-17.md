@@ -485,3 +485,23 @@ podían quedarse en una al reintentar; sin red, algunas pantallas seguían medio
 un intento fallido con otra carta borraba la foto pendiente de la anterior; al releer una foto se quitaba el aviso de la desenfocada; y
 se culpaba a la conexión de fallos que no lo eran.
 
+
+### 119–120: comer en casa, y corregir una línea de la carta donde se ve
+
+- **119. «¿Qué va con mi plato?» solo servía en un restaurante.** Para usarlo había que fotografiar dos cartas; en casa, con las botellas
+  delante, no había dónde escribir «cordero asado». «Comida y vino» tiene ahora dos lados: **En casa** (se escribe el plato y se elige entre
+  las botellas de «En bodega», con lo que ya se opinó de cada una y la misma nota que en Mis vinos) y **En un restaurante** (como siempre, y
+  además se puede escribir el plato sin fotografiar su carta). Desde Mis vinos › En bodega: «¿Qué abro con la comida?».
+  La primera versión metía las botellas de casa en la sesión del restaurante; el quinto lector vio que podían acabar comparadas con la carta
+  de un restaurante, y platos de otro día con los de hoy. Se rehízo separada de raíz: otra pantalla, otra memoria (8 horas, por cuenta) y
+  ningún dato en común. El servidor no cambia: ya aceptaba platos y vinos escritos a mano.
+- **120. Un nombre mal leído en una carta pedía cinco toques** («Más opciones › Guardar o corregir un vino › el vino › Editar»). Ahora está en
+  la ficha del vino: «¿Está mal leído? Corregir», con vino, bodega, añada, tipo, zona y precio. Al corregir el nombre se busca otra vez su
+  nota; si solo se corrige la añada, se respeta el vino elegido a mano. En una carta guardada, el cambio se guarda solo.
+
+Al probarlo en el simulador salieron otras cuatro cosas, arregladas:
+
+- «No es este vino» quitaba los datos de Winerim, pero la nota y los motivos ya calculados seguían en la ficha.
+- «Tienes 2 botellas · Cambiar» casi no se leía sobre el panel granate, y «¿Cuántas botellas tienes en casa?» salía blanco sobre blanco.
+- Al corregir el nombre de un vino guardado, la búsqueda llevaba también la bodega mal leída y no encontraba nada.
+- Con la red lenta, Mis vinos enseñaba lo último cargado sin decir que estaba actualizando. Ahora lo dice a los 2,5 s.

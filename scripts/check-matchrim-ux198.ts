@@ -7,10 +7,10 @@ import { checkOwn198, draftFromStore198, ownDraft198, ownUpdate198, rejectWineri
 import { DRAFT_PREFIXES198, dropCellar198, dropNote198, dropQuiz198, isNoteGone198, joinNotes198, noteGone198, keepCellar198, keepNote198, keepQuiz198, readCellar198, readNote198, readQuiz198 } from '../src/utils/privateDraft198';
 import { createClient } from '@supabase/supabase-js';
 import { beforeSaving198, namesIn198, savedSaid198 } from '../src/utils/beforeSaving198';
-import { dishRow198, homeMissing198, homeNow198, homeRows198 } from '../src/utils/homeWines198';
+import { addDish198, dinnerChanged198, dinnerFrom198, dinnerNow198, dishRows198, homeRows198, keepDinner198, keepPlace198, readDinner198, readPlace198, type HomeWine198 } from '../src/utils/homeWines198';
+import { planRestaurantRanking91 } from '../src/utils/restaurantRanking91';
 import { checkLine198, lineDraft198, sameWineLine198 } from '../src/utils/menuLineFix198';
-import { restaurantRowForRequest91 } from '../src/utils/restaurantSession91';
-import { parseRestaurantRequest91 } from '../supabase/functions/_shared/matchrim-restaurant91';
+import { parseRestaurantRequest91, restaurantRowPolicy91 } from '../supabase/functions/_shared/matchrim-restaurant91';
 import { arePhotos198, dropFiles198, keepFiles198, readFiles198 } from '../src/utils/keptFiles198';
 import { againIfAway198 } from '../src/utils/away198';
 import { forgetSession198, keptSession198, sameUser198, sessionEnd198, sessionKey198, signedFetch198, soon198 } from '../src/utils/keptSession198';
@@ -225,18 +225,31 @@ ok('98: a wine that was not is forgotten in the four ways of saying so', labels.
     ['Vino guardado en Por probar', '3 vinos guardados en Por probar', 'Ya lo tenías en Probados', '2 vinos guardados en Por probar. Otro ya lo tenías en casa', '1 vino guardado en Por probar. Otros 2 ya los tenías', 'Ya los tenías todos en Mis vinos']); }
 { const asks = readFileSync('src/components/SessionExpired198.tsx', 'utf8'); ok('111: the end of the session is asked once, not on every screen', asks.includes('}, [expired198, user]);') && !/\[[^\]]*navigate[^\]]*\]\)/.test(asks)); }
 // 119: eating at home. What is written is a dish, the bottles at home are the list to choose from, and the server takes both as they are.
-{ const home = (id: string, name: string, vintage: number | null, quantity: number | null, more: object = {}) => ({ id, name, producer: 'Bodega', vintage, region: 'Rioja', country: 'España', grape_varieties: ['Tempranillo', 'Graciano'], quantity, place_details: { wine_type: 'tinto' }, ...more });
-  const cellar = [home('a', 'Uno', 2018, 2), home('b', ' uno ', 2018, 1), home('c', 'Dos', null, null, { region: null, country: null, grape_varieties: null, place_details: null, producer: null }), home('d', '', 2020, 1)], rows = homeRows198(cellar);
-  same('119: one line per wine, with its bottles added up', rows.map(row => [row.id, row.name, row.vintage, row.home198]), [['home-a', 'Uno', '2018', { id: 'a', quantity: 3 }], ['home-c', 'Dos', undefined, { id: 'c', quantity: 1 }]]);
-  same('119: what helps to choose travels with it', [rows[0].sourceText, rows[1].sourceText], ['Uno · Bodega · 2018 · tinto · Rioja · España · Tempranillo, Graciano', 'Dos']);
-  const dish = dishRow198('  Cordero   asado ', 'x')!; same('119: the dish as it is written', [dish.name, dish.id, dishRow198('   ', 'x')], ['Cordero asado', 'manual-x', null]);
-  const ask = parseRestaurantRequest91({ operation: 'rank', foods: [restaurantRowForRequest91(dish)], wines: rows.map(restaurantRowForRequest91), selectedFoodId: dish.id, service: 'any' }) as { foods: unknown[]; wines: Array<{ name: string }> };
-  same('119: the server takes them, and nothing about the cellar leaves the phone', [ask.foods.length, ask.wines.map(wine => wine.name), JSON.stringify(rows.map(restaurantRowForRequest91)).includes('home198')], [1, ['Uno', 'Dos'], false]);
-  same('119: one taken off the list stays off, whichever of its copies it was', [homeRows198(cellar, [rows[0]]).map(row => row.name), homeRows198(cellar, [{ ...rows[0], home198: { id: 'b', quantity: 1 } }]).map(row => row.name)], [['Dos'], ['Dos']]);
-  const state = { rows: [dish, ...rows], pairs: [{ wineId: 'home-a' }, { wineId: 'home-c' }] }; ok('119: nothing new, nothing written', homeNow198(state, cellar) === state);
-  const later = homeNow198(state, [home('a', 'Uno', 2018, 1)]); same('119: a bottle opened since is one less, and the last one leaves with its pairs', [later.rows.map(row => row.home198?.quantity ?? null), later.pairs], [[null, 1], [{ wineId: 'home-a' }]]);
-  same('119: no «it is not on the menu» of one\'s own bottle', homeMissing198(['Lo has añadido tú; no sale de la carta.', 'Pregunta el precio']), ['Pregunta el precio']);
-  same('119: a hundred and twenty at most', homeRows198(Array.from({ length: 150 }, (_, i) => home(`w${i}`, `Vino ${i}`, 2020, 1))).length, 120); }
+{ const home = (id: string, name: string, vintage: number | null, quantity: number | null, more: object = {}) => ({ id, name, producer: 'Bodega', vintage, region: 'Rioja', country: 'España', grape_varieties: ['Tempranillo', 'Graciano'], quantity, rating: null, place_details: { wine_type: 'tinto' }, ...more });
+  const cellar = [home('a', 'Uno', 2018, 2), home('b', ' uno ', 2018, 1, { rating: 'love' }), home('c', 'Dos', null, null, { region: null, country: null, grape_varieties: null, place_details: null, producer: null }), home('d', '', 2020, 1), home('e', 'Tres', 2020, 0)], rows = homeRows198(cellar);
+  same('119: one line per wine, with its bottles added up and what was said of either copy', rows.map(row => [row.row.id, row.row.name, row.row.vintage, row.quantity, row.wine.rating]), [['home-a', 'Uno', '2018', 3, 'love'], ['home-c', 'Dos', undefined, 1, null]]);
+  same('119: what helps to choose travels with it', rows.map(row => row.row.sourceText), ['Uno · Bodega · 2018 · tinto · Rioja · España · Tempranillo, Graciano', 'Dos']);
+  same('119: dishes as they are written, once each', [addDish198([], '  Cordero   asado '), addDish198(['Cordero asado'], 'cordero ASADO'), addDish198(['Uno'], '  ')], [['Cordero asado'], ['Cordero asado'], ['Uno']]);
+  const dishes = dishRows198(['Cordero asado']), ask = (wines: typeof rows) => parseRestaurantRequest91({ operation: 'rank', foods: dishes, wines: wines.map(row => row.row), selectedFoodId: dishes[0].id, service: 'any' }) as { foods: unknown[]; wines: Array<{ name: string }> };
+  same('119: the server takes them', [ask(rows).foods.length, ask(rows).wines.map(wine => wine.name)], [1, ['Uno', 'Dos']]);
+  const odd = homeRows198([home('x', 'Malbec', 2020, 1, { region: 'La Consulta' }), home('y', 'Solo viernes', 2020, 1)]); same('119: a bottle at home is there, whatever its name looks like', [ask(odd).wines.length, odd.map(row => restaurantRowPolicy91(row.row).pairingAllowed)], [2, [true, true]]);
+  same('119: nothing of the account travels', Object.keys(rows[0].row).sort(), ['availability', 'description', 'id', 'kind', 'manual', 'name', 'producer', 'sourceText', 'vintage']);
+  const pair = (foodId: string, wineId: string, missing: string[] = []) => ({ foodId, wineId, band: 'strong' as const, positives: ['Va bien.'], frictions: [], missing, evidence: 'model_inference' as const });
+  const dinner = dinnerFrom198(['Cordero asado'], rows, [pair('dish-0', 'home-a', ['Lo has añadido tú; no sale de la carta.', 'Has dicho que hoy lo tienen; confírmalo al pedir.', 'Depende de la salsa.']), pair('dish-0', 'otro')]);
+  same('119: the answer, without what the server says of a menu', dinner.pairs, [{ dish: 'Cordero asado', wine: rows[0].key, band: 'strong', positives: ['Va bien.'], frictions: [], missing: ['Depende de la salsa.'] }]);
+  const now = (wines: readonly HomeWine198[], dishesNow = dinner.dishes) => { const next = { ...dinner, dishes: dishesNow }, list = homeRows198(wines); return [dinnerNow198(next, list).map(item => [item.dish, item.wines.map(wine => wine.home.quantity)]), dinnerChanged198(next, list)]; };
+  same('119: nothing has changed', now(cellar), [[['Cordero asado', [3]]], null]);
+  same('119: a bottle opened is one less', now([home('a', 'Uno', 2018, 1), cellar[2]]), [[['Cordero asado', [1]]], null]);
+  same('119: the last one leaves with its pair, and it is said', now([cellar[2]]), [[['Cordero asado', []]], 'wines']);
+  same('119: so does a wine corrected or bought since', [now([home('a', 'Uno', 2019, 2), cellar[2]])[1], now([...cellar, home('f', 'Nuevo', 2021, 1)])[1]], ['wines', 'wines']);
+  same('119: a copy deleted does not take the wine with it', now([cellar[1], cellar[2]]), [[['Cordero asado', [1]]], null]);
+  same('119: a dish written since is not answered yet; one taken off leaves', [now(cellar, ['Cordero asado', 'Tarta'])[1], now(cellar, ['Tarta'])], ['dishes', [[], 'dishes']]);
+  const store = new Map<string, string>(), before = globalThis.localStorage; Object.defineProperty(globalThis, 'localStorage', { configurable: true, value: { getItem: (key: string) => store.get(key) ?? null, setItem: (key: string, value: string) => { store.set(key, String(value)); }, removeItem: (key: string) => { store.delete(key); }, key: (index: number) => [...store.keys()][index] ?? null, get length() { return store.size; } } });
+  keepDinner198('u1', dinner); const hour = 3_600_000, at = Date.now(); same('119: kept for the meal and for that account', [readDinner198('u1', at + hour).pairs.length, readDinner198('u2', at + hour).pairs.length, readDinner198('u1', at + 9 * hour).dishes.length], [1, 0, 0]);
+  keepDinner198('u1', dinner); keepDinner198('u1', { ...dinner, dishes: [] }); same('119: without dishes nothing is kept', readDinner198('u1').dishes, []);
+  same('119: the place is the last one, and a restaurant at first', [readPlace198(), (keepPlace198('home'), readPlace198())], ['restaurant', 'home']); Object.defineProperty(globalThis, 'localStorage', { configurable: true, value: before });
+  const batches = planRestaurantRanking91(dishes, homeRows198(Array.from({ length: 150 }, (_, i) => home(`w${i}`, `Vino ${i}`, 2020, 1))).map(row => row.row), { selectedFoodId: dishes[0].id, service: 'any' }); same('119: a big cellar is asked in parts, none left out', batches.map(batch => batch.wines.length), [120, 30]);
+  const page = readFileSync('src/pages/Restaurant.tsx', 'utf8'), view = readFileSync('src/components/HomeDinner198.tsx', 'utf8'); ok('119: home and restaurant share nothing', !/restaurantSession91/.test(view) && !/useHomeWines198|homeRows198/.test(page)); }
 // 120: a line of the list read wrong is corrected in its own sheet, and only what was touched changes.
 { const line = { nombre: 'Punta le Loro-', productor: null, anada: 2019, region: 'Rioja', tipo: 'tinto' }, draft = lineDraft198(line);
   same('120: nothing touched, nothing changed', checkLine198(line, draft, 2026), { ok: true, fix: {} });

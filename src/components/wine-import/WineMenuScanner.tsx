@@ -1575,8 +1575,11 @@ const WineMenuScannerSession = ({
   };
 
   const fixLine198 = (index: number, fix: Partial<ScannedWine>) => { const wine = scannedWines[index]; if (!wine) return;
-    const before = menuLineKey139(wine), after = menuLineKey139({ ...wine, ...fix }), chosen = hand197.get(before);
-    if (chosen && sameWineLine198(wine, fix)) { estimateRequested139.current.add(after); setHand197(current => new Map(current).set(after, chosen)); setEstimates139(current => new Map(current).set(after, { kind: 'exact', estimate: chosen })); }
+    if (sameWineLine198(wine, fix)) { const before = menuLineKey139(wine), after = menuLineKey139({ ...wine, ...fix }), chosen = hand197.get(before), match = estimates139.get(before), pick = picked139.get(before); // what the person chose or rejected is still said of this wine
+      if (chosen) setHand197(current => new Map(current).set(after, chosen));
+      if (chosen || (pick !== undefined && match)) { estimateRequested139.current.add(after); setEstimates139(current => new Map(current).set(after, chosen ? { kind: 'exact', estimate: chosen } : match!)); }
+      if (pick !== undefined && match) setPicked139(current => new Map(current).set(after, pick));
+      if (rejected178.has(before)) setRejected178(current => new Set(current).add(after)); }
     // What the person writes is no longer a guess of the reader.
     updateScannedWine(index, { ...fix, ...(wine.campos_inferidos?.some(name => name in fix) ? { campos_inferidos: wine.campos_inferidos.filter(name => !(name in fix)) } : {}) }); };
 
