@@ -7,7 +7,8 @@ const within = <T,>(work: Promise<T>, ms: number): Promise<T | null> => { let ti
 /** The person's wines and when to drink each bottle. Null when they cannot be read: then the question goes as before. */
 export const ownWines197 = async (ownerId: string, signal: AbortSignal, wait = 4500): Promise<{ wines: OwnWine197[]; advice: ReadonlyMap<string, string> } | null> => {
   const read = await within(Promise.resolve(supabase.from('user_wines').select('id,name,producer,vintage,region,grape_varieties,rating,status,quantity,place_details,updated_at').eq('user_id', ownerId)
-    .order('updated_at', { ascending: false }).limit(300).abortSignal(signal)), 6000);
+    // 199: in a big cellar, the bottles at home before the others («collection» is the first by name).
+    .order('status').order('updated_at', { ascending: false }).limit(300).abortSignal(signal)), 6000);
   if (!read || read.error || !read.data || signal.aborted) return null;
   const wines = read.data as unknown as OwnWine197[], advice = new Map<string, string>();
   // When Winerim says from when to drink a bottle, that goes too: eight bottles at most, and never a long wait.

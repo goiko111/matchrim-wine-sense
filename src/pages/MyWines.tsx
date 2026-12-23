@@ -4,7 +4,8 @@ import { useCallback, useState, useEffect, useLayoutEffect, useMemo, useRef, typ
 import { confirm135 } from '@/utils/nativeConfirm135';
 import { CellarOpenSoon191 } from '@/components/CellarOpenSoon191';
 import { ExportWines191 } from '@/components/ExportWines191';
-import { ImportWines199 } from '@/components/ImportWines199';
+import { ImportLink199, ImportWines199, openImport199 } from '@/components/ImportWines199';
+import { mineRoute199, type Found199 } from '@/utils/mineSearch199';
 import { MoreWines199, STEP199 } from '@/components/MoreWines199';
 import { allRows199 } from '@/utils/allRows199';
 import { CellarTwin191 } from '@/components/CellarTwin191';
@@ -303,9 +304,9 @@ const MyWinesForOwner = () => {
   const loadedSection134 = useRef<string | null>(null);
   const [filteredWines, setFilteredWines] = useState<UserWine[]>([]);
   // 199: only so many cards are drawn at first; the wine to open is always among them.
-  const [shown199, setShown199] = useState(STEP199), more199 = useCallback(() => setShown199(count => count + STEP199 * 2), []), asked199 = openOwn197.current ? filteredWines.findIndex(wine => wine.id === openOwn197.current) + 1 : 0;
+  const [opened199, setOpened199] = useState<{ id: string; turn: number } | null>(null), [shown199, setShown199] = useState(STEP199), more199 = useCallback(() => setShown199(count => count + STEP199 * 2), []), asked199 = openOwn197.current ? filteredWines.findIndex(wine => wine.id === openOwn197.current) + 1 : 0;
   // The cards are drawn from here: only once its card is on screen, already open, is the errand done.
-  useEffect(() => { if (openOwn197.current && filteredWines.some(wine => wine.id === openOwn197.current)) { const at199 = filteredWines.findIndex(wine => wine.id === openOwn197.current) + 1; setShown199(count => Math.max(count, at199)); openOwn197.current = null; navigate(location.pathname, { replace: true, state: null }); } }, [filteredWines, navigate, location.pathname]);
+  useEffect(() => { if (openOwn197.current && filteredWines.some(wine => wine.id === openOwn197.current)) { const at199 = filteredWines.findIndex(wine => wine.id === openOwn197.current) + 1; setShown199(count => Math.max(count, at199)); openOwn197.current = null; if (location.state) navigate(location.pathname, { replace: true, state: null }); } }, [filteredWines, navigate, location.pathname, location.state, opened199]);
   const [loading, setLoading] = useState(true);
   const [wineLoadFailed, setWineLoadFailed] = useState(false);
   // 198: the list on screen comes from this phone (nothing can be changed on it) until the server answers.
@@ -432,6 +433,10 @@ const MyWinesForOwner = () => {
   const navigateToWineSection = (nextSection: WineSection) => {
     navigate(routeForWineSection(nextSection));
   };
+
+  // 199: a wine of the person's found by its name. In the list on screen it opens where it is; if not, in its own section.
+  const openMine199 = (wine: Found199) => { openOwn197.current = wine.id; if (filteredWines.some(item => item.id === wine.id)) { setOpened199(now => ({ id: wine.id, turn: (now?.turn ?? 0) + 1 })); return; }
+    setFilterType('all'); setMenusOpen163(false); navigate(mineRoute199(wine)); };
 
   const closeAddDialog = () => {
     setShowAddDialog(false);
@@ -669,9 +674,11 @@ const MyWinesForOwner = () => {
       if (!isCurrent()) return;
       if (error) throw error;
       let fresh174 = ((data as UserWine[]) || []).map(normalizeUserWine);
-      setWines(fresh174); disk198.current = null;
+      // 199: nor does a longer list shrink to its first thousand while the rest is asked for: the wine open in it would close.
+      const whole199 = !(isNative && fresh174.length === 1000), same199 = loadedSection134.current === `${ownerId}:${statusFilter}`;
+      setWines(now => whole199 || !same199 || now.length <= 1000 ? fresh174 : now); disk198.current = null;
       // 199: the server answers a thousand lines at most. The first ones are on screen already; now, all of them.
-      if (isNative && fresh174.length === 1000) { loadedSection134.current = `${ownerId}:${statusFilter}`; fresh174 = (await allRows199<UserWine>((from, to) => section199().order('created_at', { ascending: false }).order('id').range(from, to).abortSignal(controller.signal))).map(normalizeUserWine); if (!isCurrent()) return; setWines(fresh174); }
+      if (!whole199) { loadedSection134.current = `${ownerId}:${statusFilter}`; fresh174 = (await allRows199<UserWine>((from, to) => section199().order('created_at', { ascending: false }).order('id').range(from, to).abortSignal(controller.signal))).map(normalizeUserWine); if (!isCurrent()) return; setWines(fresh174); }
       if (isNative) seenAt198.current = Date.now();
       if (isNative) { lastSeenWines174.set(sectionKey174, fresh174); if (lastSeenWines174.size > 12) lastSeenWines174.delete(lastSeenWines174.keys().next().value as string); }
       loadedSection134.current = `${ownerId}:${statusFilter}`;
@@ -1887,7 +1894,9 @@ const MyWinesForOwner = () => {
             onScanMenu={() => navigate('/escanear/carta-vinos')}
             onAddManually={() => navigate('/my-wines/add')}
             menus={menus163} menusOpen={menusOpen163} onMenus={() => setMenusOpen163(open => !open)}
-            search={<NativeCellarSearch187 ownerId={user?.id ?? null} profile={cellarProfile?.profile ?? null} onChanged={() => void loadWines()} />} />}
+            onImport={user ? () => openImport199(user.id) : undefined}
+            search={<NativeCellarSearch187 ownerId={user?.id ?? null} profile={cellarProfile?.profile ?? null} onChanged={() => void loadWines()} onOpenMine199={openMine199} />} />}
+          {isNative && user && <ImportWines199 key={`import-${user.id}`} ownerId={user.id} onChanged={() => reload198.current()} />}
           {/* 163 (owner: «si he guardado la carta, no sé dónde está»): the lists kept on this phone, also here. */}
           {isNative && menusOpen163 && <SavedMenus162 ownerId={user?.id ?? null} title="Cartas de restaurantes" onChanged={() => setMenusTurn197(turn => turn + 1)}
             onOpen={menu => navigate(`/escanear/carta-vinos?carta=${encodeURIComponent(menu.id)}`)} />}
@@ -2318,7 +2327,7 @@ const MyWinesForOwner = () => {
                   <div className={isNative ? 'grid grid-cols-1 gap-3' : 'grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6'}
                     style={isNative ? { gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 20rem), 1fr))' } : undefined}>
                     {(isNative ? filteredWines.slice(0, Math.max(shown199, asked199)) : filteredWines).map((wine, index) => (
-                      <NativeCellarItem98 key={wine.id} native={isNative} wine={wine} snapshot={cellarProfile} resolveImage={index < 4} sheet={isNative ? nativeSheet141(wine) : undefined} startOpen197={isNative && wine.id === openOwn197.current}
+                      <NativeCellarItem98 key={opened199?.id === wine.id ? `${wine.id}-${opened199.turn}` : wine.id} native={isNative} wine={wine} snapshot={cellarProfile} resolveImage={index < 4} sheet={isNative ? nativeSheet141(wine) : undefined} startOpen197={isNative && wine.id === openOwn197.current}
                         onRate={isNative ? rating => { void handleRating(wine.id, rating); } : undefined} rateBusy={savingWineActions.has(wine.id)} onNote196={note => setWines(current => current.map(item => item.id === wine.id ? { ...item, personal_note: note } : item))}>
                       {/* 141: this card is the web view. On iOS NativeCellarItem98 shows its own sheet built from `sheet`
                           and does not render it, so the isNative branches left inside are no longer reached. */}
@@ -2562,7 +2571,7 @@ const MyWinesForOwner = () => {
               <p className="text-sm leading-6 text-stone-600">{cellarProfile?.note || 'Cargando tu perfil.'}</p>
               <Button type="button" variant="outline" className="mt-3 min-h-11" onClick={() => navigate('/profile')}>Ver mi perfil</Button>
             </details>}
-            {isNative && user && <ImportWines199 key={`import-${user.id}`} ownerId={user.id} onChanged={() => { void loadWines(); }} />}
+            {isNative && user && <ImportLink199 ownerId={user.id} />}
             {isNative && user && <ExportWines191 key={user.id} ownerId={user.id} />}
         </div>
 

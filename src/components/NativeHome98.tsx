@@ -16,6 +16,7 @@ import { NativeFirstSteps158 } from '@/components/NativeFirstSteps158';
 import { NativeWinePhoto98 } from '@/components/NativeWinePhoto98';
 import { card150, ScorePill150, title150, TypeDot150 } from '@/components/Relief150';
 import { NativeStoreSearch139 } from '@/components/NativeStoreSearch139';
+import { mineRoute199 } from '@/utils/mineSearch199';
 import { plain146, plainSubtitle146 } from '@/components/NativeScanHub99';
 import type { PublicGlobalRow103 } from '@/utils/nativeGlobalCatalogue103';
 import { getScannedWines139, markScannedSaved144, SCANNED_WINES_EVENT139, type ScannedWine139 } from '@/utils/scannedWines139';
@@ -254,7 +255,7 @@ export const NativeHome98 = ({ ownerId, hasProfile, loading, unavailable, exhaus
       <Dialog.Portal><Dialog.Overlay className="fixed inset-0 z-50 bg-black/40" /><Dialog.Content className="fixed inset-0 z-50 mx-auto flex w-full max-w-xl flex-col bg-[#f3efe9] px-4 [html.matchrim-accessibility-text_&]:px-[14px] pb-[calc(1rem+var(--matchrim-safe-bottom))] pt-[calc(1rem+var(--matchrim-safe-top))]">
         <div className="mb-4 flex shrink-0 items-center justify-between gap-3 [html.matchrim-accessibility-text_&]:mb-[10px]"><Dialog.Title className="text-lg font-semibold [html.matchrim-accessibility-text_&]:text-[30px] [html.matchrim-accessibility-text_&]:leading-[36px]" style={{ WebkitTextSizeAdjust: '100%' }}>Buscar vino</Dialog.Title><Dialog.Close className="flex h-11 w-11 items-center justify-center [html.matchrim-accessibility-text_&]:h-[44px] [html.matchrim-accessibility-text_&]:w-[44px]" aria-label="Cerrar búsqueda"><X className="h-5 w-5 [html.matchrim-accessibility-text_&]:h-[28px] [html.matchrim-accessibility-text_&]:w-[28px]" /></Dialog.Close></div>
         <Dialog.Description className="sr-only">Busca un vino y mira cuánto encaja con tus gustos.</Dialog.Description>
-        <div className="min-h-0 overflow-y-auto"><NativeStoreSearch139 browse profile={profile} onManualEntry={name => {
+        <div className="min-h-0 overflow-y-auto"><NativeStoreSearch139 browse own199={{ ownerId, onOpen: wine => { setSearchOpen(false); navigate(mineRoute199(wine), { state: { openOwn197: wine.id } }); } }} profile={profile} onManualEntry={name => {
           setSearchOpen(false);
           if (!ownerId) stashSignedOutWineDraft134({ name });
           navigate(ownerId ? '/my-wines/add' : buildAuthRedirectPath('/my-wines/add'), ownerId ? { state: { ...createNativeWineDraft98({ name }, ownerId), search191: searchQuery } } : undefined);

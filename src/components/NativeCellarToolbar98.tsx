@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react';
-import { Camera, ChevronDown, MoreHorizontal, Plus, Search, Type } from 'lucide-react';
+import { Camera, ChevronDown, FileUp, MoreHorizontal, Plus, Search, Type } from 'lucide-react';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import type { NativeCellarSection97 } from '@/components/NativeCellarToolbar97';
 
@@ -15,10 +15,12 @@ interface Props {
   search: ReactNode;
   /** 163: wine lists kept on this phone, as one more pill. */
   menus?: number; menusOpen?: boolean; onMenus?: () => void;
+  /** 199: the wines the person keeps in another app. */
+  onImport?: () => void;
 }
 const tabs = [['collection', 'En bodega'], ['wishlist', 'Por probar'], ['tasted', 'Probados']] as const;
 
-export const NativeCellarToolbar98 = ({ section, counts, countsUnknown = false, onSectionChange, onScanLabel, onAddManually, search, menus = 0, menusOpen = false, onMenus }: Props) => {
+export const NativeCellarToolbar98 = ({ section, counts, countsUnknown = false, onSectionChange, onScanLabel, onAddManually, search, menus = 0, menusOpen = false, onMenus, onImport }: Props) => {
   const [searchOpen, setSearchOpen] = useState(false);
   return <header className="min-w-0 space-y-4" data-testid="native-cellar-toolbar98">
     <div className="flex min-w-0 flex-wrap items-center justify-between gap-3">
@@ -28,7 +30,7 @@ export const NativeCellarToolbar98 = ({ section, counts, countsUnknown = false, 
         <button type="button" className="flex h-11 w-11 items-center justify-center [html.matchrim-accessibility-text_&]:h-[56px] [html.matchrim-accessibility-text_&]:min-h-[56px] [html.matchrim-accessibility-text_&]:w-[56px] [html.matchrim-accessibility-text_&]:[&>svg]:h-[26px] [html.matchrim-accessibility-text_&]:[&>svg]:w-[26px]" aria-label="Buscar en el catálogo" title="Buscar vino" aria-expanded={searchOpen} onClick={() => setSearchOpen(!searchOpen)}><Search className="h-5 w-5" /></button>
         <DropdownMenu><DropdownMenuTrigger asChild><button type="button" className={`flex min-h-11 w-11 shrink-0 items-center justify-center rounded-full border [html.matchrim-accessibility-text_&]:h-[56px] [html.matchrim-accessibility-text_&]:min-h-[56px] [html.matchrim-accessibility-text_&]:w-[56px] [html.matchrim-accessibility-text_&]:[&>svg]:h-[26px] [html.matchrim-accessibility-text_&]:[&>svg]:w-[26px] ${section === 'favorites' || section === 'rejected' ? 'border-stone-950 bg-stone-950 text-white' : 'border-stone-300 bg-white text-stone-800'}`} aria-label="Más colecciones" title="Más colecciones"><MoreHorizontal className="h-5 w-5" /></button></DropdownMenuTrigger><DropdownMenuContent align="end"><DropdownMenuItem className="min-h-11" onSelect={() => onSectionChange('favorites')}>{countsUnknown ? 'Favoritos' : `Favoritos (${counts.favorites})`}</DropdownMenuItem><DropdownMenuItem className="min-h-11" onSelect={() => onSectionChange('rejected')}>{countsUnknown ? 'No repetir' : `No repetir (${counts.rejected})`}</DropdownMenuItem></DropdownMenuContent></DropdownMenu>
         <DropdownMenu><DropdownMenuTrigger asChild><button type="button" className="flex h-11 w-11 items-center justify-center rounded-full bg-red-900 text-white [html.matchrim-accessibility-text_&]:h-[56px] [html.matchrim-accessibility-text_&]:min-h-[56px] [html.matchrim-accessibility-text_&]:w-[56px] [html.matchrim-accessibility-text_&]:[&>svg]:h-[26px] [html.matchrim-accessibility-text_&]:[&>svg]:w-[26px]" aria-label="Añadir vino" title="Añadir vino"><Plus className="h-5 w-5" /></button></DropdownMenuTrigger>
-          <DropdownMenuContent align="end"><DropdownMenuItem className="min-h-11 gap-3" onSelect={onScanLabel}><Camera className="h-4 w-4" />Escanear</DropdownMenuItem><DropdownMenuItem className="min-h-11 gap-3" onSelect={() => setSearchOpen(true)}><Search className="h-4 w-4" />Buscar vino</DropdownMenuItem><DropdownMenuItem className="min-h-11 gap-3" onSelect={onAddManually}><Type className="h-4 w-4" />Escribir nombre</DropdownMenuItem></DropdownMenuContent>
+          <DropdownMenuContent align="end"><DropdownMenuItem className="min-h-11 gap-3" onSelect={onScanLabel}><Camera className="h-4 w-4" />Escanear</DropdownMenuItem><DropdownMenuItem className="min-h-11 gap-3" onSelect={() => setSearchOpen(true)}><Search className="h-4 w-4" />Buscar vino</DropdownMenuItem><DropdownMenuItem className="min-h-11 gap-3" onSelect={onAddManually}><Type className="h-4 w-4" />Escribir nombre</DropdownMenuItem>{onImport && <DropdownMenuItem className="min-h-11 gap-3" onSelect={onImport}><FileUp className="h-4 w-4 shrink-0" />Traer de Vivino u otra app</DropdownMenuItem>}</DropdownMenuContent>
         </DropdownMenu>
       </div>
     </div>

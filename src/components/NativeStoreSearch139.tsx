@@ -11,6 +11,8 @@ import { usableStoreSensory138 } from '@/utils/storeEstimate138';
 import type { MatchrimProfileLike } from '@/utils/matchrimPassport';
 import type { PublicGlobalRow103 } from '@/utils/nativeGlobalCatalogue103';
 import { formatWineType } from '@/utils/wineFormatters';
+import { useFoundMine199 } from '@/hooks/useMine199';
+import { mineLine199, type Found199 } from '@/utils/mineSearch199';
 
 const key = (value: string) => value.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
 
@@ -31,6 +33,8 @@ interface Props {
   profile?: MatchrimProfileLike | null;
   /** 198: «rioja», «rosado» or «vino argentino» show wines of that kind, not only those with the word in their name. */
   browse?: boolean;
+  /** 199: the wines the person already has, before Winerim's. */
+  own199?: { ownerId: string | null; onOpen: (wine: Found199) => void };
 }
 
 export { grapeOrder194, groupStoreRows139 } from '@/utils/storeGroup198';
@@ -38,11 +42,11 @@ export { grapeOrder194, groupStoreRows139 } from '@/utils/storeGroup198';
 // 139: the Home search used a small catalogue of our own (no Ramón Bilbao, no Mar de Frades, three odd rows for
 // Viña Ardanza, the brand as winery). It now searches Winerim's public store: the bottle photo, the real winery
 // and the region are on each result, so the person can tell which wine they are picking.
-export const NativeStoreSearch139 = ({ onSelect, onManualEntry, onAsk, query, onQuery: setQuery, quiet = false, inSheet = false, profile = null, browse = false }: Props) => {
+export const NativeStoreSearch139 = ({ onSelect, onManualEntry, onAsk, query, onQuery: setQuery, quiet = false, inSheet = false, profile = null, browse = false, own199 }: Props) => {
   const [retry, setRetry] = useState(0);
   const [state, setState] = useState<{ query: string; phase: 'idle' | 'loading' | 'ready' | 'error'; wines: PublicGlobalRow103[] }>({ query: '', phase: 'idle', wines: [] });
   const input = useRef<HTMLInputElement>(null);
-  const trimmed = query.trim();
+  const trimmed = query.trim(), mine199 = useFoundMine199(own199?.ownerId ?? null, trimmed), [allMine199, setAllMine199] = useState('');
   // One tap to type: the keyboard opens with the dialog. 197: not when it opens with a search already written (a grape
   // of aiRIM, back from a wine): the keyboard covered half of the wines the person came to see.
   const arrived197 = useRef(trimmed.length >= 2);
@@ -105,6 +109,14 @@ export const NativeStoreSearch139 = ({ onSelect, onManualEntry, onAsk, query, on
     {browse && !trimmed && <div data-testid="search-ideas198" className="min-w-0 pt-1"><p className="text-sm leading-5 text-stone-600">¿Sin un nombre en la cabeza? Prueba con una zona, una uva o un tipo:</p>
       <div className="mt-2 flex min-w-0 flex-wrap gap-2">{browseIdeas198().map(idea => <button key={idea} type="button" onClick={() => { setQuery(idea); input.current?.blur(); }}
         className="min-h-11 max-w-full rounded-full border border-stone-300 bg-white px-4 py-2 text-sm font-medium text-stone-900 active:bg-stone-100 [overflow-wrap:anywhere]">{idea}</button>)}</div></div>}
+    {own199 && mine199.length > 0 && <section data-testid="search-mine199" aria-labelledby="search-mine-title199" className="min-w-0 space-y-2">
+      <h3 id="search-mine-title199" className="break-words pt-1 text-base font-semibold leading-6 text-stone-950">En Mis vinos</h3>
+      <ul className="min-w-0 divide-y divide-stone-200 overflow-hidden rounded-2xl bg-white shadow-sm">{mine199.slice(0, allMine199 === trimmed ? 60 : 3).map(wine => <li key={wine.id}><button type="button" onClick={() => own199.onOpen(wine)} className="block min-h-[56px] w-full px-4 py-3 text-left active:bg-stone-50 [overflow-wrap:anywhere] [html.matchrim-accessibility-text_&]:px-[12px]">
+        <span className="block text-base font-semibold leading-6 text-stone-950">{[wine.name, wine.vintage].filter(Boolean).join(' ')}</span>
+        <span className="block text-sm leading-5 text-stone-600">{[wine.producer, mineLine199(wine)].filter(Boolean).join(' · ')}</span></button></li>)}</ul>
+      {mine199.length > 3 && allMine199 !== trimmed && <button type="button" className="min-h-[44px] w-full rounded-full border border-stone-300 bg-white px-4 text-sm font-semibold text-stone-800" onClick={() => setAllMine199(trimmed)}>{mine199.length > 60 ? 'Ver los primeros 60' : `Ver los ${mine199.length}`}</button>}
+      <h3 className="break-words pt-3 text-base font-semibold leading-6 text-stone-950">En Winerim</h3>
+    </section>}
     {current?.phase === 'loading' && !waiting198 && <p role="status" className="flex min-h-11 items-center gap-2 text-sm text-stone-600"><Loader2 aria-hidden="true" className="h-5 w-5 shrink-0 animate-spin" />Buscando en Winerim…</p>}
     {current?.phase === 'error' && <div className="space-y-2">
       <p role="alert" className="text-sm">No hemos podido buscar. Comprueba la conexión.</p>

@@ -6,18 +6,21 @@ import { createNativeWineDraft98, stashSignedOutWineDraft134 } from '@/utils/nat
 import { buildAuthRedirectPath } from '@/utils/navigation';
 import type { PublicGlobalRow103 } from '@/utils/nativeGlobalCatalogue103';
 import type { MatchrimProfileLike } from '@/utils/matchrimPassport';
+import type { Found199 } from '@/utils/mineSearch199';
 
 interface Props {
   ownerId: string | null;
   profile: MatchrimProfileLike | null;
   /** The sheet may have saved or rated the wine: the list behind it is read again. */
   onChanged: () => void;
+  /** 199: one of the person's own, found by its name. */
+  onOpenMine199?: (wine: Found199) => void;
 }
 
 // 187 (the 186 on the owner's iPhone): «Buscar en el catálogo» in Mis vinos answered «No se encontraron vinos» for a
 // wine that the search of Inicio found three times. They were two searches over two catalogues. Mis vinos now uses the
 // search of Inicio (Winerim's store) and opens the same sheet, where the wine is saved or rated.
-export const NativeCellarSearch187 = ({ ownerId, profile, onChanged }: Props) => {
+export const NativeCellarSearch187 = ({ ownerId, profile, onChanged, onOpenMine199 }: Props) => {
   const [query, setQuery] = useState('');
   const [wine, setWine] = useState<PublicGlobalRow103 | null>(null);
   const navigate = useNavigate(); const location = useLocation();
@@ -26,7 +29,7 @@ export const NativeCellarSearch187 = ({ ownerId, profile, onChanged }: Props) =>
   // «Ver mis vinos» inside the sheet navigates to a section of this same page: the sheet closes and the list is read.
   useEffect(() => { if (open.current) { setWine(null); changed.current(); } }, [location.key]);
   return <div data-testid="cellar-search187">
-    <NativeStoreSearch139 profile={profile} query={query} onQuery={setQuery} onSelect={setWine} onManualEntry={name => {
+    <NativeStoreSearch139 own199={onOpenMine199 && { ownerId, onOpen: onOpenMine199 }} profile={profile} query={query} onQuery={setQuery} onSelect={setWine} onManualEntry={name => {
       if (!ownerId) stashSignedOutWineDraft134({ name });
       navigate(ownerId ? '/my-wines/add' : buildAuthRedirectPath('/my-wines/add'), ownerId ? { state: createNativeWineDraft98({ name }, ownerId) } : undefined);
     }} />

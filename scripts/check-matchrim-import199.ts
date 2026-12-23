@@ -5,6 +5,7 @@ import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { winesCsv191 } from '../src/utils/exportWines191';
+import { findMine199, mineLine199, type Found199 } from '../src/utils/mineSearch199';
 import { columns199, decode199, drafts199, fresh199, merge199, readFiles199, row199, scale199, table199, winesIn199 } from '../src/utils/importWines199';
 
 let done = 0; const ok = (label: string, pass: unknown) => { assert.ok(pass, label); done += 1; }; const same = (label: string, one: unknown, other: unknown) => { assert.deepEqual(one, other, label); done += 1; };
@@ -55,5 +56,22 @@ same('excel is said', [await readFiles199([file('vinos.xlsx', 'PK..')]), await r
 // What the person already has stays as it is.
 { const list = read('v.csv', 'Winery,Wine name,Vintage\nCVNE (Compañía Vinícola del Norte de España),Imperial Reserva,2018\nCVNE,Imperial Reserva,2019\nOtra Casa,Imperial Reserva,2018\n,Alfa,\n'), mine = [{ name: 'Imperial reserva', producer: 'CVNE', vintage: 2018 }, { name: 'Alfa', producer: 'Uno', vintage: null }];
   const { fresh, had } = fresh199(list, mine); same('had', [fresh.map(wine => `${wine.producer} ${wine.vintage}`), had], [['CVNE 2019', 'Otra Casa 2018'], 2]);
-  const row = row199(read('full_wine_list.csv', rated)[0], 'u', 'tasted', '2026-12-23T12:00:00.000Z'); same('row: it teaches nothing by itself and keeps its day', [row.use_for_profile_training, row.sensory_attributes, row.created_at, row.place_details, row.quantity], [false, null, '2023-05-14T00:00:00.000Z', { source: 'file_import199', wine_type: 'tinto' }, null]); }
+  const row = row199(read('full_wine_list.csv', rated)[0], 'u', 'tasted', '2026-12-23T12:00:00.000Z', 'vez-1'); same('row: it teaches nothing by itself and keeps its day', [row.use_for_profile_training, row.sensory_attributes, row.created_at, row.place_details, row.quantity], [false, null, '2023-05-14T00:00:00.000Z', { source: 'file_import199', import199: 'vez-1', wine_type: 'tinto' }, null]); }
+
+// What the independent reader found (23-dec): tastings are not bottles at home, titles, totals, short years.
+{ const notes = read('notes.csv', 'iNote,iWine,Vintage,Wine,Producer,TastingDate,Rating,TastingNotes\n1,1,2015,Barolo,Vietti,3/25/2024,92,Great\n2,1,2015,Barolo,Vietti,4/28/2023,90,\n3,2,2012,Rioja,CVNE,1/2/2024,,\n'); same('cellartracker: tastings are not bottles at home', merge199([notes]).map(wine => [wine.name, wine.where, wine.quantity, wine.rating]), [['Barolo', 'tasted', null, 'love'], ['Rioja', 'tasted', null, null]]);
+  const past = read('consumed.csv', 'iWine,Consumed,Quantity,Vintage,Wine,Producer\n1,3/25/2024,1,2015,Barolo,Vietti\n2,,2,2016,Barolo,Vietti\n'); same('what was drunk is not at home, whatever it counts; what has no day still is', past.map(wine => [wine.where, wine.quantity]), [['tasted', null], ['collection', 2]]);
+  for (const [label, text] of [['alone', 'Mi bodega\nVino;Bodega;Añada\nAlfa;Uno;2019\nBeta;Dos;2020\n'], ['with its empty cells', 'Mi bodega;;\n;;\nVino;Bodega;Añada\nAlfa;Uno;2019\nBeta;Dos;2020\n']] as const) same(`hoja: a title above, ${label}`, read('n.csv', text).map(wine => [wine.name, wine.producer, wine.vintage]), [['Alfa', 'Uno', 2019], ['Beta', 'Dos', 2020]]);
+  same('hoja: a title above and columns nobody knows', table199('n.csv', 'Mi bodega;;\nCosa;Casa;Cuando\nAlfa;Uno;x\n')!.headers, ['Cosa', 'Casa', 'Cuando']);
+  same('hoja: the total is not a wine', read('n.csv', 'Vino;Bodega;Botellas;Precio\nAlfa;Uno;2;10\nTotal Tinto;Dos;1;8\nTOTAL;;5;18\n;Total;5;50\nTotal botellas;;5;\n').map(wine => wine.name), ['Alfa', 'Total Tinto']);
+  same('days written in other ways', ['3/5/21', '03-may-21', '3 de mayo de 2021', 'May 3, 2021', '2021/05/03', '3.5.2021', '14/7/98', '3/5/2'].map(day => read('n.csv', `Vino;Fecha;Valoración\nA;${day};Me encantó\n`)[0].date?.slice(0, 10) ?? null), ['2021-05-03', '2021-05-03', '2021-05-03', '2021-05-03', '2021-05-03', '2021-05-03', '1998-07-14', null]);
+  same('scores written in other ways', read('n.csv', 'Vino;Puntos\nA;92-94\nB;88+\nC;79\n').map(wine => wine.rating), ['love', 'ok', 'not_for_me']); same('years written in other ways', read('n.csv', 'Vino;Añada\nA;2018.0\nB;Cosecha 2017\nC;NV\nD;20181\n').map(wine => wine.vintage), [2018, 2017, null, null]);
+  const many = Array.from({ length: 5000 }, (_, index) => `Vino ${index};Casa ${index % 700};${1990 + index % 30}`), at = Date.now(), all = merge199([read('n.csv', `Vino;Bodega;Añada\n${many.join('\n')}`)]); fresh199(all, all); ok('five thousand lines at once', all.length === 5000 && Date.now() - at < 2500); }
+
+// One of the person's own, by its name.
+{ const wine = (id: string, name: string, change: Partial<Found199> = {}): Found199 => ({ id, name, producer: null, vintage: null, region: null, grape_varieties: null, rating: null, status: 'tasted', quantity: null, ...change });
+  const all = [wine('a', 'Viña Tondonia Reserva', { producer: 'López de Heredia', vintage: 2011, region: 'Rioja', rating: 'love' }), wine('b', 'Muga Reserva', { producer: 'Bodegas Muga', vintage: 2018, status: 'collection', quantity: 2, kind: 'tinto', region: 'Rioja' }), wine('c', 'Torre Muga', { producer: 'Bodegas Muga', vintage: 2016, rating: 'not_for_me' }), wine('d', 'Prado Enea', { producer: 'Muga', status: 'wishlist' }), wine('e', 'Muga Rosado', { producer: 'Bodegas Muga', status: 'collection', quantity: 0 })];
+  same('by name, winery and year; the ones that begin like it first', [findMine199(all, 'muga').map(item => item.id), findMine199(all, 'muga 2018').map(item => item.id), findMine199(all, 'vina tondonia').map(item => item.id), findMine199(all, 'rioja tinto').map(item => item.id), findMine199(all, 'mug res').map(item => item.id)], [['b', 'e', 'c', 'd'], ['b'], ['a'], ['b'], ['b']]);
+  same('nothing for a letter, for a word of every sentence or for one it does not have', [findMine199(all, 'm'), findMine199(all, 'vinos de la'), findMine199(all, 'garnacha')], [[], [], []]);
+  same('what the person has to do with it', all.map(mineLine199), ['Te encantó', '2 botellas en casa', 'No te gustó', 'Por probar', 'Sin botellas en casa']); }
 console.log(`import199: ${done} comprobaciones correctas`);

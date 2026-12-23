@@ -1,0 +1,17 @@
+import { useEffect, useMemo, useState } from 'react';
+import { supabase } from '@/integrations/supabase/client';
+import { RATED_EVENT168 } from '@/hooks/useRatedWines157';
+import { allRows199 } from '@/utils/allRows199';
+import { findMine199, type Found199 } from '@/utils/mineSearch199';
+import { readCellar198 } from '@/utils/privateDraft198';
+
+// All the person's wines, only what is needed to find one: read when they start typing, once a minute at most.
+let cache: { owner: string; at: number; wines: Found199[] } | null = null;
+const fromPhone = (owner: string): Found199[] => { const all = new Map<string, Found199>(); for (const section of ['collection', 'tasted', 'wishlist']) for (const row of readCellar198<Found199>(owner, section)?.rows ?? []) all.set(row.id, row); return [...all.values()]; };
+export const useFoundMine199 = (owner: string | null, query: string): Found199[] => { const [held, setHeld] = useState(() => cache?.owner === owner ? cache : null), [turn, setTurn] = useState(0), typing = query.trim().length >= 2;
+  useEffect(() => { const again = () => { cache = null; setTurn(value => value + 1); }; window.addEventListener(RATED_EVENT168, again); return () => window.removeEventListener(RATED_EVENT168, again); }, []);
+  useEffect(() => { if (!owner || !typing) return; if (cache?.owner === owner && Date.now() - cache.at < 60_000) { setHeld(cache); return; } let live = true;
+    void allRows199<Found199>((from, to) => supabase.from('user_wines').select('id,name,producer,vintage,region,grape_varieties,rating,status,quantity,kind:place_details->>wine_type' as 'id').eq('user_id', owner).order('id').range(from, to))
+      .then(wines => { cache = { owner, at: Date.now(), wines }; if (live) setHeld(cache); }, () => { if (live) setHeld(before => before?.owner === owner ? before : { owner, at: 0, wines: fromPhone(owner) }); });
+    return () => { live = false; }; }, [owner, typing, turn]);
+  return useMemo(() => held && held.owner === owner ? findMine199(held.wines, query) : [], [held, owner, query]); };

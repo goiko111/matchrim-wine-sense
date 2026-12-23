@@ -32,9 +32,13 @@ const cells = (text: string, cut: string): string[][] => { const rows: string[][
     if (char === '"' && !cell.trim()) { quoted = true; cell = ''; } else if (char === cut) { row.push(cell); cell = ''; } else if (char === '\n') { row.push(cell); rows.push(row); row = []; cell = ''; } else if (char !== '\r') cell += char; }
   if (cell || row.length) { row.push(cell); rows.push(row); } return rows.filter(item => item.some(value => value.trim())); };
 /** The cut that gives the most even columns. */
-export const table199 = (file: string, text: string): Table199 | null => { const clean = text.replace(/^\uFEFF/, '').replace(/^sep=(.)\r?\n/i, ''), head = clean.slice(0, 20_000);
-  const best = [';', ',', '\t', '|'].map(cut => { const sample = cells(head, cut).slice(0, 12), width = sample[0]?.length ?? 0; return { cut, score: width < 2 ? 0 : sample.filter(row => row.length === width).length * 100 + width }; }).sort((a, b) => b.score - a.score)[0];
-  const rows = cells(clean, best.score ? best.cut : '\u0000'); if (rows.length < 2) return null; const [headers, ...rest] = rows; return { file, headers: headers.map(value => tidy(value, 60)), rows: rest }; };
+const cutOf = (text: string): string => { const best = [';', ',', '\t', '|'].map(cut => { const widths = new Map<number, number>(); for (const row of cells(text, cut).slice(0, 24)) widths.set(row.length, (widths.get(row.length) ?? 0) + 1);
+  return { cut, score: Math.max(0, ...[...widths].map(([width, times]) => width < 2 ? 0 : times * 100 + width)) }; }).sort((a, b) => b.score - a.score)[0]; return best.score ? best.cut : '\u0000'; };
+/** The names of the columns are not always on the first line: a sheet may start with its title. */
+export const table199 = (file: string, text: string): Table199 | null => { const clean = text.replace(/^\uFEFF/, '').replace(/^sep=(.)\r?\n/i, ''), rows = cells(clean, cutOf(clean.slice(0, 20_000))), first = rows.slice(0, 12);
+  const said = first.map(row => row.filter(value => KNOWN.has(headOf(value))).length), most = Math.max(0, ...said), filled = first.map(row => row.filter(value => value.trim()).length), wide = Math.max(0, ...filled);
+  const at = most ? said.indexOf(most) : wide > 1 ? filled.findIndex(count => count > 1) : 0; if (rows.length < at + 2) return null;
+  return { file, headers: rows[at].map(value => tidy(value, 60)), rows: rows.slice(at + 1) }; };
 
 // What each column is called in Vivino, CellarTracker, this app's own file and the usual spreadsheets.
 const NAMES: Record<Field199, string[]> = {
@@ -55,9 +59,12 @@ const NAMES: Record<Field199, string[]> = {
   favorite: ['favorito', 'favourite', 'favorite'],
   wished: ['wishlisted date', 'wishlist date', 'wishlisted'],
 };
+const KNOWN = new Set(Object.values(NAMES).flat());
 const numeric = (value: string | undefined) => { const text = (value ?? '').trim().replace(/\s?(?:\/\s?\d+|pts?|puntos|points|★|€|eur)\.?$/i, '').replace(',', '.'); return /^\d+(?:\.\d+)?$/.test(text) ? Number(text) : null; };
 // «MyScore», «ConsumptionNote»: CellarTracker writes its columns in one word.
-const headsOf = (table: Table199) => table.headers.map(head => fold(head.replace(/([a-z])([A-Z])/g, '$1 $2')));
+const headOf = (value: string) => fold(value.replace(/([a-z])([A-Z])/g, '$1 $2')), headsOf = (table: Table199) => table.headers.map(headOf);
+// «92-94», «92+»: how some people write a score.
+const scoreOf = (value: string | undefined) => { const range = /^\s*(\d{2,3})\s*(?:[-–]\s*(\d{2,3})|\+)\s*$/.exec(value ?? ''); return range ? (Number(range[1]) + Number(range[2] ?? range[1])) / 2 : numeric(value); };
 const column = (table: Table199, index: number) => table.rows.slice(0, 400).map(row => row[index] ?? '').filter(value => value.trim());
 export const columns199 = (table: Table199): Columns199 => { const heads = headsOf(table), out: Columns199 = {}, taken = new Set<number>();
   for (const field of FIELDS199) { const found = NAMES[field].flatMap(name => heads.flatMap((head, index) => head === name && !taken.has(index) && column(table, index).length ? [index] : []));
@@ -69,34 +76,42 @@ export const columns199 = (table: Table199): Columns199 => { const heads = heads
 
 /** Five stars, ten, twenty or a hundred: the highest of the column says which. */
 export const scale199 = (table: Table199, columns: Columns199): 5 | 10 | 20 | 100 => { const index = columns.rating?.[0]; if (index === undefined) return 5; if (/^(?:your rating|estrellas|stars)$/.test(fold(table.headers[index]))) return 5;
-  const most = Math.max(0, ...table.rows.map(row => numeric(row[index]) ?? 0)); return most <= 5 ? 5 : most <= 10 ? 10 : most <= 20 ? 20 : 100; };
+  const most = table.rows.reduce((high, row) => Math.max(high, scoreOf(row[index]) ?? 0), 0); return most <= 5 ? 5 : most <= 10 ? 10 : most <= 20 ? 20 : 100; };
 const ratingOf = (value: string | undefined, scale: 5 | 10 | 20 | 100): Rating199 | null => { const text = fold(value); if (!text) return null;
   if (/^(?:me encanto|love|loved)$/.test(text)) return 'love'; if (/^(?:correcto|ok)$/.test(text)) return 'ok'; if (/^(?:no me gusto|not for me|no)$/.test(text)) return 'not_for_me';
-  const number = numeric(value); if (!number || number > scale) return null; const stars = scale === 100 ? (number - 50) / 10 : number / (scale / 5); return stars >= 4 ? 'love' : stars >= 3 ? 'ok' : 'not_for_me'; };
-const yearOf = (value: string | undefined, now: number): number | null => { const text = (value ?? '').trim(); const year = /^(?:19|20)\d{2}$/.test(text) ? Number(text) : 0; return year >= 1900 && year <= now ? year : null; };
+  const number = scoreOf(value); if (!number || number > scale) return null; const stars = scale === 100 ? (number - 50) / 10 : number / (scale / 5); return stars >= 4 ? 'love' : stars >= 3 ? 'ok' : 'not_for_me'; };
+const yearOf = (value: string | undefined, now: number): number | null => { const year = Number(/(?:^|\D)((?:19|20)\d{2})(?!\d)/.exec((value ?? '').trim().slice(0, 24))?.[1] ?? 0); return year >= 1900 && year <= now ? year : null; };
 const real = (year: number, month: number, day: number) => { const at = new Date(Date.UTC(year, month - 1, day)); return year >= 1900 && at.getUTCMonth() === month - 1 && at.getUTCDate() === day && at.getTime() < Date.now() + 86_400_000 ? at.toISOString() : null; };
+const MONTHS = [['ene', 'jan'], ['feb'], ['mar'], ['abr', 'apr'], ['may'], ['jun'], ['jul'], ['ago', 'aug'], ['sep', 'set'], ['oct'], ['nov'], ['dic', 'dec']];
+const full = (year: string) => year.length === 4 ? Number(year) : 2000 + Number(year) <= new Date().getFullYear() ? 2000 + Number(year) : 1900 + Number(year), SLASHED = /^(\d{1,2})[/.-](\d{1,2})[/.-](\d{4}|\d{2})(?!\d)/;
 /** The day, kept as the app keeps a day picked by hand (midnight, Greenwich). `monthFirst`: the American way. */
-const dayOf = (value: string | undefined, monthFirst: boolean): string | null => { const text = (value ?? '').trim(); let part = /^(\d{4})-(\d{1,2})-(\d{1,2})/.exec(text); if (part) return real(Number(part[1]), Number(part[2]), Number(part[3]));
-  part = /^(\d{1,2})[/.-](\d{1,2})[/.-](\d{4})/.exec(text); if (!part) return null; const [one, two] = [Number(part[1]), Number(part[2])]; return monthFirst ? real(Number(part[3]), one, two) : real(Number(part[3]), two, one); };
-const monthFirst = (table: Table199, columns: Columns199) => { const index = columns.date?.[0]; if (index === undefined) return false; const parts = column(table, index).flatMap(value => { const part = /^(\d{1,2})[/.-](\d{1,2})[/.-]\d{4}/.exec(value.trim()); return part ? [[Number(part[1]), Number(part[2])]] : []; });
+const dayOf = (value: string | undefined, monthFirst: boolean): string | null => { const text = (value ?? '').trim(); let part = /^(\d{4})[-/](\d{1,2})[-/](\d{1,2})/.exec(text); if (part) return real(Number(part[1]), Number(part[2]), Number(part[3]));
+  part = SLASHED.exec(text); if (part) { const [one, two] = [Number(part[1]), Number(part[2])]; return monthFirst ? real(full(part[3]), one, two) : real(full(part[3]), two, one); }
+  // «3 de mayo de 2021», «03-may-21», «May 3, 2021».
+  const said = fold(text), day = /^(\d{1,2}) (?:de )?([a-z]{3,}) (?:de |del )?(\d{4}|\d{2})(?!\d)/.exec(said), other = day ? null : /^([a-z]{3,}) (\d{1,2}) (\d{4})(?!\d)/.exec(said), written = day ? [day[1], day[2], day[3]] : other ? [other[2], other[1], other[3]] : null; if (!written) return null;
+  const month = MONTHS.findIndex(names => names.includes(written[1].slice(0, 3))); return month < 0 ? null : real(full(written[2]), month + 1, Number(written[0])); };
+const monthFirst = (table: Table199, columns: Columns199) => { const index = columns.date?.[0]; if (index === undefined) return false; const parts = column(table, index).flatMap(value => { const part = SLASHED.exec(value.trim()); return part ? [[Number(part[1]), Number(part[2])]] : []; });
   return parts.some(part => part[0] > 12) ? false : parts.some(part => part[1] > 12) ? true : table.headers.some(head => /^iwine$/i.test(head)); };
 let english: Map<string, string> | null = null;
 const countryOf = (value: string | undefined): string | null => { const text = tidy(value, 80), key = fold(text); if (!key || /^(?:unknown|n a)$/.test(key)) return null;
   if (!english) { english = new Map([['usa', 'US'], ['u s a', 'US'], ['england', 'GB'], ['uk', 'GB']]); let names: Intl.DisplayNames | null = null; try { names = new Intl.DisplayNames(['en'], { type: 'region' }); } catch { /* only the Spanish names */ }
     for (const [code, name] of Object.entries(COUNTRY_NAMES)) { english.set(fold(name), code); english.set(fold(code), code); try { const other = names?.of(code); if (other) english.set(fold(other), code); } catch { /* that one stays as written */ } } }
   return english.get(key) ?? text; };
+// «TOTAL;;5» at the end of a sheet is not a wine.
+const SUM = /^(?:sub ?total(?:es)?|total(?:es)?|suma|sum|grand total|total (?:general|de )?(?:botellas|vinos|bottles|wines|bodega)?)$/;
 const blank = (value: string) => /^(?:unknown|n\/?a|none|-|—)$/i.test(value) ? '' : value;
 const WHERE: Record<string, Where199> = { 'en bodega': 'collection', 'por probar': 'wishlist', probado: 'tasted' };
 
 /** One line of the file, understood. Null without a name. `rows` of a cellar kept bottle by bottle count one each. */
 export const drafts199 = (table: Table199, columns: Columns199 = columns199(table), now = new Date().getFullYear()): Draft199[] => {
   const scale = scale199(table, columns), american = monthFirst(table, columns), heads = headsOf(table), currency = heads.findIndex(head => /currency|moneda|divisa/.test(head));
-  const drunk = columns.date !== undefined && /consum/.test(heads[columns.date[0]]), single = heads.includes('i wine') && !columns.quantity && !drunk;
+  // A list of tastings or of bottles already drunk: none of them is at home, whatever it counts.
+  const drunk = columns.date !== undefined && /consum|tasting|cata/.test(heads[columns.date[0]]), notes = heads.some(head => /^(?:i note|tasting notes?|tasting date)$/.test(head)), single = heads.includes('i wine') && !columns.quantity && !drunk && !notes;
   return table.rows.flatMap(row => { const at = (field: Field199) => { const index = columns[field]?.[0]; return index === undefined ? undefined : row[index]; }, text = (field: Field199, max: number) => blank(plain(at(field), max).replace(/\n+/g, ' ')) || null;
-    const name = text('name', 200) ?? text('producer', 200); if (!name) return [];
+    const name = text('name', 200) ?? text('producer', 200); if (!name || (SUM.test(fold(name)) && !at('vintage')?.trim() && (!text('name', 200) || !text('producer', 160)))) return [];
     const note = [...new Set((columns.note ?? []).map(index => plain(row[index], 1000)).filter(Boolean))].join('\n').slice(0, 1000) || null, rating = ratingOf(at('rating'), scale), count = single ? 1 : numeric(at('quantity'));
     const quantity = count !== null && count > 0 ? Math.min(999, Math.round(count)) || 1 : null, price = currency >= 0 && !/^(?:eur|€)$/i.test((row[currency] ?? '').trim()) ? null : numeric(at('price')), grapes = text('grapes', 200);
-    const where = WHERE[fold(at('where'))] ?? (quantity ? 'collection' : drunk || rating || note ? 'tasted' : columns.wished && at('wished')?.trim() ? 'wishlist' : null);
+    const past = drunk && Boolean(at('date')?.trim()), where = WHERE[fold(at('where'))] ?? (quantity && !past ? 'collection' : past || rating || note ? 'tasted' : columns.wished && at('wished')?.trim() ? 'wishlist' : null);
     return [{ name, producer: text('name', 200) ? text('producer', 160) : null, vintage: yearOf(at('vintage'), now), rating, note, quantity: where === 'collection' ? quantity ?? 1 : null, region: text('region', 120), country: countryOf(at('country')),
       grapes: grapes ? grapes.split(/[,;/]/).map(grape => grape.replace(/\bblend\b/i, '').trim()).filter(Boolean).slice(0, 12) : [], type: kindOf195(at('type')), date: rating || where === 'tasted' ? dayOf(at('date'), american) : null, place: text('place', 240),
       price: price && price < 100_000 ? price : null, where, favorite: /^(?:si|yes|true|1|x)$/.test(fold(at('favorite'))) }]; }); };
@@ -119,10 +134,10 @@ export type Mine199 = { name: string; producer: string | null; vintage: number |
 export const fresh199 = (drafts: readonly Draft199[], mine: readonly Mine199[]): { fresh: Draft199[]; had: number } => { const all = new Map<string, Mine199[]>(); for (const wine of mine) all.set(keyOf(wine), [...all.get(keyOf(wine)) ?? [], wine]);
   const fresh = drafts.filter(draft => !(all.get(keyOf(draft)) ?? []).some(wine => sameHouse(wine.producer, draft.producer))); return { fresh, had: drafts.length - fresh.length }; };
 
-/** What is saved. Never flavour data and never the taste profile: only what the person's file says. */
-export const row199 = (draft: Draft199, userId: string, where: Where199, at: string) => ({ user_id: userId, name: draft.name, producer: draft.producer, vintage: draft.vintage, region: draft.region, country: draft.country, grape_varieties: draft.grapes.length ? draft.grapes : null,
+/** What is saved. Never flavour data and never the taste profile: only what the person's file says. `id`: which time it was, to take it back whole. */
+export const row199 = (draft: Draft199, userId: string, where: Where199, at: string, id: string) => ({ user_id: userId, name: draft.name, producer: draft.producer, vintage: draft.vintage, region: draft.region, country: draft.country, grape_varieties: draft.grapes.length ? draft.grapes : null,
   status: where, quantity: where === 'collection' ? draft.quantity ?? 1 : null, rating: draft.rating, personal_note: draft.note, consumption_date: draft.date, consumption_place: draft.place, price: draft.price, is_favorite: draft.favorite,
-  matchrim_affinity: null, sensory_attributes: null, use_for_profile_training: false, created_at: draft.date ?? at, place_details: { source: 'file_import199', ...(draft.type ? { wine_type: draft.type } : {}) } as Json });
+  matchrim_affinity: null, sensory_attributes: null, use_for_profile_training: false, created_at: draft.date ?? at, place_details: { source: 'file_import199', import199: id, ...(draft.type ? { wine_type: draft.type } : {}) } as Json });
 
 export const MOST199 = 5000;
 export type ReadFile199 = { ok: true; tables: Table199[] } | { ok: false; why: 'empty' | 'excel' | 'zip' | 'big' };

@@ -379,7 +379,8 @@ html.matchrim-native-platform.matchrim-accessibility-text section[aria-labelledb
   padding: 12px;
 }
 
-html.matchrim-native-platform.matchrim-accessibility-text .scan-upload-empty > div:first-child,
+/* 199: the drawing at the top of the scan (163) became the first child, and this rule brought it back, wider than the screen. */
+html.matchrim-native-platform.matchrim-accessibility-text .scan-upload-empty > div:first-child:not([aria-hidden]),
 html.matchrim-native-platform.matchrim-accessibility-text section[aria-labelledby="wine-menu-upload-title"] > div:not(.matchrim-scan-stage) > .text-left > div:first-child {
   display: flex;
   flex-direction: column;
@@ -387,14 +388,14 @@ html.matchrim-native-platform.matchrim-accessibility-text section[aria-labelledb
   gap: 12px;
 }
 
-html.matchrim-native-platform.matchrim-accessibility-text .scan-upload-empty > div:first-child > span,
+html.matchrim-native-platform.matchrim-accessibility-text .scan-upload-empty > div:first-child:not([aria-hidden]) > span,
 html.matchrim-native-platform.matchrim-accessibility-text section[aria-labelledby="wine-menu-upload-title"] > div:not(.matchrim-scan-stage) > .text-left > div:first-child > span {
   width: 44px;
   height: 44px;
   flex-shrink: 0;
 }
 
-html.matchrim-native-platform.matchrim-accessibility-text .scan-upload-empty > div:first-child > div,
+html.matchrim-native-platform.matchrim-accessibility-text .scan-upload-empty > div:first-child:not([aria-hidden]) > div,
 html.matchrim-native-platform.matchrim-accessibility-text section[aria-labelledby="wine-menu-upload-title"] > div:not(.matchrim-scan-stage) > .text-left,
 html.matchrim-native-platform.matchrim-accessibility-text section[aria-labelledby="wine-menu-upload-title"] > div:not(.matchrim-scan-stage) > .text-left > div:first-child > div {
   width: 100%;
