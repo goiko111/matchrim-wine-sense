@@ -12,7 +12,7 @@ const read = (file: string) => fs.readFileSync(file, 'utf8');
 test('The two questions are optional, stay on the phone and only reword the first scan', () => {
   const util = read('src/utils/intent159.ts'), cover = read('src/components/QuizIntro.tsx'), ask = read('src/components/NativeIntent159.tsx');
   assert(!/supabase|fetch\(/.test(util + ask), 'never sent anywhere');
-  assert.match(cover, /<NativeIntent159 ownerId=\{ownerId \?\? null\} \/>\n\s+<Button type="button" onClick=\{onStart\}/, 'the start button does not depend on them');
+  assert.match(cover, /<NativeIntent159 ownerId=\{ownerId \?\? null\} \/>\n\s+\{half \? [\s\S]+? : <Button type="button" onClick=\{onStart\}/, 'the start button does not depend on them');
   for (const label of ['Elegir en el restaurante', 'Comprar para casa', 'Acertar con un regalo', 'Solo curiosidad', 'Poca', 'Algo', 'Bastante']) assert(ask.includes(`'${label}'`), label);
   assert.equal(firstScan159('restaurant').title, 'Fotografía la carta del restaurante');
   assert.equal(firstScan159('home').title, 'Escanea una botella en la tienda');

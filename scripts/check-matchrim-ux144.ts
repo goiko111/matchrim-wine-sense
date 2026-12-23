@@ -101,7 +101,7 @@ test('Small fixes: the vote on Home is remembered, no dead filter, three equal s
   assert.equal(scanned.getScannedWines139(null)[0].saved, true, 'scanning the same wine again does not ask again');
   scanned.recordScannedWine139(null, { name: 'Otro', winery: 'Bodega', score: 50 });
   assert.equal(scanned.getScannedWines139(null)[0].saved, undefined);
-  assert.match(read('src/components/NativeHome98.tsx'), /scanned\[0\]\.saved \|\| liked\?\.key === scanKey\(scanned\[0\]\)/);
+  assert.match(read('src/components/NativeHome98.tsx'), /scanned\[0\]\.saved \|\| \(liked\?\.ok && liked\.key === scanKey\(scanned\[0\]\)\)/);
   const wines = read('src/pages/MyWines.tsx');
   assert.match(wines, /<div className=\{isNative \? 'hidden' : 'flex items-center gap-2'\}>/); assert(wines.includes("isNative ? 'Escanear una botella' : 'Escanear carta'"));
   const save = read('src/components/NativeSaveChoice142.tsx'); assert(!save.includes("index === 0 ? 'bg-red-900"));

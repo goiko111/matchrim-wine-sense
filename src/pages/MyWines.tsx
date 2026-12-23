@@ -12,6 +12,9 @@ import { NativeCellarSearch187 } from '@/components/NativeCellarSearch187';
 import { CellarIdentity198 } from '@/components/CellarIdentity198';
 import { ownUpdate198 } from '@/utils/ownIdentity198';
 import { rejectWinerim198, teachesAgain198, winerimRejected198 } from '@/utils/rejectedSheet198';
+import { dropCellar198, keepCellar198, readCellar198 } from '@/utils/privateDraft198';
+import { readingAge198 } from '@/utils/lastReading198';
+import { CellarBottles198 } from '@/components/CellarBottles198';
 import { CellarVintage187 } from '@/components/CellarVintage187';
 import { SavedMenus162 } from '@/components/SavedMenus162';
 import { CellarEvolution164 } from '@/components/CellarEvolution164';
@@ -75,8 +78,7 @@ import {
   Sparkles,
   CheckCircle,
   AlertCircle,
-  Utensils,
-} from "lucide-react";
+  Utensils, Undo2 } from "lucide-react";
 import {
   Dialog,
   DialogContent,
@@ -299,6 +301,8 @@ const MyWinesForOwner = () => {
   useEffect(() => { if (openOwn197.current && filteredWines.some(wine => wine.id === openOwn197.current)) { openOwn197.current = null; navigate(location.pathname, { replace: true, state: null }); } }, [filteredWines, navigate, location.pathname]);
   const [loading, setLoading] = useState(true);
   const [wineLoadFailed, setWineLoadFailed] = useState(false);
+  // 198: the list on screen comes from this phone (nothing can be changed on it) until the server answers.
+  const disk198 = useRef<{ at: number; total: number } | null>(null), seenAt198 = useRef<number | null>(null);
   const wineLoadController = useRef<AbortController | null>(null);
   const countLoadController = useRef<AbortController | null>(null);
   const learningLoadController = useRef<AbortController | null>(null);
@@ -607,7 +611,10 @@ const MyWinesForOwner = () => {
       // 174 (speed audit): coming back to this tab showed the loading screen until the server answered, every time.
       // What this account last saw in this section (this session, in memory) is shown at once while the fresh list arrives.
       const sectionKey174 = `${ownerId}:${statusFilter}`, seen174 = isNative ? lastSeenWines174.get(sectionKey174) : undefined;
-      if (seen174 && loadedSection134.current !== sectionKey174) { setWines(seen174); loadedSection134.current = sectionKey174; }
+      if (seen174 && loadedSection134.current !== sectionKey174) { setWines(seen174); loadedSection134.current = sectionKey174; disk198.current = null; seenAt198.current = null; }
+      // 198: the first opening of the day waited for the server, and in a basement it ended in «No hemos podido cargar».
+      const kept198 = isNative && !seen174 && loadedSection134.current !== sectionKey174 ? readCellar198<UserWine>(ownerId, statusFilter) : null;
+      if (kept198) { setWines(kept198.rows); loadedSection134.current = sectionKey174; disk198.current = { at: kept198.at, total: kept198.total }; seenAt198.current = kept198.at; }
 	    setLoading(true);
       setWineLoadFailed(false);
       // 141: on iOS the section counts waited for the whole list to arrive before being asked for; they are
@@ -635,14 +642,15 @@ const MyWinesForOwner = () => {
       if (!isCurrent()) return;
       if (error) throw error;
       const fresh174 = ((data as UserWine[]) || []).map(normalizeUserWine);
-      setWines(fresh174);
+      setWines(fresh174); disk198.current = null;
+      if (isNative) { seenAt198.current = Date.now(); keepCellar198(ownerId, statusFilter, fresh174); }
       if (isNative) { lastSeenWines174.set(sectionKey174, fresh174); if (lastSeenWines174.size > 12) lastSeenWines174.delete(lastSeenWines174.keys().next().value as string); }
       loadedSection134.current = `${ownerId}:${statusFilter}`;
       if (!isNative) void loadSectionCounts();
     } catch (error) {
       if (!isCurrent()) return;
       console.error("Error loading wines:", error);
-      if (attempt === 0) { window.clearTimeout(deadline); void loadWines(1); return; }
+      if (attempt === 0 && !(isNative && navigator.onLine === false)) { window.clearTimeout(deadline); void loadWines(1); return; }
       setWineLoadFailed(true);
     } finally {
         window.clearTimeout(deadline);
@@ -1026,6 +1034,8 @@ const MyWinesForOwner = () => {
   const beginWineAction = (wineId: string) => {
     const ownerId = user?.id;
     if (!ownerId || !ownerLifetime.current.active || pendingWineActions.current.has(wineId)) return null;
+    // 198: what is on screen may be of yesterday: writing over it could undo a change made somewhere else.
+    if (disk198.current) { toast.info(navigator.onLine === false ? 'Sin conexión: ahora no se puede cambiar.' : 'Estamos actualizando tus vinos. Prueba en un momento.'); return null; }
     const generation = ownerLifetime.current.generation;
     const isCurrent = () => ownerLifetime.current.active && ownerLifetime.current.generation === generation
       && currentOwner.current === ownerId;
@@ -1112,6 +1122,23 @@ const MyWinesForOwner = () => {
     }
   };
 
+  // 198: a thumb brushed in the list took the wine to Probados and there was no way back. The notice itself undoes it,
+  // also from another screen; the row is read again first, so that only what that tap changed goes back.
+  const undo198 = (ownerId: string, before: UserWine, back: (row: UserWine) => Record<string, unknown>) => ({ duration: 9000, action: { label: 'Deshacer', onClick: () => { void (async () => {
+    try {
+      const { data: row, error: unread } = await supabase.from("user_wines").select("*").eq("id", before.id).eq("user_id", ownerId).single();
+      if (unread || !row) throw unread ?? new Error('Wine not read');
+      const { data, error } = await supabase.from("user_wines").update(back(row as unknown as UserWine) as never).eq("id", before.id).eq("user_id", ownerId).select('id').single();
+      if (error || data?.id !== before.id) throw error ?? new Error('Undo not confirmed');
+      ratedWinesChanged168(); lastSeenWines174.clear(); toast.success(before.status === 'wishlist' ? 'Vuelve a estar en Por probar' : 'Vuelve a estar en casa');
+      if (!ownerLifetime.current.active || currentOwner.current !== ownerId) return;
+      navigateToWineSection(before.status === 'collection' ? 'collection' : 'wishlist');
+    } catch (error) { console.error('Error undoing:', error); toast.error('No se ha podido deshacer. Comprueba la conexión.'); }
+  })(); } } });
+  const deleteAsk198 = (wine: UserWine | undefined) => { if (!wine) return '¿Eliminar este vino?';
+    const lost = [wine.rating && 'tu valoración', wine.personal_note && 'tu nota', wine.status === 'collection' && (wine.quantity ?? 0) > 0 && 'tus botellas', (wine.consumption_place || wine.price) && 'dónde lo tomaste y su precio'].filter(Boolean) as string[];
+    return `¿Eliminar «${[wine.name, wine.vintage].filter(Boolean).join(' ')}»?${lost.length ? ` Se borra también ${lost.length > 1 ? `${lost.slice(0, -1).join(', ')} y ${lost.at(-1)}` : lost[0]}.` : ''} No se puede deshacer.`; };
+
   // 134: on iOS a bottle in "En bodega" could never be used up; it stayed "N botellas" forever.
   // One tap takes one bottle; the last one moves the wine to Probados (rating stays the person's call).
   const handleDrinkBottle134 = async (wine: UserWine) => {
@@ -1126,7 +1153,8 @@ const MyWinesForOwner = () => {
       if (!action.isCurrent()) return;
       if (error) throw error;
       if (!confirmsWineMutation(data, wine.id, update)) throw new Error('Bottle update not confirmed');
-      toast.success(remaining > 0 ? `Quedan ${remaining} ${remaining === 1 ? 'botella' : 'botellas'}` : 'Última botella: el vino pasa a Probados');
+      if (remaining > 0) toast.success(`Quedan ${remaining} ${remaining === 1 ? 'botella' : 'botellas'}`);
+      else toast.success('Última botella: el vino pasa a Probados', undo198(action.ownerId, wine, () => ({ quantity: Math.max(1, wine.quantity ?? 1), status: 'collection' })));
       loadWines();
     } catch (error) {
       if (!action.isCurrent()) return;
@@ -1373,7 +1401,10 @@ const MyWinesForOwner = () => {
       
       toast.success(rating && !hasSensoryAttributes && !isNative
         ? `${message}. Faltan atributos sensoriales para afinar tu perfil.`
-        : message);
+        : message, isNative && updateData.status === 'tasted' ? undo198(action.ownerId, wine, row => {
+          const { matchrim_rating_at: _now, ...details } = (row.place_details && typeof row.place_details === 'object' && !Array.isArray(row.place_details) ? row.place_details : {}) as Record<string, Json>;
+          return { rating: wine.rating, status: wine.status, consumption_date: wine.consumption_date, use_for_profile_training: wine.use_for_profile_training,
+            place_details: { ...details, ...(priorDetails.matchrim_rating_at !== undefined ? { matchrim_rating_at: priorDetails.matchrim_rating_at } : {}) } }; }) : undefined);
       trackAppEvent("wine_rating_added", {
         userId: action.ownerId,
         metadata: {
@@ -1422,7 +1453,7 @@ const MyWinesForOwner = () => {
   const handleDeleteWine = async (id: string) => {
     const action = beginWineAction(id);
     if (!action) return;
-    if (!(await confirm135("¿Estás seguro de eliminar este vino?", { ok: 'Eliminar', destructive: true }))) {
+    if (!(await confirm135(isNative ? deleteAsk198(wines.find(wine => wine.id === id)) : "¿Estás seguro de eliminar este vino?", { ok: 'Eliminar', destructive: true }))) {
       action.finish();
       return;
     }
@@ -1437,7 +1468,7 @@ const MyWinesForOwner = () => {
       ratedWinesChanged168();
 
 	      toast.success("Vino eliminado");
-	      if (isNative) void deleteOwnWinePhoto133(id);
+	      if (isNative) { void deleteOwnWinePhoto133(id); dropCellar198(action.ownerId); }
 	      loadWines();
 	      loadLearningWines();
 	    } catch (error) {
@@ -1746,6 +1777,7 @@ const MyWinesForOwner = () => {
       {wine.status === 'collection' && (wine.quantity ?? 1) > 0 && <Button type="button" variant="outline" className="h-auto min-h-11 w-full justify-center gap-2 whitespace-normal py-2"
         disabled={savingWineActions.has(wine.id)} aria-busy={savingWineActions.has(wine.id)} onClick={() => void handleDrinkBottle134(wine)}>
         <Wine className="h-4 w-4 shrink-0" aria-hidden="true" />Me he bebido una botella</Button>}
+      {isNative && wine.status === 'collection' && <CellarBottles198 name={wine.name} count={wine.quantity ?? 1} busy={savingWineActions.has(wine.id)} onSave={quantity => saveOwn198(wine.id, () => ({ quantity }), `Tienes ${quantity} ${quantity === 1 ? 'botella' : 'botellas'}`)} />}
       <div className="space-y-1">{ratingControls141(wine)}</div>
       {isNative && wine.rating && <CellarEvolution164 value={readEvolution164(wine.place_details)} busy={savingWineActions.has(wine.id)} onChange={next => void handleEvolution164(wine.id, next)} />}
       {isNative && (wine.status === 'tasted' || wine.status === 'collection' || wine.status === 'wishlist') && <CellarWhere163 mode={wine.status} place={wine.consumption_place}
@@ -1776,12 +1808,17 @@ const MyWinesForOwner = () => {
       <Button type="button" variant="outline" className="h-auto min-h-11 justify-start gap-2 whitespace-normal py-2" aria-label={wine.is_favorite ? `Quitar ${wine.name} de favoritos` : `Guardar ${wine.name} en favoritos`}
         disabled={savingFavorites.has(wine.id)} aria-busy={savingFavorites.has(wine.id)} onClick={() => handleToggleFavorite(wine.id, wine.is_favorite)}>
         <Heart className={`h-4 w-4 shrink-0 ${wine.is_favorite ? 'fill-red-500 text-red-500' : ''}`} aria-hidden="true" />{wine.is_favorite ? 'Quitar favorito' : 'Añadir favorito'}</Button>
+      {/* 198: a wine in Probados by mistake, once without a rating, had no way back to «Por probar». */}
+      {isNative && wine.status === 'tasted' && !wine.rating && <Button type="button" variant="outline" className="h-auto min-h-11 justify-start gap-2 whitespace-normal py-2" data-testid="cellar-untasted198"
+        disabled={savingWineActions.has(wine.id)} onClick={() => { void saveOwn198(wine.id, () => ({ status: 'wishlist', consumption_date: null }), 'Pasado a Por probar').then(done => { if (done) navigateToWineSection('wishlist'); }); }}>
+        <Undo2 className="h-4 w-4 shrink-0" aria-hidden="true" />Aún no lo he probado</Button>}
       <Button type="button" variant="outline" className="h-auto min-h-11 justify-start gap-2 whitespace-normal py-2 text-destructive" aria-label={`Eliminar ${wine.name}`}
         disabled={savingWineActions.has(wine.id)} aria-busy={savingWineActions.has(wine.id)} onClick={() => handleDeleteWine(wine.id)}>
         <Trash2 className="h-4 w-4 shrink-0" aria-hidden="true" />Eliminar de mis vinos</Button>
     </div>,
   });
 
+  const offline198 = isNative && wineLoadFailed && wines.length > 0 && loadedSection134.current === `${user?.id}:${statusFilter}`;
   if (loading && !(isNative && loadedSection134.current === `${user?.id}:${statusFilter}`)) {
     return (
       <div className="min-h-screen bg-gradient-to-br from-background to-secondary/20">
@@ -2151,7 +2188,8 @@ const MyWinesForOwner = () => {
                 </div>
 
                 {/* Wine Collection Grid */}
-                {wineLoadFailed ? (
+                {offline198 && <p role="status" className="mb-3 text-sm leading-6 text-slate-700" data-testid="cellar-offline198">{navigator.onLine === false ? 'Sin conexión.' : 'No hemos podido actualizar tus vinos.'} Te enseñamos lo último que cargamos{seenAt198.current ? `, ${readingAge198(seenAt198.current)}` : ''}{disk198.current && disk198.current.total > wines.length ? ` (${wines.length} de ${disk198.current.total})` : ''}. <button type="button" className="min-h-[44px] font-semibold text-red-900" onClick={() => void loadWines()}>Actualizar</button></p>}
+                {wineLoadFailed && !offline198 ? (
                   <div ref={wineLoadErrorRef} role="alert" className="space-y-3 border-y border-amber-200 py-6">
                     <h2 className="font-semibold text-slate-950">No hemos podido cargar tus vinos</h2>
                     <p className="text-sm text-slate-600">Tus datos no se han borrado. Comprueba la conexión y vuelve a intentarlo.</p>

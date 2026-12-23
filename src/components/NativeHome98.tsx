@@ -1,4 +1,5 @@
 import { AnonymousTest196 } from '@/components/AnonymousTest196';
+import { toast } from 'sonner';
 import { askAiRim197 } from '@/utils/airimDraft194';
 import { cleanName192 } from '@/utils/storeName192';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
@@ -87,7 +88,9 @@ export const NativeHome98 = ({ ownerId, hasProfile, loading, unavailable, exhaus
   const scanKey = (wine: ScannedWine139) => `${wine.name}|${wine.winery}|${wine.vintage}|${wine.at}`;
   const fold = (value: string) => value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
   const openScanned = async (wine: ScannedWine139) => {
-    const rows = await searchStore139(wine.name).catch(() => []);
+    // 198: without network the wine was taken for one that does not exist, and typing it by hand was offered.
+    const rows = await searchStore139(wine.name).catch(() => null);
+    if (!rows) { toast.error(typeof navigator !== 'undefined' && navigator.onLine === false ? 'Sin conexión: ahora no podemos abrir su ficha.' : 'No hemos podido abrir su ficha. Prueba otra vez.'); return; }
     const row = rows.find(item => fold(item.name) === fold(wine.name) && (!wine.winery || fold(item.winery) === fold(wine.winery)) && String(item.vintage ?? '') === (wine.vintage ?? ''))
       ?? rows.find(item => fold(item.name) === fold(wine.name) && (!wine.winery || fold(item.winery) === fold(wine.winery)));
     if (row) { setFromSearch(false); setCatalogueRule144(Boolean(wine.catalogue)); setSearched(row); return; }
@@ -173,8 +176,8 @@ export const NativeHome98 = ({ ownerId, hasProfile, loading, unavailable, exhaus
         </button>
         {ownerId && <div className="flex min-h-14 items-center justify-between gap-3 border-t border-stone-100 bg-stone-50 px-4 py-2 [html.matchrim-accessibility-text_&]:flex-wrap [html.matchrim-accessibility-text_&]:gap-[8px] [html.matchrim-accessibility-text_&]:px-[12px]" data-testid="native-home-liked143">
           {already168 && liked?.key !== scanKey(scanned[0]) ? <p className="text-sm font-semibold text-emerald-900" data-testid="native-home-rated168">{already168 === 'love' ? 'Ya lo valoraste: te encantó' : already168 === 'ok' ? 'Ya lo valoraste: correcto' : 'Ya lo valoraste: no te gustó'}</p>
-            : scanned[0].saved || liked?.key === scanKey(scanned[0]) ? <p role="status" className="text-sm font-semibold text-emerald-900">{scanned[0].saved || liked?.ok ? 'Guardado en Probados' : 'No se ha podido guardar'}</p>
-            : <><span className="text-sm text-stone-700">¿Lo has probado? ¿Te gustó?</span>
+            : scanned[0].saved || (liked?.ok && liked.key === scanKey(scanned[0])) ? <p role="status" className="text-sm font-semibold text-emerald-900">Guardado en Probados</p>
+            : <>{liked?.key === scanKey(scanned[0]) ? <span role="alert" className="min-w-0 text-sm text-red-800" data-testid="home-liked-failed198">No se ha podido guardar. Toca otra vez.</span> : <span className="text-sm text-stone-700">¿Lo has probado? ¿Te gustó?</span>}
               <span className="flex gap-2">{([['not_for_me', ThumbsDown, 'No me gustó'], ['love', ThumbsUp, 'Me gustó']] as const).map(([rating, Icon, label]) =>
                 <button key={rating} type="button" aria-label={label} className="flex h-11 w-11 items-center justify-center rounded-full border border-stone-300 bg-white text-stone-800 active:bg-stone-100 [html.matchrim-accessibility-text_&]:h-[56px] [html.matchrim-accessibility-text_&]:w-[56px]"
                   onClick={() => void saveStoreWine142(ownerId, { name: scanned[0].name, producer: scanned[0].winery, vintage: scanned[0].vintage }, 'tasted', rating).then(ok => { setLiked({ key: scanKey(scanned[0]), ok }); if (ok) markScannedSaved144(ownerId, scanned[0]); })}>

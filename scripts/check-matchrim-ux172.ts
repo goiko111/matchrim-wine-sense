@@ -17,7 +17,7 @@ test('the list of saved wines tries a second time by itself, with more time, bef
   const page = src('pages/MyWines.tsx');
   assert.match(page, /const loadWines = async \(attempt = 0\)/);
   assert.match(page, /attempt === 0 \? 10000 : 20000/);
-  assert.match(page, /if \(attempt === 0\) \{ window\.clearTimeout\(deadline\); void loadWines\(1\); return; \}\s*setWineLoadFailed\(true\)/);
+  assert.match(page, /if \(attempt === 0 && !\(isNative && navigator\.onLine === false\)\) \{ window\.clearTimeout\(deadline\); void loadWines\(1\); return; \}\s*setWineLoadFailed\(true\)/);
 });
 test('the pills of Mis vinos wrap instead of running off the edge', () => {
   const bar = src('components/NativeCellarToolbar98.tsx');

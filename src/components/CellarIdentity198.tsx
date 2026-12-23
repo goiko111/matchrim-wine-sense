@@ -9,14 +9,17 @@ export type OwnChange198 = Extract<OwnCheck198, { ok: true }> & { store: OwnDraf
 const field = 'mt-1 min-h-11 w-full min-w-0 rounded-md border border-stone-300 bg-white px-3 py-2 text-base text-stone-900';
 const TYPES = [['', 'Sin indicar'], ['tinto', 'Tinto'], ['blanco', 'Blanco'], ['rosado', 'Rosado'], ['espumoso', 'Espumoso'], ['dulce', 'Dulce'], ['generoso', 'Generoso']] as const;
 
+// A form closed half way (a tap outside the sheet) is still there when it is opened again, for as long as the app is open.
+const halfway198 = new Map<string, OwnDraft198>();
+
 /** 198: whatever was read wrong of a wine already saved is corrected here, by hand or by choosing the wine in Winerim. */
-export const CellarIdentity198 = ({ wine, busy, onSave }: { wine: OwnIdentity198 & { place_details?: unknown }; busy: boolean; onSave: (change: OwnChange198) => Promise<boolean> }) => {
-  const id = useId(), [open, setOpen] = useState(false), [draft, setDraft] = useState<OwnDraft198>(() => ownDraft198(wine)), [error, setError] = useState<{ field: string; message: string } | null>(null);
+export const CellarIdentity198 = ({ wine, busy, onSave }: { wine: OwnIdentity198 & { id?: string; place_details?: unknown }; busy: boolean; onSave: (change: OwnChange198) => Promise<boolean> }) => {
+  const id = useId(), [open, setOpen] = useState(false), half = wine.id ? halfway198.get(wine.id) : undefined, [draft, setDraft] = useState<OwnDraft198>(() => half ?? ownDraft198(wine)), [error, setError] = useState<{ field: string; message: string } | null>(null);
   const [query, setQuery] = useState<string | null>(null), form = useRef<HTMLFormElement>(null);
   useEffect(() => { if (open) form.current?.scrollIntoView({ block: 'start' }); }, [open]);
-  const set = (patch: Partial<OwnDraft198>) => { setDraft(current => ({ ...current, ...patch })); setError(null); };
+  const put = (next: OwnDraft198) => { if (wine.id) halfway198.set(wine.id, next); setDraft(next); setError(null); }, set = (patch: Partial<OwnDraft198>) => put({ ...draft, ...patch }), forget = () => { if (wine.id) halfway198.delete(wine.id); };
   if (!open) return <button type="button" data-testid="cellar-fix198" className="mt-1 flex min-h-11 items-center gap-2 text-left text-sm font-semibold text-red-900 underline underline-offset-4"
-    aria-label={`Corregir los datos de ${wine.name}`} onClick={() => { setDraft(ownDraft198(wine)); setError(null); setQuery(null); setOpen(true); }}><Pencil className="h-4 w-4 shrink-0" aria-hidden="true" />¿Algo está mal? Corregir</button>;
+    aria-label={`Corregir los datos de ${wine.name}`} onClick={() => { setDraft(half ?? ownDraft198(wine)); setError(null); setQuery(null); setOpen(true); }}><Pencil className="h-4 w-4 shrink-0" aria-hidden="true" />{half ? 'Seguir corrigiendo' : '¿Algo está mal? Corregir'}</button>;
   const text = (label: string, name: 'name' | 'producer' | 'vintage' | 'region' | 'country' | 'grapes', hint?: string) => <label className="block min-w-0 text-sm font-medium text-stone-800" htmlFor={`${id}-${name}`}>{label}
     <input id={`${id}-${name}`} name={`own-${name}`} type="text" autoComplete="off" value={draft[name]} maxLength={name === 'vintage' ? 4 : name === 'grapes' ? 300 : 200} inputMode={name === 'vintage' ? 'numeric' : undefined} placeholder={hint}
       aria-invalid={error?.field === name || undefined} aria-describedby={error?.field === name ? `${id}-error` : undefined} className={field}
@@ -26,11 +29,11 @@ export const CellarIdentity198 = ({ wine, busy, onSave }: { wine: OwnIdentity198
   return <form ref={form} noValidate data-testid="cellar-fix-form198" aria-label={`Corregir los datos de ${wine.name}`} className="mt-2 min-w-0 scroll-mt-2 space-y-3 rounded-2xl bg-white p-4 ring-1 ring-stone-200 [html.matchrim-accessibility-text_&]:p-[12px]"
     onSubmit={event => { event.preventDefault(); if (busy) return; const checked = checkOwn198(wine, draft);
       if (checked.ok === false) { setError(checked); form.current?.querySelector<HTMLInputElement>(`[name="own-${checked.field}"]`)?.focus(); return; }
-      void onSave({ ...checked, store: draft.store }).then(done => { if (done) setOpen(false); }); }}>
+      void onSave({ ...checked, store: draft.store }).then(done => { if (done) { forget(); setOpen(false); } }); }}>
     {query === null ? <Button type="button" variant="outline" className="h-auto min-h-11 w-full justify-start gap-2 whitespace-normal py-2 text-left" data-testid="cellar-fix-search198" onClick={() => setQuery([draft.name, draft.producer].filter(Boolean).join(' ').slice(0, 80))}>
       <Search className="h-4 w-4 shrink-0" aria-hidden="true" />Buscarlo en Winerim y copiar sus datos</Button>
       : <section aria-label="Buscar el vino en Winerim" className="min-w-0 space-y-2" data-testid="cellar-fix-results198"><p className="text-sm leading-5 text-stone-600">Toca tu vino y copiamos sus datos. La añada sigue siendo la de tu botella.</p>
-        <NativeStoreSearch139 quiet inSheet query={query} onQuery={setQuery} onSelect={row => { setDraft(current => draftFromStore198(current, row, wineTitle193(row))); setError(null); setQuery(null); }} />
+        <NativeStoreSearch139 quiet inSheet query={query} onQuery={setQuery} onSelect={row => { put(draftFromStore198(draft, row, wineTitle193(row))); setQuery(null); }} />
         <Button type="button" variant="ghost" className="min-h-11" onClick={() => setQuery(null)}>Escribirlo a mano</Button></section>}
     {query === null && <>
       {draft.store && <p role="status" className="text-sm leading-5 text-emerald-900" data-testid="cellar-fix-copied198">Datos copiados de Winerim. Compruébalos y guarda.</p>}
@@ -40,6 +43,6 @@ export const CellarIdentity198 = ({ wine, busy, onSave }: { wine: OwnIdentity198
       {text('Zona', 'region', 'Por ejemplo, Rioja')}{text('País', 'country')}{text('Uvas, separadas por comas', 'grapes', 'Por ejemplo, Tempranillo, Graciano')}
       {error && <p id={`${id}-error`} role="alert" className="text-sm leading-5 text-red-800">{error.message}</p>}
       <div className="flex flex-wrap gap-2"><Button type="submit" className="min-h-11 bg-red-900 hover:bg-red-950" disabled={busy} aria-busy={busy}>Guardar</Button>
-        <Button type="button" variant="ghost" className="min-h-11" disabled={busy} onClick={() => setOpen(false)}>Cancelar</Button></div></>}
+        <Button type="button" variant="ghost" className="min-h-11" disabled={busy} onClick={() => { forget(); setOpen(false); }}>Cancelar</Button></div></>}
   </form>;
 };

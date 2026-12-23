@@ -55,9 +55,10 @@ export const SavedMenus162 = ({ ownerId, onOpen, onChanged, title = 'Cartas guar
         </button>
         <div className="flex items-center gap-4 pl-8 [html.matchrim-accessibility-text_&]:flex-wrap [html.matchrim-accessibility-text_&]:gap-[8px] [html.matchrim-accessibility-text_&]:pl-0">
           <MapPin className="h-4 w-4 shrink-0 text-red-900" aria-hidden="true" /><MapLinks163 place={menu.place} />
-          {asking === menu.id ? <button type="button" className="min-h-11 text-sm font-semibold text-red-800" onClick={() => { removeSavedMenu162(ownerId, menu.id); setMenus(listSavedMenus162(ownerId)); setAsking(null); onChanged?.(); }}>Sí, quitarla</button>
+          {asking === menu.id ? <span className="flex min-w-0 flex-wrap items-center gap-x-4"><button type="button" className="min-h-11 text-sm text-stone-600" onClick={() => setAsking(null)}>No quitarla</button><button type="button" className="min-h-11 text-sm font-semibold text-red-800" onClick={() => { removeSavedMenu162(ownerId, menu.id); setMenus(listSavedMenus162(ownerId)); setAsking(null); onChanged?.(); }}>Sí, quitarla</button></span>
             : <button type="button" className="flex min-h-11 items-center gap-1 text-sm text-stone-600" onClick={() => setAsking(menu.id)}><Trash2 className="h-4 w-4" aria-hidden="true" />Quitar</button>}
         </div>
+        {asking === menu.id && <p role="status" className="pb-2 pl-8 text-sm leading-5 text-stone-700 [html.matchrim-accessibility-text_&]:pl-0" data-testid="saved-menu-lose198">Se borran sus {menu.wines.length} vinos y lo que hayas corregido.</p>}
       </li>)}
     </ul>
   </section>;

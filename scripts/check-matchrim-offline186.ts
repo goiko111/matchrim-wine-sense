@@ -12,7 +12,7 @@ test('aiRIM keeps written why there was no answer, and says «Sin conexión» wh
   const chat = read('src/components/AiRimConversation.tsx'), view = read('src/components/NativeAiRimChat99.tsx');
   assert.match(chat, /navigator\.onLine === false\n\s+\? 'Sin conexión\. Tu pregunta sigue escrita: envíala cuando vuelvas a tener red\.'\n\s+: 'aiRIM no ha contestado\. Tu pregunta sigue escrita: prueba a enviarla otra vez\.'/);
   assert.match(chat, /setProblem186\(null\);\n    setIsLoading\(true\);/, 'a new attempt clears it');
-  assert.match(chat, /setInput\(''\); setProblem186\(null\); \}\}/, 'and so does starting another conversation');
+  assert.match(chat, /setInput\(''\); setProblem186\(null\);(?: \}\}|\n)/, 'and so does starting another conversation');
   assert.match(chat, /setInput\(question\);/, 'the question still goes back to the box');
   assert.match(view, /\{props\.problem && !props\.loading && <p role="alert"[^>]*data-testid="airim-problem186">\{props\.problem\}<\/p>\}/);
 });

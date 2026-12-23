@@ -9,9 +9,12 @@ interface QuizIntroProps {
   onStart: () => void;
   returnTo?: string | null;
   ownerId?: string | null;
+  /** 198: a test left half done on this phone. */
+  half?: { question: number; total: number; whole: boolean } | null;
+  onResume?: () => void;
 }
 
-const QuizIntro: React.FC<QuizIntroProps> = ({ onStart, returnTo, ownerId }) => {
+const QuizIntro: React.FC<QuizIntroProps> = ({ onStart, returnTo, ownerId, half, onResume }) => {
   if (Capacitor.isNativePlatform()) return (
     <section className="mx-auto flex w-full max-w-2xl flex-col px-4 py-6 [html.matchrim-accessibility-text_&]:px-0">
       {/* 157: the cover shows what the test is made of: four of its twenty foods, in the photographs of the questions. */}
@@ -20,7 +23,11 @@ const QuizIntro: React.FC<QuizIntroProps> = ({ onStart, returnTo, ownerId }) => 
       <p className="mt-3 text-base leading-6 text-stone-700">No hace falta saber de vino. Te preguntamos por 20 sabores que ya conoces (una manzana verde, el café, el picante) y con tus respuestas calculamos qué vinos te pueden gustar.</p>
       <p className="mt-3 rounded-2xl bg-stone-100 px-4 py-3 text-sm leading-5 text-stone-700 [html.matchrim-accessibility-text_&]:px-[12px]">Unos 2 minutos · Es un punto de partida: se afina con los vinos que valores.</p>
       <NativeIntent159 ownerId={ownerId ?? null} />
-      <Button type="button" onClick={onStart} className="mt-7 min-h-12 rounded-full bg-red-900 text-base">Comenzar el test</Button>
+      {half ? <div className="mt-7 flex flex-col gap-2" data-testid="quiz-half198">
+        <p className="text-base leading-6 text-stone-800">{half.whole ? 'Contestaste todo, pero no se pudo guardar.' : 'Tienes un test a medias.'}</p>
+        <Button type="button" onClick={onResume} className="h-auto min-h-12 whitespace-normal rounded-full bg-red-900 py-2 text-base">{half.whole ? 'Terminar y guardar' : `Seguir por la pregunta ${half.question} de ${half.total}`}</Button>
+        <Button type="button" variant="ghost" onClick={onStart} className="min-h-12 rounded-full text-base">Empezar de cero</Button>
+      </div> : <Button type="button" onClick={onStart} className="mt-7 min-h-12 rounded-full bg-red-900 text-base">Comenzar el test</Button>}
     </section>
   );
   return (

@@ -16,7 +16,7 @@ assert.deepEqual(picksFor172('u', '¿Qué pido con merluza?', 'Te recomiendo un 
 assert.deepEqual(picksFor172('otro', 'un vino', 'blanco'), []); ok('the wines under an answer are of the colour the answer recommends');
 const chat = readFileSync('src/components/NativeAiRimChat99.tsx', 'utf8'), page = readFileSync('src/components/AiRimConversation.tsx', 'utf8');
 assert.match(chat, /props\.onRestart && !props\.loading && props\.messages\.some\(message => message\.id !== 'welcome'\)/); assert.match(chat, /Empezar otra conversación/);
-assert.match(page, /onRestart=\{\(\) => \{ cancelNativeMessage\(\); setMessages\(\[AIRIM_WELCOME\]\); setInput\(''\); (?:setProblem186\(null\); )?\}\}/); ok('a chat with answers can be started again');
+assert.match(page, /onRestart=\{\(\) => \{ cancelNativeMessage\(\); const before = messages, typed = input; setMessages\(\[AIRIM_WELCOME\]\); setInput\(''\); setProblem186\(null\);/); ok('a chat with answers can be started again');
 const food = readFileSync('src/components/wine-import/FoodPairingScanner.tsx', 'utf8');
 assert.match(food, /No hemos visto platos en esta foto\. Si es el menú, prueba con otra foto/); assert.match(food, /data-testid="food-none179" onClick=\{clearScan\}>Elegir otra foto/);
 assert.match(food, /isNative && \(result\.dishes\.length === 0 \|\| result\.dishes\.filter/); ok('a photo with no dishes says so and offers another photo');

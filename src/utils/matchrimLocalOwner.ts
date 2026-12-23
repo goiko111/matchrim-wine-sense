@@ -1,4 +1,5 @@
 import { adoptMenus196 } from './savedMenus162';
+import { DRAFT_PREFIXES198 } from './privateDraft198';
 import { dropAnonymousTest196, keepAnonymousTest196 } from './anonymousTest196';
 
 const OWNER_KEY = 'matchrim.local_profile_owner.v1';
@@ -32,7 +33,7 @@ export const reconcileMatchrimLocalOwner = (userId: string | null, signedOut = f
       const feedbackKeys: string[] = [];
       for (let index = 0; index < localStorage.length; index += 1) {
         const key = localStorage.key(index);
-        if (key?.startsWith('matchrim.affinity_feedback.')) feedbackKeys.push(key);
+        if (key?.startsWith('matchrim.affinity_feedback.') || DRAFT_PREFIXES198.some(prefix => key?.startsWith(prefix))) feedbackKeys.push(key!);
       }
       feedbackKeys.forEach(key => localStorage.removeItem(key));
       if (typeof window !== 'undefined') window.dispatchEvent(new Event('matchrim:scan-history-updated'));

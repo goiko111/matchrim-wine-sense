@@ -30,7 +30,7 @@ const body = ts.transpileModule('const ' + (declaration as ts.VariableDeclaratio
   { compilerOptions: { target: ts.ScriptTarget.ES2022 } }).outputText;
 const inputs = ['isNative', 'nativeSubmissionPending', 'questions', 'currentQuestionIndex', 'answers', 'setAnswers',
   'setCurrentQuestionIndex', 'setQuizResult', 'setCurrentStep', 'calculateProfile', 'user', 'saveQuizResult',
-  'localStorage', 'setNativeSaveStatus', 'saveLifetime', 'firstMissingNativeAnswer273', 'isNativeQuizAnswer273', 'calibrateQuizProfile132'];
+  'localStorage', 'setNativeSaveStatus', 'saveLifetime', 'firstMissingNativeAnswer273', 'isNativeQuizAnswer273', 'calibrateQuizProfile132', 'dropQuiz198'];
 function harness(native = true, authenticated = true) {
   const statuses: string[] = [];
   const calls: object[] = [];
@@ -40,20 +40,21 @@ function harness(native = true, authenticated = true) {
   const promise = new Promise<string | null>((yes, no) => { resolve = yes; reject = no; });
   const lifetime = { current: { active: true, generation: 0 } };
   const pending = { current: false };
+  const dropped: (string | null)[] = []; // 198: the answers kept on the phone go only once the profile is saved.
   const answer = new Function(...inputs, body)(native, pending, questions, questions.length - 1,
     Object.fromEntries(questions.slice(0, -1).map((q: { id: number }) => [q.id, 'indiferente'])), () => {}, () => {}, () => {}, () => {},
     calculateProfile, authenticated ? { id: 'synthetic-owner' } : null,
     (result: object, answers: object) => { calls.push({ result, answers }); return promise; },
     { setItem: (key: string, value: string) => local.set(key, value) }, (status: string) => statuses.push(status), lifetime,
-    firstMissingNativeAnswer273, isNativeQuizAnswer273, calibrateQuizProfile132);
-  return { answer, statuses, calls, local, resolve, reject, lifetime };
+    firstMissingNativeAnswer273, isNativeQuizAnswer273, calibrateQuizProfile132, (owner: string | null) => dropped.push(owner));
+  return { dropped, answer, statuses, calls, local, resolve, reject, lifetime };
 }
 const flush = () => new Promise(resolve => setTimeout(resolve, 0));
 const confirmed = harness(); confirmed.answer('si');
 assert.deepEqual(confirmed.statuses, ['saving']);
 confirmed.answer('si'); assert.equal(confirmed.calls.length, 1, 'No duplicate last-answer insert');
-confirmed.resolve('synthetic-quiz-id'); await flush(); assert.deepEqual(confirmed.statuses, ['saving', 'saved']);
-const failed = harness(); failed.answer('si'); failed.resolve(null); await flush();
+confirmed.resolve('synthetic-quiz-id'); await flush(); assert.deepEqual(confirmed.statuses, ['saving', 'saved']); assert.deepEqual(confirmed.dropped, ['synthetic-owner']);
+const failed = harness(); failed.answer('si'); failed.resolve(null); await flush(); assert.deepEqual(failed.dropped, []);
 assert.deepEqual(failed.statuses, ['saving', 'unconfirmed']);
 const rejected = harness(); rejected.answer('si'); rejected.reject(new Error('Synthetic failure')); await flush();
 assert.deepEqual(rejected.statuses, ['saving', 'unconfirmed']);
@@ -70,6 +71,6 @@ assert.match(source, /key=\{user\?\.id \?\? 'anonymous'\}/);
 assert.match(source, /aria-busy=\{nativeSaveStatus === 'saving'\}/);
 assert.match(source, /restartDisabled=\{isNative && \(isSaving \|\| nativeSaveStatus === 'saving'\)\}/);
 assert.match(readFileSync('src/components/QuizResults.tsx', 'utf8'), /onClick=\{onRestart\}\s+disabled=\{restartDisabled\}/);
-assert.match(source, /Revisa tu perfil antes de repetir el test/);
+assert.match(source, /Tus respuestas siguen en este iPhone: no hace falta repetir el test/);
 assert.doesNotMatch(source, /Reintentar guardado/);
 console.log(JSON.stringify({ groups: 8, passed: true, scope: 'Actual completion-handler body + UI wiring; synthetic promises, not real DB persistence' }));

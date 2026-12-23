@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs';
 import { browseAsk198, chooseBrowse198 } from '../src/utils/storeBrowse198';
 import { activeRestaurantRows91, addRestaurantDocument91, completeRestaurantPage91, createRestaurantSession91, discardRestaurantRow91, editRestaurantRow91, removeRestaurantDocument91, restoreRestaurantRows198, type RestaurantSession91 } from '../src/utils/restaurantSession91';
 import { checkOwn198, draftFromStore198, ownDraft198, ownUpdate198, rejectWinerim198, savedStoreRow198, winerimRejected198 } from '../src/utils/ownIdentity198';
+import { DRAFT_PREFIXES198, dropCellar198, dropNote198, dropQuiz198, keepCellar198, keepNote198, keepQuiz198, readCellar198, readNote198, readQuiz198 } from '../src/utils/privateDraft198';
 import { teachesAgain198 } from '../src/utils/rejectedSheet198';
 import { cellarDisplayAffinity110 } from '../src/utils/cellarReferenceStyle110';
 import { identitySignature, isVerifiedCellarTrainingWine, makeCellarCatalogEvidence, readCellarSensoryEvidence } from '../src/utils/bodegaAffinity';
@@ -102,4 +103,26 @@ const scanner = readFileSync('src/components/wine-import/WineMenuScanner.tsx', '
 ok('92: a saved list is saved again on its own, and only by hand when pages were added', scanner.includes('!stale198 || added198 || failed198 ? null') && scanner.includes('menu198.at, menu198.id'));
 ok('98: a wine that was not is forgotten in the four ways of saying so', labels.split('forgetScannedWine178(user').length === 5);
 
+// 99 to 109: nothing written is lost, a slip can be undone, and without network the last thing seen stays.
+{ const now = 1_800_000_000_000, day = 86_400_000;
+  keepNote198('u1', 'w1', 'a medias', 'antes', now);
+  same('99: a note half written waits, for its account and while the saved one is the same', [readNote198('u1', 'w1', 'antes', now + day), readNote198('u2', 'w1', 'antes', now), readNote198('u1', 'w1', 'otra', now), readNote198('u1', 'w1', 'antes', now + 31 * day)], ['a medias', null, null, null]);
+  dropNote198('u1', 'w1'); same('99: saved, it goes', readNote198('u1', 'w1', 'antes', now), null);
+  const ids = [1, 2, 3], good = (value: string) => ['si', 'no', 'indiferente'].includes(value);
+  keepQuiz198('u1', { index: 1, answers: { 1: 'si', 2: 'no' } }, now); same('103: the test goes on from the first question without an answer', readQuiz198('u1', ids, good, now + day), { index: 2, answers: { 1: 'si', 2: 'no' } });
+  keepQuiz198('u1', { index: 2, answers: { 1: 'si', 2: 'no', 3: 'indiferente' } }, now); same('104: finished and not saved, only the end is left', readQuiz198('u1', ids, good, now)?.index, 2);
+  keepQuiz198('u1', { index: 0, answers: { 9: 'si', 1: 'quizas' } } as never, now); same('103: what is not an answer of this test does not count, nor after a week', [readQuiz198('u1', ids, good, now), (keepQuiz198('u1', { index: 0, answers: { 1: 'si' } }, now), readQuiz198('u1', ids, good, now + 8 * day))], [null, null]); dropQuiz198('u1');
+  const rows = Array.from({ length: 260 }, (_, index) => ({ id: `w${index}`, name: `Vino ${index}` })); keepCellar198('u1', 'tasted', rows, now); const cellar = readCellar198('u1', 'tasted', now + day);
+  same('102: the last list stays, at most 200 and saying how many there were', [cellar?.rows.length, cellar?.total, readCellar198('u2', 'tasted', now), readCellar198('u1', 'collection', now)], [200, 260, null, null]);
+  keepCellar198('u1', 'tasted', [], now); same('102: an empty section keeps nothing', readCellar198('u1', 'tasted', now), null);
+  keepCellar198('u1', 'tasted', Array.from({ length: 100 }, (_, index) => ({ id: `w${index}`, name: 'x'.repeat(40_000) })), now); ok('102: and it never fills the phone', (readCellar198('u1', 'tasted', now)?.rows.length ?? 0) < 40); dropCellar198('u1');
+  same('102: how long ago, also in days', [readingAge198(now - 1500 * 60_000, now), readingAge198(now - 3 * day, now)], ['hace un día', 'hace 3 días']);
+  const source = (file: string) => readFileSync(`src/${file}`, 'utf8'), cellarPage = source('pages/MyWines.tsx'), owner = source('utils/matchrimLocalOwner.ts');
+  ok('all of it goes when the account changes', owner.includes('DRAFT_PREFIXES198.some(prefix => key?.startsWith(prefix))') && ['matchrim.note_draft198.', 'matchrim.quiz_progress198.', 'matchrim.cellar198.', 'matchrim.last_reading198.'].every(prefix => (DRAFT_PREFIXES198 as readonly string[]).includes(prefix)));
+  ok('99: the note is saved on leaving', source('components/NativeWineNote139.tsx').includes('useEffect(() => () => leave198.current?.(), []);'));
+  ok('100, 101: the last bottle and a rating that moves the wine can be undone', (cellarPage.match(/undo198\(action\.ownerId, wine, /g) ?? []).length === 2 && cellarPage.includes('<CellarBottles198 name={wine.name}'));
+  ok('102: nothing is written over the copy of the phone', cellarPage.includes('if (disk198.current) { toast.info(') && cellarPage.includes('wineLoadFailed && !offline198 ?'));
+  ok('105: the question says which wine and what is lost', cellarPage.includes('isNative ? deleteAsk198(wines.find(wine => wine.id === id))'));
+  ok('106: without network the wine is not taken for one that does not exist', source('components/NativeHome98.tsx').includes('if (!rows) { toast.error('));
+  ok('109: a double tap does not remove the list', /onClick=\{\(\) => setAsking\(null\)\}>No quitarla<\/button><button/.test(source('components/SavedMenus162.tsx'))); }
 console.log(`ux198: ${count} comprobaciones correctas`);

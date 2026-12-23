@@ -5,7 +5,7 @@ import QuizIntro from '@/components/QuizIntro';
 import QuizQuestion from '@/components/QuizQuestion';
 import { QuizBreak159, QUIZ_BREAKS159 } from '@/components/QuizBreak159';
 import QuizResults from '@/components/QuizResults';
-import { questions, calculateProfile, getProfileDescription } from '@/data/quizData';
+import { questions, calculateProfile, getProfileDescription, type QuizResult } from '@/data/quizData';
 import { getDiverseWineRecommendations, UserProfile, WineRecommendation } from '@/utils/wineRecommendations';
 import { generateWineStyles } from '@/utils/profileUtils';
 import { Button } from '@/components/ui/button';
@@ -19,6 +19,7 @@ import { useQuizResults } from '@/hooks/useQuizResults';
 import { buildAuthRedirectPath, getSafeRedirectPath } from '@/utils/navigation';
 import { firstMissingNativeAnswer273, isNativeQuizAnswer273 } from '@/utils/nativeQuizCompletion273';
 import { calibrateQuizProfile132 } from '@/utils/quizCalibration132';
+import { dropQuiz198, keepQuiz198, readQuiz198 } from '@/utils/privateDraft198';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
 
 const NativeMatchrimLoading = () => (
@@ -176,9 +177,10 @@ const MatchrimSession = () => {
               setNativeSaveStatus(confirmed ? 'saved' : 'unconfirmed');
             }
           };
-          void saveQuizResult(result, newAnswers).then(id => settle(Boolean(id))).catch(() => settle(false));
+          void saveQuizResult(result, newAnswers).then(id => { if (id) dropQuiz198(user.id); settle(Boolean(id)); }).catch(() => settle(false));
         }
       } else {
+        if (isNative) dropQuiz198(null);
         localStorage.setItem('matchrim_quiz_result', JSON.stringify(result));
         localStorage.setItem('matchrim_quiz_answers', JSON.stringify(newAnswers));
         localStorage.setItem('matchrim_test_completed', 'true');
@@ -216,6 +218,7 @@ const MatchrimSession = () => {
       localStorage.removeItem('matchrim_test_completed');
     }
 
+    if (isNative) dropQuiz198(user?.id ?? null);
     setCurrentStep('intro');
     setCurrentQuestionIndex(0);
     setAnswers({});
@@ -324,6 +327,23 @@ const MatchrimSession = () => {
   const breaksSeen159 = useRef(new Set<number>());
   // 169: declared last, like the hooks of 159 (older checks address hooks by position).
   const autoRetried169 = useRef(false);
+  // 198: another tab in the middle of the test threw away every answer, and a test finished without network could only be
+  // done again. The answers stay on this phone for a week, until the profile is saved. Declared last, as the ones above.
+  useEffect(() => {
+    if (isNative && currentStep === 'quiz' && Object.keys(answers).length > 0) keepQuiz198(user?.id ?? null, { index: currentQuestionIndex, answers });
+  }, [isNative, currentStep, currentQuestionIndex, answers, user?.id]);
+  const half198 = isNative && currentStep === 'intro' ? readQuiz198(user?.id ?? null, questions.map(question => question.id), isNativeQuizAnswer273) : null;
+  const handleResume198 = () => { if (!half198) return; setAnswers(half198.answers); setCurrentQuestionIndex(half198.index); handleStart(); };
+  const handleSaveAgain198 = () => {
+    if (!user || !quizResult || isSaving || nativeSaveStatus !== 'unconfirmed') return;
+    setNativeSaveStatus('saving');
+    const generation = ++saveLifetime.current.generation, result = quizResult as QuizResult;
+    // «No confirmado» may have been saved: the last test is read first, so that it is not kept twice.
+    void getQuizHistory({ throwOnError: true }).then(async history => { const last = history?.[0];
+      const there = Boolean(last && Date.now() - Date.parse(String((last as { created_at?: string }).created_at)) < 3_600_000 && (['potente', 'acidez', 'dulce', 'tanico', 'afrutado'] as const).every(key => Math.abs(Number(last[key]) - Number(result[key])) < 0.011));
+      return there || Boolean(await saveQuizResult(result, answers)); }).catch(() => false).then(confirmed => { if (confirmed) dropQuiz198(user.id);
+      if (saveLifetime.current.active && saveLifetime.current.generation === generation) setNativeSaveStatus(confirmed ? 'saved' : 'unconfirmed'); });
+  };
   if (isNative && user && nativeHistoryStatus === 'loading') return <><AppNav /><NativeMatchrimLoading /></>;
 
   if (isNative && user && nativeHistoryStatus === 'error') return (
@@ -362,7 +382,8 @@ const MatchrimSession = () => {
       {/* Content */}
       <div className="container mx-auto px-4 pb-20">
         {currentStep === 'intro' && (
-          <QuizIntro onStart={handleStart} returnTo={returnTo} ownerId={user?.id ?? null} />
+          <QuizIntro onStart={() => { if (isNative) dropQuiz198(user?.id ?? null); handleStart(); }} returnTo={returnTo} ownerId={user?.id ?? null}
+            half={half198 ? { question: half198.index + 1, total: questions.length, whole: Object.keys(half198.answers).length === questions.length } : null} onResume={handleResume198} />
         )}
 
         {currentStep === 'quiz' && break159 !== null && <QuizBreak159 at={break159} onContinue={() => setBreak159(null)} />}
@@ -391,7 +412,7 @@ const MatchrimSession = () => {
           <AlertDialogContent>
             <AlertDialogHeader>
               <AlertDialogTitle>¿Salir del test?</AlertDialogTitle>
-              <AlertDialogDescription>Perderás las respuestas de este test. Tu perfil guardado no cambia.</AlertDialogDescription>
+              <AlertDialogDescription>Tus respuestas se quedan en este iPhone una semana: podrás seguir por donde ibas. Tu perfil guardado no cambia.</AlertDialogDescription>
             </AlertDialogHeader>
             <AlertDialogFooter>
               <AlertDialogCancel className="min-h-11">Seguir con el test</AlertDialogCancel>
@@ -411,9 +432,10 @@ const MatchrimSession = () => {
               {nativeSaveStatus === 'saved' && <CheckCircle className="mt-0.5 h-4 w-4 shrink-0 text-emerald-700" aria-hidden="true" />}
               {nativeSaveStatus === 'saving' ? 'Guardando tu perfil en la cuenta...'
                 : nativeSaveStatus === 'saved' ? 'Perfil guardado en tu cuenta.'
-                  : 'No hemos podido confirmar el guardado. Revisa tu perfil antes de repetir el test.'}
+                  : 'No hemos podido confirmar el guardado. Tus respuestas siguen en este iPhone: no hace falta repetir el test.'}
             </p>
-            {nativeSaveStatus === 'unconfirmed' && <Button variant="outline" className="mt-3 min-h-11" onClick={() => navigate('/profile')}>Revisar mi perfil</Button>}
+            {nativeSaveStatus === 'unconfirmed' && <div className="mt-3 flex flex-wrap gap-2"><Button className="min-h-11 bg-red-900 hover:bg-red-950" data-testid="quiz-save-again198" onClick={handleSaveAgain198}>Guardar otra vez</Button>
+              <Button variant="outline" className="min-h-11" onClick={() => navigate('/profile')}>Revisar mi perfil</Button></div>}
           </section>}
           <QuizResults
             result={quizResult}

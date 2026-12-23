@@ -1,0 +1,41 @@
+// 198: what a person has half written, or was looking at, stays on this phone for their account until it is finished:
+// a note, the taste test, the last list of «Mis vinos». Everything goes when the account changes (matchrimLocalOwner).
+export const DRAFT_PREFIXES198 = ['matchrim.note_draft198.', 'matchrim.quiz_progress198.', 'matchrim.cellar198.', 'matchrim.last_reading198.'] as const;
+type Kind198 = 'note_draft198' | 'quiz_progress198' | 'cellar198';
+const KEY = (kind: Kind198, owner: string | null, id = '') => `matchrim.${kind}.${owner ?? 'anon'}${id ? `.${id}` : ''}`;
+const put = (key: string, value: unknown) => { try { globalThis.localStorage?.setItem(key, JSON.stringify(value)); return true; } catch { return false; } };
+const drop = (key: string) => { try { globalThis.localStorage?.removeItem(key); } catch { /* it expires on its own */ } };
+const read = <T,>(key: string, days: number, now: number): (T & { at: number }) | null => {
+  try { const kept = JSON.parse(globalThis.localStorage?.getItem(key) || 'null') as (T & { at: number }) | null;
+    return kept && typeof kept === 'object' && typeof kept.at === 'number' && now >= kept.at && now - kept.at < days * 86_400_000 ? kept : null; } catch { return null; } };
+
+/** A note being written. `base` is what was saved when it was started: a note changed elsewhere since then wins. */
+export const keepNote198 = (owner: string | null, wineId: string, text: string, base: string, now = Date.now()) => put(KEY('note_draft198', owner, wineId), { at: now, text: text.slice(0, 1000), base });
+export const dropNote198 = (owner: string | null, wineId: string) => drop(KEY('note_draft198', owner, wineId));
+export const readNote198 = (owner: string | null, wineId: string, saved: string, now = Date.now()): string | null => {
+  const kept = read<{ text: string; base: string }>(KEY('note_draft198', owner, wineId), 30, now);
+  return kept && typeof kept.text === 'string' && kept.base === saved && kept.text.trim() !== saved ? kept.text : null; };
+
+/** The taste test half done (or done and not saved): a week. */
+export type QuizProgress198 = { index: number; answers: Record<number, string> };
+export const keepQuiz198 = (owner: string | null, progress: QuizProgress198, now = Date.now()) => put(KEY('quiz_progress198', owner), { at: now, ...progress });
+export const dropQuiz198 = (owner: string | null) => drop(KEY('quiz_progress198', owner));
+export const readQuiz198 = (owner: string | null, ids: readonly number[], valid: (value: string) => boolean, now = Date.now()): QuizProgress198 | null => {
+  const kept = read<QuizProgress198>(KEY('quiz_progress198', owner), 7, now); if (!kept || !kept.answers || typeof kept.answers !== 'object') return null;
+  const answers = Object.fromEntries(Object.entries(kept.answers).filter(([id, value]) => ids.includes(Number(id)) && typeof value === 'string' && valid(value))) as Record<number, string>;
+  const missing = ids.findIndex(id => !answers[id]), done = Object.keys(answers).length; if (!done) return null;
+  // The first question without an answer, or the last one when only saving it was missing.
+  return { index: missing === -1 ? ids.length - 1 : missing, answers }; };
+
+/** The last list of each section of «Mis vinos»: shown at once, and all there is where there is no network. */
+const MOST = 1_200_000;
+export const keepCellar198 = (owner: string, section: string, rows: readonly unknown[], now = Date.now()) => { const key = KEY('cellar198', owner, section);
+  if (!rows.length) { drop(key); return; }
+  let kept = rows.slice(0, 200), text = JSON.stringify({ at: now, total: rows.length, rows: kept });
+  while (text.length > MOST && kept.length > 1) { kept = kept.slice(0, Math.floor(kept.length / 2)); text = JSON.stringify({ at: now, total: rows.length, rows: kept }); }
+  try { globalThis.localStorage?.setItem(key, text); } catch { drop(key); } };
+export const readCellar198 = <T extends { id: string; name: string }>(owner: string, section: string, now = Date.now()): { at: number; total: number; rows: T[] } | null => {
+  const kept = read<{ total: number; rows: T[] }>(KEY('cellar198', owner, section), 30, now);
+  return kept && Array.isArray(kept.rows) && kept.rows.length > 0 && kept.rows.every(row => Boolean(row) && typeof row.id === 'string' && typeof row.name === 'string') ? kept : null; };
+/** The wine changed and the copy with it, so that the next opening does not show the old one for a moment. */
+export const dropCellar198 = (owner: string) => { for (const section of ['collection', 'wishlist', 'tasted', 'favorites', 'rejected']) drop(KEY('cellar198', owner, section)); };
