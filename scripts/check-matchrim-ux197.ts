@@ -22,7 +22,7 @@ const page = (shift = 0): OcrLine143[] => LIST.flatMap(([name, glass, bottle], r
   return [{ text: name, box: { x: 0.08, y, width: 0.012 * name.length, height: 0.016 } }, { text: String(glass + shift), box: { x: 0.74, y: y + 0.001, width: 0.04, height: 0.015 } }, { text: String(bottle + shift), box: { x: 0.86, y: y - 0.001, width: 0.05, height: 0.015 } }]; });
 const wine = (index: number, priced: boolean) => ({ nombre: LIST[index][0], precio: priced ? LIST[index][2] : null, precios: priced ? { copa: LIST[index][1], botella: LIST[index][2], llevar: null } : null, moneda: null as string | null, servicio: priced ? 'ambos' as const : null, campos_inferidos: priced ? [] : ['servicio'] });
 const wines = LIST.map((_, index) => wine(index, index < 6));
-const read = (lines: OcrLine143[], rows = wines) => devicePrices197(lines, matchMenuPositions143(lines, rows.map(row => ({ name: row.nombre, prices: [row.precio, row.precios?.copa, row.precios?.botella] }))), rows.map(rowPrices197));
+const read = (lines: OcrLine143[], rows = wines) => devicePrices197(lines, matchMenuPositions143(lines, rows.map(row => ({ name: row.nombre, prices: [row.precio, row.precios?.copa, row.precios?.botella] }))), rows.map(rowPrices197), rows.map(row => row.nombre));
 same('the missing prices are read from their own line', read(page()).map(item => item && [item.copa, item.botella]), [null, null, null, null, null, null, [470, 2290], [410, 1990], [480, 2400], [1790, 10600]]);
 same('a phone that reads other figures than the server is not believed', read(page(7)), LIST.map(() => null));
 same('nothing known, nothing filled', read(page(), LIST.map((_, index) => wine(index, false))), LIST.map(() => null));
@@ -37,6 +37,20 @@ same('one column: a bottle price, and a year is never a price', read(one, oneRow
 const loose = (text: string, y: number, price: string | null): OcrLine143[] => [{ text, box: { x: 0.1, y, width: 0.011 * text.length, height: 0.018 } }, ...(price ? [{ text: price, box: { x: 0.85, y, width: 0.05, height: 0.018 } }] : [])];
 const bare = [...loose('Finca Alta', 0.1, '32'), ...loose('Viña Ardanza', 0.15, '39'), ...loose('Pago Bueno', 0.2, '41'), ...loose('Joel Gott 815', 0.25, '65'), ...loose('Bodega Numanthia 1010', 0.3, null)];
 const bareRows = [['Finca Alta', 32], ['Viña Ardanza', 39], ['Pago Bueno', 41], ['Joel Gott 815', null], ['Bodega Numanthia 1010', null]].map(([nombre, price]) => ({ nombre: nombre as string, precio: price as number | null, precios: null, moneda: null, servicio: null, campos_inferidos: [] as string[] }));
+// Drawn lists read with Apple's reader (harness/precios197, 310 pages): what made it fill a wrong price or none.
+const line = (text: string, x: number, y: number, width: number): OcrLine143 => ({ text, box: { x, y, width, height: 0.016 } }), plain = (nombre: string, precio: number | null) => ({ nombre, precio, precios: null, moneda: null, servicio: null, campos_inferidos: [] as string[] });
+const NAMES = ['Finca Montenegro', 'Viña Escudella', 'Pago Retuerta', 'Dominio Navajas', 'Castillo Zarzuela', 'Torre Corullón'], COST = [21, 34, 47, 52, 66, 83];
+const rowsOf = (lost: number, prices = COST) => NAMES.map((name, index) => plain(name, index === lost ? null : prices[index])) as never;
+const askew = NAMES.flatMap((name, index) => [line(name, 0.08, 0.1 + index * 0.02, 0.25), line(String(COST[index]), 0.88, 0.1 + index * 0.02 + 0.02, 0.03)]);
+same('a photo a degree askew: the price of its own line, not of the next', read(askew, rowsOf(2))[2], { single: 47 });
+const pair197 = NAMES.flatMap((name, index) => { const left = index % 2 === 0, y = 0.1 + Math.floor(index / 2) * 0.04; return [line(name, left ? 0.05 : 0.55, y, 0.2), line(String(COST[index]), left ? 0.42 : 0.92, y, 0.03)]; });
+same('two columns of wines, each with its own prices', [read([...pair197, line('Mas Oliveros', 0.05, 0.22, 0.2), line('91', 0.42, 0.22, 0.03)], [...rowsOf(3), plain('Mas Oliveros', 91)] as never)[3], read([...pair197, line('Mas Oliveros', 0.05, 0.22, 0.2), line('91', 0.42, 0.22, 0.03)], [...rowsOf(-1), plain('Mas Oliveros', null)] as never)[6]], [{ single: 52 }, { single: 91 }]);
+const beside = NAMES.map((name, index) => line(`${name}${index === 4 ? ' 234' : ''} ${COST[index]} €`, 0.08, 0.1 + index * 0.03, 0.2 + 0.03 * index));
+same('prices right after the name, one of them with a number', read(beside, (rowsOf(4) as unknown as ReturnType<typeof plain>[]).map(item => item.nombre === 'Castillo Zarzuela' ? { ...item, nombre: 'Castillo Zarzuela 234' } : item) as never)[4], { single: 66 });
+same('and with only the number of the name, nothing', read(beside.map((item, index) => index === 4 ? line('Castillo Zarzuela 234', 0.08, 0.22, 0.3) : item), (rowsOf(4) as unknown as ReturnType<typeof plain>[]).map(item => item.nombre === 'Castillo Zarzuela' ? { ...item, nombre: 'Castillo Zarzuela 234' } : item) as never)[4], null);
+const euros = (texts: string[]) => NAMES.flatMap((name, index) => [line(name, 0.08, 0.1 + index * 0.04, 0.25), line(texts[index], 0.88, 0.1 + index * 0.04, 0.012 * texts[index].length)]);
+same('«66 €» read as «666» among prices with their sign', read(euros(['21 €', '34 €', '47 €', '52 €', '666', '83 €']), rowsOf(4))[4], null);
+same('also when the sign was lost in another wine', read(euros(['21', '34', '47', '526', '666', '83', ]), rowsOf(4))[4], null);
 same('the number of a name is not its price', read(bare, bareRows as never), [null, null, null, { single: 65 }, null]);
 const joined = page().flatMap(line => line.text === '410' ? [] : line.text.startsWith('Primitivo') ? [{ text: `${line.text} 410`, box: { ...line.box, width: 0.70 } }] : [line]);
 same('the glass read at the end of the name and the bottle apart', read(joined)[7], { copa: 410, botella: 1990 });

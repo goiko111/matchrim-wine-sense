@@ -583,7 +583,7 @@ const WineMenuScannerSession = ({
       if (!found?.read || found.src !== pagePhotos141[page]) return;
       // The lines of a saved list have no page: only those of a photo added to it are on this one.
       const rows = scannedWines.filter(wine => menuPage141(wine) === page && (!opened163 || (wine as ScannedWine & { pagina141?: number }).pagina141 !== undefined)); if (!rows.some(lacksPrice197)) return;
-      const prices = devicePrices197(found.read.lines, matchMenuPositions143(found.read.lines, rows.map(menuRow143), found.read.aspect), rows.map(rowPrices197));
+      const prices = devicePrices197(found.read.lines, matchMenuPositions143(found.read.lines, rows.map(menuRow143), found.read.aspect), rows.map(rowPrices197), rows.map(wine => `${wine.nombre} ${wine.productor ?? ''}`));
       const coins = new Set(rows.filter(wine => !lacksPrice197(wine)).map(wine => wine.moneda ?? null)), coin = coins.size === 1 ? [...coins][0] : null;
       rows.forEach((wine, index) => { const price = prices[index]; if (price && lacksPrice197(wine)) give.set(wine, withDevicePrice197(wine, price, coin)); });
     });

@@ -367,3 +367,41 @@ aviso de un vino pendiente salía en otra cuenta y caducaba a los 30 minutos (ah
 copias los datos de sabor van con sus pruebas o no van; el borrador de «Comida y vino» vaciado a propósito volvía; y con 40
 cartas no dejaba actualizar una ya guardada.
 
+
+## 197: lo visto con la 196 en el iPhone
+
+Revisión del 23/12 (07:30–07:57, cuenta de pruebas). Bien: nota y sitio guardados, precio y día conservados, juntar copias,
+cata guiada, archivo de vinos, carta «Asia vinos» 11 de 24 con nota (6 con la 190), dos cartas guardadas a la vez.
+
+- **72. «¿Cuál de mis botellas abro?» → «No veo qué botellas tienes».** Si la pregunta va de tus vinos, aiRIM recibe tu lista
+  (nombre, añada, botellas, valoración y cuándo beberla) y debajo salen los tuyos, que abren su ficha. Nunca notas, sitio ni
+  precio; está dicho en privacidad (`src/utils/ownWines197.ts`, `readOwnWines197.ts`).
+- **73. Los vinos de debajo no eran de lo recomendado.** Ahora son de la uva de la respuesta, de la zona que nombra o del país,
+  uno por bodega (`src/utils/answerPicks197.ts`). «Volver a aiRIM» vuelve a la conversación.
+- **74. La pregunta que venía del buscador se quedaba sin enviar.** Se envía sola, una vez.
+- **75. «Precio pendiente» con el precio a la vista.** El móvil rellena los que faltan con su propia lectura, solo si coincide
+  con el servidor en al menos tres vinos de la página y en el 80 %. Nunca un número que forme parte del nombre
+  (`src/utils/devicePrices197.ts`).
+  Medido con 310 cartas dibujadas en diez formatos, algo giradas y leídas con el lector de Apple
+  (`matchrim-tarde-20261109/harness/precios197`): recupera el 78–80 % de los precios que faltaban, con 3 falsos entre 2.529. La
+  primera versión recuperaba el 51 % con un 2 % de falsos. Si el precio va en la línea de debajo del nombre no rellena nada.
+- **76. «Cabernet Sauvignon» a secas** dice la marca que hay en el texto. Sin ella se tomaba por un título y no salía en la lista.
+- **77. Una nota al pie contada como vino y aviso de «mucha luz» en un PDF.** Fuera los dos.
+- **78. La carta guardada** dice de qué sitio es, no pide otra foto y ofrece guardar solo si algo cambió.
+- **79. En «Cartas» salían debajo los vinos de la pestaña anterior** y el número no bajaba al quitar una.
+- **80–81. El teclado tapaba resultados y no se cerraba con «Buscar».** Y no se abre si la búsqueda llega ya escrita.
+- **82. «bodegas muga» daba un vino.** Da los mismos que «muga».
+- **83. El aviso de repetido solo salía si las dos copias estaban en la misma pestaña.**
+- **84. Inicio proponía un vermut.** **86.** «Añada 2022» en una botella sin añada apuntada: ahora lo dice.
+- **87. El sitio, el precio y el día de compra se pueden quitar.** **89.** El punto de «Cómo es» ya no pisa la palabra.
+
+Se quedan como están: **85** (el orden sale de las uvas que a la persona le encantan) y **88** (lo que lee VoiceOver en Escanear
+se entiende y lo usan las pruebas nativas).
+
+Una lectura independiente encontró cinco fallos en estos arreglos, corregidos antes de subir: juntar copias podía borrar una botella
+a la que se le acababa de corregir la añada; tocar tu vino en aiRIM no abría la ficha; en una carta guardada se perdían las
+correcciones de uvas, país y notas; un número del nombre podía salir como precio; y al volver a aiRIM desaparecían tus vinos.
+El simulador encontró otro: el lector del iPhone rechaza una segunda lectura mientras hace la primera, y los precios que faltaban
+se perdían. Ahora van en cola (`inTurn197`).
+
+`scripts/check-matchrim-ux197.ts` (70) y batería `ux197` (33, a letra normal y máxima).
