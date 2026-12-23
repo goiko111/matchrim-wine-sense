@@ -200,6 +200,15 @@ export const searchStore139 = (query: string, signal?: AbortSignal): Promise<rea
   cache.set(id, pending); pending.then(rows => diskSet145(STORE_SEARCH_DISK145, id, rows, 40), () => cache.delete(id));
   return signal ? Promise.race([pending, new Promise<never>((_, reject) => signal.addEventListener('abort', () => reject(new DOMException('Cancelled', 'AbortError')), { once: true }))]) : pending;
 };
+/** 198: wines by type, zone, country or grape (each a list with commas), the best known first. The first time the store takes 5-8 s; then 0.4. */
+export const readBrowse198 = (filters: Readonly<Record<string, string>>, limit: number, signal?: AbortSignal): Promise<StoreRow140[]> => slot(async () => {
+  const controller = new AbortController(), stop = () => controller.abort(), timer = setTimeout(stop, 15000); signal?.addEventListener('abort', stop, { once: true }); if (signal?.aborted) stop();
+  try {
+    const response = await fetch(`${STORE139}?${new URLSearchParams({ ...filters, limit: String(limit), store: '1' })}`,
+      { method: 'GET', credentials: 'omit', redirect: 'error', referrerPolicy: 'no-referrer', headers: { Accept: 'application/json' }, signal: controller.signal });
+    if (!response.ok) throw new Error('STORE_UNAVAILABLE');
+    const body = await response.json() as { results?: unknown }; return Array.isArray(body.results) ? body.results.slice(0, limit).flatMap(row => parseRow140(row) ?? []) : [];
+  } finally { clearTimeout(timer); signal?.removeEventListener('abort', stop); } });
 // 160: Winerim's batch search (announced by development on 19-nov-2026, not yet published that day: 404). Up to 25
 // texts in one call, five wines per text, one row per wine, no prices. Lines asked within the same instant (a wine
 // list, several bottles) travel together. While the endpoint is missing or answers something this code does not
