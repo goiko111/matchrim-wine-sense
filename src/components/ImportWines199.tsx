@@ -11,7 +11,7 @@ const ASKED: ReadonlyArray<[Field199, string]> = [['name', 'Vino'], ['producer',
 const FAILED: Record<Fail199, string> = { empty: 'Ese archivo no trae una lista de vinos.', excel: 'Es un archivo de Excel o de Numbers. Ábrelo, expórtalo como CSV y elige ese.', zip: 'No hemos podido abrir ese .zip. Tócalo en Archivos para descomprimirlo y elige el archivo de dentro.', big: 'Ese archivo es demasiado grande para ser una lista de vinos.',
   net: 'Hace falta conexión para ver qué vinos tienes ya. No se ha cambiado nada.' };
 const some = (count: number, one = 'vino', many = 'vinos') => `${count.toLocaleString('es-ES')} ${count === 1 ? one : many}`;
-const picker = 'block min-h-[48px] w-full min-w-0 rounded-xl border border-stone-300 bg-white px-3 text-base text-stone-900';
+const picker = 'block min-h-[48px] w-full min-w-0 rounded-xl border border-stone-300 bg-white px-3 text-base text-stone-900 [html.matchrim-accessibility-text_&]:px-[8px] [html.matchrim-accessibility-text_&]:text-[13px]';
 const main = 'min-h-[48px] w-full rounded-full bg-red-900 px-4 py-2 text-base font-semibold text-white', other = 'min-h-[48px] w-full rounded-full border border-stone-300 bg-white px-4 py-2 text-base font-semibold text-stone-800', quiet = 'min-h-[44px] text-left text-sm font-semibold text-stone-600 underline underline-offset-2';
 
 export const openImport199 = (ownerId: string) => { const { step } = import199(ownerId); setImport199(ownerId, { open: true, ...(step.at === 'undone' || step.at === 'none' || step.at === 'failed' ? { step: { at: 'idle' } } : {}) }); window.scrollTo(0, 0); };
