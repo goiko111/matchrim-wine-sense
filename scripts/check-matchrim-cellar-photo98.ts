@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 import ts from 'typescript';
 import { safeWineImageUrl98 } from '../src/utils/wineImage98';
+import { winerimRejected198 } from '../src/utils/rejectedSheet198';
 import { confirmsWineMutation } from '../src/utils/matchrimWineMutation';
 
 const source = ts.createSourceFile('MyWines.tsx', readFileSync('src/pages/MyWines.tsx', 'utf8'), ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
@@ -34,7 +35,7 @@ async function exercise(options: Options = {}) {
     makeCellarCatalogEvidence: () => ({ id: 'verified-sensory' }),
     loadMatchrimScanProfile: async () => ({ profile: { potente: 3 } }),
     withCellarInitialAffinity: () => ({ fixtureInitial: 71 }),
-    cellarAffinityView: () => ({ current: 71 }), safeWineImageUrl98, confirmsWineMutation,
+    cellarAffinityView: () => ({ current: 71 }), safeWineImageUrl98, confirmsWineMutation, winerimRejected198,
     readCellarSensoryEvidence: () => true,
     readCellarInitialAffinity: (value: { place_details: unknown }) => value.place_details,
     normalizeUserWine: (value: unknown) => value,

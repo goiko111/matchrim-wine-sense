@@ -1,3 +1,4 @@
+import { rejectWinerim198, winerimRejected198 } from '../src/utils/rejectedSheet198';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import ts from 'typescript';
@@ -201,7 +202,7 @@ await check('Actual native resolver persists grounded scale unchanged and never 
     normalizeSensoryAttributesTo5: () => { throw new Error('Native resolver must preserve the grounded object'); },
     makeCellarCatalogEvidence, loadMatchrimScanProfile: async () => snapshot,
     withCellarInitialAffinity, cellarAffinityView, confirmsWineMutation, readCellarSensoryEvidence, readCellarInitialAffinity,
-    safeWineImageUrl98,
+    safeWineImageUrl98, winerimRejected198,
     supabase: { from: () => ({ update: (value: Record<string, unknown>) => { writes++; payload = value; return chain; } }) },
     toast: { info: (message: string) => info.push(message), success: () => undefined, error: (message: string) => errors.push(message) },
     setCellarProfile: () => undefined, setWines: (update: (rows: unknown[]) => unknown[]) => update([saved]),
@@ -215,6 +216,9 @@ await check('Actual native resolver persists grounded scale unchanged and never 
   assert.deepEqual(payload!.sensory_attributes, attributes);
   assert.equal(object(object(payload!.place_details).bodega_sensory_evidence).scale, scale);
   assert.equal(object(object(payload!.place_details).matchrim_affinity_initial).model, 'scan-local-l2-0to5-v2');
+  // 198: a sheet the person has taken away is not written again.
+  await run({ ...saved, place_details: rejectWinerim198(saved as never, (saved as { place_details?: unknown }).place_details, true) });
+  assert.equal(writes, 1); assert.equal(info.length, 1);
 });
 
 const menuSource = readFileSync('src/components/wine-import/WineMenuScanner.tsx', 'utf8');
