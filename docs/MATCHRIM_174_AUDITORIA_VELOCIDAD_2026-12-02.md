@@ -775,3 +775,12 @@ Fuente bca0450. Autonomía nivel 2 («Sí, sin preguntar»). Apple confirmó la 
 buscador que enseña los vinos de cada bodega, el orden de Inicio y las palabras de aiRIM explicadas (hallazgos 44–50 en
 `docs/MATCHRIM_186_QA_IPHONE_185_2026-12-17.md`). QA nativo r404–r407 bien, archive193-r1 firmado. Las 21 baterías a letra normal
 y las 5 a letra máxima, limpias a la primera. Sin probar en el iPhone.
+
+## Build 196 subida a TestFlight (23/12, 07:24)
+
+Fuente 119a5ff. Autonomía nivel 2 («Sí, sin preguntar») y petición del día («sube la 196 no?»). Apple confirmó la recepción
+(`qa-artifacts/testflight196-20261222/upload196-r1`); que se pueda instalar no está confirmado hasta que la procese. Contiene la
+194 y la 195, que no se subieron (hallazgos 53–71 en `docs/MATCHRIM_186_QA_IPHONE_185_2026-12-17.md`). QA nativo r420–r423 bien,
+archive196-r2 firmado. Sobre el binario: 25 baterías a letra normal y 11 a letra máxima, limpias; `recarga196` confirma que la
+letra grande sobrevive a una recarga. La sesión se cortó el 22/12 al mediodía con dos baterías por pasar (ux191c y ux190 a letra
+máxima): pasadas el 23/12 antes de subir. Sin probar en el iPhone. Las 191, 192 y 193 llevan el fallo de la foto: no instalarlas.
