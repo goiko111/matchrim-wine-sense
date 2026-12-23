@@ -1,3 +1,4 @@
+import { ShareWine199 } from '@/components/ShareWine199';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import * as Dialog from '@radix-ui/react-dialog';
 import { ChevronDown, MapPin, Meh, ThumbsDown, ThumbsUp, X } from 'lucide-react';
@@ -108,6 +109,7 @@ export const NativeCellarItem98 = ({ native, wine: saved198, snapshot, resolveIm
   }, [wantsStore, identityKey]);
   if (!native) return <>{children}</>;
   const reference = off198 ? null : readCellarPublicReference107(wine);
+  const storeRow199 = off198 ? null : reference ? { id: reference.id, slug: reference.slug } : savedStoreRow198((wine as { place_details?: unknown }).place_details);
   const storeHit = !off198 && store?.key === identityKey ? store.hit : null; // rejected: what had already been fetched of that wine does not count either
   const storeSettled = !canAskStore || store?.key === identityKey;
   // 143: the estimate keeps its reasons (one sentence per trait) for the sheet; it is still only displayed.
@@ -151,7 +153,10 @@ export const NativeCellarItem98 = ({ native, wine: saved198, snapshot, resolveIm
     </div>}
     </div>
     <Dialog.Root open={open} onOpenChange={setOpen}><Dialog.Portal><Dialog.Overlay className="fixed inset-0 z-50 bg-black/40" /><Dialog.Content className="fixed inset-x-0 bottom-0 z-50 mx-auto flex max-h-[min(94dvh,calc(100dvh-var(--matchrim-safe-top)))] w-full max-w-xl flex-col overflow-hidden rounded-t-2xl bg-white text-stone-950">
-      <div className="flex shrink-0 items-center justify-between gap-3 border-b border-stone-200 px-4 py-2"><Dialog.Title className="min-w-0 break-words text-base font-semibold">Tu vino</Dialog.Title><Dialog.Close className="flex h-11 w-11 shrink-0 items-center justify-center" aria-label="Cerrar vino"><X className="h-5 w-5" /></Dialog.Close></div>
+      <div className="flex shrink-0 items-center justify-between gap-3 border-b border-stone-200 px-4 py-2"><Dialog.Title className="min-w-0 break-words text-base font-semibold">Tu vino</Dialog.Title>
+        {/* 199: closing stays the first thing reached; «Enviar» is drawn before it. */}
+        <div className="flex shrink-0 flex-row-reverse items-center gap-1"><Dialog.Close className="flex h-11 w-11 shrink-0 items-center justify-center" aria-label="Cerrar vino"><X className="h-5 w-5" /></Dialog.Close>
+          {open && <ShareWine199 wine={{ name: wine.name, producer: wine.producer, vintage: wine.vintage, region: wine.region, loved: wine.rating === 'love' }} store={storeRow199} find={!off198} />}</div></div>
       <Dialog.Description className="sr-only">Ficha, afinidad y valoración de {wine.name}.</Dialog.Description>
       {/* 141: the sheet repeated the web card (affinity "por calcular", chips, five buttons, Winerim data on top).
           It now reads like the other wine sheets: bottle and name, verdict, your rating, your note, Winerim data,
@@ -198,7 +203,7 @@ export const NativeCellarItem98 = ({ native, wine: saved198, snapshot, resolveIm
           {/* 140: the Winerim sheet is shown here, inside the app; the link that opened Safari is gone. */}
           {off198 ? <div className={`${card143} space-y-1 p-4 text-sm leading-6 text-stone-700`} data-testid="cellar-winerim-off198"><p>Has quitado los datos de Winerim porque no eran de este vino. Si corriges el nombre o la bodega, lo buscamos otra vez.</p>
             <button type="button" disabled={sheet?.busy198} className="min-h-11 text-left font-semibold text-red-900 underline underline-offset-4 disabled:opacity-50" onClick={() => sheet?.onWinerim198?.(false)}>Sí era este vino. Volver a mostrarlos</button></div>
-          : <div className="empty:hidden" data-testid="cellar-winerim-facts140"><NativeWinerimFacts140 identity={identity} part="facts" profile={snapshot?.profile ?? null} saved={reference ? { id: reference.id, slug: reference.slug } : savedStoreRow198((wine as { place_details?: unknown }).place_details)}
+          : <div className="empty:hidden" data-testid="cellar-winerim-facts140"><NativeWinerimFacts140 identity={identity} part="facts" profile={snapshot?.profile ?? null} saved={storeRow199}
             reject198={sheet?.onWinerim198 && <button type="button" disabled={sheet.busy198} data-testid="cellar-winerim-no198" className="min-h-11 w-full px-1 text-left text-sm font-semibold text-red-900 underline underline-offset-4 disabled:opacity-50" onClick={() => sheet.onWinerim198?.(true)}>¿No es este vino? Quitar estos datos</button>} /></div>}
           <details className={`group min-w-0 px-4 ${card143}`} data-testid="native-cellar-more141">
             <summary aria-label="Más opciones" className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 py-3 text-sm font-semibold text-stone-800"><span aria-hidden="true">Más opciones</span><ChevronDown className="h-4 w-4 shrink-0 transition-transform group-open:rotate-180" aria-hidden="true" /></summary>

@@ -15,7 +15,7 @@ Object.assign(globalThis, { Storage, localStorage: new Storage(), sessionStorage
 const store = globalThis.localStorage as unknown as Storage;
 const { dropCopies199, heal199, isCopy199 } = await import('../src/utils/heal199');
 const { installRoom199 } = await import('../src/utils/room199');
-const { listSavedMenus162, removeSavedMenu162, saveMenu162 } = await import('../src/utils/savedMenus162');
+const { listSavedMenus162, menuLines199, removeSavedMenu162, saveMenu162 } = await import('../src/utils/savedMenus162');
 const { getScannedWines139 } = await import('../src/utils/scannedWines139');
 const { guessWineType154 } = await import('../src/utils/wineTypeGuess154');
 const { pilotFeedbackHref130 } = await import('../src/utils/pilotFeedback130');
@@ -49,6 +49,8 @@ const OWNER = '00000000-0000-4000-8000-00000000a133';
 // 121: what is read from the phone or arrives with a hole in it.
 { const key = `matchrim.saved_menus.v1.${OWNER}`, menu = (id: string, wines: unknown) => ({ id, at: 5, place: { name: 'Casa' }, wines });
   store.setItem(key, JSON.stringify([menu('a', [null, { nombre: 'Uno' }, 7, 'x', []]), menu('b', [null]), menu('c', {}), null, 7])); same('121: the lines that are not wines are left out', listSavedMenus162(OWNER).map(item => [item.id, item.wines.length]), [['a', 1]]);
+  const whole = { nombre: 'Uno', tipo: 'tinto', uvas: ['Mencía'], productor: null, anada: 2019, precio: 12 }; ok('121: a good line is the same one', menuLines199([whole])[0] === whole);
+  same('121: a field that is not what it should be counts as not read', menuLines199([{ ...whole, tipo: 7, uvas: 'Mencía', dudas: null, region: {} }]), [{ ...whole, tipo: null, uvas: [], dudas: null, region: null }]);
   Object.assign(globalThis, { window: globalThis }); store.setItem('matchrim.scanned_wines.v1', JSON.stringify({ [OWNER]: [{ name: 'Roto', winery: 7, at: 1 }, { name: 'Roto', vintage: {}, at: 1 }, { name: 'Bien', winery: null, vintage: '2019', at: 1 }] }));
   same('121: a scan badly noted does not take Inicio down', getScannedWines139(OWNER).map(item => item.name), ['Bien']);
   same('121: a grape that is not there', [guessWineType154('Casa', [null, 'Verdejo'] as unknown as string[]), guessWineType154('Casa', 'Verdejo' as unknown as string[]), guessWineType154('Casa', null)], ['blanco', null, null]);
@@ -59,4 +61,24 @@ const OWNER = '00000000-0000-4000-8000-00000000a133';
   const usual = decodeURIComponent(pilotFeedbackHref130({ where: 'perfil' })); ok('121: the usual one does not change', /subject=Matchrim beta: comentario/.test(usual) && /Puedes adjuntar una foto/.test(usual));
   const boundary = readFileSync(new URL('../src/components/AppErrorBoundary.tsx', import.meta.url), 'utf8'), native = boundary.slice(boundary.indexOf("data-testid=\"screen-failed199\""), boundary.indexOf('</main>;')); ok('121: on iOS the failure is told in plain words', /Esta pantalla ha fallado/.test(native) && /El fallo es nuestro/.test(native) && !/\{this\.state\.message\}/.test(native));
   const app = readFileSync(new URL('../src/App.tsx', import.meta.url), 'utf8'); ok('121: the account and the language are inside a boundary too', app.lastIndexOf('<AppErrorBoundary>') < app.lastIndexOf('<QueryClientProvider') && app.lastIndexOf('</AppErrorBoundary>') > app.lastIndexOf('</QueryClientProvider>') && app.lastIndexOf('<AppErrorBoundary>') > app.indexOf('function App()')); }
+// 123: the day a person picks, wherever they are (this file is run in several zones: see TZ below).
+{ const { dayKey199, dayText199, shortDay199 } = await import('../src/utils/day199'); const { winesCsv191 } = await import('../src/utils/exportWines191');
+  for (const kept of ['2026-12-24', '2026-12-24T00:00:00+00:00', '2026-12-24T00:00:00Z', '2026-12-24 00:00:00+00', '2026-12-24T00:00:00.000Z']) { same(`123: the day picked (${kept}, ${process.env.TZ ?? 'here'})`, [dayKey199(kept), dayText199(kept)], ['2026-12-24', '24 de diciembre de 2026']); }
+  const now = new Date(2026, 11, 24, 0, 30); same('123: half past midnight is already the new day', [dayKey199(now.toISOString()), dayText199(now.toISOString())], ['2026-12-24', '24 de diciembre de 2026']);
+  same('123: without a day, nothing', [dayKey199(null), dayKey199(''), dayKey199('ayer'), dayText199(undefined), dayKey199(7 as unknown as string)], [null, null, null, null, null]);
+  ok('123: the file too', /;2026-12-24;/.test(winesCsv191([{ name: 'Uno', consumption_date: '2026-12-24T00:00:00+00:00', price: 9 }])));
+  const dec = new Date(2026, 11, 12, 21).getTime(); same('123: a list says its year when it is not this one', [shortDay199(dec, new Date(2026, 11, 30).getTime()), shortDay199(dec, new Date(2027, 0, 2).getTime())], ['12 dic', '12 dic 2026']); }
+// 124: sending a wine to somebody.
+{ const { sendWine199, wineLink199, wineMessage199 } = await import('../src/utils/shareWine199');
+  same('124: what is said', [wineMessage199({ name: 'Imperial Reserva', producer: 'CVNE', vintage: 2018, region: 'Rioja', loved: true }), wineMessage199({ name: 'Imperial Reserva', producer: 'CVNE', vintage: '2018', region: 'Rioja' }), wineMessage199({ name: ' Fino  en Rama ' })],
+    ['Me encantó este vino: Imperial Reserva 2018, de CVNE (Rioja).', 'Mira este vino: Imperial Reserva 2018, de CVNE (Rioja).', 'Mira este vino: Fino en Rama.']);
+  same('124: nothing twice', [wineMessage199({ name: 'Viña Tondonia Reserva 2011', producer: 'VIÑA TONDONIA', vintage: 2011, region: 'Rioja' }), wineMessage199({ name: 'Viña Ardanza', producer: 'La Rioja Alta', vintage: 'NV', region: 'Rioja' })], ['Mira este vino: Viña Tondonia Reserva 2011 (Rioja).', 'Mira este vino: Viña Ardanza, de La Rioja Alta.']);
+  same('124: the page of Winerim, or none', [wineLink199({ id: 20740, slug: 'Imperial-Reserva' }), wineLink199({ id: '20740', slug: 'x' }), wineLink199({ id: 7, slug: '../x' }), wineLink199(null)], ['https://web.winerim.com/matchrim/store/20740/Imperial-Reserva', null, null, null]);
+  const said: unknown[] = [], nav = (share: unknown, copied?: string[]) => Object.defineProperty(globalThis, 'navigator', { configurable: true, value: { share, clipboard: copied ? { writeText: async (text: string) => { copied.push(text); } } : undefined } });
+  const wine = { name: 'Imperial Reserva', producer: 'CVNE', vintage: 2018, personal_note: 'para María', price: 30 }, link = 'https://web.winerim.com/matchrim/store/20740/Imperial-Reserva';
+  nav(async (data: unknown) => { said.push(data); }); same('124: sent', await sendWine199(wine, link), 'sent'); same('124: nothing of the person goes', said, [{ title: 'Imperial Reserva', text: 'Mira este vino: Imperial Reserva 2018, de CVNE.', url: link }]);
+  same('124: without a page there is no address', [await sendWine199(wine, null), Object.keys(said[1] as object)], ['sent', ['title', 'text']]);
+  nav(async () => { throw Object.assign(new Error('x'), { name: 'AbortError' }); }); same('124: closing the sheet is not a failure', await sendWine199(wine, link), 'cancelled');
+  const copied: string[] = []; nav(async () => { throw Object.assign(new Error('x'), { name: 'NotAllowedError' }); }, copied); same('124: if the sheet does not open it is copied', [await sendWine199(wine, link), copied[0]], ['copied', `Mira este vino: Imperial Reserva 2018, de CVNE. ${link}`]);
+  nav(undefined); same('124: and if not even that, it is said', await sendWine199(wine, link), 'failed'); }
 console.log(`ux199: ${count} comprobaciones correctas`);

@@ -18,7 +18,12 @@ export const listSavedMenus162 = (owner: string | null): SavedMenu162[] => {
     return (Array.isArray(parsed) ? parsed : []).filter(valid).map(lines199).filter(item => item.wines.length > 0).sort((a, b) => b.at - a.at).slice(0, MAX_MENUS); }
   catch { return []; }
 };
-const lines199 = (item: SavedMenu162): SavedMenu162 => ({ ...item, wines: item.wines.filter(line => Boolean(line) && typeof line === 'object' && !Array.isArray(line)) });
+// 199: a line that is not a wine is left out, and a field that is not what it should be counts as not read.
+const TEXTS = ['productor', 'region', 'pais', 'tipo', 'seccion', 'descripcion', 'razon', 'texto_fuente', 'formato', 'moneda', 'servicio'], LISTS = ['uvas', 'dudas', 'campos_inferidos'];
+export const menuLines199 = (lines: readonly unknown[]): Record<string, unknown>[] => lines.filter((line): line is Record<string, unknown> => Boolean(line) && typeof line === 'object' && typeof (line as { nombre?: unknown }).nombre === 'string').map(line => {
+  const wrong = [...TEXTS.filter(key => key in line && line[key] !== null && typeof line[key] !== 'string').map(key => [key, null]), ...LISTS.filter(key => key in line && line[key] !== null && !Array.isArray(line[key])).map(key => [key, []])];
+  return wrong.length ? { ...line, ...Object.fromEntries(wrong) } : line; });
+const lines199 = (item: SavedMenu162): SavedMenu162 => ({ ...item, wines: menuLines199(item.wines) });
 const write = (owner: string | null, menus: SavedMenu162[]) => { try { globalThis.localStorage?.setItem(KEY(owner), JSON.stringify(menus.slice(0, MAX_MENUS))); return true; } catch { return false; } };
 /** Lines as read, without what belonged to the photo (its position, its page) or to the screen. */
 const strip = (wine: Record<string, unknown>) => { const { posicion: _p, pagina141: _g, ...rest } = wine; return rest; };

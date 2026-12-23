@@ -1,3 +1,4 @@
+import { dayText199 } from '@/utils/day199';
 import { useState } from 'react';
 import { MapPin, Pencil } from 'lucide-react';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -12,7 +13,7 @@ const KIND: Record<string, string> = { restaurant: 'Restaurante', store: 'Tienda
 export const CellarWhere163 = ({ mode, place, kind, price, date, busy, onSave }: { mode: Mode; place: string | null; kind: string | null;
   price: number | null; date: string | null; busy?: boolean; onSave: (data: WhereData162) => Promise<boolean> }) => {
   const [open, setOpen] = useState(false);
-  const day = date && !Number.isNaN(Date.parse(date)) ? new Date(date).toLocaleDateString('es-ES', { day: 'numeric', month: 'long', year: 'numeric' }) : null;
+  const day = dayText199(date);
   const filled = Boolean(place || kind);
   const where = place || (kind ? KIND[kind] ?? null : null);
   return <section className="min-w-0 rounded-2xl bg-stone-50 p-3" aria-label={ASK[mode]} data-testid="cellar-where163">

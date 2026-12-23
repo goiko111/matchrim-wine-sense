@@ -1,3 +1,4 @@
+import { dayKey199 } from '@/utils/day199';
 import { useState } from 'react';
 import { Building2, Check, Globe, Home, MapPin, ShoppingBag } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -25,7 +26,7 @@ export const NativeWherePanel162 = ({ mode, initial, onConfirm, onCancel, onClea
   const was = initial && KINDS[mode].some(([value]) => value === initial.kind) ? initial.kind as Kind : null, noted = Boolean(initial && (initial.place || initial.kind));
   const [kind, setKind] = useState<Kind | null>(was);
   const [typed, setTyped] = useState(initial?.place ?? ''), [picked, setPicked] = useState<Place162 | null>(null);
-  const [price, setPrice] = useState(typeof initial?.price === 'number' && initial.price > 0 ? (Number.isInteger(initial.price) ? String(initial.price) : initial.price.toFixed(2)).replace('.', ',') : ''), [date, setDate] = useState(() => initial?.date ? initial.date.slice(0, 10) : noted ? '' : today());
+  const [price, setPrice] = useState(typeof initial?.price === 'number' && initial.price > 0 ? (Number.isInteger(initial.price) ? String(initial.price) : initial.price.toFixed(2)).replace('.', ',') : ''), [date, setDate] = useState(() => initial?.date ? dayKey199(initial.date) ?? '' : noted ? '' : today());
   const searchable = kind === 'restaurant' || kind === 'store' || kind === 'other';
   const placeWord = kind === 'store' ? 'la tienda' : kind === 'other' ? 'el sitio' : 'el restaurante';
   const amount = Number(price.replace(',', '.'));

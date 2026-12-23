@@ -1,3 +1,4 @@
+import { shortDay199 } from '@/utils/day199';
 import { useState } from 'react';
 import { BookmarkPlus, Check, MapPin, ScrollText, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -51,7 +52,7 @@ export const SavedMenus162 = ({ ownerId, onOpen, onChanged, title = 'Cartas guar
         <button type="button" onClick={() => onOpen(menu)} className="flex min-h-12 w-full items-center gap-3 text-left [html.matchrim-accessibility-text_&]:flex-col [html.matchrim-accessibility-text_&]:items-start [html.matchrim-accessibility-text_&]:gap-[4px]" data-testid="saved-menu-open162">
           <ScrollText className="h-5 w-5 shrink-0 text-red-900" aria-hidden="true" />
           <span className="min-w-0 flex-1 text-base font-semibold leading-5 text-stone-950 [overflow-wrap:anywhere]">{menu.place.name}
-            <span className="block text-sm font-normal leading-5 text-stone-600">{menu.wines.length} vinos · {new Date(menu.at).toLocaleDateString('es-ES', { day: 'numeric', month: 'short' })}{menu.place.address ? ` · ${menu.place.address}` : ''}</span></span>
+            <span className="block text-sm font-normal leading-5 text-stone-600">{menu.wines.length} vinos · {shortDay199(menu.at)}{menu.place.address ? ` · ${menu.place.address}` : ''}</span></span>
         </button>
         <div className="flex items-center gap-4 pl-8 [html.matchrim-accessibility-text_&]:flex-wrap [html.matchrim-accessibility-text_&]:gap-[8px] [html.matchrim-accessibility-text_&]:pl-0">
           <MapPin className="h-4 w-4 shrink-0 text-red-900" aria-hidden="true" /><MapLinks163 place={menu.place} />

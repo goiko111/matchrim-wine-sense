@@ -1,3 +1,4 @@
+import { dayText199 } from '@/utils/day199';
 import { ratedWinesChanged168 } from '@/hooks/useRatedWines157';
 import { useState, useEffect, useLayoutEffect, useMemo, useRef, type ReactNode } from "react";
 import { confirm135 } from '@/utils/nativeConfirm135';
@@ -2448,7 +2449,7 @@ const MyWinesForOwner = () => {
                           {wine.consumption_date && (
                             <div className="flex items-center gap-2 text-xs text-muted-foreground">
                               <Calendar className="h-3 w-3" />
-                              <span>{new Date(wine.consumption_date).toLocaleDateString('es-ES')}</span>
+                              <span>{dayText199(wine.consumption_date, {})}</span>
                             </div>
                           )}
 

@@ -117,7 +117,7 @@ import { LastReadingCard198 } from '@/components/LastReading198';
 import { dropReading198, keepReading198, readingAge198, readReading198 } from '@/utils/lastReading198';
 import { useWineLevel188 } from '@/utils/wineLevel188';
 import { askWaiter189, levelPhrase189, levelPhrases189 } from '@/utils/affinityLevel189';
-import { listSavedMenus162, saveMenu162, type SavedMenu162 } from '@/utils/savedMenus162';
+import { listSavedMenus162, menuLines199, saveMenu162, type SavedMenu162 } from '@/utils/savedMenus162';
 import { NativeWinePhoto98 } from '@/components/NativeWinePhoto98';
 import { choiceAmong191, kindOfWine191, plainPrice191, withoutCurrency191 } from '@/utils/menuWords191';
 import { estimateListing139, readListingLine139, storeAffinity139, type ListingMatch139 } from '@/utils/storeListing139';
@@ -727,7 +727,7 @@ const WineMenuScannerSession = ({
   } : () => keepReading198('wine-menu', owner198.current, said197.slice(0, 300).map(wine => { const { posicion: _p, pagina141: _g, ...line } = wine as ScannedWine & { pagina141?: number }; return line; }), readAt198.current ??= Date.now());
   useEffect(() => { const timer = window.setTimeout(() => write198.current?.(), editingWineIndex === null ? 0 : 900); return () => window.clearTimeout(timer); }, [signed198, stale198, added198, failed198, loading, editingWineIndex]);
   useEffect(() => () => write198.current?.(), []); // leaving while still typing
-  const lastMenu198 = useMemo(() => isNative && scannedWines.length === 0 ? readReading198<Record<string, unknown>[]>('wine-menu', user?.id ?? null, data => Array.isArray(data) && data.length > 0 && data.every(wine => Boolean(wine) && typeof (wine as ScannedWine).nombre === 'string')) : null, [isNative, scannedWines.length, user?.id]);
+  const lastMenu198 = useMemo(() => isNative && scannedWines.length === 0 ? readReading198<Record<string, unknown>[]>('wine-menu', user?.id ?? null, data => Array.isArray(data) && data.length > 0 && menuLines199(data).length === data.length) : null, [isNative, scannedWines.length, user?.id]);
   const verdict139 = (wine: ScannedWine): MenuVerdict139 => {
     const verified = nativeMenuWineAffinity(wine, profile139);
     if (verified.state === 'ready') return menuVerdict139({ score: verified.score, title: verified.title }, null, profile139);
