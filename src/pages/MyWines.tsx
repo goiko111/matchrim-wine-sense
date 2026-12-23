@@ -395,6 +395,9 @@ const MyWinesForOwner = () => {
   const [filterType, setFilterType] = useState<'all' | 'favorites' | 'high_affinity'>('all');
   const [statusFilter, setStatusFilter] = useState<WineSection>(initialSection);
   const statusFilterRef198 = useRef(statusFilter); statusFilterRef198.current = statusFilter;
+  // 199: the wine they looked for is not in its list any more (another phone, a bottle drunk): it is said, instead of nothing.
+  useEffect(() => { const asked = openOwn197.current; if (!isNative || !asked || loading || wineLoadFailed || disk198.current || routeForWineSection(statusFilter) !== location.pathname || loadedSection134.current !== `${user?.id}:${statusFilter}` || wines.some(wine => wine.id === asked)) return;
+    openOwn197.current = null; if (location.state) navigate(location.pathname, { replace: true, state: null }); toast.info('Ese vino ya no está en esta lista.'); }, [loading, wineLoadFailed, wines, statusFilter, user?.id, navigate, location.pathname, location.state]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { setShown199(STEP199); }, [statusFilter, filterType, user?.id]);
   const [menusOpen163, setMenusOpen163] = useState(false);
   const [menusTurn197, setMenusTurn197] = useState(0);
@@ -431,6 +434,7 @@ const MyWinesForOwner = () => {
   const [purchaseData, setPurchaseData] = useState<any>(null);
 
   const navigateToWineSection = (nextSection: WineSection) => {
+    openOwn197.current = null; // 199: they are going somewhere else; the wine they looked for does not open there by surprise
     navigate(routeForWineSection(nextSection));
   };
 

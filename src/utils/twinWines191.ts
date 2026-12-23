@@ -31,13 +31,17 @@ export const mergePatch191 = (kept: Twin191, other: Twin191): Partial<Twin191> =
     if ((kept[field] ?? null) === null && (other[field] ?? null) !== null) Object.assign(patch, { [field]: other[field] });
   if (!kept.grape_varieties?.length && other.grape_varieties?.length) patch.grape_varieties = other.grape_varieties;
   const mine = details(kept.place_details), theirs = details(other.place_details);
+  // 199: the mark of a file («Quitar los vinos que trajiste») is for what that file alone brought. Once joined with another
+  // entry the wine is the person's: taking the file away took their own entry, or what it had of theirs, with it.
+  const marked = mine.import199 !== undefined, oneFile = marked && mine.import199 === theirs.import199;
+  if (!oneFile) { delete mine.import199; delete theirs.import199; if (theirs.source === 'file_import199') delete theirs.source; }
   // The flavour data go with the evidence kept beside them: all or nothing, and only onto an entry that has neither.
   const bare = !kept.sensory_attributes && Object.keys(mine).every(key => OWN.has(key)), both = { ...(bare ? theirs : Object.fromEntries(Object.entries(theirs).filter(([key]) => OWN.has(key)))), ...mine };
   if (bare && other.sensory_attributes) { patch.sensory_attributes = other.sensory_attributes;
     if ((kept.matchrim_affinity ?? null) === null && (other.matchrim_affinity ?? null) !== null) patch.matchrim_affinity = other.matchrim_affinity;
     if (!kept.use_for_profile_training && other.use_for_profile_training) patch.use_for_profile_training = true; }
-  if (mine.source === 'label_only' && theirs.source) both.source = theirs.source;
-  if (Object.keys(both).some(key => both[key] !== mine[key])) patch.place_details = both;
+  if ((mine.source === 'label_only' || mine.source === 'file_import199') && theirs.source) both.source = theirs.source;
+  if ((marked && !oneFile) || Object.keys(both).some(key => both[key] !== mine[key])) patch.place_details = both;
   if (patch.quantity === kept.quantity && patch.status === kept.status) { delete patch.quantity; delete patch.status; }
   return patch;
 };

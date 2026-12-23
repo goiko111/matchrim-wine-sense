@@ -3,8 +3,10 @@ import { allRows199 } from '@/utils/allRows199';
 import type { Mine199, row199 } from '@/utils/importWines199';
 import { offline198 } from '@/utils/keptSession198';
 
-// Without network the library waits half a minute before saying so.
-export const loadMine199 = (ownerId: string): Promise<Mine199[]> => offline198() ? Promise.reject(new Error('offline')) : allRows199<Mine199>((from, to) => supabase.from('user_wines').select('id,name,producer,vintage').eq('user_id', ownerId).order('id').range(from, to));
+// Without network the library waits half a minute before saying so. And under another account's session the server does not
+// fail, it answers that there is nothing: «no se ha guardado ninguno» when half of them were there.
+const reach199 = async (ownerId: string) => !offline198() && (await supabase.auth.getSession()).data.session?.user.id === ownerId;
+export const loadMine199 = async (ownerId: string): Promise<Mine199[]> => { if (!await reach199(ownerId)) throw new Error('offline'); return allRows199<Mine199>((from, to) => supabase.from('user_wines').select('id,name,producer,vintage').eq('user_id', ownerId).order('id').range(from, to)); };
 
 type Row199 = ReturnType<typeof row199>;
 /** A hundred at a time. `cut`: something did not arrive, or nobody knows whether it did; `had`: already there, written in another way. */
@@ -21,6 +23,6 @@ export const keepImport199 = (ownerId: string, last: { id: string; files: string
 export const lastImport199 = (ownerId: string, now = Date.now()): { id: string; files: string; done: boolean } | null => { try { const kept = JSON.parse(localStorage.getItem(KEY(ownerId)) ?? 'null') as { at?: unknown; id?: unknown; files?: unknown; done?: unknown } | null;
   return kept && typeof kept.at === 'number' && now - kept.at < MONTH && typeof kept.id === 'string' && kept.id ? { id: kept.id, files: String(kept.files ?? ''), done: kept.done === true } : null; } catch { return null; } };
 /** Each wine carries the mark of the file that brought it: also the ones whose answer was lost on the way. */
-export const countImport199 = async (ownerId: string, id: string): Promise<number | null> => { if (offline198()) return null; try { const { count, error } = await supabase.from('user_wines').select('id', { count: 'exact', head: true }).eq('user_id', ownerId).filter('place_details->>import199', 'eq', id); return error ? null : count ?? 0; } catch { return null; } };
+export const countImport199 = async (ownerId: string, id: string): Promise<number | null> => { try { if (!await reach199(ownerId)) return null; const { count, error } = await supabase.from('user_wines').select('id', { count: 'exact', head: true }).eq('user_id', ownerId).filter('place_details->>import199', 'eq', id); return error ? null : count ?? 0; } catch { return null; } };
 /** «Deshacer»: only what this file brought. False when it could not be done. */
-export const undoImport199 = async (ownerId: string, id: string): Promise<boolean> => { if (offline198()) return false; try { const { error } = await supabase.from('user_wines').delete().eq('user_id', ownerId).filter('place_details->>import199', 'eq', id); return !error; } catch { return false; } };
+export const undoImport199 = async (ownerId: string, id: string): Promise<boolean> => { try { if (!await reach199(ownerId)) return false; const { error } = await supabase.from('user_wines').delete().eq('user_id', ownerId).filter('place_details->>import199', 'eq', id); return !error; } catch { return false; } };

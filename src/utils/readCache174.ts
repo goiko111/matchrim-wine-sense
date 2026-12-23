@@ -1,4 +1,5 @@
 import { Capacitor } from '@capacitor/core';
+import { WRITTEN199 } from './ratedEvent168';
 
 // 174 (speed audit): every tab asked the server for everything again each time it was opened — Home 3 requests,
 // Mis vinos 5, Perfil 15 (measured in the QA simulator) — and over 4G that wait is what the person feels. On iOS,
@@ -18,7 +19,7 @@ const RULES: ReadonlyArray<{ test: RegExp; ttl: number; table?: string }> = [
 ];
 const MAX_ENTRIES = 80;
 
-export const createReadCache174 = (network: typeof fetch, now: () => number = Date.now) => {
+export const createReadCache174 = (network: typeof fetch, now: () => number = Date.now, written: (table: string) => void = () => undefined) => {
   const kept = new Map<string, Kept>();
   const flying = new Map<string, Promise<Kept | Response>>();
   // 199: a list asked for before a save and answered after it brought the old one, and it was kept for half a minute: what
@@ -36,7 +37,8 @@ export const createReadCache174 = (network: typeof fetch, now: () => number = Da
       // person's own tables too.
       const table = url.match(/\/rest\/v1\/([a-z_]+)/)?.[1];
       const changed = () => { if (table) forget(table); else if (/\/functions\/v1\//.test(url)) { forget('user_wines'); forget('quiz_results'); } };
-      changed(); const sent = network(input, init); void sent.then(changed, changed); // before, and when it is really done
+      const done = () => { changed(); if (table) written(table); };
+      changed(); const sent = network(input, init); void sent.then(done, done); // before, and when it is really done
       return sent;
     }
     const rule = RULES.find(item => item.test.test(url));
@@ -73,7 +75,7 @@ export const installReadCache174 = () => {
   if (typeof window === 'undefined' || !Capacitor.isNativePlatform()) return;
   const marked = window as unknown as { __matchrimReadCache174?: ReturnType<typeof createReadCache174> };
   if (marked.__matchrimReadCache174) return;
-  const cache = createReadCache174(window.fetch.bind(window));
+  const cache = createReadCache174(window.fetch.bind(window), Date.now, table => { if (table === 'user_wines') window.dispatchEvent(new Event(WRITTEN199)); });
   marked.__matchrimReadCache174 = cache;
   window.fetch = cache.fetch;
   // Coming back to the app after a while, or a wine rated from another screen: start from fresh answers.

@@ -5,7 +5,9 @@ import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { winesCsv191 } from '../src/utils/exportWines191';
+import { import199, setImport199 } from '../src/utils/importState199';
 import { findMine199, mineLine199, type Found199 } from '../src/utils/mineSearch199';
+import { mergePatch191 } from '../src/utils/twinWines191';
 import { columns199, decode199, drafts199, fresh199, merge199, readFiles199, row199, scale199, table199, winesIn199 } from '../src/utils/importWines199';
 
 let done = 0; const ok = (label: string, pass: unknown) => { assert.ok(pass, label); done += 1; }; const same = (label: string, one: unknown, other: unknown) => { assert.deepEqual(one, other, label); done += 1; };
@@ -74,4 +76,14 @@ same('excel is said', [await readFiles199([file('vinos.xlsx', 'PK..')]), await r
   same('by name, winery and year; the ones that begin like it first', [findMine199(all, 'muga').map(item => item.id), findMine199(all, 'muga 2018').map(item => item.id), findMine199(all, 'vina tondonia').map(item => item.id), findMine199(all, 'rioja tinto').map(item => item.id), findMine199(all, 'mug res').map(item => item.id)], [['b', 'e', 'c', 'd'], ['b'], ['a'], ['b'], ['b']]);
   same('nothing for a letter, for a word of every sentence or for one it does not have', [findMine199(all, 'm'), findMine199(all, 'vinos de la'), findMine199(all, 'garnacha')], [[], [], []]);
   same('what the person has to do with it', all.map(mineLine199), ['Te encantó', '2 botellas en casa', 'No te gustó', 'Por probar', 'Sin botellas en casa']); }
+
+// Two entries of the same wine, one of them from a file: whatever is joined is the person's, and the file cannot take it away.
+{ const mark = { source: 'file_import199', import199: 'X' }, wine = { id: 'a', name: 'PSI', producer: 'Dominio de Pingus', vintage: 2023, rating: 'love' as const, status: 'tasted' as const, quantity: null }, details = (row: object) => (row as { place_details?: unknown }).place_details;
+  same('their own does not take the mark', details(mergePatch191({ ...wine, place_details: null }, { ...wine, id: 'b', place_details: mark })), undefined);
+  same('nor when it knows its page', details(mergePatch191({ ...wine, place_details: { source: 'winerim_store', store_id: '9' } }, { ...wine, id: 'b', place_details: { ...mark, wine_type: 'tinto' } })), { source: 'winerim_store', store_id: '9', wine_type: 'tinto' });
+  same('the one of the file, joined with theirs, loses it', details(mergePatch191({ ...wine, place_details: mark }, { ...wine, id: 'b', place_details: { source: 'winerim_store', store_id: '9' } })), { source: 'winerim_store', store_id: '9' });
+  same('also when the other says nothing', details(mergePatch191({ ...wine, place_details: mark }, { ...wine, id: 'b', place_details: null })), { source: 'file_import199' });
+  same('two of the same file keep it', details(mergePatch191({ ...wine, place_details: mark }, { ...wine, id: 'b', place_details: mark })), undefined); }
+// One account still saving does not touch the panel of whoever signs in next.
+setImport199('A', { open: true, step: { at: 'saving', done: 0, total: 9 } }); setImport199('B', { open: true, step: { at: 'seen' } }); setImport199('A', { step: { at: 'cut', left: -1 } }); same('each account its own', [import199('A').step.at, import199('B').step.at, import199('B').open, import199('C').open], ['cut', 'seen', true, false]);
 console.log(`import199: ${done} comprobaciones correctas`);

@@ -23,7 +23,14 @@ export const ImportLink199 = ({ ownerId }: { ownerId: string }) => <div classNam
 export const ImportWines199 = ({ ownerId, onChanged }: { ownerId: string; onChanged: () => void }) => {
   const navigate = useNavigate(), input = useRef<HTMLInputElement>(null), title = useRef<HTMLHeadingElement>(null), job = useImport199(ownerId), { step, tables, columns, mine, loose, going } = job, put = (change: Parameters<typeof setImport199>[1]) => setImport199(ownerId, change);
   const shown = job.open || !['idle', 'undone', 'none', 'failed'].includes(step.at);
-  useEffect(() => { if (shown) title.current?.focus({ preventScroll: true }); }, [shown]);
+  const was = useRef({ shown, at: step.at });
+  useEffect(() => { const before = was.current; was.current = { shown, at: step.at };
+    // Whoever started it may be on another screen by now: the list that is refreshed is the one being looked at.
+    if ((before.at === 'saving' && ['saved', 'cut'].includes(step.at)) || (before.at === 'undoing' && ['undone', 'stuck'].includes(step.at))) onChanged();
+    if (shown && !before.shown) title.current?.focus({ preventScroll: true });
+    // With the largest text it opened under the tabs, out of sight: «no pasa nada». What ends by itself does not move the page.
+    if (!shown || (before.shown && (before.at === step.at || before.at === 'saving'))) return;
+    const top = title.current?.getBoundingClientRect().top ?? 0; if (top < 0 || top > window.innerHeight / 2) title.current?.scrollIntoView({ block: 'start' }); }, [shown, step.at]); // eslint-disable-line react-hooks/exhaustive-deps
   const all = useMemo(() => merge199(tables.map((table, index) => drafts199(table, columns[index]))), [tables, columns]);
   const read = useMemo(() => { const { fresh, had } = fresh199(all, mine), unsaid = fresh.filter(wine => !wine.where), put = loose || (all.some(wine => wine.where) ? 'skip' : 'wishlist');
     const list = fresh.flatMap((wine): Array<[Draft199, Where199]> => wine.where ? [[wine, wine.where]] : put === 'skip' ? [] : [[wine, put]]); return { had, unsaid, put, list: list.slice(0, MOST199), more: Math.max(0, list.length - MOST199) }; }, [all, mine, loose]);
@@ -34,14 +41,17 @@ export const ImportWines199 = ({ ownerId, onChanged }: { ownerId: string; onChan
   // Nobody knows how much of the last hundred arrived when it is cut: before going on, what is there is looked at.
   const missing = (list: Array<[Draft199, Where199]>, have: readonly Mine199[]) => { const left = new Set(fresh199(list.map(([wine]) => wine), have).fresh); return list.filter(([wine]) => left.has(wine)); };
   const save = async () => { const before = import199(ownerId); if (before.step.at !== 'seen' && before.step.at !== 'cut') return; // a double tap
-    const first = before.step.at === 'seen', whole = first ? read.list : before.going, last = lastImport199(ownerId), id = first ? last && last.files === before.files.slice(0, 400) && !last.done ? last.id : crypto.randomUUID() : before.id; let list = whole;
-    put({ step: { at: 'saving', done: 0, total: whole.length }, going: whole, id }); if (!first) { try { list = missing(whole, await loadMine199(ownerId)); } catch { put({ step: before.step }); return; } }
+    const first = before.step.at === 'seen', last = lastImport199(ownerId), id = first ? last && last.files === before.files.slice(0, 400) && !last.done ? last.id : crypto.randomUUID() : before.id; let whole = first ? read.list : before.going, list = whole;
+    put({ step: { at: 'saving', done: 0, total: whole.length }, going: whole, id });
+    // Looked at now, also the first time: one of them may have been saved meanwhile with the camera or on another device.
+    try { const have = await loadMine199(ownerId); list = missing(whole, have); if (first) { put({ mine: have, going: list }); whole = list; } } catch { put({ step: first ? { at: 'cut', left: whole.length } : before.step }); return; }
+    if (first && !list.length) { put({ step: { at: 'seen' } }); return; }
     keepImport199(ownerId, { id, files: before.files, done: false }); const start = whole.length - list.length, now = Date.now(); put({ step: { at: 'saving', done: start, total: whole.length } });
     const result = await saveImport199(list.map(([wine, where], index) => row199(wine, ownerId, where, new Date(now - index * 1000).toISOString(), id)), done => put({ step: { at: 'saving', done: start + done, total: whole.length } }));
     const have = result.cut ? await loadMine199(ownerId).catch(() => null) : null, left = result.cut ? have ? missing(whole, have).length : -1 : 0;
-    if (!left) keepImport199(ownerId, { id, files: before.files, done: true }); put({ step: left ? { at: 'cut', left } : { at: 'saved', count: whole.length - result.had } }); ratedWinesChanged168(); onChanged(); };
-  const undo = async () => { const id = import199(ownerId).id; put({ step: { at: 'undoing' } }); const done = await undoImport199(ownerId, id); if (done) keepImport199(ownerId, null); put({ step: { at: done ? 'undone' : 'stuck' }, ...(done ? { going: [], tables: [], columns: [], id: '' } : {}) }); ratedWinesChanged168(); onChanged(); };
-  // Days later: how many there are is asked before saying what is going to be taken away.
+    if (!left) keepImport199(ownerId, { id, files: before.files, done: true }); put({ step: left ? { at: 'cut', left } : { at: 'saved', count: whole.length - result.had } }); ratedWinesChanged168(); };
+  const undo = async () => { const id = import199(ownerId).id; put({ step: { at: 'undoing' } }); const done = await undoImport199(ownerId, id); if (done) keepImport199(ownerId, null); put({ step: { at: done ? 'undone' : 'stuck' }, ...(done ? { going: [], tables: [], columns: [], id: '' } : {}) }); ratedWinesChanged168(); };
+  // At once or days later: how many there are is asked, and said, before taking them away with what was noted on them since.
   const look = async (id: string) => { put({ step: { at: 'looking' }, id }); const count = await countImport199(ownerId, id); if (count === 0) keepImport199(ownerId, null); put({ step: count === null ? { at: 'failed', why: 'net' } : count ? { at: 'sure', count } : { at: 'none' } }); };
   const choose = (table: number, field: Field199, value: string) => put({ loose: '', columns: columns.map((item, index) => index === table ? { ...item, [field]: value === '' ? undefined : [Number(value)] } : item) });
   const close = () => { put({ open: false, step: { at: 'idle' }, tables: [], columns: [], going: [] }); };
@@ -50,7 +60,7 @@ export const ImportWines199 = ({ ownerId, onChanged }: { ownerId: string; onChan
   const tally = ([['tasted', 'probado', 'probados'], ['collection', 'en casa', 'en casa'], ['wishlist', 'por probar', 'por probar']] as const).flatMap(([where, one, many]) => { const count = read.list.filter(item => item[1] === where).length; return count ? [some(count, one, many)] : []; }).join(' · ');
   return <section className="space-y-3 rounded-2xl bg-white p-4 text-base leading-6 text-stone-800 shadow-sm [html.matchrim-accessibility-text_&]:p-[12px]" data-testid="import-wines199" aria-label="Traer mis vinos">
     <input ref={input} type="file" multiple className="sr-only" tabIndex={-1} aria-hidden="true" accept=".csv,.tsv,.txt,.zip,.xlsx,.xls,.numbers,text/csv,text/plain,application/zip" onChange={event => { const files = [...(event.target.files ?? [])]; event.target.value = ''; void pick(files); }} />
-    <div className="flex items-start justify-between gap-2"><h2 ref={title} tabIndex={-1} className="min-w-0 text-lg font-semibold leading-7 text-stone-950 outline-none">{step.at !== 'seen' ? 'Traer mis vinos' : !known ? 'No sabemos qué columna es el vino' : all.length ? `${some(all.length)} en ${tables.length > 1 ? `${tables.length} archivos` : 'tu archivo'}` : 'No hay ningún vino en ese archivo'}</h2>
+    <div className="flex items-start justify-between gap-2"><h2 ref={title} tabIndex={-1} className="min-w-0 scroll-mt-[calc(var(--matchrim-safe-top)+16px)] text-lg font-semibold leading-7 text-stone-950 outline-none">{step.at !== 'seen' ? 'Traer mis vinos' : !known ? 'No sabemos qué columna es el vino' : all.length ? `${some(all.length)} en ${tables.length > 1 ? `${tables.length} archivos` : 'tu archivo'}` : 'No hay ningún vino en ese archivo'}</h2>
       {!busy && step.at !== 'cut' && step.at !== 'stuck' && <button type="button" aria-label="Cerrar traer mis vinos" onClick={close} className="-mr-2 -mt-2 flex h-[44px] w-[44px] shrink-0 items-center justify-center text-stone-600"><X aria-hidden="true" style={{ width: 20, height: 20 }} /></button>}</div>
     {['idle', 'reading', 'failed', 'undone', 'none', 'looking'].includes(step.at) ? <>
       <p role="status">{step.at === 'reading' ? 'Leyendo tus vinos…' : step.at === 'looking' ? 'Mirando cuáles trajiste…' : step.at === 'failed' ? FAILED[step.why] : step.at === 'undone' ? 'Hecho: los vinos de ese archivo ya no están. Los que ya tenías siguen igual.' : step.at === 'none' ? 'De los que trajiste de un archivo ya no queda ninguno.' : 'De Vivino, de CellarTracker, de una hoja o del archivo que sacas de Matchrim. Primero ves lo que hemos entendido: no se guarda nada hasta que digas que sí.'}</p>
@@ -82,6 +92,6 @@ export const ImportWines199 = ({ ownerId, onChanged }: { ownerId: string; onChan
     : step.at === 'stuck' ? <><p role="alert">No hemos podido quitarlos. Comprueba la conexión.</p><button type="button" className={main} onClick={() => void undo()}>Volver a intentarlo</button><button type="button" className={other} onClick={close}>Dejarlos</button></>
     : step.at === 'saved' ? <><p role="status" className="font-semibold text-stone-950">Listo: {some(step.count, 'vino traído', 'vinos traídos')} a Mis vinos.</p>
       <div className="grid gap-2"><button type="button" className={main} onClick={() => { const first = (['tasted', 'collection', 'wishlist'] as const).find(where => going.some(item => item[1] === where)) ?? 'tasted'; close(); navigate(`/my-wines/${first}`); window.scrollTo(0, 0); }}>Verlos</button>
-        <button type="button" className={other} data-testid="import-undo199" onClick={() => void undo()}>Deshacer: quitar los que acabo de traer</button></div></> : null}
+        <button type="button" className={other} data-testid="import-undo199" onClick={() => void look(import199(ownerId).id)}>Quitar los que acabo de traer</button></div></> : null}
   </section>;
 };
