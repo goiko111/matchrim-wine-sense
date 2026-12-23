@@ -14,7 +14,8 @@ const read = (): Record<string, ScannedWine139[]> => {
   catch { return {}; }
 };
 const valid = (item: unknown): item is ScannedWine139 => Boolean(item && typeof item === 'object'
-  && typeof (item as ScannedWine139).name === 'string' && (item as ScannedWine139).name.trim() && typeof (item as ScannedWine139).at === 'number');
+  && typeof (item as ScannedWine139).name === 'string' && (item as ScannedWine139).name.trim() && typeof (item as ScannedWine139).at === 'number'
+  && [(item as ScannedWine139).winery, (item as ScannedWine139).vintage].every(text => text == null || typeof text === 'string'));
 const id = (wine: Pick<ScannedWine139, 'name' | 'winery' | 'vintage'>) => [wine.name, wine.winery ?? '', wine.vintage ?? ''].join('|').toLowerCase();
 
 // 182: the same bottle scanned twice showed twice in «Escaneos anteriores» when one reading caught the winery or the

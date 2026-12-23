@@ -1,7 +1,10 @@
 import { Component, type ErrorInfo, type ReactNode } from 'react';
+import { Capacitor } from '@capacitor/core';
 import { AlertTriangle, Home, RefreshCw } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { PilotFeedback130 } from '@/components/PilotFeedback130';
+import { heal199 } from '@/utils/heal199';
 
 interface AppErrorBoundaryProps {
   children: ReactNode;
@@ -12,6 +15,7 @@ interface AppErrorBoundaryState {
   hasError: boolean;
   message: string | null;
   isRecoverableAssetError: boolean;
+  healing199?: boolean;
 }
 
 const recoverableAssetErrorPattern =
@@ -39,7 +43,10 @@ export class AppErrorBoundary extends Component<AppErrorBoundaryProps, AppErrorB
     console.error('App render error:', error, errorInfo);
 
     const message = error.message || '';
-    if (!isRecoverableAssetError(message)) return;
+    if (!isRecoverableAssetError(message)) {
+      if (Capacitor.isNativePlatform() && heal199()) { this.setState({ healing199: true }); window.location.reload(); }
+      return;
+    }
 
     const reloadKey = `matchrim:asset-reload:${this.props.resetKey || window.location.pathname}`;
     if (window.sessionStorage.getItem(reloadKey)) return;
@@ -50,7 +57,7 @@ export class AppErrorBoundary extends Component<AppErrorBoundaryProps, AppErrorB
 
   componentDidUpdate(prevProps: AppErrorBoundaryProps) {
     if (this.state.hasError && prevProps.resetKey !== this.props.resetKey) {
-      this.setState({ hasError: false, message: null, isRecoverableAssetError: false });
+      this.setState({ hasError: false, message: null, isRecoverableAssetError: false, healing199: false });
     }
   }
 
@@ -58,6 +65,20 @@ export class AppErrorBoundary extends Component<AppErrorBoundaryProps, AppErrorB
     if (!this.state.hasError) {
       return this.props.children;
     }
+
+    if (Capacitor.isNativePlatform()) return this.state.healing199
+      ? <main className="flex min-h-screen items-center justify-center px-6 text-base text-stone-600" role="status">Un momento…</main>
+      : <main className="flex min-h-screen items-center px-4 py-10" data-testid="screen-failed199">
+        <section className="mx-auto w-full max-w-lg space-y-4 rounded-2xl bg-white p-5 shadow-sm [html.matchrim-accessibility-text_&]:p-[14px]">
+          <h1 className="text-xl font-semibold leading-7 text-stone-950">Esta pantalla ha fallado</h1>
+          <p className="text-base leading-7 text-stone-700">El fallo es nuestro. Lo que tienes guardado en tu cuenta sigue ahí. Vuelve a intentarlo; si se repite, cuéntanoslo y lo arreglamos.</p>
+          <div className="grid gap-2">
+            <Button className="h-auto min-h-12 whitespace-normal rounded-full bg-red-900 hover:bg-red-950" onClick={() => window.location.reload()}>Reintentar</Button>
+            <Button variant="outline" className="h-auto min-h-12 whitespace-normal rounded-full" onClick={() => window.location.assign('/')}>Ir a Inicio</Button>
+            <PilotFeedback130 label="Contarnos qué ha pasado" context={{ where: 'fallo', failure: `${window.location.pathname} · ${this.state.message ?? ''}` }} />
+          </div>
+        </section>
+      </main>;
 
     return (
       <div className="flex min-h-screen items-center justify-center bg-gradient-to-br from-red-950 via-red-900 to-stone-950 px-4 py-10">

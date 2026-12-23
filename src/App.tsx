@@ -161,6 +161,8 @@ function App() {
     return () => window.clearTimeout(timer);
   }, []);
   return (
+    // 199: the boundary of the screens does not reach the account and the language, where a failure left a blank app with no way out.
+    <AppErrorBoundary>
     <QueryClientProvider client={queryClient}>
       <I18nProvider>
         <AuthProvider>
@@ -170,6 +172,7 @@ function App() {
         </AuthProvider>
       </I18nProvider>
     </QueryClientProvider>
+    </AppErrorBoundary>
   );
 }
 

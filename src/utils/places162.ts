@@ -23,7 +23,7 @@ export const searchPlaces162 = async (query: string): Promise<Place162[]> => {
 /** What is kept with the wine: the name and, when a place was picked, where it is. */
 export const placeLabel162 = (place: Place162) => place.address ? `${place.name} · ${place.address}` : place.name;
 /** Opens the place in the phone's maps. */
-export const placeMapUrl162 = (place: Place162) => place.lat !== null && place.lng !== null
+export const placeMapUrl162 = (place: Place162) => typeof place.lat === 'number' && typeof place.lng === 'number'
   ? `https://maps.apple.com/?q=${encodeURIComponent(place.name)}&ll=${place.lat.toFixed(5)},${place.lng.toFixed(5)}`
   : `https://maps.apple.com/?q=${encodeURIComponent(placeLabel162(place))}`;
 /** 163: the same place in Google Maps (its public search link: no key, no cost; opens the app when installed). */

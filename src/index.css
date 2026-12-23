@@ -44,6 +44,9 @@ html.matchrim-native-platform.matchrim-accessibility-text :is(h1, h2, h3) {
   -webkit-hyphenate-limit-after: 3;
 }
 
+/* 199: on the warm background of the app the greys of the small text read at 4.2 to 1, under the 4.5 that tired eyes need. */
+html.matchrim-native-platform :is(.text-stone-500, .text-slate-500, .text-gray-500, .text-muted-foreground) { color: #57534e; }
+
 html.matchrim-native-platform .App {
   overflow-wrap: anywhere;
 }

@@ -2544,7 +2544,7 @@ const MyWinesForOwner = () => {
               </div>
             </Tabs>
             {isNative && <details className="min-w-0 border-y border-stone-200 py-2" data-testid="native-cellar-learning97">
-              <summary aria-label="Tu perfil de gustos" className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 py-3 text-sm font-medium text-stone-700 [&::-webkit-details-marker]:hidden"><span aria-hidden="true">Tu perfil de gustos</span><span aria-hidden="true" className="text-lg leading-none text-stone-400">›</span></summary>
+              <summary aria-label="Tu perfil de gustos" className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 py-3 text-sm font-medium text-stone-700 [&::-webkit-details-marker]:hidden"><span aria-hidden="true">Tu perfil de gustos</span><span aria-hidden="true" className="text-lg leading-none text-stone-500">›</span></summary>
               <p className="text-sm leading-6 text-stone-600">{cellarProfile?.note || 'Cargando tu perfil.'}</p>
               <Button type="button" variant="outline" className="mt-3 min-h-11" onClick={() => navigate('/profile')}>Ver mi perfil</Button>
             </details>}

@@ -180,10 +180,14 @@ const MatchrimSession = () => {
           void saveQuizResult(result, newAnswers).then(id => { if (id) dropQuiz198(user.id); settle(Boolean(id)); }).catch(() => settle(false));
         }
       } else {
-        if (isNative) dropQuiz198(null);
-        localStorage.setItem('matchrim_quiz_result', JSON.stringify(result));
-        localStorage.setItem('matchrim_quiz_answers', JSON.stringify(newAnswers));
-        localStorage.setItem('matchrim_test_completed', 'true');
+        const keep = () => {
+          localStorage.setItem('matchrim_quiz_result', JSON.stringify(result));
+          localStorage.setItem('matchrim_quiz_answers', JSON.stringify(newAnswers));
+          localStorage.setItem('matchrim_test_completed', 'true');
+        };
+        if (!isNative) keep();
+        // 199: without room on the phone the result is still shown, and the answers stay to finish it later.
+        else try { keep(); dropQuiz198(null); } catch { /* shown on this screen only */ }
       }
     }
   };

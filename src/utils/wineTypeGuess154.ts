@@ -19,7 +19,7 @@ export const guessWineType154 = (name?: string | null, grapes?: readonly string[
   // 195: «Tinto Fino» is a red grape, not a sherry, and «Château La Rose» is a red house, not a rosé.
   const text = plain(name ?? '').replace(/\btint[oa] fin[oa]\b/g, 'tinto').replace(/\b(la|las|des|chateau) rose\b/g, ' ');
   for (const [pattern, type] of words) if (pattern.test(text)) return type;
-  const list = (grapes ?? []).map(plain);
+  const list = (Array.isArray(grapes) ? grapes : []).filter(grape => typeof grape === 'string').map(plain);
   const has = (names: string[]) => list.some(grape => names.some(known => grape.includes(known) && !(known === 'garnacha' && /blanca/.test(grape))));
   const isWhite = has(white), isRed = has(red);
   return isWhite && !isRed ? 'blanco' : isRed && !isWhite ? 'tinto' : null;

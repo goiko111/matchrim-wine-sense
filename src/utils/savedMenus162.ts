@@ -8,14 +8,17 @@ import type { Place162 } from './places162';
 export type SavedMenu162 = { id: string; at: number; place: Place162; wines: Record<string, unknown>[] };
 const KEY = (owner: string | null) => `matchrim.saved_menus.v1.${owner ?? 'anon'}`;
 const MAX_MENUS = 40, MAX_WINES = 300;
+// 199: three of the five megabytes the phone gives the app; the rest is for the session and for what is being written.
+const MOST_LETTERS199 = 1_500_000;
 const valid = (value: unknown): value is SavedMenu162 => { const item = value as SavedMenu162;
   return Boolean(item) && typeof item === 'object' && typeof item.id === 'string' && typeof item.at === 'number'
     && Boolean(item.place) && typeof item.place.name === 'string' && item.place.name.length > 0 && Array.isArray(item.wines) && item.wines.length > 0; };
 export const listSavedMenus162 = (owner: string | null): SavedMenu162[] => {
   try { const parsed = JSON.parse(globalThis.localStorage?.getItem(KEY(owner)) || '[]');
-    return (Array.isArray(parsed) ? parsed : []).filter(valid).sort((a, b) => b.at - a.at).slice(0, MAX_MENUS); }
+    return (Array.isArray(parsed) ? parsed : []).filter(valid).map(lines199).filter(item => item.wines.length > 0).sort((a, b) => b.at - a.at).slice(0, MAX_MENUS); }
   catch { return []; }
 };
+const lines199 = (item: SavedMenu162): SavedMenu162 => ({ ...item, wines: item.wines.filter(line => Boolean(line) && typeof line === 'object' && !Array.isArray(line)) });
 const write = (owner: string | null, menus: SavedMenu162[]) => { try { globalThis.localStorage?.setItem(KEY(owner), JSON.stringify(menus.slice(0, MAX_MENUS))); return true; } catch { return false; } };
 /** Lines as read, without what belonged to the photo (its position, its page) or to the screen. */
 const strip = (wine: Record<string, unknown>) => { const { posicion: _p, pagina141: _g, ...rest } = wine; return rest; };
@@ -28,7 +31,9 @@ export const saveMenu162 = (owner: string | null, place: Place162, wines: readon
   const menu: SavedMenu162 = { id: `m${now.toString(36)}`, at: now, place: { ...place, name }, wines: wines.slice(0, MAX_WINES).map(strip) };
   // The same restaurant saved again replaces its earlier list: the one that was open, or one with the same address. 196: a
   // name typed by hand is not enough (two branches of a chain kept only the last).
-  return write(owner, [menu, ...listSavedMenus162(owner).filter(item => !same(item))]) ? menu : null;
+  const before = listSavedMenus162(owner), next = [menu, ...before.filter(item => !same(item))];
+  if (next.length > before.length && JSON.stringify(next).length > MOST_LETTERS199) return null;
+  return write(owner, next) ? menu : null;
 };
 /** 196: the lists kept before signing in follow the person into their account (they were left under nobody's name). */
 export const adoptMenus196 = (owner: string) => { const loose = listSavedMenus162(null); if (!loose.length) return;

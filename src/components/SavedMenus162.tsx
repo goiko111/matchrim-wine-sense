@@ -32,7 +32,7 @@ export const SaveMenu162 = ({ ownerId, wines, restaurantName, place: known, repl
     <p className="text-sm leading-5 text-stone-600">La guardamos en este iPhone con sus {wines.length} vinos, para volver a ella sin fotografiarla.</p>
     <PlaceField162 id="menu-place162" placeholder="Nombre y ciudad" typed={typed} onTyped={setTyped} picked={picked} onPicked={setPicked} />
     {full && <p role="alert" className="text-sm text-red-800" data-testid="menus-full196">Tienes 40 cartas guardadas, el máximo. Quita alguna en Mis vinos › Cartas y guarda esta.</p>}
-    {failed && <p role="alert" className="text-sm text-red-800">No se ha podido guardar: el iPhone no tiene espacio para la app.</p>}
+    {failed && <p role="alert" className="text-sm text-red-800">No caben más cartas en este iPhone. Quita alguna que ya no uses en Mis vinos › Cartas y guarda esta.</p>}
     <div className="grid grid-cols-2 gap-2">
       <Button type="button" variant="ghost" className="min-h-12 rounded-full" onClick={() => setOpen(false)}>Ahora no</Button>
       <Button type="button" disabled={!place} className="min-h-12 rounded-full bg-red-900 hover:bg-red-950" data-testid="menu-save-confirm162"

@@ -10,7 +10,7 @@ export const scoreTone150 = (score: number): string => score >= 80 ? 'bg-emerald
 export const ScorePill150 = ({ score, estimate = false, large = false, className = '' }: { score: number; estimate?: boolean; large?: boolean; className?: string }) =>
   <span aria-hidden="true" data-testid="score-pill150" data-level={score >= 80 ? 'top' : score >= 65 ? 'good' : score >= 45 ? 'maybe' : 'low'}
     className={`inline-flex shrink-0 items-baseline justify-center rounded-full font-bold tabular-nums leading-none ${large ? 'min-w-14 px-3 py-2 text-lg' : 'min-w-11 px-2.5 py-1.5 text-base'} ${scoreTone150(score)} ${className}`}>
-    {estimate ? '≈' : ''}{score}<span className={`font-semibold opacity-80 ${large ? 'text-xs' : 'text-[10px]'}`}>/100</span></span>;
+    {estimate ? '≈' : ''}{score}<span className={`font-semibold opacity-90 ${large ? 'text-xs' : 'text-[10px]'}`}>/100</span></span>;
 
 type Tone = { glass: string; back: string; label: string };
 const tones: Record<string, Tone> = {
