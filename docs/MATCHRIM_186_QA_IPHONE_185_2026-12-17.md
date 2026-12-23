@@ -495,13 +495,20 @@ se culpaba a la conexión de fallos que no lo eran.
   La primera versión metía las botellas de casa en la sesión del restaurante; el quinto lector vio que podían acabar comparadas con la carta
   de un restaurante, y platos de otro día con los de hoy. Se rehízo separada de raíz: otra pantalla, otra memoria (8 horas, por cuenta) y
   ningún dato en común. El servidor no cambia: ya aceptaba platos y vinos escritos a mano.
+  El sexto lector encontró ocho cosas, todas ciertas. La peor: con varios platos en una sola pregunta el servidor contesta doce parejas
+  como mucho, así que un plato podía quedarse sin valorar y la app decía «ninguno le va bien». Ahora cada plato es su pregunta (cuatro como
+  máximo) y el que falta se nombra. Además: «no hemos podido cargar tus gustos» no es «no los conocemos» (también en el restaurante);
+  corregir el tipo, la zona o el nombre de una botella pide volver a elegir; las 8 horas cuentan desde la respuesta, no desde el último
+  toque; y lo que por el nombre no es vino (un vermut) se dice en vez de contarlo como que no va con nada.
 - **120. Un nombre mal leído en una carta pedía cinco toques** («Más opciones › Guardar o corregir un vino › el vino › Editar»). Ahora está en
   la ficha del vino: «¿Está mal leído? Corregir», con vino, bodega, añada, tipo, zona y precio. Al corregir el nombre se busca otra vez su
   nota; si solo se corrige la añada, se respeta el vino elegido a mano. En una carta guardada, el cambio se guarda solo.
 
-Al probarlo en el simulador salieron otras cuatro cosas, arregladas:
+Al probarlo en el simulador salieron otras cinco cosas, arregladas:
 
 - «No es este vino» quitaba los datos de Winerim, pero la nota y los motivos ya calculados seguían en la ficha.
 - «Tienes 2 botellas · Cambiar» casi no se leía sobre el panel granate, y «¿Cuántas botellas tienes en casa?» salía blanco sobre blanco.
 - Al corregir el nombre de un vino guardado, la búsqueda llevaba también la bodega mal leída y no encontraba nada.
 - Con la red lenta, Mis vinos enseñaba lo último cargado sin decir que estaba actualizando. Ahora lo dice a los 2,5 s.
+- Cerrar sesión sin red desde Perfil acababa en la pantalla de entrar en vez de en Inicio, y el aviso «Sesión cerrada» se borraba solo: la
+  app limpia los avisos al cambiar de cuenta y este salía justo antes.
