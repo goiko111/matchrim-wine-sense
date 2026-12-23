@@ -427,6 +427,8 @@ const RestaurantSession = ({ owner }: { owner: string }) => {
         mutate(() => createRestaurantSession91()); setSelectedFood(''); setSelectedWine(''); setSheet(null); setLinks([]);
         // 134: a new restaurant starts without the previous budget, filters or error.
         setBudget(''); setCurrency('EUR'); setService('any'); setManualWine(''); setDish198(''); setUrl(''); setError(''); setSheetRow(''); setEditing(null);
+        // 200: it stayed on the third step, empty and with its button off; starting over is adding the first menu.
+        setTab('food'); window.scrollTo({ top: 0 });
       }}><Trash2 className="h-4 w-4 shrink-0" />Empezar de cero</Button>}
     </div>
     {/* 156: «hay que explicar bien que esto es para el restaurante: saco la carta de platos, luego la de vinos…». Three numbered steps say it before anything is asked. */}

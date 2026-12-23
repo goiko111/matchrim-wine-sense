@@ -1,6 +1,6 @@
 import { homeWines193 } from '@/utils/homeWines193';
 import { grapesForStyle168 } from '@/utils/profileGrapes168';
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { nativeTasteSummary240 } from '@/utils/nativeTasteSummary240';
 import { useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
@@ -15,6 +15,7 @@ import { supabase } from '@/integrations/supabase/client';
 import AppNav from '@/components/AppNav';
 import NativeAccountActions from '@/components/NativeAccountActions';
 import { NativeProfileBody138 } from '@/components/NativeProfileBody138';
+import { TeachOlder200 } from '@/components/TeachOlder200';
 import { evolutionPattern164 } from '@/utils/evolution164';
 import NativeProfileLayout133 from '@/components/NativeProfileLayout133';
 import MatchrimPassport from '@/components/MatchrimPassport';
@@ -253,6 +254,7 @@ const Profile = () => {
   const [evolutionNote164, setEvolutionNote164] = useState<string | null>(null);
   const [ratedZones164, setRatedZones164] = useState<Array<{ region: string | null; country: string | null; rating: string | null }>>([]);
   const [trainingWines, setTrainingWines] = useState<TrainableWine[]>([]);
+  const [taught200, setTaught200] = useState(0), shown200 = useRef(0);
   const [savedWineKeys, setSavedWineKeys] = useState<Set<string>>(new Set());
   const [profileWinerimWines, setProfileWinerimWines] = useState<WinerimWineWithMatch[]>([]);
   const [loadingProfileWinerimWines, setLoadingProfileWinerimWines] = useState(false);
@@ -344,9 +346,9 @@ const Profile = () => {
 
   useEffect(() => {
     let cancelled = false;
-    setTrainingWines([]);
-    setEvolutionNote164(null);
-    setRatedZones164([]);
+    // 200: when more of the person's wines count, the profile goes from one to the other without passing through the test's.
+    if (shown200.current === taught200) { setTrainingWines([]); setEvolutionNote164(null); setRatedZones164([]); }
+    shown200.current = taught200;
     if (!user || !baseProfile) return;
 
     const loadTrainingWines = async () => {
@@ -376,7 +378,7 @@ const Profile = () => {
 
     loadTrainingWines();
     return () => { cancelled = true; };
-  }, [user, baseProfile]);
+  }, [user, baseProfile, taught200]);
 
   const learnedProfile = useMemo(
     () => baseProfile ? calculateLearnedMatchrimProfile(baseProfile, trainingWines) : null,
@@ -936,6 +938,7 @@ const Profile = () => {
               regions={[...new Set([...winerimRegionRecommendations.map(region => region.region), ...recommendedRegions.map(region => region.split('(')[0].trim())])].slice(0, 10)}
               wines={winesSection138}
               learning={learnedProfile && learnedProfile.samples > 0 ? learningDetails138 : null}
+              older={user ? <TeachOlder200 key={user.id} ownerId={user.id} onTaught={() => setTaught200(value => value + 1)} /> : null}
               passport={passportProfile ? passportDetails138 : null}
               profileName={profileName}
               evolutionNote={evolutionNote164}

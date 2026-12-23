@@ -1,5 +1,7 @@
 import { dayText199 } from '@/utils/day199';
 import { ratedWinesChanged168 } from '@/hooks/useRatedWines157';
+import { detailsNow200, TAUGHT200, teachFromRating200 } from '@/services/teach200';
+import { brought200, keptOut200, settled200, type Taught200 } from '@/utils/teach200';
 import { useCallback, useState, useEffect, useLayoutEffect, useMemo, useRef, type ReactNode } from "react";
 import { confirm135 } from '@/utils/nativeConfirm135';
 import { CellarOpenSoon191 } from '@/components/CellarOpenSoon191';
@@ -350,6 +352,11 @@ const MyWinesForOwner = () => {
     const undone = (event: Event) => { const section = (event as CustomEvent<WineSection>).detail; if (section !== statusFilterRef198.current) { navigateToWineSection(section); return; }
       timer = window.setTimeout(() => reload198.current(), 0); };
     window.addEventListener(UNDONE198, undone); return () => { window.removeEventListener(UNDONE198, undone); window.clearTimeout(timer); }; }, [isNative]); // eslint-disable-line react-hooks/exhaustive-deps -- refs
+  const profileAgain200 = useRef<() => void>(() => undefined);
+  useEffect(() => { if (!isNative) return; // 200: a rating found the wine's flavour in Winerim while its sheet was open
+    const taught = (event: Event) => { const { id, patch } = (event as CustomEvent<{ id: string; patch: Taught200 }>).detail;
+      setWines(rows => rows.map(row => row.id === id ? normalizeUserWine({ ...row, ...patch } as UserWine) : row)); profileAgain200.current(); };
+    window.addEventListener(TAUGHT200, taught); return () => window.removeEventListener(TAUGHT200, taught); }, [isNative]);
   const [showAddDialog, setShowAddDialog] = useState(false);
   const manualEditorBody = useRef<HTMLDivElement>(null);
 
@@ -699,6 +706,7 @@ const MyWinesForOwner = () => {
 	  };
 
 	  reload198.current = () => { void loadWines(); };
+	  profileAgain200.current = () => { void loadCellarProfile(); };
 
 	  const loadLearningWines = async () => {
 	    if (!user || !ownerLifetime.current.active) return;
@@ -1132,14 +1140,16 @@ const MyWinesForOwner = () => {
       const controller = new AbortController();
       const snapshot = await loadMatchrimScanProfile(action.ownerId, controller.signal);
       if (!action.isCurrent()) return;
+      // 200: a rating given before its flavour was known was only waiting for it; left unused, it read as if the person had kept it out.
+      const waiting = isNative && Boolean(wine.rating) && !brought200(wine) && !keptOut200(wine);
       const existing = wine.place_details && typeof wine.place_details === 'object' && !Array.isArray(wine.place_details)
-        ? wine.place_details : {};
+        ? (waiting ? settled200(wine) as Record<string, Json> : wine.place_details) : {};
       const enriched = { ...wine, sensory_attributes: attributes,
         place_details: { ...existing, bodega_sensory_evidence: evidence } };
       const details = withCellarInitialAffinity(enriched, snapshot, phase);
       const affinity = cellarAffinityView(enriched, snapshot, isNative).current;
       const update = { sensory_attributes: attributes as Json, place_details: details,
-        matchrim_affinity: affinity, use_for_profile_training: Boolean(wine.rating && wine.use_for_profile_training),
+        matchrim_affinity: affinity, use_for_profile_training: Boolean(wine.rating && (wine.use_for_profile_training || waiting)),
         ...(isNative && !wine.image_url && safeWineImageUrl98(catalog?.photo) ? { image_url: safeWineImageUrl98(catalog?.photo) } : {}) };
       const query = supabase.from('user_wines').update(update).eq('id', wine.id).eq('user_id', action.ownerId);
       const { data, error } = isNative
@@ -1247,6 +1257,7 @@ const MyWinesForOwner = () => {
       setWines(current => current.map(item => item.id === wineId ? { ...item, vintage } : item));
       if (isNative) void loadSectionCounts();
       toast.success(vintage ? `Añada cambiada a ${vintage}` : 'Añada quitada');
+      if (isNative && wines.find(item => item.id === wineId)?.rating) void teachFromRating200(action.ownerId, wineId, 'corrected'); // 200: the flavour is that of its harvest
       return true;
     } catch (error) {
       if (!action.isCurrent()) return false;
@@ -1298,6 +1309,8 @@ const MyWinesForOwner = () => {
         throw removed.error ?? new Error('Merge deletion not confirmed');
       }
       ratedWinesChanged168();
+      // 200: the one that stays asks for its flavour, unless its rating is the one another application gave.
+      if (isNative && (patch.rating || mine.rating) && !brought200(patch.rating ? other : mine)) void teachFromRating200(action.ownerId, wine.id, 'corrected');
       toast.success('Listo: queda uno solo');
       void deleteOwnWinePhoto133(twin.id);
     } catch (error) {
@@ -1314,7 +1327,9 @@ const MyWinesForOwner = () => {
     try {
       const wine = wines.find(item => item.id === wineId);
       if (!wine) throw new Error('Wine unavailable');
-      const prior = wine.place_details && typeof wine.place_details === 'object' && !Array.isArray(wine.place_details) ? wine.place_details : {};
+      const saved200 = await detailsNow200(action.ownerId, wine);
+      if (!action.isCurrent()) return;
+      const prior = saved200 && typeof saved200 === 'object' && !Array.isArray(saved200) ? saved200 : {};
       const place_details = { ...prior, [EVOLUTION_KEY164]: next } as Json;
       const { data, error } = await supabase.from("user_wines").update({ place_details }).eq("id", wineId).eq("user_id", action.ownerId).select('id, place_details').single();
       if (!action.isCurrent()) return;
@@ -1389,10 +1404,12 @@ const MyWinesForOwner = () => {
       const wine = wines.find(w => w.id === wineId);
       if (!wine) throw new Error('Wine unavailable for rating');
       const rejected198 = isNative && winerimRejected198(wine), hasSensoryAttributes = !rejected198 && Boolean(normalizeSensoryAttributesTo5(wine.sensory_attributes));
-      const priorDetails = wine.place_details && typeof wine.place_details === 'object' && !Array.isArray(wine.place_details)
-        ? wine.place_details : {};
+      const saved200 = await detailsNow200(action.ownerId, wine);
+      if (!action.isCurrent()) return;
+      const priorDetails = saved200 && typeof saved200 === 'object' && !Array.isArray(saved200) ? saved200 : {};
       const excluded = priorDetails.matchrim_training_policy === 'excluded'
-        || (!rejected198 && Boolean(wine.rating) && wine.use_for_profile_training === false);
+        // 200: without its flavour nobody could have kept it out; rating it twice marked it as if the person had.
+        || (!rejected198 && hasSensoryAttributes && !brought200(wine) && Boolean(wine.rating) && wine.use_for_profile_training === false);
       
       const updateData: {
         rating: typeof rating;
@@ -1439,6 +1456,7 @@ const MyWinesForOwner = () => {
         throw new Error('Rating update not confirmed');
       }
       ratedWinesChanged168();
+      if (isNative && rating && !hasSensoryAttributes) void teachFromRating200(action.ownerId, wineId, 'first');
 
       // 152: on iPhone the notice said «stock sin cambios. Faltan atributos sensoriales para afinar tu perfil»: it now says what happened, nothing else.
       const message = isNative && wine.status === 'collection' ? 'Valoraci\u00f3n guardada'
@@ -1840,7 +1858,9 @@ const MyWinesForOwner = () => {
       let next: UserWine | null = null, again = false;
       const done = await saveOwn198(wine.id, row => { const update = ownUpdate198(row, identity, type, store); again = 'sensory_attributes' in update || Boolean(store); next = { ...row, ...update } as UserWine; return { ...update }; }, 'Datos corregidos');
       // The wine it really is may have its own verified sheet: it is looked for at once, without a word if there is none.
-      if (done && again && next) void resolveCellarWine(normalizeUserWine(next), 'first_verified', true);
+      // 200: and if it is rated, Winerim's catalogue is asked too, also when only the year was wrong.
+      if (done && next) { const owner = currentOwner.current, sheet = again ? resolveCellarWine(normalizeUserWine(next), 'first_verified', true) : Promise.resolve();
+        void sheet.then(() => { if (owner && next?.rating) void teachFromRating200(owner, wine.id, 'corrected'); }); }
       return done; }} />,
     busy198: savingWineActions.has(wine.id),
     onWinerim198: off => { void saveOwn198(wine.id, row => ({ place_details: rejectWinerim198(row, row.place_details, off), use_for_profile_training: !off && teachesAgain198(row) }), off ? 'Datos quitados' : 'Datos de vuelta'); },

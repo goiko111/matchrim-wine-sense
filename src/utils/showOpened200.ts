@@ -14,7 +14,9 @@ export const installShowOpened200 = (page: Document = document) => { page.addEve
   // Before anything answers the tap: how tall each block around the button is. The first one to grow is what was opened.
   const around: [HTMLElement, number][] = [];
   for (let box = opener.parentElement; box && box !== page.body && around.length < 6; box = box.parentElement) around.push([box, box.offsetHeight]);
-  const show = () => { const box = around.find(([node, height]) => node.isConnected && node.offsetHeight > height + GREW)?.[0]; if (!box) return;
+  // Only what is open: something else that loads meanwhile and makes the page longer moves nothing.
+  const open = () => !opener.isConnected || (fold instanceof HTMLDetailsElement ? fold.open : opener.getAttribute('aria-expanded') === 'true');
+  const show = () => { if (!open()) return; const box = around.find(([node, height]) => node.isConnected && node.offsetHeight > height + GREW)?.[0]; if (!box) return;
     let list: Element | null = box.parentElement; while (list && !scrolls(list)) list = list.parentElement;
     const own = list && list !== page.body && list !== page.documentElement ? list : null, edge = own?.getBoundingClientRect(), pane = own ?? page.scrollingElement;
     const tabs = opener.closest('[role="dialog"]') ? null : page.querySelector('.matchrim-tab-bar')?.getBoundingClientRect();

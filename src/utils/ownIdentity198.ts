@@ -3,6 +3,7 @@ import { COUNTRY_NAMES, formatCountryName } from './wineFormatters';
 import { kindOf195, type WineKind195 } from './typeLeaning195';
 import { identitySignature } from './bodegaAffinity';
 import { REJECTED198, rejectWinerim198, teachesAgain198, UNTAUGHT198, winerimRejected198 } from './rejectedSheet198';
+import { keptOut200, KEPTOUT200 } from './teach200';
 import type { PublicGlobalRow103 } from './nativeGlobalCatalogue103';
 
 // 198: what the label or the list said of a wine could only be corrected before saving it. In «Mis vinos» the name, the
@@ -37,6 +38,8 @@ export const checkOwn198 = (wine: Saved198, draft: OwnDraft198, now = new Date()
 /** What is written. With another name or winery, what had been matched to the wrong one (sheet, photo, note) goes. */
 export const ownUpdate198 = (saved: Saved198, identity: OwnIdentity198, type: WineKind195 | '', store: OwnDraft198['store']): OwnIdentity198 & { place_details: Json; image_url?: null; matchrim_affinity?: null; sensory_attributes?: null; use_for_profile_training?: boolean } => {
   const other = fold(saved.name) !== fold(identity.name) || fold(saved.producer) !== fold(identity.producer), details = { ...record(saved.place_details) };
+  // 200: the flavour of the wrong wine goes, but not the person's decision of keeping the rating out of their profile.
+  if ((other || store) && keptOut200(saved)) Object.assign(details, { matchrim_training_policy: 'excluded', [KEPTOUT200]: true });
   if (other || store) for (const field of ['store_id', 'store_slug', 'winerim_public_catalogue', 'bodega_sensory_evidence', 'matchrim_affinity_initial', 'matchrim_affinity_initial_v3', REJECTED198, UNTAUGHT198]) delete details[field];
   // Only the zone or the country was wrong: it is the same wine, and what was verified of it stays verified.
   else if ((saved.vintage ?? null) === identity.vintage) {

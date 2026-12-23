@@ -28,7 +28,8 @@ installShowOpened200(page as unknown as Document); same('se mira el toque antes 
 const fold = new FakeDetails(), summary = new FakeElement(); summary.tag = 'summary'; summary.parentElement = fold as unknown as Fake; fold.parentElement = body as unknown as Fake; fold.offsetHeight = 44; fold.rect = { top: 720, bottom: 764 }; summary.rect = { top: 720, bottom: 764 };
 const tap = (target: unknown) => heard.click.forEach(run => run({ target, defaultPrevented: false }));
 tap(summary); same('un toque en un desplegable cerrado se sigue', watching.length, 1); watching[0].run(); same('si no crece, no se mueve nada', scrolling.moved, []);
-fold.offsetHeight = 244; fold.rect = { top: 720, bottom: 964 }; watching[0].run(); same('al crecer sube lo que queda debajo de las pestañas', scrolling.moved, [204]);
+fold.offsetHeight = 244; fold.rect = { top: 720, bottom: 964 }; watching[0].run(); same('si crece otra cosa y esto sigue cerrado, tampoco', scrolling.moved, []);
+fold.open = true; watching[0].run(); same('al abrirse sube lo que queda debajo de las pestañas', scrolling.moved, [204]);
 heard.touchstart.forEach(run => run({})); same('en cuanto la persona toca, se deja en paz', watching[0].off, true); same('y no queda nadie escuchando', heard.touchstart, []);
 fold.open = true; tap(summary); same('cerrar un desplegable no mueve nada', watching.length, 1); tap(new FakeElement()); same('tocar otra cosa tampoco', watching.length, 1);
 const main = readFileSync(new URL('../src/main.tsx', import.meta.url), 'utf8'); same('está puesto en la app', /if \(Capacitor\.isNativePlatform\(\)\) \{[^}]*installShowOpened200\(\)/.test(main), true);

@@ -2,6 +2,7 @@ import { rememberKind195 } from '@/utils/typeLeaning195';
 import { readOwnWinePhoto133, saveOwnWinePhoto133 } from '@/utils/ownWinePhoto133';
 import { sameSaved196, yearOf196 } from '@/utils/sameSaved196';
 import { ratedWinesChanged168 } from '@/hooks/useRatedWines157';
+import { teachFromRating200 } from '@/services/teach200';
 import { useRef, useState } from 'react';
 import { NativeWineNote139 } from '@/components/NativeWineNote139';
 import { useNavigate } from 'react-router-dom';
@@ -25,7 +26,7 @@ const already196 = ({ status, quantity }: { status: Place; quantity: number | nu
   ? `Ya lo tenías en casa${quantity && quantity > 1 ? `: ${quantity} botellas` : ''}` : status === 'tasted' ? 'Ya lo tenías en Probados' : 'Ya lo tenías en Por probar';
 /** What happened when saving: the row, and whether the wine was already there and stayed as it was. */
 export type SaveResult196 = { ok: boolean; id?: string; already?: { status: Place; quantity: number | null } };
-/** Saves a wine known from Winerim's store to the person's wines. Never stores flavour data; never trains the profile.
+/** Saves a wine known from Winerim's store to the person's wines. Stores no flavour data by itself: a rating asks for it afterwards (200).
  *  `rowId`: the entry just saved from the same sheet, when the person changes the answer. */
 export const saveStoreWine196 = async (userId: string, wine: QuickSaveWine141, place: Place, rating: 'love' | 'ok' | 'not_for_me' | null = null, rowId?: string): Promise<SaveResult196> => {
   rememberKind195(wine, wine.type);
@@ -49,7 +50,7 @@ export const saveStoreWine196 = async (userId: string, wine: QuickSaveWine141, p
     keepPhoto(had.id);
     if (!change) return { ok: true, id: had.id, already };
     const { error } = await supabase.from('user_wines').update(change).eq('id', had.id).eq('user_id', userId);
-    if (!error && rating) ratedWinesChanged168();
+    if (!error && rating) { ratedWinesChanged168(); void teachFromRating200(userId, had.id, had.rating ? 'rated' : 'first'); }
     return { ok: !error, id: had.id };
   }
   const { data: added, error } = await supabase.from('user_wines').insert([{ user_id: userId, name: wine.name.slice(0, 200), producer: wine.producer?.slice(0, 160) || null, vintage,
@@ -59,7 +60,7 @@ export const saveStoreWine196 = async (userId: string, wine: QuickSaveWine141, p
     place_details: (wine.source === 'label' ? { source: 'label_only' } : { source: 'winerim_store', store_id: wine.storeId ?? null, store_slug: wine.storeSlug ?? null, ...(wine.type ? { wine_type: wine.type.slice(0, 40) } : {}) }) as Json }]).select('id');
   const id = added?.[0]?.id;
   if (!error && id) keepPhoto(id);
-  if (!error && rating) ratedWinesChanged168();
+  if (!error && rating) { ratedWinesChanged168(); if (id) void teachFromRating200(userId, id, 'first'); }
   return { ok: !error, id };
 };
 export const saveStoreWine142 = async (userId: string, wine: QuickSaveWine141, place: Place, rating: 'love' | 'ok' | 'not_for_me' | null = null) => (await saveStoreWine196(userId, wine, place, rating)).ok;
