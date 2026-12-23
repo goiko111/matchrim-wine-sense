@@ -784,3 +784,10 @@ Fuente 119a5ff. Autonomía nivel 2 («Sí, sin preguntar») y petición del día
 archive196-r2 firmado. Sobre el binario: 25 baterías a letra normal y 11 a letra máxima, limpias; `recarga196` confirma que la
 letra grande sobrevive a una recarga. La sesión se cortó el 22/12 al mediodía con dos baterías por pasar (ux191c y ux190 a letra
 máxima): pasadas el 23/12 antes de subir. Sin probar en el iPhone. Las 191, 192 y 193 llevan el fallo de la foto: no instalarlas.
+
+### 197 en TestFlight (23/12, 09:58)
+
+Subida con el OK permanente de Goiko («Sí, sin preguntar», 10/12). Fuente `cee7984`. Apple confirmó la recepción
+(`qa-artifacts/testflight197-20261223/upload197-r1`); que se pueda instalar no está confirmado hasta que la procese. Contiene lo que
+enseñó la 196 en el iPhone (hallazgos 72–90 en `docs/MATCHRIM_186_QA_IPHONE_185_2026-12-17.md`). QA nativo r424–r427 bien,
+archive197-r1 firmado. Sobre el binario: 29 baterías a letra normal y 12 a letra máxima, limpias. Sin probar en el iPhone.
