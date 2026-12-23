@@ -9,12 +9,18 @@ const read = <T,>(key: string, days: number, now: number): (T & { at: number }) 
   try { const kept = JSON.parse(globalThis.localStorage?.getItem(key) || 'null') as (T & { at: number }) | null;
     return kept && typeof kept === 'object' && typeof kept.at === 'number' && now >= kept.at && now - kept.at < days * 86_400_000 ? kept : null; } catch { return null; } };
 
-/** A note being written. `base` is what was saved when it was started: a note changed elsewhere since then wins. */
+/** A note being written. `base` is what was saved when it was started: with another one saved since then, both stay. */
 export const keepNote198 = (owner: string | null, wineId: string, text: string, base: string, now = Date.now()) => put(KEY('note_draft198', owner, wineId), { at: now, text: text.slice(0, 1000), base });
 export const dropNote198 = (owner: string | null, wineId: string) => drop(KEY('note_draft198', owner, wineId));
+/** Two notes of the same wine, written in two places: neither is thrown away. */
+export const joinNotes198 = (saved: string, mine: string) => !saved.trim() || mine.includes(saved.trim()) ? mine : saved.includes(mine.trim()) ? saved : `${saved.trim()}\n${mine.trim()}`.slice(0, 1000);
 export const readNote198 = (owner: string | null, wineId: string, saved: string, now = Date.now()): string | null => {
-  const kept = read<{ text: string; base: string }>(KEY('note_draft198', owner, wineId), 30, now);
-  return kept && typeof kept.text === 'string' && kept.base === saved && kept.text.trim() !== saved ? kept.text : null; };
+  const kept = read<{ text: string; base: string }>(KEY('note_draft198', owner, wineId), 30, now); if (!kept || typeof kept.text !== 'string') return null;
+  const text = kept.base === saved ? kept.text : joinNotes198(saved, kept.text); return text.trim() !== saved ? text : null; };
+/** The wine was deleted with its note: closing its sheet must not try to save it. */
+const gone198 = new Set<string>();
+export const noteGone198 = (owner: string | null, wineId: string) => { gone198.add(wineId); dropNote198(owner, wineId); };
+export const isNoteGone198 = (wineId: string) => gone198.has(wineId);
 
 /** The taste test half done (or done and not saved): a week. */
 export type QuizProgress198 = { index: number; answers: Record<number, string> };

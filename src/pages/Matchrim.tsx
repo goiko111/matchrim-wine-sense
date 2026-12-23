@@ -218,7 +218,6 @@ const MatchrimSession = () => {
       localStorage.removeItem('matchrim_test_completed');
     }
 
-    if (isNative) dropQuiz198(user?.id ?? null);
     setCurrentStep('intro');
     setCurrentQuestionIndex(0);
     setAnswers({});
@@ -332,7 +331,7 @@ const MatchrimSession = () => {
   useEffect(() => {
     if (isNative && currentStep === 'quiz' && Object.keys(answers).length > 0) keepQuiz198(user?.id ?? null, { index: currentQuestionIndex, answers });
   }, [isNative, currentStep, currentQuestionIndex, answers, user?.id]);
-  const half198 = isNative && currentStep === 'intro' ? readQuiz198(user?.id ?? null, questions.map(question => question.id), isNativeQuizAnswer273) : null;
+  const half198 = isNative && (currentStep === 'intro' || (currentStep === 'results' && nativeSaveStatus === 'idle')) ? readQuiz198(user?.id ?? null, questions.map(question => question.id), isNativeQuizAnswer273) : null;
   const handleResume198 = () => { if (!half198) return; setAnswers(half198.answers); setCurrentQuestionIndex(half198.index); handleStart(); };
   const handleSaveAgain198 = () => {
     if (!user || !quizResult || isSaving || nativeSaveStatus !== 'unconfirmed') return;
@@ -436,6 +435,10 @@ const MatchrimSession = () => {
             </p>
             {nativeSaveStatus === 'unconfirmed' && <div className="mt-3 flex flex-wrap gap-2"><Button className="min-h-11 bg-red-900 hover:bg-red-950" data-testid="quiz-save-again198" onClick={handleSaveAgain198}>Guardar otra vez</Button>
               <Button variant="outline" className="min-h-11" onClick={() => navigate('/profile')}>Revisar mi perfil</Button></div>}
+          </section>}
+          {half198 && <section className="mx-auto mb-5 max-w-2xl space-y-3 rounded-2xl bg-stone-100 p-4 text-sm leading-6 text-stone-800" data-testid="quiz-half-results198" aria-label="Test a medias">
+            <p>{Object.keys(half198.answers).length === questions.length ? 'Repetiste el test, pero no se pudo guardar.' : 'Estás repitiendo el test y lo dejaste a medias.'}</p>
+            <Button className="h-auto min-h-11 whitespace-normal bg-red-900 py-2 hover:bg-red-950" onClick={handleResume198}>{Object.keys(half198.answers).length === questions.length ? 'Terminar y guardar' : `Seguir por la pregunta ${half198.index + 1} de ${questions.length}`}</Button>
           </section>}
           <QuizResults
             result={quizResult}

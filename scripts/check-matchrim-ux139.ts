@@ -49,7 +49,7 @@ test('Scans are remembered, wines take a personal note, aiRIM invites a question
   assert.match(read('src/components/wine-import/MultiWineLabelScanner.tsx'), /recordScannedWine139\(user\?\.id \?\? null/);
   assert.match(read('src/components/NativeHome98.tsx'), /data-testid="native-home-scanned139"/);
   assert.match(read('src/components/NativeCellarItem98.tsx'), /<NativeWineNote139 wineId=\{wine\.id\}/);
-  assert.match(read('src/components/NativeWineNote139.tsx'), /update\(\{ personal_note: value \|\| null \}\)\.eq\('id', wineId\)/);
+  assert.match(read('src/components/NativeWineNote139.tsx'), /update\(\{ personal_note: (?:value|whole) \|\| null \}\)\.eq\('id', wineId\)/);
   assert.match(read('src/components/NativeAiRimChat99.tsx'), /Pregúntame lo que quieras sobre vino/);
 });
 test('Estimates stay out of the profile and of saved data; wine facts are general', () => {

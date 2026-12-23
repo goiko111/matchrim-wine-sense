@@ -10,14 +10,16 @@ const field = 'mt-1 min-h-11 w-full min-w-0 rounded-md border border-stone-300 b
 const TYPES = [['', 'Sin indicar'], ['tinto', 'Tinto'], ['blanco', 'Blanco'], ['rosado', 'Rosado'], ['espumoso', 'Espumoso'], ['dulce', 'Dulce'], ['generoso', 'Generoso']] as const;
 
 // A form closed half way (a tap outside the sheet) is still there when it is opened again, for as long as the app is open.
-const halfway198 = new Map<string, OwnDraft198>();
+// Only what was touched: the rest is as the wine is now.
+const halfway198 = new Map<string, Partial<OwnDraft198>>();
+const touched198 = (from: OwnDraft198, to: OwnDraft198) => Object.fromEntries(Object.entries(to).filter(([key, value]) => key === 'store' ? value : value !== from[key as keyof OwnDraft198])) as Partial<OwnDraft198>;
 
 /** 198: whatever was read wrong of a wine already saved is corrected here, by hand or by choosing the wine in Winerim. */
 export const CellarIdentity198 = ({ wine, busy, onSave }: { wine: OwnIdentity198 & { id?: string; place_details?: unknown }; busy: boolean; onSave: (change: OwnChange198) => Promise<boolean> }) => {
-  const id = useId(), [open, setOpen] = useState(false), half = wine.id ? halfway198.get(wine.id) : undefined, [draft, setDraft] = useState<OwnDraft198>(() => half ?? ownDraft198(wine)), [error, setError] = useState<{ field: string; message: string } | null>(null);
+  const id = useId(), [open, setOpen] = useState(false), part = wine.id ? halfway198.get(wine.id) : undefined, half = part && Object.keys(part).length ? { ...ownDraft198(wine), ...part } : undefined, [draft, setDraft] = useState<OwnDraft198>(() => half ?? ownDraft198(wine)), [error, setError] = useState<{ field: string; message: string } | null>(null);
   const [query, setQuery] = useState<string | null>(null), form = useRef<HTMLFormElement>(null);
   useEffect(() => { if (open) form.current?.scrollIntoView({ block: 'start' }); }, [open]);
-  const put = (next: OwnDraft198) => { if (wine.id) halfway198.set(wine.id, next); setDraft(next); setError(null); }, set = (patch: Partial<OwnDraft198>) => put({ ...draft, ...patch }), forget = () => { if (wine.id) halfway198.delete(wine.id); };
+  const put = (next: OwnDraft198) => { if (wine.id) halfway198.set(wine.id, touched198(ownDraft198(wine), next)); setDraft(next); setError(null); }, set = (patch: Partial<OwnDraft198>) => put({ ...draft, ...patch }), forget = () => { if (wine.id) halfway198.delete(wine.id); };
   if (!open) return <button type="button" data-testid="cellar-fix198" className="mt-1 flex min-h-11 items-center gap-2 text-left text-sm font-semibold text-red-900 underline underline-offset-4"
     aria-label={`Corregir los datos de ${wine.name}`} onClick={() => { setDraft(half ?? ownDraft198(wine)); setError(null); setQuery(null); setOpen(true); }}><Pencil className="h-4 w-4 shrink-0" aria-hidden="true" />{half ? 'Seguir corrigiendo' : '¿Algo está mal? Corregir'}</button>;
   const text = (label: string, name: 'name' | 'producer' | 'vintage' | 'region' | 'country' | 'grapes', hint?: string) => <label className="block min-w-0 text-sm font-medium text-stone-800" htmlFor={`${id}-${name}`}>{label}

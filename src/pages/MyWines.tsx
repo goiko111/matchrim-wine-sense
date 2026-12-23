@@ -12,7 +12,7 @@ import { NativeCellarSearch187 } from '@/components/NativeCellarSearch187';
 import { CellarIdentity198 } from '@/components/CellarIdentity198';
 import { ownUpdate198 } from '@/utils/ownIdentity198';
 import { rejectWinerim198, teachesAgain198, winerimRejected198 } from '@/utils/rejectedSheet198';
-import { dropCellar198, keepCellar198, readCellar198 } from '@/utils/privateDraft198';
+import { dropCellar198, keepCellar198, noteGone198, readCellar198 } from '@/utils/privateDraft198';
 import { readingAge198 } from '@/utils/lastReading198';
 import { CellarBottles198 } from '@/components/CellarBottles198';
 import { CellarVintage187 } from '@/components/CellarVintage187';
@@ -330,6 +330,14 @@ const MyWinesForOwner = () => {
   useEffect(() => {
     if (wineLoadFailed && !loading) wineLoadErrorRef.current?.scrollIntoView({ block: 'center', behavior: 'instant' });
   }, [wineLoadFailed, loading]);
+  // 198: what is kept of a section is what is on screen, with the changes made on it (they came back with the old count).
+  useEffect(() => { const key = loadedSection134.current; if (!isNative || !key || disk198.current || seenAt198.current === null) return;
+    lastSeenWines174.set(key, wines); const cut = key.lastIndexOf(':'); keepCellar198(key.slice(0, cut), key.slice(cut + 1), wines); }, [wines, isNative]);
+  const reload198 = useRef<() => void>(() => undefined);
+  useEffect(() => { if (!isNative) return; let timer: number | undefined;
+    const undone = (event: Event) => { const section = (event as CustomEvent<WineSection>).detail; if (section !== statusFilterRef198.current) { navigateToWineSection(section); return; }
+      timer = window.setTimeout(() => reload198.current(), 0); };
+    window.addEventListener(UNDONE198, undone); return () => { window.removeEventListener(UNDONE198, undone); window.clearTimeout(timer); }; }, [isNative]); // eslint-disable-line react-hooks/exhaustive-deps -- refs
   const [showAddDialog, setShowAddDialog] = useState(false);
   const manualEditorBody = useRef<HTMLDivElement>(null);
 
@@ -374,6 +382,7 @@ const MyWinesForOwner = () => {
   const [selectedWine, setSelectedWine] = useState<UserWine | null>(null);
   const [filterType, setFilterType] = useState<'all' | 'favorites' | 'high_affinity'>('all');
   const [statusFilter, setStatusFilter] = useState<WineSection>(initialSection);
+  const statusFilterRef198 = useRef(statusFilter); statusFilterRef198.current = statusFilter;
   const [menusOpen163, setMenusOpen163] = useState(false);
   const [menusTurn197, setMenusTurn197] = useState(0);
   const menus163 = useMemo(() => listSavedMenus162(user?.id ?? null).length, [user?.id, menusOpen163, menusTurn197]); // eslint-disable-line react-hooks/exhaustive-deps -- counted again on opening the lists and on removing one
@@ -643,7 +652,7 @@ const MyWinesForOwner = () => {
       if (error) throw error;
       const fresh174 = ((data as UserWine[]) || []).map(normalizeUserWine);
       setWines(fresh174); disk198.current = null;
-      if (isNative) { seenAt198.current = Date.now(); keepCellar198(ownerId, statusFilter, fresh174); }
+      if (isNative) seenAt198.current = Date.now();
       if (isNative) { lastSeenWines174.set(sectionKey174, fresh174); if (lastSeenWines174.size > 12) lastSeenWines174.delete(lastSeenWines174.keys().next().value as string); }
       loadedSection134.current = `${ownerId}:${statusFilter}`;
       if (!isNative) void loadSectionCounts();
@@ -657,6 +666,8 @@ const MyWinesForOwner = () => {
 	      if (isCurrent()) setLoading(false);
 	    }
 	  };
+
+	  reload198.current = () => { void loadWines(); };
 
 	  const loadLearningWines = async () => {
 	    if (!user || !ownerLifetime.current.active) return;
@@ -993,9 +1004,12 @@ const MyWinesForOwner = () => {
     }
   };
 
+  // 198: over the copy of the phone nothing is written: it could undo something newer.
+  const onDisk198 = () => { if (!disk198.current) return false;
+    toast.info(navigator.onLine === false ? 'Sin conexión: ahora no se puede cambiar.' : 'Estamos actualizando tus vinos. Prueba en un momento.'); return true; };
   const handleToggleFavorite = async (wineId: string, currentFavorite: boolean) => {
     const ownerId = user?.id;
-    if (!ownerId || !ownerLifetime.current.active || pendingFavorites.current.has(wineId)) return;
+    if (!ownerId || !ownerLifetime.current.active || pendingFavorites.current.has(wineId) || onDisk198()) return;
     const generation = ownerLifetime.current.generation;
     const isCurrent = () => ownerLifetime.current.active && ownerLifetime.current.generation === generation
       && currentOwner.current === ownerId;
@@ -1035,10 +1049,11 @@ const MyWinesForOwner = () => {
     const ownerId = user?.id;
     if (!ownerId || !ownerLifetime.current.active || pendingWineActions.current.has(wineId)) return null;
     // 198: what is on screen may be of yesterday: writing over it could undo a change made somewhere else.
-    if (disk198.current) { toast.info(navigator.onLine === false ? 'Sin conexión: ahora no se puede cambiar.' : 'Estamos actualizando tus vinos. Prueba en un momento.'); return null; }
+    if (onDisk198()) return null;
     const generation = ownerLifetime.current.generation;
     const isCurrent = () => ownerLifetime.current.active && ownerLifetime.current.generation === generation
       && currentOwner.current === ownerId;
+    if (isNative) toast.dismiss(`undo198-${lastUndo198}`); // what the notice would undo is no longer the last thing done
     pendingWineActions.current.add(wineId);
     setSavingWineActions(new Set(pendingWineActions.current));
     return {
@@ -1124,15 +1139,15 @@ const MyWinesForOwner = () => {
 
   // 198: a thumb brushed in the list took the wine to Probados and there was no way back. The notice itself undoes it,
   // also from another screen; the row is read again first, so that only what that tap changed goes back.
-  const undo198 = (ownerId: string, before: UserWine, back: (row: UserWine) => Record<string, unknown>) => ({ duration: 9000, action: { label: 'Deshacer', onClick: () => { void (async () => {
+  const undo198 = (ownerId: string, before: UserWine, still: (row: UserWine) => boolean, back: (row: UserWine) => Record<string, unknown>) => ({ id: `undo198-${++lastUndo198}`, duration: 9000, action: { label: 'Deshacer', onClick: () => { void (async () => {
     try {
       const { data: row, error: unread } = await supabase.from("user_wines").select("*").eq("id", before.id).eq("user_id", ownerId).single();
       if (unread || !row) throw unread ?? new Error('Wine not read');
+      if (!still(row as unknown as UserWine)) { toast.info('Has cambiado este vino después: se queda como está.'); return; }
       const { data, error } = await supabase.from("user_wines").update(back(row as unknown as UserWine) as never).eq("id", before.id).eq("user_id", ownerId).select('id').single();
       if (error || data?.id !== before.id) throw error ?? new Error('Undo not confirmed');
       ratedWinesChanged168(); lastSeenWines174.clear(); toast.success(before.status === 'wishlist' ? 'Vuelve a estar en Por probar' : 'Vuelve a estar en casa');
-      if (!ownerLifetime.current.active || currentOwner.current !== ownerId) return;
-      navigateToWineSection(before.status === 'collection' ? 'collection' : 'wishlist');
+      window.dispatchEvent(new CustomEvent(UNDONE198, { detail: before.status === 'collection' ? 'collection' : 'wishlist' }));
     } catch (error) { console.error('Error undoing:', error); toast.error('No se ha podido deshacer. Comprueba la conexión.'); }
   })(); } } });
   const deleteAsk198 = (wine: UserWine | undefined) => { if (!wine) return '¿Eliminar este vino?';
@@ -1146,7 +1161,10 @@ const MyWinesForOwner = () => {
     const action = beginWineAction(wine.id);
     if (!action) return;
     try {
-      const remaining = Math.max(0, (wine.quantity ?? 1) - 1);
+      // 198: the count on screen may be of another section, read before: the one taken away is from what there is.
+      const { data: now } = await supabase.from('user_wines').select('id, quantity').eq('id', wine.id).eq('user_id', action.ownerId).single();
+      if (!action.isCurrent()) return;
+      const remaining = Math.max(0, (now?.id === wine.id ? now.quantity ?? 1 : wine.quantity ?? 1) - 1);
       const update = remaining > 0 ? { quantity: remaining } : { quantity: 0, status: 'tasted' as const };
       const { data, error } = await supabase.from('user_wines').update(update).eq('id', wine.id)
         .eq('user_id', action.ownerId).select('id, quantity, status').single();
@@ -1154,7 +1172,7 @@ const MyWinesForOwner = () => {
       if (error) throw error;
       if (!confirmsWineMutation(data, wine.id, update)) throw new Error('Bottle update not confirmed');
       if (remaining > 0) toast.success(`Quedan ${remaining} ${remaining === 1 ? 'botella' : 'botellas'}`);
-      else toast.success('Última botella: el vino pasa a Probados', undo198(action.ownerId, wine, () => ({ quantity: Math.max(1, wine.quantity ?? 1), status: 'collection' })));
+      else toast.success('Última botella: el vino pasa a Probados', undo198(action.ownerId, wine, row => row.status === 'tasted' && row.quantity === 0, () => ({ quantity: 1, status: 'collection' })));
       loadWines();
     } catch (error) {
       if (!action.isCurrent()) return;
@@ -1401,7 +1419,7 @@ const MyWinesForOwner = () => {
       
       toast.success(rating && !hasSensoryAttributes && !isNative
         ? `${message}. Faltan atributos sensoriales para afinar tu perfil.`
-        : message, isNative && updateData.status === 'tasted' ? undo198(action.ownerId, wine, row => {
+        : message, isNative && updateData.status === 'tasted' ? undo198(action.ownerId, wine, row => row.status === 'tasted' && row.rating === rating, row => {
           const { matchrim_rating_at: _now, ...details } = (row.place_details && typeof row.place_details === 'object' && !Array.isArray(row.place_details) ? row.place_details : {}) as Record<string, Json>;
           return { rating: wine.rating, status: wine.status, consumption_date: wine.consumption_date, use_for_profile_training: wine.use_for_profile_training,
             place_details: { ...details, ...(priorDetails.matchrim_rating_at !== undefined ? { matchrim_rating_at: priorDetails.matchrim_rating_at } : {}) } }; }) : undefined);
@@ -1468,7 +1486,7 @@ const MyWinesForOwner = () => {
       ratedWinesChanged168();
 
 	      toast.success("Vino eliminado");
-	      if (isNative) { void deleteOwnWinePhoto133(id); dropCellar198(action.ownerId); }
+	      if (isNative) { void deleteOwnWinePhoto133(id); dropCellar198(action.ownerId); noteGone198(action.ownerId, id); }
 	      loadWines();
 	      loadLearningWines();
 	    } catch (error) {
@@ -2823,6 +2841,8 @@ const MyWinesForOwner = () => {
 // A new account gets a fresh view and lifetime, including an A -> B -> A return.
 // 174: the last list each account saw in each section, kept in memory for this session only (see loadWines).
 const lastSeenWines174 = new Map<string, UserWine[]>();
+const UNDONE198 = 'matchrim:cellar-undone198';
+let lastUndo198 = 0; // each notice has its own id: one being closed must not take the next with it
 
 const MyWines = () => {
   const { user } = useAuth();

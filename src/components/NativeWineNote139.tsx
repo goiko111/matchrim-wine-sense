@@ -4,7 +4,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { NOTE_PARTS191, noteWithParts191 } from '@/utils/noteParts191';
 import { useWineLevel188 } from '@/utils/wineLevel188';
 import { supabase } from '@/integrations/supabase/client';
-import { dropNote198, keepNote198, readNote198 } from '@/utils/privateDraft198';
+import { dropNote198, isNoteGone198, joinNotes198, keepNote198, readNote198 } from '@/utils/privateDraft198';
 
 // 139: a place for the person's own words about a wine («lo tomamos en la boda de Ana», «mejor con carne»).
 // It uses the existing personal_note column of their own row; nothing else reads it.
@@ -17,21 +17,27 @@ export const NativeWineNote139 = ({ wineId, initial, onSaved }: { wineId: string
   const [text, setText] = useState(waiting198 ?? initial ?? '');
   const [state, setState] = useState<'idle' | 'saving' | 'done' | 'error'>('idle');
   const expert = useWineLevel188(user?.id) === 'expert', parts191 = NOTE_PARTS191.every(part => text.includes(`${part}:`));
-  const write = async (value: string) => {
-    const { data, error } = await supabase.from('user_wines').update({ personal_note: value || null }).eq('id', wineId).select('id').then(answer => answer, () => ({ data: null, error: true as const }));
-    if (error || !data?.length) return false;
-    dropNote198(owner, wineId); onSaved?.(value || null); return true; };
+  const latest = useRef(text), base = useRef(saved.trim()), pending = useRef<Promise<unknown>>(Promise.resolve()); latest.current = text;
+  // 198: the note of the server is read first: one written on another phone is joined, not replaced.
+  const write = (value: string): Promise<string | null> => { const run = pending.current.then(async () => { try {
+    const { data: row, error: unread } = await supabase.from('user_wines').select('id, personal_note').eq('id', wineId).single(); if (unread || !row) return null;
+    const there = (row.personal_note ?? '').trim(), whole = there === base.current || there === value ? value : joinNotes198(there, value);
+    const { data, error } = await supabase.from('user_wines').update({ personal_note: whole || null }).eq('id', wineId).select('id'); if (error || !data?.length) return null;
+    base.current = whole; if (latest.current.trim() === value) dropNote198(owner, wineId); else keepNote198(owner, wineId, latest.current, whole);
+    onSaved?.(whole || null); return whole; } catch { return null; } }); pending.current = run; return run; };
   const save = async () => {
-    setState('saving');
-    const value = text.trim(); if (!await write(value)) { setState('error'); return; }
-    setSaved(value); setText(value); setState('done');
+    const value = text.trim(); sending.current = value; setState('saving');
+    const whole = await write(value); if (whole === null) { setState('error'); return; }
+    setSaved(whole); if (latest.current.trim() === value) { setText(whole); setState('done'); } else setState('idle'); // still writing
   };
-  const change = (next: string) => { setText(next); if (next.trim() === saved) dropNote198(owner, wineId); else keepNote198(owner, wineId, next, saved.trim()); if (state !== 'saving') setState('idle'); };
+  const change = (next: string) => { setText(next); if (next.trim() === saved.trim()) dropNote198(owner, wineId); else keepNote198(owner, wineId, next, base.current); if (state !== 'saving') setState('idle'); };
+  // A newer list brings a newer note: it is shown unless this one is being written.
+  useEffect(() => { const next = initial ?? ''; if (next.trim() === base.current || latest.current.trim() !== base.current) return; base.current = next.trim(); setSaved(next); setText(next); }, [initial]);
   // 198: closing the sheet, or rating the wine (it moves to another section), threw the note away without a word. It is
   // saved on leaving; if that fails it waits in the sheet.
-  const leave198 = useRef<(() => void) | null>(null);
-  leave198.current = text.trim() === saved.trim() || state === 'saving' || text === waiting198 ? null : () => { const value = text.trim();
-    void write(value).then(done => { if (done) toast.success('Nota guardada'); else toast.error('Tu nota no se ha podido guardar. La tienes escrita en la ficha del vino.'); }); };
+  const sending = useRef<string | null>(null), leave198 = useRef<(() => void) | null>(null); sending.current = state === 'saving' ? sending.current : null;
+  leave198.current = text.trim() === saved.trim() || text === waiting198 || text.trim() === sending.current ? null : () => { if (isNoteGone198(wineId)) return; const value = text.trim();
+    void write(value).then(done => { if (isNoteGone198(wineId)) return; if (done !== null) toast.success('Nota guardada'); else toast.error('Tu nota no se ha podido guardar. La tienes escrita en la ficha del vino.'); }); };
   useEffect(() => () => leave198.current?.(), []);
   return <section className="border-b border-stone-200 px-4 py-3" aria-labelledby={`note139-${wineId}`} data-testid="native-wine-note139">
     <h3 id={`note139-${wineId}`} className="text-sm font-semibold">Mi nota</h3>
