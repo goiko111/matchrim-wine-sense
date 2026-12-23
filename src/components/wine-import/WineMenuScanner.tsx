@@ -2874,17 +2874,17 @@ const WineMenuScannerSession = ({
               is one plain line and one action, with no reading jargon. */}
           {isNative && unread198.length > 0 && !loading && <div role="status" className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-2 rounded-2xl bg-red-950 p-4 text-white" data-testid="native-menu-unread198">
             <p className="min-w-0 flex-1 basis-48 text-sm leading-6">{unread198.length === 1 ? 'No hemos podido leer una de las fotos: faltan sus vinos. La conservamos.' : `No hemos podido leer ${unread198.length} de las fotos: faltan sus vinos. Las conservamos.`}</p>
-            <Button type="button" variant="outline" disabled={Boolean(savingWineKey)} className="h-auto min-h-[44px] shrink-0 gap-2 whitespace-normal border-0 bg-white px-[12px] text-stone-950"
+            <Button type="button" variant="outline" disabled={Boolean(savingWineKey)} className="h-auto min-h-[44px] max-w-full shrink-0 gap-2 whitespace-normal border-0 bg-white px-[12px] text-stone-950"
               onClick={() => void retryUnread198()}><RefreshCw aria-hidden="true" className="shrink-0" style={{ width: 18, height: 18 }} />{unread198.length === 1 ? 'Volver a leerla' : 'Volver a leerlas'}</Button>
           </div>}
           {isNative && blurred198 > 0 && !loading && <div role="status" className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-2 rounded-2xl bg-amber-50 p-4 text-amber-950" data-testid="native-menu-blurred198">
             <p className="min-w-0 flex-1 basis-48 text-sm leading-6">{blurred198 === 1 ? 'Una de las fotos ha salido desenfocada y no se lee: faltan sus vinos.' : `${blurred198} de las fotos han salido desenfocadas y no se leen: faltan sus vinos.`}</p>
-            <Button type="button" variant="outline" disabled={Boolean(savingWineKey)} className="h-auto min-h-[44px] shrink-0 gap-2 whitespace-normal bg-white px-[12px] text-stone-950"
+            <Button type="button" variant="outline" disabled={Boolean(savingWineKey)} className="h-auto min-h-[44px] max-w-full shrink-0 gap-2 whitespace-normal bg-white px-[12px] text-stone-950"
               onClick={() => void openCamera133(addCameraInputRef139.current)}><Camera aria-hidden="true" className="shrink-0" style={{ width: 18, height: 18 }} />Hacerla otra vez</Button>
           </div>}
           {isNative && missing141.length > 0 && !loading && <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1" data-testid="native-menu-missing141">
             <p className="min-w-0 flex-1 text-sm text-stone-700">Puede que falten vinos de la carta.</p>
-            <Button type="button" variant="outline" disabled={Boolean(savingWineKey)} className="h-auto min-h-[44px] shrink-0 gap-2 whitespace-normal px-[12px]"
+            <Button type="button" variant="outline" disabled={Boolean(savingWineKey)} className="h-auto min-h-[44px] max-w-full shrink-0 gap-2 whitespace-normal px-[12px]"
               onClick={() => void retryMissing141()}><RefreshCw aria-hidden="true" className="shrink-0" style={{ width: 18, height: 18 }} />Volver a intentar</Button>
           </div>}
           <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
