@@ -376,6 +376,7 @@ const RestaurantSession = ({ owner }: { owner: string }) => {
   // 138: a pairing said which wine suits the dish but not whether this person would like the wine. Each paired
   // wine with a Winerim sheet now also carries the personal verdict; nothing is sent beyond the public sheet lookup.
   // 182: the server now returns up to 12 pairings; with 10 the last two cards said «toca … para saberlo».
+  const [tastes198, setTastes198] = useState<{ unread: boolean; turn: number }>({ unread: false, turn: 0 }); // not knowing them is not the same as not having been able to read them
   const pairedWineKey = native ? [...new Set(state.pairs.map(pair => pair.wineId))].slice(0, 12).join('|') : '';
   useEffect(() => {
     if (!pairedWineKey) { setPersonal138({}); return; }
@@ -384,6 +385,7 @@ const RestaurantSession = ({ owner }: { owner: string }) => {
     setPersonal138(Object.fromEntries(rows.map(row => [row.id, 'loading' as const])));
     void (async () => {
       const snapshot = await loadMatchrimScanProfile(user?.id ?? null, controller.signal).catch(() => null);
+      if (!controller.signal.aborted) setTastes198(current => ({ ...current, unread: !snapshot?.profile && snapshot?.status !== 'missing' && snapshot?.status !== 'invalid' }));
       for (const row of rows) {
         if (controller.signal.aborted) return;
         const found = await lookupWinerimOriginalSheet({ name: row.name, producer: row.producer, vintage: row.vintage }, controller.signal).catch(() => null);
@@ -399,7 +401,7 @@ const RestaurantSession = ({ owner }: { owner: string }) => {
       }
     })();
     return () => controller.abort();
-  }, [pairedWineKey, user?.id]);
+  }, [pairedWineKey, user?.id, tastes198.turn]);
   // 184: what the person already said about a wine outranks our estimate: loved first, «no me gustó» last in its band.
   const rated184 = useRatedWines157(native);
   const own184 = (wineId: string) => { const wine = state.rows.find(row => row.id === wineId); return wine ? ownRating184(rated184, wine) : null; };
@@ -541,8 +543,9 @@ const RestaurantSession = ({ owner }: { owner: string }) => {
         <h3 ref={pairsFocus183} tabIndex={-1} className="sr-only" data-testid="restaurant-pairs-heading183">{orderedPairs138.length === 0 ? 'Aún no hay maridajes' : `${orderedPairs138.length === 1 ? '1 maridaje' : `${orderedPairs138.length} maridajes`}, del mejor al más justo`}</h3>
         {/* 184: someone who has not done the taste test read «haz el test» on every card with no way to reach it. */}
         {native && orderedPairs138.some(pair => { const mine = personal138[pair.wineId]; return Boolean(mine) && mine !== 'loading' && mine.state === 'pending' && mine.reason === 'profile'; })
-          && <div className={`mb-3 p-4 text-sm leading-6 text-stone-700 ${card150}`} data-testid="restaurant-test184"><p>Aún no conocemos tus gustos, así que por ahora solo te decimos qué vino va con cada plato. Con el test te diremos además cuál te gustará más a ti. Tus cartas se quedan guardadas.</p>
-            <Link to="/matchrim" className="mt-3 inline-flex min-h-11 items-center rounded-full bg-red-900 px-4 text-sm font-semibold text-white">Hacer el test · 2 min</Link></div>}
+          && <div className={`mb-3 p-4 text-sm leading-6 text-stone-700 ${card150}`} data-testid="restaurant-test184">{tastes198.unread ? <><p>No hemos podido cargar tus gustos, así que por ahora solo te decimos qué vino va con cada plato.</p>
+            <button type="button" className="mt-3 inline-flex min-h-11 items-center rounded-full bg-red-900 px-4 text-sm font-semibold text-white" onClick={() => setTastes198(current => ({ ...current, turn: current.turn + 1 }))}>Reintentar</button></> : <><p>Aún no conocemos tus gustos, así que por ahora solo te decimos qué vino va con cada plato. Con el test te diremos además cuál te gustará más a ti. Tus cartas se quedan guardadas.</p>
+            <Link to="/matchrim" className="mt-3 inline-flex min-h-11 items-center rounded-full bg-red-900 px-4 text-sm font-semibold text-white">Hacer el test · 2 min</Link></>}</div>}
         <ol ref={pairsList} aria-label="Combinaciones" className={native ? 'mt-5 space-y-3' : 'mt-5 divide-y divide-slate-200 border-t border-slate-200'}>{orderedPairs138.map((pair, index) => {
           const food = foods.find(row => row.id === pair.foodId), wine = wines.find(row => row.id === pair.wineId);
           if (!food || !wine) return null;
@@ -552,7 +555,7 @@ const RestaurantSession = ({ owner }: { owner: string }) => {
               return <p className={`mt-3 rounded-xl px-3 py-2 text-sm [html.matchrim-accessibility-text_&]:px-[10px] ${mine && mine !== 'loading' && mine.state === 'ready' && mine.score >= 65 ? 'bg-emerald-50 font-semibold text-emerald-900' : 'bg-stone-100 text-stone-700'}`} data-testid="restaurant-personal138">
                 {!mine ? 'Para ti: toca «¿Me gustará este vino?» para saberlo.' : mine === 'loading' ? 'Para ti: mirando si encaja con tus gustos…'
                   : mine.state === 'ready' ? `Para ti: ${mine.title.toLowerCase()} · ≈${mine.score}/100${mine.estimated ? ' (estimación)' : ''}`
-                    : mine.reason === 'profile' ? 'Para ti: aún no conocemos tus gustos.'
+                    : mine.reason === 'profile' ? tastes198.unread ? 'Para ti: no hemos podido cargar tus gustos.' : 'Para ti: aún no conocemos tus gustos.'
                       : 'Para ti: no tenemos la ficha de este vino, así que no podemos saberlo.'}</p>; })()}
             {wine.manual && <p className="mt-2 text-xs text-slate-500">Vino añadido por ti; puede no estar en la carta.</p>}
             <h3 className="mt-4 text-sm font-semibold">Por qué van bien juntos</h3><ul className="mt-1 list-disc space-y-1 pl-5 text-sm text-slate-700">{pair.positives.map((text, i) => <li key={i}>{pairReason182(text, food.name, wine.name)}</li>)}</ul>

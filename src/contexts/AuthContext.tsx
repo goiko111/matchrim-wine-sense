@@ -208,7 +208,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         // that must be renewed kept trying for more than a minute). The phone then forgets it; the server's copy ends on its own.
         const closed = !offline198() && await Promise.race([supabase.auth.signOut().then(({ error }) => !error, () => false),
           new Promise<boolean>(done => window.setTimeout(() => done(false), 10_000))]);
-        if (!closed) { forgetSession198(sessionKey198(import.meta.env.VITE_SUPABASE_URL)); settle198('SIGNED_OUT', null); }
+        // Once the screen has been left: «Perfil» without a person went to the sign-in screen instead of Inicio.
+        if (!closed) { forgetSession198(sessionKey198(import.meta.env.VITE_SUPABASE_URL)); window.setTimeout(() => settle198('SIGNED_OUT', null), 0); }
         toast({ title: 'Sesión cerrada', description: closed ? 'Has cerrado sesión exitosamente.' : 'La hemos cerrado en este iPhone.' });
         return true;
       }
