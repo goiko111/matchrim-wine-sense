@@ -542,3 +542,86 @@ El cambio de año se probó con el reloj de la app en el 2 de enero de 2027.
 
 Un lector independiente vio cuatro cosas, corregidas: sin cobertura se tiraban las listas de Mis vinos; «Enviar» podía enlazar la página de otra
 añada, o decir dos años si el nombre ya llevaba uno; y el aviso de un test sin guardar decía que se había repetido.
+
+### Desde las 12:30: que quien ya lleva sus vinos en otra parte pueda empezar aquí
+
+- **127. Traer mis vinos.** Hasta ahora solo se podían sacar. «+» › «Traer de Vivino u otra app», y al pie de Mis vinos. Vale el .zip de
+  Vivino tal cual, los archivos de CellarTracker, una hoja guardada como CSV con cualquier orden de columnas y el propio archivo de «Sacar
+  mis vinos». Primero se enseña lo que se ha entendido (cuántos, dónde va cada uno, cuatro de muestra) y no se guarda nada hasta decir
+  que sí. Los que ya se tenían se quedan como están; los que están sin valorar no se traen si no se pide; las valoraciones traídas no
+  cambian el perfil, y Perfil sigue diciendo con cuántos vinos «de los que conocemos el sabor a fondo» se ha ajustado. Se puede cambiar de
+  pestaña mientras guarda; un corte se retoma sin repetir ninguno; los vinos de un archivo se quitan todos juntos durante un mes,
+  diciendo cuántos son. Un Excel o un Numbers se rechaza explicando cómo sacarlo en CSV (`importWines199`, `saveImport199`,
+  `importState199`, `ImportWines199`).
+- **128. Más de mil vinos.** El servidor contesta mil filas como mucho: una bodega mayor se contaba de menos y el resto no aparecía en
+  ningún sitio. Ahora se pide entera, se pintan 80 fichas y las demás al ir bajando (de 20.700 nodos a 1.900; abre en 0,1 s).
+- **129. Buscar enseña antes lo tuyo.** En Inicio y en Mis vinos, «En Mis vinos» sale por delante de «En Winerim», con las botellas y la
+  valoración, y abre su ficha. Funciona sin cobertura con las listas que guarda el móvil. Si el vino ya no está en su lista, se dice.
+- **130. Con la letra más grande** tres cosas se salían: el dibujo de Escanear etiqueta (25 puntos por cada lado, desde la 163: una regla
+  escrita antes de que existiera el dibujo lo volvía a enseñar), el botón «Hacerla otra vez» de una foto borrosa y los otros dos avisos
+  de la carta, y el panel de «Traer mis vinos», que se abría por debajo de la pantalla y parecía que no pasaba nada.
+- **131. Lo guardado hace un momento.** Una lista pedida justo antes de guardar y contestada después se quedaba como buena medio minuto,
+  sin lo que se acababa de guardar (`readCache174`).
+
+Dos lecturas más de un lector independiente, con trece fallos corregidos. Los que más importaban: las catas de CellarTracker entraban como
+botellas en casa; un título encima de las columnas dejaba la hoja sin leer; y al juntar dos entradas del mismo vino, la marca del archivo
+pasaba a la de la persona y «Quitar los que trajiste» se la llevaba.
+
+Los formatos de Vivino y de CellarTracker salen de lo que documentan (invintory.com/help › How to import from Vivino;
+oenari-support.pages.dev/import/cellartracker): los archivos de prueba están escritos a mano, no sacados de una cuenta de verdad.
+
+**Romper la red** (`red.mjs`): 126 estados, con cada dato de las siete respuestas vacío o ausente. Ninguna pantalla cae.
+
+Banco de pruebas: `harness/headless/` (la app en un navegador sin pantalla, decenas de recorridos a la vez) y `harness/enapp.sh`, que pasa esas
+mismas pruebas dentro de la app en el simulador, con el motor del iPhone y a letra máxima. Así salió el 130.
+
+### El hallazgo del día: valorar desde el buscador no enseñaba nada
+
+La app dice junto a los botones de valorar «Cada valoración afina lo que te recomendamos». No era verdad para casi todo lo guardado: para ajustar el
+perfil hace falta el sabor verificado del vino, y solo la cámara se lo pedía al catálogo maestro de Winerim. Contado en producción el 23/12 (solo
+recuentos, sin mirar de quién es cada vino):
+
+| Vinos valorados (28) | Cuántos |
+|---|---|
+| Con el sabor verificado: los únicos que pueden ajustar el perfil en la app | 4 |
+| Sin sabor | 16 |
+| Con sabor pero sin verificar, marcados como «se usa» (hasta junio) | 4 |
+| Con sabor pero sin verificar, sin usar | 4 |
+
+Además, valorar dos veces un vino sin datos lo dejaba marcado como «no usar para el perfil», como si lo hubiera pedido la persona: el único vino con
+esa marca en producción es de esos. De los 12 guardados desde el buscador no cuenta ninguno.
+
+Con 75 vinos corrientes, la búsqueda que hacía la app al valorar habría encontrado datos en 2 (`~/ClaudeCode/matchrim-tarde-20261109/medidas-20261223/`).
+Simulado con `calculateLearnedMatchrimProfile`: a quien le gustan los tintos con cuerpo, con 12 valoraciones que cuentan un Malleolus le sube de 78 a 87 y
+un Belondrade le baja de 69 a 62.
+
+### Para la 200 (en la rama, sin subir)
+
+- **132. Lo que se abre al pie de la pantalla, se ve.** Dieciocho desplegables («Más opciones» de la ficha, «Mi código Matchrim», «Consultas
+  guiadas» de aiRIM, los vinos de Perfil…) se abrían por debajo de las pestañas: solo giraba la flecha y parecía que no pasaba nada. La página
+  sube lo justo, sin pasar nunca del botón que se ha tocado (`showOpened200`, prueba `pliegues.mjs`: de 18 tapados a 0).
+- **133. «Empezar de cero», en «Comida y vino»,** no sale hasta que hay algo que borrar, y al usarlo vuelve al primer paso. Antes borraba y dejaba
+  a la persona en «3 · Maridajes», vacío y con el botón apagado: le pasaba a quien volvía otro día con un maridaje hecho. Salió al pasar las
+  baterías al binario de la 199 (`j11-restaurant`), y ya estaba en las versiones anteriores.
+- **134. Toda valoración pregunta por el sabor del vino.** Al valorar desde el buscador, la lista, una carta o una ficha compartida, la app pide el
+  sabor al catálogo maestro con la regla de la cámara (285): la fila de la añada de la botella o la general, nunca la de otro año. Si Winerim no lo
+  tiene o no contesta, la valoración se guarda igual y no sale ningún aviso. Corregir el año o el vino, o juntar dos entradas, vuelve a
+  preguntar (`teach200`).
+- **135. Lo valorado antes, a petición.** En Perfil, bajo los gustos: «3 de tus vinos valorados aún no cuentan en estos gustos. Podemos preguntar a
+  Winerim a qué saben» y «Que cuenten también». Los traídos de Vivino van aparte y solo si la persona lo dice, o si los vuelve a valorar aquí; de 40
+  en 40, con «Parar».
+
+**Qué cuenta como «lo dejó fuera la persona»** (`keptOut200`, una sola regla para toda la app): la marca «excluded» puesta con el sabor del vino
+delante, o la misma decisión conservada al corregir el vino (`matchrim_training_kept_out200`). Una marca sin sabor es la que dejaba la app al valorar
+dos veces, y se quita. Un vino verificado después de valorarlo cuenta: antes quedaba sin usar y, a la siguiente valoración, como excluido.
+
+Un lector independiente encontró cinco fallos en la primera versión de 134 y 135, corregidos: el vino verificado después de valorarlo; corregir solo el
+año no volvía a preguntar; Perfil podía recuperar algo excluido si antes se había corregido el nombre; anotar «cómo cambió en la copa» mientras
+Winerim contestaba podía borrar el sabor recién llegado; y Perfil decía «Winerim no tiene datos» cuando a veces solo había duda sobre qué vino era.
+
+Pruebas: `check-matchrim-teach200` (42), `aprende.mjs` (33), `aprende2.mjs` (16, los casos del lector) y `aprende-max.mjs` (letra grande), con el
+catálogo maestro simulado. Falta verlo con una cuenta real: cuántos de los vinos del buscador tienen fila de su añada en el maestro no se puede
+medir sin iniciar sesión.
+
+También se miró, sin encontrar nada: unos 200 botones de veinte pantallas (ninguno se queda sin responder, tampoco con tres segundos y medio de
+espera en cada respuesta) y los nombres y tamaños para VoiceOver y dedos grandes en 23 pantallas.

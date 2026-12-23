@@ -799,5 +799,25 @@ Subida con el OK permanente de Goiko («Sí, sin preguntar», 10/12). Fuente `5c
 hallazgos 91–120 de `docs/MATCHRIM_186_QA_IPHONE_185_2026-12-17.md`: buscar por zona o gusto, lo corregido se recuerda, deshacer,
 sin cobertura, «En casa» y «En un restaurante» separados. QA nativo r428–r431 bien, archive198-r1 firmado. Sobre el binario: 45
 baterías a letra normal, limpias (el paso «acceso» de ux162 borra la sesión a mano, y la app ahora lo cuenta como sesión
-caducada: prueba adaptada). A letra máxima, limpias salvo el ancho: Mis vinos se sale 8 puntos cuando enseña la tarjeta de volver
-a las botellas leídas, y 1 punto en una vista de la última lectura; se arregla en la 199. Sin probar en el iPhone.
+caducada: prueba adaptada). A letra máxima, limpias salvo el ancho: el dibujo de Escanear etiqueta se
+sale 25 puntos por cada lado (desde la 163) y el botón «Hacerla otra vez» de una foto borrosa no cabe; corregido en la 199. Sin probar en el iPhone.
+
+### 199 en TestFlight (23/12, 15:21)
+
+Subida con el OK permanente de Goiko («Sí, sin preguntar», 10/12). Fuente `57b6476`. Apple confirmó la recepción
+(`qa-artifacts/testflight199-20261223/upload199-r1`); que se pueda instalar no está confirmado hasta que la procese. Contiene los
+hallazgos 121–131 de `docs/MATCHRIM_186_QA_IPHONE_185_2026-12-17.md`: traer los vinos de Vivino o de otra aplicación, buscar antes entre
+los propios, bodegas de más de mil vinos, enviar un vino y que un dato roto no deje a nadie sin pantalla. QA nativo r433–r436 bien,
+archive199-r2 firmado. Baterías sobre el binario, en ese simulador: 52 a letra normal y 14 a letra máxima, todas bien. Dos hubo que repetirlas:
+`j11-restaurant`, que al encontrar cartas ya leídas enseñó el fallo 133, y `ux198c`, que agotó el tiempo dos veces con el Mac cargado y pasa 31
+de 31 con más margen. `lleno` llena la memoria de una forma que solo vale en el navegador (9 de 9 allí, 6 de 9 dentro de la app); en la app la
+sustituye `llenoreal`, 5 de 5. Sin probar en el iPhone.
+
+Desde el 23/12 al mediodía, las baterías de la app solo corren en un simulador (`Matchrim QA84 isolated`), el único que Goiko ha permitido
+en la sesión; lo demás va en el navegador sin pantalla (`harness/headless`).
+
+### La 200, en la rama y sin subir (23/12)
+
+`54efc8a`, `e7ac42d` y `66fd968`: hallazgos 132–135 de `docs/MATCHRIM_186_QA_IPHONE_185_2026-12-17.md` (lo que se abre al pie se ve, «Empezar de
+cero» vuelve al primer paso, toda valoración pregunta por el sabor del vino, y Perfil ofrece recuperar lo valorado antes). Probada en el navegador sin
+pantalla y con las comprobaciones del repositorio; falta el proceso completo de versión: candidato, QA nativo, binario y subida.
