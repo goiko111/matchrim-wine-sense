@@ -818,6 +818,6 @@ en la sesión; lo demás va en el navegador sin pantalla (`harness/headless`).
 
 ### La 200, en la rama y sin subir (23/12)
 
-`54efc8a`, `e7ac42d` y `66fd968`: hallazgos 132–135 de `docs/MATCHRIM_186_QA_IPHONE_185_2026-12-17.md` (lo que se abre al pie se ve, «Empezar de
-cero» vuelve al primer paso, toda valoración pregunta por el sabor del vino, y Perfil ofrece recuperar lo valorado antes). Probada en el navegador sin
-pantalla y con las comprobaciones del repositorio; falta el proceso completo de versión: candidato, QA nativo, binario y subida.
+`54efc8a`, `e7ac42d`, `66fd968`, `2cb6832` y el siguiente: hallazgos 132–136 de `docs/MATCHRIM_186_QA_IPHONE_185_2026-12-17.md` (lo que se abre al pie se ve, «Empezar de
+cero» vuelve al primer paso, toda valoración pregunta por el sabor del vino, Perfil ofrece recuperar lo valorado antes, y una contraseña robada
+se dice en llano). Probada en el navegador sin pantalla, dentro de la app del simulador y con las comprobaciones del repositorio; falta el proceso completo de versión: candidato, QA nativo, binario y subida.

@@ -610,6 +610,10 @@ un Belondrade le baja de 69 a 62.
 - **135. Lo valorado antes, a petición.** En Perfil, bajo los gustos: «3 de tus vinos valorados aún no cuentan en estos gustos. Podemos preguntar a
   Winerim a qué saben» y «Que cuenten también». Los traídos de Vivino van aparte y solo si la persona lo dice, o si los vuelve a valorar aquí; de 40
   en 40, con «Parar».
+- **136. Contraseña robada, dicho en llano.** Si el servidor rechaza una contraseña porque aparece en listas de contraseñas robadas, la app decía «No se
+  ha podido crear la cuenta. Inténtalo de nuevo», y la página de cambiarla lo decía en inglés. Ahora: «Esa contraseña aparece en listas de contraseñas
+  robadas. Elige otra distinta» (`leakedPassword200`, prueba `robada.mjs`). La comprobación del servidor está apagada en Lovable; activarla es decisión de
+  Goiko, y conviene hacerlo después de subir la 200 y de publicar la página de cambiar la contraseña.
 
 **Qué cuenta como «lo dejó fuera la persona»** (`keptOut200`, una sola regla para toda la app): la marca «excluded» puesta con el sabor del vino
 delante, o la misma decisión conservada al corregir el vino (`matchrim_training_kept_out200`). Una marca sin sabor es la que dejaba la app al valorar
@@ -622,6 +626,12 @@ Winerim contestaba podía borrar el sabor recién llegado; y Perfil decía «Win
 Pruebas: `check-matchrim-teach200` (42), `aprende.mjs` (33), `aprende2.mjs` (16, los casos del lector) y `aprende-max.mjs` (letra grande), con el
 catálogo maestro simulado. Falta verlo con una cuenta real: cuántos de los vinos del buscador tienen fila de su añada en el maestro no se puede
 medir sin iniciar sesión.
+
+La 200 dentro de la app, en el simulador permitido (motor del iPhone): `aprende` 33 y `aprende2` 16 a letra normal y máxima, `pliegues` 0 tapados de 28,
+`j11-restaurant` 10 de 10 en los dos tamaños y `ux197` 33 de 33. Las 163 comprobaciones que nombran algo cambiado: ningún fallo nuevo.
+
+Librerías con avisos de seguridad (`npm audit`): casi todas son de construir la app y no llegan al móvil. La del enrutador sí llega, pero la app ya filtra las
+direcciones de vuelta (`getSafeRedirectPath`, probado con 19 direcciones tramposas). Actualizarlas queda para otra versión.
 
 También se miró, sin encontrar nada: unos 200 botones de veinte pantallas (ninguno se queda sin responder, tampoco con tres segundos y medio de
 espera en cada respuesta) y los nombres y tamaños para VoiceOver y dedos grandes en 23 pantallas.

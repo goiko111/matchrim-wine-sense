@@ -1,5 +1,5 @@
 
-import { authErrorText135 } from '@/utils/authErrorText135';
+import { authErrorText135, leakedPassword200, LEAKED_PASSWORD200 } from '@/utils/authErrorText135';
 import React, { createContext, useContext, useEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { User, Session } from '@supabase/supabase-js';
@@ -111,6 +111,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           errorMessage = 'Este email ya está registrado. Intenta iniciar sesión o usa otro email.';
         } else if (raw.includes('invalid email') || (raw.includes('email') && raw.includes('invalid'))) {
           errorMessage = 'El formato del email no es válido.';
+        } else if (leakedPassword200(raw)) {
+          errorMessage = LEAKED_PASSWORD200;
         } else if (raw.includes('weak password') || raw.includes('password should be') || raw.includes('password is too')) {
           errorMessage = 'La contraseña debe tener al menos 6 caracteres.';
         } else if (raw.includes('rate limit') || raw.includes('too many')) {

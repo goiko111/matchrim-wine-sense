@@ -33,4 +33,12 @@ fold.open = true; watching[0].run(); same('al abrirse sube lo que queda debajo d
 heard.touchstart.forEach(run => run({})); same('en cuanto la persona toca, se deja en paz', watching[0].off, true); same('y no queda nadie escuchando', heard.touchstart, []);
 fold.open = true; tap(summary); same('cerrar un desplegable no mueve nada', watching.length, 1); tap(new FakeElement()); same('tocar otra cosa tampoco', watching.length, 1);
 const main = readFileSync(new URL('../src/main.tsx', import.meta.url), 'utf8'); same('está puesto en la app', /if \(Capacitor\.isNativePlatform\(\)\) \{[^}]*installShowOpened200\(\)/.test(main), true);
+
+// Una contraseña de las listas de robadas: si el servidor la rechaza, se dice por qué.
+const { authErrorText135, leakedPassword200, LEAKED_PASSWORD200 } = await import('../src/utils/authErrorText135'), leaked = 'Password is known to be weak and easy to guess, please choose a different one.';
+same('se dice en llano', authErrorText135(leaked, 'x'), LEAKED_PASSWORD200);
+same('una corta no se confunde con una robada', leakedPassword200('Password should be at least 6 characters.'), false);
+const signUp = readFileSync(new URL('../src/contexts/AuthContext.tsx', import.meta.url), 'utf8'), reset = readFileSync(new URL('../src/pages/ResetPassword.tsx', import.meta.url), 'utf8');
+same('al crear la cuenta', /leakedPassword200\(raw\)\) \{\s*errorMessage = LEAKED_PASSWORD200;/.test(signUp), true);
+same('y al cambiarla', /leakedPassword200\(error\.message\) \? LEAKED_PASSWORD200/.test(reset), true);
 console.log(`ux200: ${count} comprobaciones correctas`); process.exit(0);
