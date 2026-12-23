@@ -1,6 +1,7 @@
 
 import { authErrorText135 } from '@/utils/authErrorText135';
 import React, { createContext, useContext, useEffect, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 import { User, Session } from '@supabase/supabase-js';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from '@/hooks/use-toast';
@@ -208,9 +209,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         // that must be renewed kept trying for more than a minute). The phone then forgets it; the server's copy ends on its own.
         const closed = !offline198() && await Promise.race([supabase.auth.signOut().then(({ error }) => !error, () => false),
           new Promise<boolean>(done => window.setTimeout(() => done(false), 10_000))]);
-        // Once the screen has been left: «Perfil» without a person went to the sign-in screen instead of Inicio.
-        if (!closed) { forgetSession198(sessionKey198(import.meta.env.VITE_SUPABASE_URL)); window.setTimeout(() => settle198('SIGNED_OUT', null), 0); }
-        toast({ title: 'Sesión cerrada', description: closed ? 'Has cerrado sesión exitosamente.' : 'La hemos cerrado en este iPhone.' });
+        if (closed) { toast({ title: 'Sesión cerrada', description: 'Has cerrado sesión exitosamente.' }); return true; }
+        forgetSession198(sessionKey198(import.meta.env.VITE_SUPABASE_URL));
+        // Once the screen has been left («Perfil» without a person went to the sign-in screen instead of Inicio), and said after
+        // the account has changed: the notices of the one that leaves are cleared then.
+        window.setTimeout(() => { flushSync(() => settle198('SIGNED_OUT', null)); toast({ title: 'Sesión cerrada', description: 'La hemos cerrado en este iPhone.' }); }, 0);
         return true;
       }
       const { error } = await supabase.auth.signOut();
