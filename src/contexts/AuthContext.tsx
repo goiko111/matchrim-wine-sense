@@ -16,7 +16,8 @@ interface AuthContextType {
   loading: boolean;
   signUp: (email: string, password: string, firstName?: string, lastName?: string) => Promise<{ error: any }>;
   signIn: (email: string, password: string) => Promise<{ error: any }>;
-  signOut: () => Promise<boolean>;
+  /** 198 (iOS): `leave` runs right before the account goes, so that no screen of that person is left asking who they are. */
+  signOut: (leave?: () => void) => Promise<boolean>;
   resetPassword: (email: string) => Promise<{ error: any }>;
   /** 198 (iOS): the session ended by itself, not because the person signed out. */
   expired198?: boolean;
@@ -41,11 +42,12 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [session, setSession] = useState<Session | null>(start198);
   const [loading, setLoading] = useState(!start198);
   const [expired198, setExpired198] = useState(false);
-  const leaving198 = useRef(false), closing198 = useRef(false), waiting198 = useRef(false);
+  const leaving198 = useRef(false), closing198 = useRef(false), waiting198 = useRef(false), leave198 = useRef<(() => void) | undefined>();
 
   const settle198 = (event: string, given: Session | null) => {
     const next = given ?? (event === 'SIGNED_OUT' ? null : kept198());
     const { left, ended } = sessionEnd198(event, Boolean(next), leaving198.current, localAccount198());
+    if (!next) { const leave = leave198.current; leave198.current = undefined; leave?.(); }
     reconcileMatchrimLocalOwner(next?.user?.id ?? null, left, ended);
     if (next) { if (!closing198.current) leaving198.current = false; setExpired198(false); } else if (ended) setExpired198(true);
     // Renewed after a while without network: another copy of the person, so that the screens read again what failed.
@@ -201,8 +203,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   };
 
-  const signOut = async () => {
-    leaving198.current = true; closing198.current = true; // until somebody signs in again: this is not a session that ended by itself
+  const signOut = async (leave?: () => void) => {
+    leaving198.current = true; closing198.current = true; leave198.current = leave; // until somebody signs in again: this is not a session that ended by itself
     try {
       if (native198) {
         // 134 and 198: without coverage the library cannot close a session, not even «local» (it asks the server first, and one
@@ -211,9 +213,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           new Promise<boolean>(done => window.setTimeout(() => done(false), 10_000))]);
         if (closed) { toast({ title: 'Sesión cerrada', description: 'Has cerrado sesión exitosamente.' }); return true; }
         forgetSession198(sessionKey198(import.meta.env.VITE_SUPABASE_URL));
-        // Once the screen has been left («Perfil» without a person went to the sign-in screen instead of Inicio), and said after
-        // the account has changed: the notices of the one that leaves are cleared then.
-        window.setTimeout(() => { flushSync(() => settle198('SIGNED_OUT', null)); toast({ title: 'Sesión cerrada', description: 'La hemos cerrado en este iPhone.' }); }, 0);
+        flushSync(() => settle198('SIGNED_OUT', null)); // said once the account has changed: the notices of the one that leaves are cleared then
+        toast({ title: 'Sesión cerrada', description: 'La hemos cerrado en este iPhone.' });
         return true;
       }
       const { error } = await supabase.auth.signOut();

@@ -1,5 +1,6 @@
 import { Capacitor } from '@capacitor/core';
 import { useEffect, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 import { LogOut, Settings, ShieldCheck, Trash2 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '@/contexts/AuthContext';
@@ -26,7 +27,8 @@ export default function NativeAccountActions() {
     pending.current = true;
     setClosing(true);
     try {
-      const closed = await signOut();
+      // 198: Inicio before the account goes. «Perfil» without a person sends to the sign-in screen, and on a slow phone it got there first.
+      const closed = await signOut(() => { if (mounted.current) flushSync(() => navigate('/', { replace: true })); });
       if (closed && mounted.current && (owner.current === null || owner.current === expectedOwner)) {
         navigate('/', { replace: true });
       }
