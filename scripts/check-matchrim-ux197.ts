@@ -118,7 +118,7 @@ askAiRim197('ana', 'otra'); same('a minute later it is only a draft', takeAsk197
 // Screens.
 const source = (file: string) => readFileSync(`src/${file}`, 'utf8');
 const scanner = source('components/wine-import/WineMenuScanner.tsx'), mine = source('pages/MyWines.tsx'), chat = source('components/NativeAiRimChat99.tsx');
-ok('78: a saved list says whose it is and hides the upload card', scanner.includes('Carta de {opened163.place.name}') && scanner.includes('aria-labelledby="wine-menu-upload-title" hidden={savedOnScreen197}') && scanner.includes('menuSignature197(said197) !== menuSignature197(opened163.wines'));
+ok('78: a saved list says whose it is and hides the upload card', scanner.includes('Carta de {opened163.place.name}') && scanner.includes('aria-labelledby="wine-menu-upload-title" hidden={savedOnScreen197}') && scanner.includes('signed198 !== menuSignature197(menu198.wines'));
 ok('77: no light warnings for a PDF', scanner.includes('rendered197.current === file'));
 ok('79: the wines of the other tab are hidden and the count follows', mine.includes('hidden={isNative && menusOpen163}') && mine.includes('onChanged={() => setMenusTurn197'));
 ok('83: twins across tabs, of this account only', mine.includes('all197?.owner === user?.id') && mine.includes('!shown.has(item.id)') && mine.includes('if (!twinOf191(mine, [other]))'));

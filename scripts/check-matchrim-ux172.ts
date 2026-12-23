@@ -31,7 +31,7 @@ test('a single bottle read with doubts in «Varias botellas» can be saved from 
 });
 test('each search result shows its estimated note, and the wine list opens the photos directly', () => {
   assert.match(src('components/NativeStoreSearch139.tsx'), /storeScore139\(profile, sensory\)/);
-  assert.match(src('components/NativeHome98.tsx'), /<NativeStoreSearch139 profile=\{profile\}/);
+  assert.match(src('components/NativeHome98.tsx'), /<NativeStoreSearch139 (?:browse )?profile=\{profile\}/);
   assert.match(src('components/wine-import/WineMenuScanner.tsx'), /isNative && <Button\s+onClick=\{\(\) => void openGallery168\(fileInputRef\.current\)\}/);
 });
 test('aiRIM keeps the question at the top when the answer arrives', () => {

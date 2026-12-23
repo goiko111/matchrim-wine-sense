@@ -17,14 +17,17 @@ same('zones', ['rioja', 'ribera', 'Ribera del Duero', 'rías baixas', 'borgoña'
 same('types and countries', ['rosado', 'vinos tintos', 'vino dulce', 'vino argentino', 'cava bueno', 'vinos de nueva zelanda', 'espumoso italiano'].map(label), ['Rosados', 'Tintos', 'Vinos dulces', 'Vinos de Argentina', 'Cava', 'Vinos de Nueva Zelanda', 'Espumosos de Italia']);
 same('two at once', ['blanco gallego', 'rosado de navarra', 'albariño rias baixas', 'rioja crianza', 'rioja gran reserva', 'tempranillo joven', 'moscatel dulce'].map(label), ['Blancos de Galicia', 'Rosados de Navarra', 'Albariño de Rías Baixas', 'Rioja crianza', 'Rioja gran reserva', 'Tempranillo joven', 'Moscatel dulce']);
 same('what is asked of the store', [ask('blanco de rueda'), ask('vino argentino'), ask('cencibel'), ask('rioja reserva')], [{ types: 'blanco', regions: 'Rueda' }, { countries: 'AR' }, { grapes: 'Tempranillo' }, { regions: 'Rioja', age: 'reserva' }]);
-same('names of wines and wineries stay names', ['muga', 'La Rioja Alta', 'blanco de blancos', 'viña ardanza', 'toro albalá', 'abel mendoza', 'marqués de riscal', 'ribera barato', 'reserva', 'tinto crianza', 'mar de frades', 'vino', 'rioja 2016', 'tinto con cuerpo', 'el coto', 'la mancha'].map(label),
-  [null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, 'La Mancha']);
+same('how someone who is starting asks', ['vino blanco seco', 'un tinto suave', 'tinto con cuerpo', 'blanco afrutado', 'rioja suave', 'vino suave', 'vino con mucho cuerpo', 'blanco dulce', 'vinos del bierzo', 'La Rioja', 'vino de eslovenia'].map(label),
+  ['Blancos secos', 'Tintos suaves', 'Tintos con cuerpo', 'Blancos afrutados', 'Rioja · suaves', 'Vinos suaves', 'Vinos con cuerpo', 'Blancos dulces', 'Bierzo', 'Rioja', 'Vinos de Eslovenia']);
+same('names of wines and wineries stay names', ['muga', 'La Rioja Alta', 'blanco de blancos', 'viña ardanza', 'toro albalá', 'abel mendoza', 'marqués de riscal', 'ribera barato', 'reserva', 'tinto crianza', 'mar de frades', 'vino', 'rioja 2016', 'suave', 'fresco', 'el coto', 'gran feudo', 'dulce eva', 'pata negra', 'la mancha'].map(label),
+  [null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, 'La Mancha']);
 const wine = (id: number, name: string, winery: string, type: string, power: number, region = 'Rioja') => ({ id, name, winery, type, region, country: 'ES', vintage: null, subname: null, slugname: 'x', photo: 'https://app.winerim.com/x.png', grapes: [], tastingAttributes: { power, acidity: 3, sweetness: 1, tannin: type === 'tinto' ? 3 : 0, fruity: 3 } }) as unknown as PublicGlobalRow103;
 const rows = [wine(1, 'Uno Crianza', 'A', 'tinto', 1), wine(2, 'Dos Reserva', 'A', 'tinto', 4), wine(3, 'Tres Gran Reserva', 'B', 'tinto', 4), wine(4, 'Cuatro Magnum', 'C', 'tinto', 4), wine(5, 'Cinco Blanco', 'D', 'blanco', 4), wine(6, 'Seis Vermut', 'E', 'tinto', 4)];
 const palate = { potente: 4, acidez: 3, dulce: 1, tanico: 3, afrutado: 3 } as never, chosen = (query: string, profile: never | null = palate) => chooseBrowse198(rows, browseAsk198(query)!, profile).map(row => row.id);
 same('the ones that suit the person, one of each winery first; no magnum, no vermouth', chosen('rioja'), [2, 3, 5, 1]);
 same('without a palate, the best known first', chosen('rioja', null), [1, 3, 5, 2]);
 same('a reserva is not a gran reserva', [chosen('rioja reserva'), chosen('rioja gran reserva'), chosen('rioja crianza')], [[2], [3], [1]]);
+same('by what the store says of the taste', [chosen('rioja suave'), chosen('vino con cuerpo').slice().sort()], [[1], [2, 3, 5]]);
 const search = readFileSync('src/components/NativeStoreSearch139.tsx', 'utf8'), home = readFileSync('src/components/NativeHome98.tsx', 'utf8');
 ok('91: the search of Home looks for kinds of wine', home.includes('<NativeStoreSearch139 browse') && search.includes('data-testid="search-kind198"') && search.includes('browseIdeas198()'));
 

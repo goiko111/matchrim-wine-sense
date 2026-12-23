@@ -44,7 +44,7 @@ console.log(`check-matchrim-ux175: ${n}/5`);
   assert.match(page, /'Corregido por ti\. Cambiar' : '¿No es esto\? Corregir'/);
   assert.match(page, /function=wine-for-dish&dish=\$\{encodeURIComponent\(fixed176\)\}/);
   assert.match(page, /corrected176\[index\] \? \{ \.\.\.dish, nombre: corrected176\[index\]/);
-  assert.match(page, /useEffect\(\(\) => \{ setCorrected176\(\{\}\); setEditing176\(null\); setRemoved178\(new Set\(\)\); setRedone179\(\{\}\); redoRun179\.current \+= 1; \}, \[result\]\)/);
+  assert.match(page, /setCorrected176\(kept\?\.corrected \?\? \{\}\); setRemoved178\(new Set\(kept\?\.removed \?\? \[\]\)\);\s+setRedone179\([^\n]+\}, \[result\]\)/);
   console.log('  ok a dish can be corrected and the correction travels on');
 }
 
