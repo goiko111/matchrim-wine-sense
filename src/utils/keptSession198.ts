@@ -13,6 +13,11 @@ export const forgetSession198 = (key: string) => { for (const name of [key, `${k
  *  waits for them. The library says «signed out» twice when a renewal is refused: only the person's own tap erases. */
 export const sessionEnd198 = (event: string, signedIn: boolean, leaving: boolean, account: string | null) => ({ left: event === 'SIGNED_OUT' && !signedIn && leaving, ended: !signedIn && !leaving && account !== null });
 export const offline198 = () => typeof navigator !== 'undefined' && navigator.onLine === false;
+/** Until the network is back, or the app is on screen again with it; `ms` at most. */
+const network198 = (ms: number) => new Promise<void>(done => {
+  const end = () => { clearTimeout(timer); globalThis.removeEventListener?.('online', end); globalThis.document?.removeEventListener('visibilitychange', look); done(); };
+  const look = () => { if (!offline198()) end(); }, timer = setTimeout(end, ms);
+  globalThis.addEventListener?.('online', end); globalThis.document?.addEventListener('visibilitychange', look); });
 /** Each renewal brings another copy of the same person: the screens do not have to be read again for it. */
 export const sameUser198 = (a: User | null, b: User | null) => a === b || Boolean(a && b && a.id === b.id && a.updated_at === b.updated_at
   && a.email === b.email && JSON.stringify(a.user_metadata ?? {}) === JSON.stringify(b.user_metadata ?? {}));
@@ -23,5 +28,7 @@ export const signedFetch198 = (publicKey: string, key: string, send: typeof fetc
   if (/\/auth\/v1\/logout/.test(url)) { // eight seconds at most: a late answer would close the session of whoever signs in next
     const stop = new AbortController(), timer = setTimeout(() => stop.abort(new TypeError('Load failed')), 8000);
     return send(input, { ...init, signal: stop.signal }).finally(() => clearTimeout(timer)); }
+  if (/\/auth\/v1\/token\?grant_type=refresh_token/.test(url)) { // the library tries again later and later, up to thirteen seconds: with the network back it goes at once
+    try { return await send(input, init); } catch (error) { if (!offline198()) throw error; await network198(12_000); if (offline198()) throw error; return send(input, init); } }
   if (/\/(?:rest|functions)\/v1\//.test(url) && new Headers(init?.headers).get('Authorization') === `Bearer ${publicKey}` && keptSession198(key)) throw new TypeError('Load failed');
   return send(input, init); };

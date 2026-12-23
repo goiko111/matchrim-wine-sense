@@ -473,3 +473,9 @@ Una tercera lectura independiente, antes de probar nada en el simulador, encontr
   al cortarse. Antes de guardarlas se mira cuáles están ya en Mis vinos, y se dice («2 vinos guardados en Por probar. Otro ya lo tenías
   en casa»). Si no se puede mirar, no se envía nada y la lista sigue como estaba (`beforeSaving198`).
 
+Lo que enseñó el simulador:
+
+- El aviso «Tu sesión ha caducado» salía otra vez en cada pantalla. Sale una vez.
+- **118.** Al volver la red, la renovación de la sesión tardaba entre 4 y 10 s, porque la biblioteca va espaciando los reintentos.
+  Ahora espera al aviso de red y sale en menos de una décima de segundo; la lista se actualiza sola en ese momento.
+
