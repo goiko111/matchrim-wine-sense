@@ -1113,7 +1113,7 @@ const WineMenuScannerSession = ({
     // 141: which photo of the list this read is, whether its rows replace the ones that photo already gave (a
     // retry of its unread parts) and whether the caller announces the result itself. A new list starts from page 0.
     const { page: page141, replacePage: replacePage141, quiet: quiet141 } = run141.current;
-    if (isNative && !append && readMode !== 'failed-regions') { reset141(); if (!isMatchrimFixtureQaEnabled) void dropFiles198('menu-unread', owner198.current); }
+    if (isNative && !append && readMode !== 'failed-regions') reset141();
     pageCount141.current = Math.max(pageCount141.current, page141 + 1);
     // Mantener el loader activo durante todo el proceso real
     setLoading(true);
@@ -1406,7 +1406,7 @@ const WineMenuScannerSession = ({
         console.info('matchrim.menu_scan.metrics', JSON.stringify(metrics));
       }
       outcome198.current = controller.signal.aborted ? 'cancelled' : tooBlurred198 ? 'blurred' : outcome;
-      if (isNative && outcome === 'completed' && !driving141.current && !isMatchrimFixtureQaEnabled) { void dropFiles198('menu-photos', owner198.current); if (append && !replacePage141) setBlurred198(count => Math.max(0, count - 1)); }
+      if (isNative && outcome === 'completed' && !driving141.current && !isMatchrimFixtureQaEnabled) { void dropFiles198('menu-photos', owner198.current); if (append && !replacePage141) setBlurred198(count => Math.max(0, count - 1)); else if (!append) void dropFiles198('menu-unread', owner198.current); }
       if (scanAbortRef.current === controller) setLoading(false);
       if (isNative && scanAbortRef.current === controller && !driving141.current) setMissing141(pendingPages141());
     }
@@ -1449,11 +1449,11 @@ const WineMenuScannerSession = ({
       await new Promise(resolve => window.setTimeout(resolve, 80));
       if (stopped141(generation)) return;
       const total = wines141.current.length, added = total - before;
-      setUnread198(unread); setBlurred198(total ? blurred : 0); trayReading198.current = false;
+      setUnread198(unread); setBlurred198(count => total ? (append ? count : 0) + blurred : 0); trayReading198.current = false;
       if (!isMatchrimFixtureQaEnabled) { // with nothing read they go back to the tray; with something, they come back with the list
         void (unread.length && !total ? keepFiles198('menu-photos', owner198.current, unread) : dropFiles198('menu-photos', owner198.current));
-        void (unread.length && total ? keepFiles198('menu-unread', owner198.current, unread) : dropFiles198('menu-unread', owner198.current)); }
-      if (append && added === 0 && unread.length === files.length) return; // it has just been said that it could not be read
+        if (total) void (unread.length ? keepFiles198('menu-unread', owner198.current, unread) : dropFiles198('menu-unread', owner198.current)); }
+      if (append && added === 0 && unread.length + blurred === files.length) return; // it has just been said that it could not be read
       if (!total) setScanFeedback(current => current ?? 'No he encontrado vinos claros en las fotos. Prueba con una foto más cercana o con una sección más pequeña de la carta.');
       else detectionNoticeRef.current.id = toast.success(append ? added > 0 ? `${added} ${added === 1 ? 'vino añadido' : 'vinos añadidos'} a la lista` : 'Esa página no añade vinos nuevos'
         : `${total} ${total === 1 ? 'vino leído' : 'vinos leídos'} en la carta`);

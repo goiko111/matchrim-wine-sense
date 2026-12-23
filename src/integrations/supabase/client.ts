@@ -2,7 +2,7 @@
 import { createClient } from '@supabase/supabase-js';
 import { Capacitor } from '@capacitor/core';
 import type { Database } from './types';
-import { sessionKey198, signedFetch198 } from '@/utils/keptSession198';
+import { sessionKey198, signedFetch198, soon198 } from '@/utils/keptSession198';
 
 const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL;
 const SUPABASE_PUBLISHABLE_KEY = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
@@ -24,3 +24,4 @@ export const supabase = createClient<Database>(SUPABASE_URL, SUPABASE_PUBLISHABL
   // 198 (iOS): a signed-in person's request never goes out as nobody's while the session waits to be renewed.
   ...(Capacitor.isNativePlatform() ? { global: { fetch: signedFetch198(SUPABASE_PUBLISHABLE_KEY, sessionKey198(SUPABASE_URL)) } } : {}),
 });
+if (Capacitor.isNativePlatform()) supabase.auth.getSession = soon198(supabase.auth.getSession.bind(supabase.auth), { data: { session: null }, error: null }, sessionKey198(SUPABASE_URL));

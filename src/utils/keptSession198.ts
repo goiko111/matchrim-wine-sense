@@ -21,6 +21,9 @@ const network198 = (ms: number) => new Promise<void>(done => {
 /** Each renewal brings another copy of the same person: the screens do not have to be read again for it. */
 export const sameUser198 = (a: User | null, b: User | null) => a === b || Boolean(a && b && a.id === b.id && a.updated_at === b.updated_at
   && a.email === b.email && JSON.stringify(a.user_metadata ?? {}) === JSON.stringify(b.user_metadata ?? {}));
+/** Whoever asks for the session waits for the renewal, half a minute without network. Two seconds, and it counts as «no network». */
+export const soon198 = <T,>(ask: () => Promise<T>, none: T, key: string, ms = 2000) => (): Promise<T> => { const kept = offline198() ? keptSession198(key) : null;
+  return !kept || (kept.expires_at ?? 0) * 1000 - Date.now() > 90_000 ? ask() : Promise.race([ask(), new Promise<T>(done => { setTimeout(() => done(none), ms); })]); };
 /** With the session still to be renewed the library signs with the public key: the server answers «no rows» to somebody who
  *  has them, and the app believed it. Such a request counts as «no network» and is not sent. */
 export const signedFetch198 = (publicKey: string, key: string, send: typeof fetch = (input, init) => fetch(input, init)): typeof fetch => async (input, init) => {

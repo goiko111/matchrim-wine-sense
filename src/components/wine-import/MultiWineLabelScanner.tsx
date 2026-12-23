@@ -609,7 +609,7 @@ const MultiWineLabelScannerSession = ({ onExtractComplete }: MultiWineLabelScann
   const startScan = async (file: File) => {
     if (savingRef.current) return;
     saveLifetime.current.generation += 1;
-    batchRef.current = null;
+    batchRef.current = null; closeAfterSave146.current = false;
     setSaveResults([]);
     setBatchLocked(false);
     const scanStartedAt = globalThis.performance.now();
@@ -893,7 +893,7 @@ const MultiWineLabelScannerSession = ({ onExtractComplete }: MultiWineLabelScann
   const resetScan = () => {
     if (savingRef.current) return;
     saveLifetime.current.generation += 1;
-    batchRef.current = null;
+    batchRef.current = null; closeAfterSave146.current = false;
     setSaveResults([]);
     setSavedOne158({});
     setBatchLocked(false);
@@ -1209,7 +1209,7 @@ const MultiWineLabelScannerSession = ({ onExtractComplete }: MultiWineLabelScann
         .then(({ data, error }) => error ? null : data as Mine198[], () => null); window.clearTimeout(timer);
       if (!isCurrent()) return;
       if (!mine) { // nothing has been sent: the list can be corrected and saved again
-        savingRef.current = false; setSaving(false); const begun = batch.results.some(Boolean); if (!begun) { batchRef.current = null; setBatchLocked(false); }
+        savingRef.current = false; setSaving(false); closeAfterSave146.current = false; const begun = batch.results.some(Boolean); if (!begun) { batchRef.current = null; setBatchLocked(false); }
         toast.error(begun ? 'No hemos podido comprobar lo que falta. Prueba otra vez cuando tengas conexión.' : 'Todavía no se ha guardado: no hay conexión. Prueba otra vez en un momento.'); return; }
       const before = beforeSaving198(batch, mine, user.id); batch.had198 = batch.wines.map((_, index) => batch.had198?.[index] ?? before.had[index]);
       batch.results.splice(0, batch.results.length, ...before.results); setSaveResults([...batch.results]);
@@ -1779,7 +1779,7 @@ const MultiWineLabelScannerSession = ({ onExtractComplete }: MultiWineLabelScann
                   <div role="alert" className="border-l-4 border-amber-600 bg-amber-50 p-3 text-sm leading-6 text-amber-950">
                     {saveFailure.status === 'rejected'
                       ? `${saveResults.filter(result => result?.status === 'rejected').length === 1 ? 'Una referencia no se pudo guardar' : 'Algunas referencias no se pudieron guardar'}: sus datos no son válidos. El resto del lote se ha guardado; puedes reintentar las pendientes sin repetir las guardadas.`
-                      : looksFirst198 ? 'Se ha cortado la conexión y no sabemos si uno de los vinos se ha guardado. Vuelve a intentarlo: antes de guardarlo miramos si ya está.'
+                      : looksFirst198 ? 'No sabemos si uno de los vinos se ha guardado. Vuelve a intentarlo: antes de guardarlo miramos si ya está.'
                       : 'No podemos confirmar el guardado de una referencia. Puede haberse guardado. Revisa tu Bodega antes de volver a escanear; no repetiremos esta inserción.'}
                   </div>
                 )}

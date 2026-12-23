@@ -479,3 +479,9 @@ Lo que enseñó el simulador:
 - **118.** Al volver la red, la renovación de la sesión tardaba entre 4 y 10 s, porque la biblioteca va espaciando los reintentos.
   Ahora espera al aviso de red y sale en menos de una décima de segundo; la lista se actualiza sola en ese momento.
 
+Una cuarta lectura, solo de estos arreglos, no encontró nada en la sesión ni al cambiar de cuenta, y sí seis cosas más pequeñas:
+«Todavía no se ha guardado» dejaba puesto el cierre automático para el siguiente escaneo; dos entradas del mismo vino en una foto
+podían quedarse en una al reintentar; sin red, algunas pantallas seguían medio minuto con la rueda (ahora dos segundos, `soon198`);
+un intento fallido con otra carta borraba la foto pendiente de la anterior; al releer una foto se quitaba el aviso de la desenfocada; y
+se culpaba a la conexión de fallos que no lo eran.
+

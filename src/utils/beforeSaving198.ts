@@ -7,7 +7,7 @@ export type Place198 = 'wishlist' | 'tasted' | 'collection';
 export type Mine198 = { id: string; name: string; producer: string | null; vintage: number | null; status: string | null; rating: string | null };
 /** `mine`: null when it could not be asked. Then nothing is sent: what may already be there would be repeated. */
 export const beforeSaving198 = (batch: Pick<LabelSaveBatch, 'wines' | 'results'>, mine: readonly Mine198[], ownerId: string): { results: LabelSaveBatch['results']; had: Array<Place198 | undefined> } => {
-  const had: Array<Place198 | undefined> = [], taken = new Set<string>();
+  const had: Array<Place198 | undefined> = [], taken = new Set<string>(batch.results.flatMap(result => result?.status === 'saved' ? [result.rowId] : []));
   const results = batch.wines.map((wine, index): LabelSaveBatch['results'][number] => { const before = batch.results[index]; if (before?.status === 'saved') return before;
     const row = sameSaved196(mine.filter(item => item.name === wine.nombre && !taken.has(item.id)), { producer: wine.productor, vintage: wine.anada });
     // One that was not known to be saved, and is not there, is still to be saved.
