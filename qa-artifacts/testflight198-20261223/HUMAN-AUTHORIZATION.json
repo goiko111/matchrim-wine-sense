@@ -1,0 +1,29 @@
+{
+  "build": 198,
+  "sourceCommit": "5c19571fe341f845cd1e841f1eafe0caf943c6be",
+  "privateBetaOnly": true,
+  "humanExplicitUpload": true,
+  "knownLimitationsAccepted": true,
+  "exactHumanReply": "Sí, sin preguntar",
+  "questionAnswered": "«¿Subo las builds de Matchrim a TestFlight sin preguntarte cuando pasen las pruebas («Sí, sin preguntar») o prefieres que te pregunte cada una («Pregúntame cada build»)?» — the message before it said that with a yes to both things (uploading builds and deploying server functions without asking once the checks pass) builds would be uploaded when their QA finished, with a notice afterwards.",
+  "humanRequestDate": "2026-12-10",
+  "standingAuthorization": "Autonomy level 2 chosen by the owner on 2026-12-10 and confirmed in this session with the reply quoted above: Matchrim builds go to TestFlight without asking once the checks pass, with a notice afterwards. On 2026-12-23, after installing the 196, the owner wrote: «ya puedes revisar la 196 en mi movil / si tuvieras que trabajar hasta las 16 h sin parar que harías?». That message does not mention the 198: its upload rests on the standing authorization.",
+  "acceptanceBasis": "candidate198-r1 (5c19571) passed prepare, compile, native QA (r428, r429, r430, r431) and the signed archive198-r1. On the signed binary in the simulator the 45 batteries at the normal text size passed (the sign-in step of ux162 deletes the session by hand, which the app now tells as an ended session: that test was adapted). At the largest text size the batteries finished so far passed every step except the width of My wines described in the known limitations. check-matchrim-ux198 (135 assertions), check-matchrim-ux197 (73 assertions) and check-matchrim-restaurant-dedup93. Six independent readings of the change; every finding fixed. Full repository sweep: no new failure.",
+  "productChangeFrom197": "Searching without knowing a name, and what the person corrects is remembered. The search understands zones, countries, grapes, kinds and how the wine should be (light, dry, fruity, full-bodied): it answers with wines of that kind from Winerim, one per winery, those that suit the person first; an unknown word is still a name. A saved wine list saves its corrections by itself; the last list, menu or dish read waits a day on the phone with its corrections. In food and wine, reading a page again keeps what was corrected and what was taken off, which can be put back. A saved wine can be corrected whole (name, winery, vintage, kind, zone, country, grapes, or copied from Winerim), and a Winerim sheet that is not of that wine can be taken away: it stops counting for the estimate and for the profile. Correcting only the vintage of a label no longer clears its zone and grapes. Nothing written is lost and slips can be undone: a note is saved on closing the sheet and waits if there is no network; the last bottle, a rating given by mistake and an erased conversation can be undone from the notice; the number of bottles can be changed; the question before deleting says which wine and what is lost. My wines opens with the last list kept on the phone and shows it without network, read only. A taste test left half done goes on where it was, and one finished without network can be saved again. Without network the person is still signed in: an hour after the last use the app opened as if nobody had signed in; now it opens with what it had, renews the session as soon as the network is back, and only the person's own sign-out erases what the phone keeps. If the session ends by itself it says so once and everything is there after signing in again. Signing out works without network. A photo cut half-way (phone locked, a call, no signal) is read again by itself or kept to read later; photos taken and not yet read, a shelf of bottles and the last pairings survive another tab or a reload; a blurred photo is told apart. With the camera permission refused the app says so and opens Settings or the gallery. Saving several bottles at once does not repeat the ones the person already had. A wine of a list read wrong is corrected in its own sheet (name, winery, year, kind, zone, price). Food and wine has two sides that do not mix: at home (the dish is written and the app chooses among one's own bottles, with how many are left and the same personal number as in My wines) and in a restaurant (as always; the dish can also be written instead of photographing the menu).",
+  "limits": [
+    "No web publication",
+    "No additional paid calls or budget",
+    "No claim that upload receipt proves installability",
+    "Internal/private TestFlight only; no external review submission"
+  ],
+  "knownLimitations": [
+    "At the largest accessibility text size My wines is 8 points wider than the screen while the card to go back to the bottles just read is shown (and 1 point in one view of the last reading); nothing is hidden",
+    "The changes of the 197 and the 198 were seen only in the simulator; the 196 was reviewed on the owner's iPhone on 2026-12-23",
+    "The first search of a zone or kind takes 5 to 8 seconds in the public store; afterwards it is kept on the phone",
+    "The searches by taste depend on Winerim having the tasting data of the wine",
+    "The answers of aiRIM with the person's own wines were not checked with the real model (no paid calls)",
+    "Reading a page again and choosing among the wines at home were checked with the simulated reader, not with the real one (no paid calls); the server's own parser accepts the request",
+    "With the tannin-not-applicable rule (decision 145) whites, rosés and sparkling score high for people who rejected them; product decision pending",
+    "Checks that already failed before still fail"
+  ]
+}
