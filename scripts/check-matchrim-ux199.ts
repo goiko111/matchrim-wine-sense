@@ -33,8 +33,9 @@ const OWNER = '00000000-0000-4000-8000-00000000a133';
   for (const key of [...copies, ...mine]) store.setItem(key, 'x');
   const at = Date.UTC(2026, 11, 23, 12), lists = ['matchrim.home192.v1', `matchrim.cellar198.${OWNER}.tasted`], fill = () => { for (const key of [...copies, ...mine]) store.setItem(key, 'x'); };
   ok('121: the first failure is healed', heal199(false, at)); same('121: the lists stay: without network they are all there is', keys(store.box).sort(), [...mine, ...lists].sort());
-  ok('121: if it fails again they go too', heal199(false, at + 3_000)); same('121: and nothing of the person does', keys(store.box).sort(), [...mine].sort()); same('121: a third one is told', heal199(false, at + 6_000), false);
+  same('121: if it fails again it is told', heal199(false, at + 3_000), false); same('121: the lists go then, and nothing of the person does', keys(store.box).sort(), [...mine].sort());
   fill(); ok('121: later it is tried again', heal199(false, at + 70_000)); same('121: without network the lists never go', [heal199(true, at + 73_000), lists.every(key => store.getItem(key))], [false, true]);
+  for (const key of copies) store.removeItem(key); for (const key of lists) store.setItem(key, 'x'); same('121: with only the lists kept, without network nothing is dropped', [heal199(true, at + 200_000), lists.every(key => store.getItem(key))], [false, true]); ok('121: with network they are what goes first', heal199(false, at + 201_000));
   fill(); ok('121: a clock set back does not lock it', heal199(false, at - 5_000)); same('121: with nothing left to drop it is told at once', [dropCopies199(), dropCopies199(true), heal199(false, at + 900_000)], [0, 2, false]); store.clear(); }
 
 // 122: the five megabytes of the phone.
