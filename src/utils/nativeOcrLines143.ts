@@ -67,4 +67,8 @@ export const createPageLines143 = (transport: PageLinesTransport143 | null, make
     } catch { return null; }
   };
 
-export const readPageLines143 = (image: string): Promise<PageLines143 | null> => createPageLines143(available() ? native : null)(image);
+// 197: the phone reads one page at a time and refuses a second one meanwhile. When the server answered before the quick
+// view had finished its reading, the one that places the numbers and finds the missing prices was refused and lost.
+let turn197: Promise<unknown> = Promise.resolve();
+export const inTurn197 = <T,>(work: () => Promise<T>): Promise<T> => { const mine = turn197.then(work, work); turn197 = mine.catch(() => undefined); return mine; };
+export const readPageLines143 = (image: string): Promise<PageLines143 | null> => inTurn197(() => createPageLines143(available() ? native : null)(image));

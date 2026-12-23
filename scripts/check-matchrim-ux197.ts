@@ -2,11 +2,12 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { matchMenuPositions143, type OcrLine143 } from '../src/utils/menuPositions143';
+import { inTurn197 } from '../src/utils/nativeOcrLines143';
 import { devicePrices197, lacksPrice197, rowPrices197, withDevicePrice197 } from '../src/utils/devicePrices197';
 import { menuName197, isMenuNote197 } from '../src/utils/menuName197';
 import { quickMenuLines145 } from '../src/utils/quickMenu145';
 import { askedName197 } from '../src/utils/searchWines193';
-import { asksOwnWines197, namedWines197, ownLine197, ownWinesText197, sentence197, type OwnWine197 } from '../src/utils/ownWines197';
+import { asksOwnWines197, namedWines197, ownAnswerOf197, rememberOwnAnswer197, ownLine197, ownWinesText197, sentence197, type OwnWine197 } from '../src/utils/ownWines197';
 import { answerPicks197, choosesWine197, recommendedGrapes197 } from '../src/utils/answerPicks197';
 import { askAiRim197, takeAsk197 } from '../src/utils/airimDraft194';
 import { rememberPicks172 } from '../src/utils/airimPicks172';
@@ -32,9 +33,21 @@ const other = page().map(line => line.text === '2290' ? { ...line, box: { ...lin
 const one: OcrLine143[] = ['Muga Crianza 2019 ...... 28,50 €', 'Viña Ardanza ...... 39,00 €', 'Pintia ...... 72,00 €', 'Luis Cañas Crianza ...... 24,00 €', 'Marqués de Vargas 2018'].map((text, row) => ({ text, box: { x: 0.1, y: 0.1 + row * 0.05, width: 0.8, height: 0.02 } }));
 const oneRows = [['Muga Crianza', 28.5], ['Viña Ardanza', 39], ['Pintia', 72], ['Luis Cañas Crianza', null], ['Marqués de Vargas', null]].map(([nombre, price]) => ({ nombre: nombre as string, precio: price as number | null, precios: price ? { copa: null, botella: price as number, llevar: null } : null, moneda: price ? 'EUR' : null, servicio: null, campos_inferidos: [] as string[] }));
 same('one column: a bottle price, and a year is never a price', read(one, oneRows as never), [null, null, null, { botella: 24 }, null]);
+// A list that does not say which format its price is: a number of the name is not a price.
+const loose = (text: string, y: number, price: string | null): OcrLine143[] => [{ text, box: { x: 0.1, y, width: 0.011 * text.length, height: 0.018 } }, ...(price ? [{ text: price, box: { x: 0.85, y, width: 0.05, height: 0.018 } }] : [])];
+const bare = [...loose('Finca Alta', 0.1, '32'), ...loose('Viña Ardanza', 0.15, '39'), ...loose('Pago Bueno', 0.2, '41'), ...loose('Joel Gott 815', 0.25, '65'), ...loose('Bodega Numanthia 1010', 0.3, null)];
+const bareRows = [['Finca Alta', 32], ['Viña Ardanza', 39], ['Pago Bueno', 41], ['Joel Gott 815', null], ['Bodega Numanthia 1010', null]].map(([nombre, price]) => ({ nombre: nombre as string, precio: price as number | null, precios: null, moneda: null, servicio: null, campos_inferidos: [] as string[] }));
+same('the number of a name is not its price', read(bare, bareRows as never), [null, null, null, { single: 65 }, null]);
+const joined = page().flatMap(line => line.text === '410' ? [] : line.text.startsWith('Primitivo') ? [{ text: `${line.text} 410`, box: { ...line.box, width: 0.70 } }] : [line]);
+same('the glass read at the end of the name and the bottle apart', read(joined)[7], { copa: 410, botella: 1990 });
 const filled = withDevicePrice197(wine(6, false), { copa: 470, botella: 2290 }, null);
 same('the line keeps both prices and its format is no longer a guess', [filled.precio, filled.precios, filled.servicio, filled.campos_inferidos], [2290, { copa: 470, botella: 2290, llevar: null }, 'ambos', []]);
 ok('a price typed by hand is never touched', !lacksPrice197({ precio: null, precio_origen: 'manual' }) && !lacksPrice197({ precio: null, precio_manual_pendiente: true }) && lacksPrice197({ precio: null }));
+
+// Two readings at once: the second waits for the first, also when the first fails.
+const turns: string[] = []; const slow = (name: string, ms: number, fail = false) => () => new Promise<string>((resolve, reject) => { turns.push(`+${name}`); setTimeout(() => { turns.push(`-${name}`); if (fail) reject(new Error('x')); else resolve(name); }, ms); });
+const results = await Promise.allSettled([inTurn197(slow('a', 40, true)), inTurn197(slow('b', 5)), inTurn197(slow('c', 5))]);
+same('the readings of the phone go one after another', [turns, results.map(item => item.status)], [['+a', '-a', '+b', '-b', '+c', '-c'], ['rejected', 'fulfilled', 'fulfilled']]);
 
 // 76 and 77: the brand of a line named only by its grape, and the notes at the foot.
 same('the winery completes the grape', menuName197({ nombre: 'Cabernet Sauvignon', productor: 'Joel Gott', texto_fuente: null }), 'Cabernet Sauvignon, Joel Gott');
@@ -53,6 +66,7 @@ ok('a vermouth by its short name is not proposed', isNonWineIdentity('VRMT Roble
 for (const question of ['Tengo cordero para cenar. ¿Cuál de mis botellas de casa abro hoy?', '¿Qué abro esta noche?', '¿Qué vino de mi bodega va con pescado?', 'De los vinos que tengo en casa, ¿cuál va con queso?', '¿Cuál de mis vinos es mejor?', '¿Qué tienen en común los vinos que me han gustado?', 'de los que tengo por probar, cuál compro', '¿Abro mis blancos ya?', '¿Qué botella descorcho?']) ok(question, asksOwnWines197(question));
 for (const question of ['¿Qué vino pido con un entrecot?', 'Quiero un blanco por menos de 25 €', '¿Qué es un tanino?', '¿Qué vinos tiene Muga?', '¿Cuánto dura una botella abierta?', '¿Qué bodega me recomiendas visitar?', 'Mi mujer quiere un rosado']) ok(`no: ${question}`, !asksOwnWines197(question));
 const own = (id: string, name: string, extra: Partial<OwnWine197> = {}): OwnWine197 => ({ id, name, producer: null, vintage: null, region: null, grape_varieties: null, rating: null, status: 'collection', quantity: 1, ...extra });
+const kept197 = { id: 'assistant-1', wines: [own('a', 'PSI')] }; rememberOwnAnswer197('ana', kept197); same('the wines under the last answer are kept, for their owner', [ownAnswerOf197('ana'), ownAnswerOf197('luis')], [kept197, null]); rememberOwnAnswer197('ana', null);
 const cellar = [own('a', 'PSI', { vintage: 2023, producer: 'Dominio de Pingus', region: 'Ribera del Duero', rating: 'love', quantity: 2 }), own('b', 'Muga Reserva', { vintage: 2019, rating: 'not_for_me' }), own('c', 'Muga', { status: 'tasted', quantity: 0, rating: 'ok' }), own('d', 'Mar de Frades', { status: 'wishlist', quantity: 0 })];
 const told = ownWinesText197(cellar, new Map([['a', 'Bébelo entre 2026 y 2034.']]));
 ok('bottles first, the loved one at the top', /En casa ahora:\n- PSI 2023; Dominio de Pingus; Ribera del Duero;[^\n]*2 botellas; le encantó; Bébelo entre 2026 y 2034\n- Muga Reserva 2019/.test(told));
@@ -92,7 +106,7 @@ const scanner = source('components/wine-import/WineMenuScanner.tsx'), mine = sou
 ok('78: a saved list says whose it is and hides the upload card', scanner.includes('Carta de {opened163.place.name}') && scanner.includes('aria-labelledby="wine-menu-upload-title" hidden={savedOnScreen197}') && scanner.includes('menuSignature197(scannedWines) !== menuSignature197(opened163.wines'));
 ok('77: no light warnings for a PDF', scanner.includes('rendered197.current === file'));
 ok('79: the wines of the other tab are hidden and the count follows', mine.includes('hidden={isNative && menusOpen163}') && mine.includes('onChanged={() => setMenusTurn197'));
-ok('83: twins across tabs, of this account only', mine.includes('all197?.owner === user?.id'));
+ok('83: twins across tabs, of this account only', mine.includes('all197?.owner === user?.id') && mine.includes('!shown.has(item.id)') && mine.includes('if (!twinOf191(mine, [other]))'));
 ok('72: it is said in the privacy panel', chat.includes('Si me preguntas por tus vinos, miro tu lista de Mis vinos') && chat.includes('Tus notas, no.'));
 ok('80 and 81: search key closes the keyboard; no keyboard over results already there', /event\.key === 'Enter'/.test(source('components/NativeStoreSearch139.tsx')) && source('components/NativeStoreSearch139.tsx').includes('arrived197.current) return'));
 ok('87: a place can be removed', source('components/NativeWherePanel162.tsx').includes('Quitar el sitio, el precio y el día'));

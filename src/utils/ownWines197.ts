@@ -46,3 +46,7 @@ const SHOWN = { love: 'Te encantó', ok: 'Te pareció correcto', not_for_me: 'No
 export const ownLine197 = (wine: OwnWine197): string => { const count = ownBottles197(wine); return [wine.producer, count > 0 ? `${count} ${count === 1 ? 'botella' : 'botellas'} en casa` : '', wine.rating ? SHOWN[wine.rating] : 'Sin valorar'].filter(Boolean).join(' · '); };
 /** «Albariño y godello», with the first letter in capitals. */
 export const sentence197 = (names: readonly string[]): string => { const text = names.map(name => name.toLowerCase()).join(' y ').replace(/ y (?=h?i)/, ' e '); return text.charAt(0).toUpperCase() + text.slice(1); };
+// The conversation is kept while the app is open, and the wines under its last answer with it: opening one and coming back lost them.
+let answered: { ownerId: string | null; answer: { id: string; wines: OwnWine197[] } } | null = null;
+export const rememberOwnAnswer197 = (ownerId: string | null, answer: { id: string; wines: OwnWine197[] } | null) => { answered = answer && { ownerId, answer }; };
+export const ownAnswerOf197 = (ownerId: string | null) => answered?.ownerId === ownerId ? answered.answer : null;

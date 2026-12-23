@@ -8,7 +8,8 @@ export type RowPrices197 = { copa: number | null; botella: number | null; single
 /** What was found for a wine without a price. `single`: the only figure of its line, on a list that does not say which format it is. */
 export type FoundPrices197 = { copa?: number; botella?: number; single?: number };
 /** `year`: a figure alone that may be a vintage («1990»): it counts only in line with a column of prices. */
-type Cell = { value: number; x: number; year?: boolean };
+/** `inline`: read at the end of the wine's own words. `money`: written as money (a currency or cents). */
+type Cell = { value: number; x: number; year?: boolean; inline?: boolean; money?: boolean };
 const FIGURE = /^[^\p{L}\d]*(\d{1,3}(?:[.\s]\d{3})+|\d{1,5})(?:[.,](\d{1,2}))?\s*(?:€|\$|£|eur(?:os?)?)?[^\p{L}\d]*$/iu;
 const valueOf = (whole: string, cents: string | undefined) => Number(`${whole.replace(/[.\s]/g, '')}.${cents ?? '0'}`);
 const yearly = (value: number, bare: boolean) => bare && value >= 1900 && value <= 2039;
@@ -17,7 +18,7 @@ const plausible = (value: number) => Number.isFinite(value) && value >= 2 && val
 const trailing = (line: OcrLine143): Cell[] => { const cells: Cell[] = []; let text = line.text.trimEnd(); const letter = line.box.width / Math.max(1, line.text.length);
   while (cells.length < 2) { const match = /(?:^|[\s.·…_|/–—-])(\d{1,5})(?:[.,](\d{1,2}))?\s*(?:€|\$|£|eur(?:os?)?)?$/iu.exec(text); if (!match) break;
     const value = valueOf(match[1], match[2]); if (!plausible(value) || yearly(value, !match[2] && !/[€$£]|eur/i.test(match[0]))) break;
-    cells.unshift({ value, x: line.box.x + (text.length - match[0].length / 2) * letter }); text = text.slice(0, match.index).trimEnd(); }
+    cells.unshift({ value, x: line.box.x + (text.length - match[0].trim().length / 2) * letter, inline: true, money: Boolean(match[2]) || /[€$£]|eur/i.test(match[0]) }); text = text.slice(0, match.index).trimEnd(); }
   return cells; };
 const same = (a: number, b: number) => Math.abs(a - b) < 0.005;
 const middle = (values: number[]) => { const sorted = [...values].sort((a, b) => a - b); return sorted[Math.floor(sorted.length / 2)]; };
@@ -32,19 +33,21 @@ export const devicePrices197 = (lines: ReadonlyArray<OcrLine143>, places: Readon
   const cells = places.map((place): Cell[] => { if (!place) return [];
     const x = place.x / 100, y = place.y / 100, end = x + place.width / 100, height = place.height / 100, centre = y + height / 2;
     const own = lines.find(line => Math.abs(line.box.x - x) < 0.001 && Math.abs(line.box.y - y) < 0.001 && line.text.replace(/[^\p{L}]/gu, '').length >= 2);
-    const found = own ? trailing(own) : []; if (found.length) return found;
+    const found: Cell[] = [];
     // Level with the wine and to its right, nearest first, until the words of another column begin.
     for (const line of lines.filter(line => line !== own && line.box.x >= end - 0.02 && Math.abs(line.box.y + line.box.height / 2 - centre) <= Math.max(height, line.box.height) * 0.55).sort((a, b) => a.box.x - b.box.x)) {
       const figure = FIGURE.exec(line.text.trim());
-      if (figure) { const value = valueOf(figure[1], figure[2]); if (plausible(value)) found.push({ value, x: line.box.x + line.box.width / 2, year: yearly(value, !figure[2] && !/[€$£]|eur/i.test(line.text)) }); continue; }
+      if (figure) { const value = valueOf(figure[1], figure[2]); if (plausible(value)) found.push({ value, x: line.box.x + line.box.width / 2, year: yearly(value, !figure[2] && !/[€$£]|eur/i.test(line.text)), money: Boolean(figure[2]) || /[€$£]|eur/i.test(line.text) }); continue; }
       const pair = trailing(line); if (pair.length === 2 && line.text.replace(/[^\p{L}]/gu, '').length === 0) { found.push(...pair); continue; }
       if (line.text.replace(/[^\p{L}]/gu, '').length >= 3) break;
     }
-    return found.slice(0, 4); });
+    // «…, 815, Joel Gott 815»: with figures of their own to the right, the one that ends the name may be the name's.
+    const mine = own ? trailing(own) : []; return found.length > 1 ? found.slice(0, 4) : [...mine, ...found]; });
   // The phone is believed when it agrees with the server: at least three wines, and four of every five.
-  let checked = 0, agreed = 0; const glassAt: number[] = [], bottleAt: number[] = [];
+  let checked = 0, agreed = 0; const glassAt: number[] = [], bottleAt: number[] = [], priceAt: number[] = [];
   prices.forEach((row, index) => { const wanted = [row.copa, row.botella, row.single].filter((value): value is number => value !== null); if (!wanted.length || !cells[index].length) return;
     checked += 1; if (!wanted.every(value => cells[index].some(cell => same(cell.value, value)))) return; agreed += 1;
+    for (const cell of cells[index]) if (wanted.some(value => same(cell.value, value))) priceAt.push(cell.x);
     if (row.copa !== null && row.copa !== row.botella) { const at = cells[index].find(cell => same(cell.value, row.copa!)); if (at) glassAt.push(at.x); }
     if (row.botella !== null && row.copa !== row.botella) { const at = cells[index].find(cell => same(cell.value, row.botella!)); if (at) bottleAt.push(at.x); } });
   if (agreed < 3 || agreed < checked * 0.8) return none;
@@ -56,7 +59,8 @@ export const devicePrices197 = (lines: ReadonlyArray<OcrLine143>, places: Readon
       // A bottle costs more than its glass; if not, one of the two is misread.
       if (copa.length && botella.length && botella[0].value <= copa[0].value) return null;
       return { ...(copa.length ? { copa: copa[0].value } : {}), ...(botella.length ? { botella: botella[0].value } : {}) }; }
-    const single = row.filter(cell => !cell.year || (bottle !== null && glass === null && Math.abs(cell.x - bottle) < 0.03)); if (single.length !== 1) return null; const { value, x } = single[0];
+    // One price: in line with the others of the page, or written as money. The one of the column wins over the one in the name.
+    const at = middle(priceAt), inLine = row.filter(cell => Math.abs(cell.x - at) < (cell.year ? 0.03 : 0.05)), single = inLine.length ? inLine : row.filter(cell => cell.money && !cell.year); if (single.length !== 1) return null; const { value, x } = single[0];
     if (bottle !== null && glass === null && Math.abs(x - bottle) < 0.08) return { botella: value };
     if (glass !== null && bottle === null && Math.abs(x - glass) < 0.08) return { copa: value };
     return glass === null && bottle === null ? { single: value } : null; }); };

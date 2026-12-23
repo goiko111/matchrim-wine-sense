@@ -285,7 +285,6 @@ const MyWinesForOwner = () => {
   const [wines, setWines] = useState<UserWine[]>([]);
   // 197: the wine an answer of aiRIM named; only the first time its card is drawn.
   const openOwn197 = useRef((location.state as { openOwn197?: string } | null)?.openOwn197 ?? null);
-  useEffect(() => { if (openOwn197.current && wines.some(wine => wine.id === openOwn197.current)) { openOwn197.current = null; navigate(location.pathname, { replace: true, state: null }); } }, [wines, navigate, location.pathname]);
   const [learningWines, setLearningWines] = useState<LearningWine[]>([]);
   const [cellarProfile, setCellarProfile] = useState<ScanProfileSnapshot | null>(null);
   const cellarProfileController = useRef<AbortController | null>(null);
@@ -293,6 +292,8 @@ const MyWinesForOwner = () => {
   const cellarProfileOwner = useRef<string | null>(null);
   const loadedSection134 = useRef<string | null>(null);
   const [filteredWines, setFilteredWines] = useState<UserWine[]>([]);
+  // The cards are drawn from here: only once its card is on screen, already open, is the errand done.
+  useEffect(() => { if (openOwn197.current && filteredWines.some(wine => wine.id === openOwn197.current)) { openOwn197.current = null; navigate(location.pathname, { replace: true, state: null }); } }, [filteredWines, navigate, location.pathname]);
   const [loading, setLoading] = useState(true);
   const [wineLoadFailed, setWineLoadFailed] = useState(false);
   const wineLoadController = useRef<AbortController | null>(null);
@@ -377,7 +378,9 @@ const MyWinesForOwner = () => {
   const [sectionCounts, setSectionCounts] = useState<SectionCounts>(emptySectionCounts);
   // 197: a wine kept twice was only told in the tab that holds both; the other one may be in «Por probar» or «Probados».
   const [all197, setAll197] = useState<{ owner: string; rows: Twin191[] } | null>(null);
-  const twin197 = (wine: Twin191): Twin191 | null => twinOf191<Twin191>(wine, wines as unknown as Twin191[]) ?? twinOf191<Twin191>(wine, all197?.owner === user?.id ? all197?.rows ?? [] : []);
+  // What this tab shows is newer than that reading: a vintage just corrected is no longer the same wine.
+  const twin197 = (wine: Twin191): Twin191 | null => { const here = wines as unknown as Twin191[], shown = new Set(here.map(item => item.id));
+    return twinOf191<Twin191>(wine, here) ?? twinOf191<Twin191>(wine, all197?.owner === user?.id ? (all197?.rows ?? []).filter(item => !shown.has(item.id)) : []); };
   // 186 (owner's iPhone, no connection): the tabs said «En bodega, 0 · Probados, 0» over the wines the list still
   // showed, until the read gave up. A count is shown once it has been read; until then the tabs carry no number.
   const [countsRead186, setCountsRead186] = useState(false);
@@ -1161,6 +1164,7 @@ const MyWinesForOwner = () => {
       if (!action.isCurrent()) return false;
       if (error || data?.id !== wineId) throw error ?? new Error('Vintage update not confirmed');
       setWines(current => current.map(item => item.id === wineId ? { ...item, vintage } : item));
+      if (isNative) void loadSectionCounts();
       toast.success(vintage ? `Añada cambiada a ${vintage}` : 'Añada quitada');
       return true;
     } catch (error) {
@@ -1180,6 +1184,8 @@ const MyWinesForOwner = () => {
       const { data: rows, error: unread } = await supabase.from("user_wines").select("*").eq("user_id", action.ownerId).in("id", [wine.id, twin.id]);
       const mine = rows?.find(row => row.id === wine.id) as Twin191 | undefined, other = rows?.find(row => row.id === twin.id) as Twin191 | undefined;
       if (unread || !mine || !other) throw unread ?? new Error('Merge rows not read');
+      // 197: read again just before joining them: if one was corrected meanwhile (here or on another phone) they are two wines.
+      if (!twinOf191(mine, [other])) { toast.info('Ya no son el mismo vino: no hemos tocado nada.'); void loadWines(); return; }
       const patch = mergePatch191(mine, other), total = patch.quantity ?? 0;
       const asked = `Se queda esta: ${twinLine191({ ...mine, rating: patch.rating ?? mine.rating })}. Se borra la otra: ${twinLine191(other)}.${total > (mine.quantity ?? 0) ? ` Pasarás a tener ${total} ${total === 1 ? 'botella' : 'botellas'}.` : ''} No se puede deshacer.`;
       if (!(await confirm135(asked, { ok: 'Dejar solo esta', destructive: true })) || !action.isCurrent()) return;

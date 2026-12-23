@@ -177,7 +177,7 @@ const menuPage141 = (wine: ScannedWine) => (wine as ScannedWine & { pagina141?: 
 // so a name corrected by hand still finds its line), words that may sit beside the name, and every price of the row.
 /** 197: what the person can change of a list: with nothing changed there is nothing to save. */
 const menuSignature197 = (wines: readonly ScannedWine[]) => JSON.stringify(wines.map(wine => [wine.nombre, wine.productor ?? null, wine.anada ?? null, wine.region ?? null, wine.tipo ?? null, wine.precio ?? null,
-  wine.precios?.copa ?? null, wine.precios?.botella ?? null, wine.moneda ?? null]));
+  wine.precios?.copa ?? null, wine.precios?.botella ?? null, wine.precios?.llevar ?? null, wine.moneda ?? null, wine.uvas ?? [], wine.pais ?? null, wine.descripcion ?? null, wine.servicio ?? null, wine.formato ?? null, wine.canonicalId ?? null]));
 const menuRow143 = (wine: ScannedWine): MenuRow143 => ({ name: wine.nombre, producer: wine.productor, source: wine.texto_fuente,
   extra: [wine.region, ...(wine.uvas ?? [])], prices: [wine.precio, wine.precios?.copa, wine.precios?.botella] });
 const formatWineType = (type?: string | null) => type?.trim() || 'Sin tipo';
@@ -577,11 +577,12 @@ const WineMenuScannerSession = ({
     });
   }, [isNative, loading, convertingPdf, pagePhotos141, scannedWines]);
   useEffect(() => {
-    if (!isNative || loading || convertingPdf || editingWineIndex !== null || opened163) return;
+    if (!isNative || loading || convertingPdf || editingWineIndex !== null) return;
     const give = new Map<ScannedWine, ScannedWine>();
     pageLines143.forEach((found, page) => {
       if (!found?.read || found.src !== pagePhotos141[page]) return;
-      const rows = scannedWines.filter(wine => menuPage141(wine) === page); if (!rows.some(lacksPrice197)) return;
+      // The lines of a saved list have no page: only those of a photo added to it are on this one.
+      const rows = scannedWines.filter(wine => menuPage141(wine) === page && (!opened163 || (wine as ScannedWine & { pagina141?: number }).pagina141 !== undefined)); if (!rows.some(lacksPrice197)) return;
       const prices = devicePrices197(found.read.lines, matchMenuPositions143(found.read.lines, rows.map(menuRow143), found.read.aspect), rows.map(rowPrices197));
       const coins = new Set(rows.filter(wine => !lacksPrice197(wine)).map(wine => wine.moneda ?? null)), coin = coins.size === 1 ? [...coins][0] : null;
       rows.forEach((wine, index) => { const price = prices[index]; if (price && lacksPrice197(wine)) give.set(wine, withDevicePrice197(wine, price, coin)); });
@@ -1227,6 +1228,8 @@ const WineMenuScannerSession = ({
       nativeRun?.phase('ranking');
       const normalizedWines = await mapWithConcurrency(
         (Array.isArray(data?.vinos) ? data.vinos as ScannedWine[] : [])
+          // 197: «Cabernet Sauvignon» with its brand only in the printed text was taken for a heading and left out of the list.
+          .map(wine => isNative && wine && !wine.productor ? { ...wine, nombre: menuName197({ ...wine, nombre: wine.nombre ?? '' }) } : wine)
           .filter(isNative ? isNativeWineMenuItem95 : isWineMenuItem).map(clearMenuManualPriceOrigin).map(normalizeScannedWine),
         3,
         async (wine) => {
