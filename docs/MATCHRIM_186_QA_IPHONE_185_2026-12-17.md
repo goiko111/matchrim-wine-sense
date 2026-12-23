@@ -408,3 +408,16 @@ El simulador encontró otro: el lector del iPhone rechaza una segunda lectura mi
 se perdían. Ahora van en cola (`inTurn197`).
 
 `scripts/check-matchrim-ux197.ts` (73) y batería `ux197` (33, a letra normal y máxima).
+
+## 198: buscar sin saber el nombre y que lo corregido se recuerde
+
+Dos hilos salidos de la 197: qué escribe quien no conoce ningún vino, y dónde se olvidaba lo que la persona había corregido.
+
+- **91. El buscador entiende zonas, tipos, países, uvas y cómo debe ser el vino.** «Rioja» daba veinte filas del mismo Murua, «borgoña» un txakoli llamado Artizar Borgoña y «burdeos» nada: la tienda busca esas palabras en el nombre. También filtra (`types`, `regions`, `countries`, `grapes`, hasta 300 filas), y nadie lo usaba. Si todas las palabras son de ese tipo («blanco gallego», «rioja crianza», «vino argentino», «tinto suave», «blanco afrutado»), salen vinos de esa clase, uno por bodega, primero los que encajan con la persona y lo típico de la zona; debajo, lo que lleva la palabra en el nombre. Con una palabra desconocida es un nombre, como antes. Con el buscador vacío se proponen siete por donde empezar. La primera vez la tienda tarda 5–8 s; luego 0,4 s y una semana guardado en el móvil. Medido con vinos reales: `harness/zonas198.mts`.
+- **92. Una carta guardada se guarda sola al corregirla.** Después del primer «Guardar» no había forma de guardar otra corrección, y en una carta abierta el botón quedaba arriba, fuera de la vista. Si se añaden páginas se sigue guardando a mano: puede ser otra carta.
+- **93. «Comida y vino»: releer una página conserva lo corregido y lo quitado.** Lo quitado se puede devolver («Has quitado 1 línea. Devolverla»), también si se quitó sin querer. Si la relectura falla, se queda la lectura anterior (antes desaparecían las líneas).
+- **94. Lo último que se leyó espera un día en el móvil**: la carta sin guardar, el menú y el plato, con sus correcciones. Salir a aiRIM o a Mis vinos y volver obligaba a repetir la foto y pagar otra lectura.
+- **95. Un vino guardado se corrige entero** («¿Algo está mal? Corregir», bajo su nombre): vino, bodega, añada, tipo, zona, país y uvas, a mano o eligiéndolo en Winerim. Si cambia el nombre o la bodega se quitan la ficha, la foto y la nota del vino equivocado; tu nota, tus botellas y tu valoración se quedan. Si solo cambia la zona, lo verificado sigue verificado.
+- **96. Corregir solo la añada de una etiqueta ya no borra la zona, el país y las uvas** que la propia etiqueta decía. El resto se corrige en la ficha guardada (95).
+- **97. «¿No es este vino? Quitar estos datos»** en la ficha guardada: desaparecen los datos, la foto y la estimación de Winerim, y ese vino deja de afinar el perfil. Se puede deshacer, y corregir el vino lo busca otra vez. De paso, la ficha abre la fila de la tienda desde la que se guardó (se anotaba y no se leía).
+- **98. El vino rechazado en Escanear se olvida en Inicio**, que seguía preguntando «¿Te gustó?».
