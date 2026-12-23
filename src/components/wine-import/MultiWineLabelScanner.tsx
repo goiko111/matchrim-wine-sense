@@ -1715,7 +1715,7 @@ const MultiWineLabelScannerSession = ({ onExtractComplete }: MultiWineLabelScann
                         bottle photo when the store has the wine; the person's own crop while it is not known or not found. */}
                     {isNative && (regions.length > 1 || pendingRow163) && (() => { const crop = regions.find(region => group.regionIds.includes(region.id))?.cropDataUrl;
                       return <RowPhoto163 identity={pendingRow163 ? null : group.candidate} crop={crop ?? null} />; })()}
-                    <span className={isNative ? `min-w-0 w-full${regions.length > 1 || pendingRow163 ? ' pr-16' : ''}` : 'min-w-0 flex-1'}>
+                    <span className={isNative ? `min-w-0 w-full${regions.length > 1 || pendingRow163 ? ' pr-16 [html.matchrim-accessibility-text_&]:pr-0' : ''}` : 'min-w-0 flex-1'}>
                       <span className={`block font-semibold text-slate-950${isNative ? ' break-words [overflow-wrap:anywhere]' : ''}`}>{pendingRow163 ? 'Tu botella' : group.candidate.name}</span>
                       <span className={`block text-xs leading-5 text-slate-500${isNative ? ' break-words [overflow-wrap:anywhere]' : ''}`}>
                         {pendingRow163 ? 'Todavía no has elegido cuál es. Toca para elegirla.' : [group.candidate.producer, group.candidate.region].filter(Boolean).join(' · ') || (isNative ? 'Bodega sin leer' : 'Identidad parcial')}
@@ -1758,8 +1758,8 @@ const MultiWineLabelScannerSession = ({ onExtractComplete }: MultiWineLabelScann
                       aria-label={`Revisar región ${region.index}: ${statusLabel(region)}`}>
                       <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-stone-200 text-sm font-semibold">{region.index}</span>
                       {/* 163 (video of the 162): a bottle that was not recognised shows itself and says what can be done with it. */}
-                      {isNative && region.cropDataUrl && <img src={region.cropDataUrl} alt="" aria-hidden="true" data-testid="row-photo160" className="absolute right-3 top-3 h-20 w-14 rounded-lg object-cover shadow-sm" />}
-                      <span className={isNative ? `min-w-0 w-full [overflow-wrap:anywhere]${region.cropDataUrl ? ' pr-16' : ''}` : 'min-w-0'}><span className="block font-semibold">{statusLabel(region)}</span>
+                      {isNative && region.cropDataUrl && <img src={region.cropDataUrl} alt="" aria-hidden="true" data-testid="row-photo160" className="absolute right-3 top-3 h-20 w-14 rounded-lg object-cover shadow-sm [html.matchrim-accessibility-text_&]:static [html.matchrim-accessibility-text_&]:h-[120px] [html.matchrim-accessibility-text_&]:w-[84px]" />}
+                      <span className={isNative ? `min-w-0 w-full [overflow-wrap:anywhere]${region.cropDataUrl ? ' pr-16 [html.matchrim-accessibility-text_&]:pr-0' : ''}` : 'min-w-0'}><span className="block font-semibold">{statusLabel(region)}</span>
                         <span className="block text-xs leading-5 text-stone-600">{region.deferral?.message ?? region.fallback?.message ?? region.error ?? 'Revisa el recorte o identifica el vino manualmente.'}</span>
                         {isNative && region.status === 'unrecognized' && region.fallback?.code !== 'not_wine' && <span className="mt-1 block text-sm font-semibold text-red-900" data-testid="row-search163">Buscarlo por su nombre</span>}
                       </span>

@@ -61,5 +61,5 @@ export const RowPhoto163 = ({ identity, crop }: { identity: { name?: string | nu
   const store = photo?.key === key ? photo.src : null;
   if (!store && !crop) return null;
   return <img src={store ?? crop ?? ''} alt="" aria-hidden="true" data-testid={store ? 'row-photo163' : 'row-photo160'} onError={() => setPhoto(null)}
-    className={`absolute right-3 top-3 h-20 w-14 rounded-lg shadow-sm ${store ? 'bg-white object-contain' : 'object-cover'}`} />;
+    className={`absolute right-3 top-3 h-20 w-14 rounded-lg shadow-sm [html.matchrim-accessibility-text_&]:static [html.matchrim-accessibility-text_&]:h-[120px] [html.matchrim-accessibility-text_&]:w-[84px] ${store ? 'bg-white object-contain' : 'object-cover'}`} />;
 };

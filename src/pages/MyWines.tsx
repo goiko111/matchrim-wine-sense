@@ -1,9 +1,11 @@
 import { dayText199 } from '@/utils/day199';
 import { ratedWinesChanged168 } from '@/hooks/useRatedWines157';
-import { useState, useEffect, useLayoutEffect, useMemo, useRef, type ReactNode } from "react";
+import { useCallback, useState, useEffect, useLayoutEffect, useMemo, useRef, type ReactNode } from "react";
 import { confirm135 } from '@/utils/nativeConfirm135';
 import { CellarOpenSoon191 } from '@/components/CellarOpenSoon191';
 import { ExportWines191 } from '@/components/ExportWines191';
+import { MoreWines199, STEP199 } from '@/components/MoreWines199';
+import { allRows199 } from '@/utils/allRows199';
 import { CellarTwin191 } from '@/components/CellarTwin191';
 import { mergePatch191, twinLine191, twinOf191, type Twin191 } from '@/utils/twinWines191';
 import { Capacitor } from '@capacitor/core';
@@ -299,8 +301,10 @@ const MyWinesForOwner = () => {
   const cellarProfileOwner = useRef<string | null>(null);
   const loadedSection134 = useRef<string | null>(null);
   const [filteredWines, setFilteredWines] = useState<UserWine[]>([]);
+  // 199: only so many cards are drawn at first; the wine to open is always among them.
+  const [shown199, setShown199] = useState(STEP199), more199 = useCallback(() => setShown199(count => count + STEP199 * 2), []), asked199 = openOwn197.current ? filteredWines.findIndex(wine => wine.id === openOwn197.current) + 1 : 0;
   // The cards are drawn from here: only once its card is on screen, already open, is the errand done.
-  useEffect(() => { if (openOwn197.current && filteredWines.some(wine => wine.id === openOwn197.current)) { openOwn197.current = null; navigate(location.pathname, { replace: true, state: null }); } }, [filteredWines, navigate, location.pathname]);
+  useEffect(() => { if (openOwn197.current && filteredWines.some(wine => wine.id === openOwn197.current)) { const at199 = filteredWines.findIndex(wine => wine.id === openOwn197.current) + 1; setShown199(count => Math.max(count, at199)); openOwn197.current = null; navigate(location.pathname, { replace: true, state: null }); } }, [filteredWines, navigate, location.pathname]);
   const [loading, setLoading] = useState(true);
   const [wineLoadFailed, setWineLoadFailed] = useState(false);
   // 198: the list on screen comes from this phone (nothing can be changed on it) until the server answers.
@@ -389,6 +393,7 @@ const MyWinesForOwner = () => {
   const [filterType, setFilterType] = useState<'all' | 'favorites' | 'high_affinity'>('all');
   const [statusFilter, setStatusFilter] = useState<WineSection>(initialSection);
   const statusFilterRef198 = useRef(statusFilter); statusFilterRef198.current = statusFilter;
+  useEffect(() => { setShown199(STEP199); }, [statusFilter, filterType, user?.id]);
   const [menusOpen163, setMenusOpen163] = useState(false);
   const [menusTurn197, setMenusTurn197] = useState(0);
   const menus163 = useMemo(() => listSavedMenus162(user?.id ?? null).length, [user?.id, menusOpen163, menusTurn197]); // eslint-disable-line react-hooks/exhaustive-deps -- counted again on opening the lists and on removing one
@@ -591,7 +596,9 @@ const MyWinesForOwner = () => {
       if (!isCurrent()) return;
       if (error) throw error;
 
-      const rows = ((data as unknown as WineSectionCountRow[]) || []);
+      let rows = ((data as unknown as WineSectionCountRow[]) || []);
+      // 199: the server answers a thousand lines at most, and a bigger cellar was counted short.
+      if (isNative && rows.length === 1000) { rows = await allRows199<WineSectionCountRow>((from, to) => supabase.from('user_wines').select('id, status, rating, is_favorite, name, producer, vintage, quantity').eq('user_id', user.id).order('id').range(from, to).abortSignal(controller.signal)); if (!isCurrent()) return; }
       setSectionCounts({
         collection: rows.filter((wine) => wine.status === 'collection').length,
         wishlist: rows.filter((wine) => wine.status === 'wishlist').length,
@@ -638,6 +645,7 @@ const MyWinesForOwner = () => {
       // an independent read, so both now travel together (the list aborted the previous count just above).
       if (isNative) void loadSectionCounts();
 	    try {
+      const section199 = () => {
 	      let query = supabase.from("user_wines").select("*").eq("user_id", ownerId);
       
       // Filter based on status
@@ -653,13 +661,16 @@ const MyWinesForOwner = () => {
         // A tasted declaration remains visible without inventing a rating.
         query = query.or('status.eq.tasted,rating.not.is.null');
       }
-      
+      return query; };
+      const query = section199();
       const { data, error } = await query.order("created_at", { ascending: false }).abortSignal(controller.signal);
 
       if (!isCurrent()) return;
       if (error) throw error;
-      const fresh174 = ((data as UserWine[]) || []).map(normalizeUserWine);
+      let fresh174 = ((data as UserWine[]) || []).map(normalizeUserWine);
       setWines(fresh174); disk198.current = null;
+      // 199: the server answers a thousand lines at most. The first ones are on screen already; now, all of them.
+      if (isNative && fresh174.length === 1000) { loadedSection134.current = `${ownerId}:${statusFilter}`; fresh174 = (await allRows199<UserWine>((from, to) => section199().order('created_at', { ascending: false }).order('id').range(from, to).abortSignal(controller.signal))).map(normalizeUserWine); if (!isCurrent()) return; setWines(fresh174); }
       if (isNative) seenAt198.current = Date.now();
       if (isNative) { lastSeenWines174.set(sectionKey174, fresh174); if (lastSeenWines174.size > 12) lastSeenWines174.delete(lastSeenWines174.keys().next().value as string); }
       loadedSection134.current = `${ownerId}:${statusFilter}`;
@@ -2305,7 +2316,7 @@ const MyWinesForOwner = () => {
                     <Link to="/restaurante" state={{ place198: 'home' }} data-testid="dinner198" className="flex min-h-[48px] items-center justify-center gap-2 rounded-2xl border border-stone-300 bg-white px-3 py-2 text-sm font-semibold text-stone-900 only:col-span-full"><Utensils aria-hidden="true" className="shrink-0" style={{ width: 18, height: 18 }} />¿Qué abro con la comida?</Link></div>}
                   <div className={isNative ? 'grid grid-cols-1 gap-3' : 'grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6'}
                     style={isNative ? { gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 20rem), 1fr))' } : undefined}>
-                    {filteredWines.map((wine, index) => (
+                    {(isNative ? filteredWines.slice(0, Math.max(shown199, asked199)) : filteredWines).map((wine, index) => (
                       <NativeCellarItem98 key={wine.id} native={isNative} wine={wine} snapshot={cellarProfile} resolveImage={index < 4} sheet={isNative ? nativeSheet141(wine) : undefined} startOpen197={isNative && wine.id === openOwn197.current}
                         onRate={isNative ? rating => { void handleRating(wine.id, rating); } : undefined} rateBusy={savingWineActions.has(wine.id)} onNote196={note => setWines(current => current.map(item => item.id === wine.id ? { ...item, personal_note: note } : item))}>
                       {/* 141: this card is the web view. On iOS NativeCellarItem98 shows its own sheet built from `sheet`
@@ -2540,6 +2551,7 @@ const MyWinesForOwner = () => {
                       </NativeCellarItem98>
                     ))}
                   </div>
+                  {isNative && filteredWines.length > Math.max(shown199, asked199) && <MoreWines199 left={filteredWines.length - Math.max(shown199, asked199)} onMore={more199} />}
                   </>
                 )}
               </div>
