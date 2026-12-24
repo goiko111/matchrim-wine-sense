@@ -4,6 +4,8 @@ import vm from 'node:vm';
 import ts from 'typescript';
 import { safeWineImageUrl98 } from '../src/utils/wineImage98';
 import { winerimRejected198 } from '../src/utils/rejectedSheet198';
+import { identitySignature } from '../src/utils/bodegaAffinity';
+import { brought200, counted200, keptOut200, onRequest200, ONREQUEST200, otherColour200, settled200 } from '../src/utils/teach200';
 import { confirmsWineMutation } from '../src/utils/matchrimWineMutation';
 
 const source = ts.createSourceFile('MyWines.tsx', readFileSync('src/pages/MyWines.tsx', 'utf8'), ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
@@ -15,7 +17,7 @@ const visit = (node: ts.Node) => {
 visit(source); assert(body);
 const code = ts.transpileModule(`globalThis.run = ${body};`, { compilerOptions: { target: ts.ScriptTarget.ES2022 } }).outputText;
 const photo = 'https://images.example.test/verified-detail.png';
-type Options = { native?: boolean; existing?: string; photo?: string | null; mismatch?: boolean; current?: boolean; sensory?: boolean };
+type Options = { native?: boolean; existing?: string; photo?: string | null; mismatch?: boolean; current?: boolean; sensory?: boolean; why?: 'wine' | 'year'; own?: boolean };
 async function exercise(options: Options = {}) {
   const native = options.native !== false;
   const attributes = options.sensory === false ? null : { power: 0, acidity: 3.2, sweetness: 0, tannin: 1, fruity: 4 };
@@ -25,7 +27,11 @@ async function exercise(options: Options = {}) {
   const query = { eq() { return query; }, select(value: string) { events.select = value; return query; },
     async single() { return { error: null, data: { id: wine.id, ...events.update,
       ...(options.mismatch ? { image_url: 'https://images.example.test/wrong.png' } : {}) } }; } };
+  const supabase = { from(table: string) { assert.equal(table, 'user_wines'); return { update(value: Record<string, unknown>) { events.update = value; return query; } }; } };
   const context = vm.createContext({
+    identitySignature, brought200, counted200, keptOut200, onRequest200, ONREQUEST200, otherColour200, settled200, loadCellarProfile() {}, readOwnWinePhoto133: async () => options.own ? 'data:image/jpeg;base64,/9j/' : null,
+    // 200: what is written goes through one place, on the row as it is (services/teach200, checked in check-matchrim-teach200).
+    saveOnRow200: async (_owner: string, row: typeof wine, make: (row: typeof wine) => Record<string, unknown>, columns: string) => { const patch = make(row); return { ...await supabase.from('user_wines').update(patch).select(columns).single(), patch, row }; },
     AbortController, isNative: native, Capacitor: { isNativePlatform: () => native },
     beginWineAction: () => ({ ownerId: 'qa-owner', isCurrent: () => options.current !== false, finish() { events.finished = true; } }),
     findWinerimWineForLabel: async () => ({ wine: { id: 'canonical-123', photo: options.photo === undefined ? photo : options.photo, tastingAttributes: attributes } }),
@@ -39,12 +45,12 @@ async function exercise(options: Options = {}) {
     readCellarSensoryEvidence: () => true,
     readCellarInitialAffinity: (value: { place_details: unknown }) => value.place_details,
     normalizeUserWine: (value: unknown) => value,
-    supabase: { from(table: string) { assert.equal(table, 'user_wines'); return { update(value: Record<string, unknown>) { events.update = value; return query; } }; } },
+    supabase,
     setCellarProfile() {}, setWines(updater: (rows: unknown[]) => unknown[]) { events.merge = true; updater([wine]); },
     toast: { info() {}, success() {}, error() { events.error = true; } }, console: { error() {} },
   });
   vm.runInContext(code, context);
-  await context.run(wine);
+  await context.run(wine, 'first_verified', options.why ?? false);
   assert(events.finished, 'Action lifetime always finishes');
   return events;
 }
@@ -57,6 +63,11 @@ await check('Actual native closure fills a missing photo and demands exact photo
 await check('Existing owner photo is never replaced by catalogue enrichment', async () => {
   const result = await exercise({ existing: 'https://images.example.test/owned.jpg' });
   assert.equal(Object.hasOwn(result.update!, 'image_url'), false); assert(result.merge);
+});
+await check('After a correction the photo comes only for another wine, and never over the one the person took', async () => {
+  for (const [options, want] of [[{ why: 'wine' }, photo], [{ why: 'wine', own: true }, undefined], [{ why: 'year' }, undefined], [{ why: 'year', own: true }, undefined]] as Array<[Options, string | undefined]>) {
+    const result = await exercise(options); assert.equal(result.update?.image_url, want, JSON.stringify(options)); assert(result.merge);
+  }
 });
 await check('Web mutation payload and readback do not acquire a photo field', async () => {
   const result = await exercise({ native: false }); assert.equal(Object.hasOwn(result.update!, 'image_url'), false);

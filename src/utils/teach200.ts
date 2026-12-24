@@ -1,36 +1,40 @@
 import type { Json } from '@/integrations/supabase/types';
-import { isVerifiedCellarTrainingWine, makeCellarCatalogEvidence, readCellarSensoryEvidence, type CellarAffinityWine } from '@/utils/bodegaAffinity';
+import { identitySignature, isVerifiedCellarTrainingWine, makeCellarCatalogEvidence, readCellarSensoryEvidence, type CellarAffinityWine } from '@/utils/bodegaAffinity';
 import { makeCellarMasterReference260 } from '@/utils/cellarMasterReference260';
 import type { WineCandidate } from '@/utils/multiWineScan';
-import { REJECTED198, teachesAgain198, winerimRejected198 } from '@/utils/rejectedSheet198';
+import { ONREQUEST200, REJECTED198, rejectWinerim198, teachesAgain198, UNTAUGHT198, winerimRejected198 } from '@/utils/rejectedSheet198';
 import { kindOf195 } from '@/utils/typeLeaning195';
+import { normalizeWineAttributesForInsight, type WineAttributeInput } from '@/utils/wineAffinityExplanation';
 
 // 200: only the camera asked Winerim's master catalogue for the flavour of a wine. One saved from the search, a menu or
 // a shared page was rated and taught the profile nothing. It asks for it now when it is rated, by the camera's own rule
 // (285): the row of the bottle's harvest or the general one, never another year's.
 export type Rated200 = CellarAffinityWine & { id: string; rating: string | null; grape_varieties?: string[] | null; alcohol_content?: number | null;
-  use_for_profile_training?: boolean | null; consumption_date?: string | null; created_at?: string | null };
+  use_for_profile_training?: boolean | null; consumption_date?: string | null; created_at?: string | null; status?: string | null };
 /** Why the wine is looked at: just rated here (while its flavour was unknown), asked for in Perfil, or corrected (its year, its
  *  name, two entries made one). */
 export type Why200 = 'first' | 'asked' | 'corrected';
 export const KEPTOUT200 = 'matchrim_training_kept_out200';
-/** The rating does not count, and it is not known that the person wants it to: it was given in another application and the file's
- *  mark is gone, or it was off with a flavour nobody had verified (perhaps with the web's switch, which leaves no mark). It never
- *  starts counting by itself: Perfil offers it, and rating the wine again here settles it. */
-export const ONREQUEST200 = 'matchrim_training_on_request200';
+export { ONREQUEST200 };
 /** The colour of the sheet the flavour came from. */
 export const COLOUR200 = 'matchrim_taste_colour200';
+/** The flavour that an unrated wine had for another year, put aside while it says this one (ownIdentity198). */
+export const LEFT200 = 'matchrim_taste_left200';
 type Ratable200 = CellarAffinityWine & { rating?: string | null; use_for_profile_training?: boolean | null };
 const details = (wine: { place_details?: unknown }): Record<string, unknown> => wine.place_details && typeof wine.place_details === 'object' && !Array.isArray(wine.place_details)
   ? wine.place_details as Record<string, unknown> : {};
 export const flavour200 = (wine: Ratable200) => Boolean(readCellarSensoryEvidence(wine, true));
 /** Wines brought in a file (199) do not change the profile by themselves: their scores were given with another scale. */
 export const brought200 = (wine: { place_details?: unknown }) => Boolean(details(wine).import199);
-export const onRequest200 = (wine: { place_details?: unknown }) => brought200(wine) || Boolean(details(wine)[ONREQUEST200]);
+/** Not once the person has said that it counts, by asking for it in Perfil, with the switch or by rating it here. */
+export const onRequest200 = (wine: { place_details?: unknown }) => details(wine).matchrim_training_policy !== 'included' && (brought200(wine) || Boolean(details(wine)[ONREQUEST200]));
+const claimed200 = (wine: { place_details?: unknown }, why: Why200 = 'first') => brought200(wine) && why !== 'corrected' ? { matchrim_training_policy: 'included' } : {};
 /** Whether the person keeps this rating out of their profile. They can only say so of a wine whose flavour is known: before
  *  this version, rating twice a wine without it left the same mark. A known flavour that is not used is their decision too,
- *  mark or no mark, except in a wine that waits to be asked for. */
+ *  mark or no mark, except in a wine that waits to be asked for. One that counts is not kept out, whatever mark it has: the web's
+ *  switch puts it back without touching the mark. */
 export const keptOut200 = (wine: Ratable200, first = false) => { const own = details(wine);
+  if (wine.use_for_profile_training) return false;
   return own.matchrim_training_policy === 'excluded' ? Boolean(own.bodega_sensory_evidence || own[KEPTOUT200])
     : !first && !onRequest200(wine) && Boolean(wine.rating) && flavour200(wine) && !teachesAgain198(wine); };
 /** Whether something is missing for the rating to count: the flavour, or only using the one it has. A correction never switches on
@@ -47,28 +51,49 @@ export const candidate200 = (wine: Rated200): WineCandidate => ({ id: wine.id, n
 export const settled200 = (wine: Ratable200, first = false): Record<string, unknown> => { const { matchrim_training_policy: policy, [ONREQUEST200]: _asked, ...rest } = details(wine);
   return policy === undefined || (policy === 'excluded' && !keptOut200(wine, first)) ? rest : { ...rest, matchrim_training_policy: policy }; };
 /** The day of the rating, which says how much it weighs: the one noted, now if it has just been given here, or the day the entry says. */
-const day200 = (wine: Rated200, why: Why200): { matchrim_rating_at?: string } => { const now = Date.now(), said = Date.parse(why === 'first' ? '' : wine.consumption_date ?? wine.created_at ?? '');
+export const day200 = (wine: Rated200, why: Why200): { matchrim_rating_at?: string } => { const now = Date.now(), said = Date.parse(why === 'first' ? '' : wine.consumption_date ?? wine.created_at ?? '');
   return typeof details(wine).matchrim_rating_at === 'string' ? {} : { matchrim_rating_at: new Date(Math.min(now, Number.isFinite(said) ? said : now)).toISOString() }; };
 /** What a rating given here writes besides itself: its day, and whether it counts from now on. It is the person's own, whoever gave the
  *  one before; what they had kept out of their profile stays out. */
 export const rated200 = (wine: Rated200, rating: string | null, at = new Date().toISOString()): { use_for_profile_training: boolean; place_details: Json } => {
-  const { [ONREQUEST200]: _asked, ...own } = details(wine), out = own.matchrim_training_policy === 'excluded' || keptOut200(wine);
-  return { use_for_profile_training: rating !== null && flavour200(wine) && !out, place_details: { ...own, matchrim_rating_at: rating === null ? null : at, ...(out ? { matchrim_training_policy: 'excluded' } : {}) } as Json }; };
-/** What the switch of a wine writes: from now on it is known what the person wants. */
-export const switched200 = (wine: { place_details?: unknown }, on: boolean): { use_for_profile_training: boolean; place_details: Json } => {
-  const { [ONREQUEST200]: _asked, ...own } = details(wine); return { use_for_profile_training: on, place_details: { ...own, matchrim_training_policy: on ? 'included' : 'excluded' } as Json }; };
+  const { [ONREQUEST200]: _asked, [UNTAUGHT198]: _off, ...own } = details(wine), out = !wine.use_for_profile_training && (own.matchrim_training_policy === 'excluded' || keptOut200(wine));
+  if (!out && own.matchrim_training_policy === 'excluded') { delete own.matchrim_training_policy; delete own[KEPTOUT200]; }
+  return { use_for_profile_training: rating !== null && flavour200(wine) && !out, place_details: { ...own, matchrim_rating_at: rating === null ? null : at, ...(out ? { matchrim_training_policy: 'excluded' } : rating === null ? {} : claimed200(wine)) } as Json }; };
+/** «No es este vino», or back. Without its sheet, a rating kept out of the profile could not be told from one that waits for its
+ *  flavour: what the person decided stays written, and the mark that the web's switch left behind goes. */
+export const rejected200 = (wine: Rated200, off: boolean): { place_details: Json; use_for_profile_training: boolean } => {
+  const { matchrim_training_policy: policy, [KEPTOUT200]: _kept, ...rest } = details(wine), out = off && keptOut200(wine), stale = off && wine.use_for_profile_training && policy === 'excluded';
+  return { place_details: rejectWinerim198(wine, out ? { ...rest, matchrim_training_policy: 'excluded', [KEPTOUT200]: true } : stale ? rest : wine.place_details, off), use_for_profile_training: !off && teachesAgain198(wine) }; };
+/** What the switch of a wine writes: from now on it is known what the person wants, also if the row has lost its flavour meanwhile (its
+ *  year was corrected). One that starts to count weighs by the day it was rated. */
+export const switched200 = (wine: Rated200, on: boolean): { use_for_profile_training: boolean; place_details: Json } => {
+  const { [ONREQUEST200]: _asked, [KEPTOUT200]: _kept, ...own } = details(wine);
+  return { use_for_profile_training: on, place_details: { ...own, ...(on ? day200(wine, 'corrected') : { [KEPTOUT200]: true }), matchrim_training_policy: on ? 'included' : 'excluded' } as Json }; };
 /** What says that a saved wine is still as it was read: what the person can change of it, and the flavour Winerim gives it.
  *  (`updated_at` does not say it: nobody moves it in production.) */
 export const held200 = (wine: Rated200): Array<[column: string, value: string | null]> => { const own = details(wine), trace = own.bodega_sensory_evidence as { identity_signature?: unknown } | null | undefined;
-  return ([...(['name', 'producer', 'vintage', 'region', 'country', 'rating', 'use_for_profile_training'] as const).map(key => [key, wine[key]]),
+  return ([...(['name', 'producer', 'vintage', 'region', 'country', 'rating', 'use_for_profile_training', ...(wine.status === undefined ? [] : ['status' as const])] as const).map(key => [key, wine[key]]),
     ...['matchrim_rating_at', 'matchrim_evolution164', 'matchrim_training_policy', KEPTOUT200, ONREQUEST200, REJECTED198, 'store_id', 'wine_type', 'import199'].map(key => [`place_details->>${key}`, own[key]]),
     ['place_details->bodega_sensory_evidence->>identity_signature', trace?.identity_signature]] as Array<[string, unknown]>).filter(([, value]) => typeof (value ?? '') !== 'object')
     .map(([column, value]) => [column, value === null || value === undefined ? null : String(value)]); };
 export type Taught200 = { sensory_attributes: Json; place_details: Json; use_for_profile_training: boolean };
 /** The wine already had its flavour, and only had to count. */
-export const counted200 = (wine: Rated200, why: Why200): Taught200 => ({ sensory_attributes: wine.sensory_attributes as unknown as Json, place_details: { ...settled200(wine, why === 'first'), ...day200(wine, why) } as Json, use_for_profile_training: true });
+export const counted200 = (wine: Rated200, why: Why200): Taught200 => ({ sensory_attributes: wine.sensory_attributes as unknown as Json, place_details: { ...settled200(wine, why === 'first'), ...day200(wine, why), ...claimed200(wine, why) } as Json, use_for_profile_training: true });
 /** Red, white or rosé: the three that tell one wine of a house from another with the same name. */
 export const colour200 = (type: unknown): 'tinto' | 'blanco' | 'rosado' | null => { const kind = kindOf195(typeof type === 'string' ? type : null); return kind === 'tinto' || kind === 'blanco' || kind === 'rosado' ? kind : null; };
+/** Whether the flavour of a wine is that of another colour: its sheet says so. Where the sheet's was not noted (the camera, a menu, the
+ *  library) and the person has just said another colour (`now`), its tannins do: hardly any white reaches 2 of 5, and reds have some. */
+export const otherColour200 = (type: unknown, wine: { place_details?: unknown; sensory_attributes?: unknown }, now: boolean): boolean => {
+  const said = colour200(type), sheet = colour200(details(wine)[COLOUR200]); if (!said || sheet || !now) return Boolean(said && sheet && said !== sheet);
+  const tannin = normalizeWineAttributesForInsight(wine.sensory_attributes as WineAttributeInput)?.tanico;
+  return typeof tannin === 'number' && (said === 'tinto' ? tannin === 0 : tannin >= (said === 'blanco' ? 2 : 3)); };
+/** The same wine with its zone, its country or its winery written otherwise: what was verified of it stays verified. */
+export const resigned200 = (own: Record<string, unknown>, before: CellarAffinityWine, after: CellarAffinityWine): Record<string, unknown> => {
+  const was = identitySignature(before), now = identitySignature(after); if (was === now) return own;
+  const { name, producer = null, vintage = null, region = null, country = null } = after;
+  return Object.fromEntries(Object.entries(own).map(([key, value]) => { const item = details({ place_details: value }), bottle = item.bottle_identity as CellarAffinityWine | undefined;
+    return [key, item.identity_signature === was ? { ...item, identity_signature: now }
+      : bottle && typeof bottle.name === 'string' && identitySignature(bottle) === was ? { ...item, bottle_identity: { name, producer, vintage, region, country } } : value]; })); };
 /** What to write in the row, or null when Winerim has no flavour for that harvest. A rating kept out of the profile stays out. */
 export const taught200 = (wine: Rated200, found: WineCandidate, why: Why200): Taught200 | null => {
   const attributes = found.sensorySource === 'catalog' && found.canonicalId ? found.sensoryAttributes ?? null : null;
@@ -76,8 +101,8 @@ export const taught200 = (wine: Rated200, found: WineCandidate, why: Why200): Ta
   const said = colour200(details(wine).wine_type), sheet = colour200(found.masterLink259?.wine.type);
   if (!attributes || !evidence || (said && sheet && said !== sheet)) return null;
   const first = why === 'first', before = settled200(wine, first), reference = makeCellarMasterReference260(found), menu = before.menu_wine_evidence;
-  const patch = { sensory_attributes: attributes as unknown as Json, use_for_profile_training: !keptOut200(wine, first),
-    place_details: { ...before, ...day200(wine, why), bodega_sensory_evidence: evidence, ...(sheet ? { [COLOUR200]: sheet } : {}), ...(reference ? { winerim_master_reference260: reference } : {}),
+  const out = keptOut200(wine, first), patch = { sensory_attributes: attributes as unknown as Json, use_for_profile_training: !out,
+    place_details: { ...before, ...day200(wine, why), ...(out ? {} : claimed200(wine, why)), bodega_sensory_evidence: evidence, ...(sheet ? { [COLOUR200]: sheet } : {}), ...(reference ? { winerim_master_reference260: reference } : {}),
       // A wine kept from a menu says in its own trace where its flavour comes from, and the cellar goes by it.
       ...(menu && typeof menu === 'object' ? { menu_wine_evidence: { ...menu, version: 1, canonical_id: found.canonicalId!, sensory_source: 'catalog', identity_confirmed: true } } : {}) } as Json };
   return isVerifiedCellarTrainingWine({ ...wine, ...patch, use_for_profile_training: true }, true) ? patch : null;

@@ -45,15 +45,17 @@ export const saveStoreWine196 = async (userId: string, wine: QuickSaveWine141, p
     // «En bodega» every wine kept at home, so a bottle at home that is rated keeps its place and takes the rating;
     // a rated wine brought home goes to the cellar and keeps its rating. «Por probar» never takes a wine back.
     // 196: a wine already at home keeps its bottles («Lo tengo en casa» turned six into one).
-    const change = place === 'wishlist' ? null
-      : place === 'tasted' ? had.status === 'collection' ? (rating ? { rating } : null) : { status: 'tasted' as const, ...(rating ? { rating } : {}) }
-        : had.status === 'collection' && (had.quantity ?? 0) > 0 ? null : { status: 'collection' as const, quantity: 1 };
+    // 200: on the row as it is when it is written: if it was brought home meanwhile, it stays there with its bottles.
+    const moved = (row: { status?: string | null; quantity?: number | null }) => place === 'wishlist' ? null
+      : place === 'tasted' ? row.status === 'collection' ? (rating ? { rating } : null) : { status: 'tasted' as const, ...(rating ? { rating } : {}) }
+        : row.status === 'collection' && (row.quantity ?? 0) > 0 ? null : { status: 'collection' as const, quantity: 1 };
+    const change = moved(had);
     const already = !change && (place === 'collection' || had.status !== place) ? { status: had.status as Place, quantity: had.quantity ?? null } : undefined;
     keepPhoto(had.id);
     if (!change) return { ok: true, id: had.id, already };
     if (rating && Capacitor.isNativePlatform()) {
       // 200: as when it is rated in «Mis vinos»: with its day, and counting if its flavour is known; if it is not, it is asked for.
-      const at = new Date().toISOString(), { data, error, patch, row } = await saveOnRow200<Rated200, typeof change & ReturnType<typeof rated200>>(userId, had, now => ({ ...change, ...rated200(now, rating, at) }), 'id');
+      const at = new Date().toISOString(), { data, error, patch, row } = await saveOnRow200<Rated200, ReturnType<typeof moved> & ReturnType<typeof rated200>>(userId, had, now => ({ ...moved(now), ...rated200(now, rating, at) }) as ReturnType<typeof moved> & ReturnType<typeof rated200>, 'id');
       if (error || !data) return { ok: false, id: had.id };
       ratedWinesChanged168();
       if (flavour200(row)) tellTaught200(had.id, { sensory_attributes: row.sensory_attributes as Json, use_for_profile_training: patch.use_for_profile_training, place_details: patch.place_details }, 'first');
@@ -68,7 +70,8 @@ export const saveStoreWine196 = async (userId: string, wine: QuickSaveWine141, p
     region: wine.region || null, country: wine.country || null, grape_varieties: wine.grapes?.length ? wine.grapes.slice(0, 12) : null,
     image_url: wine.photo && /^https:\/\/app\.winerim\.com\//.test(wine.photo) ? wine.photo : null, status: place, quantity: place === 'collection' ? 1 : null, rating,
     matchrim_affinity: null, sensory_attributes: null, use_for_profile_training: false,
-    place_details: (wine.source === 'label' ? { source: 'label_only' } : { source: 'winerim_store', store_id: wine.storeId ?? null, store_slug: wine.storeSlug ?? null, ...(wine.type ? { wine_type: wine.type.slice(0, 40) } : {}) }) as Json }]).select('id');
+    place_details: { ...(wine.source === 'label' ? { source: 'label_only' } : { source: 'winerim_store', store_id: wine.storeId ?? null, store_slug: wine.storeSlug ?? null, ...(wine.type ? { wine_type: wine.type.slice(0, 40) } : {}) }),
+      ...(rating && Capacitor.isNativePlatform() ? { matchrim_rating_at: new Date().toISOString() } : {}) } as Json }]).select('id');
   const id = added?.[0]?.id;
   if (!error && id) keepPhoto(id);
   if (!error && rating) { ratedWinesChanged168(); if (id) void teachFromRating200(userId, id, 'first'); }

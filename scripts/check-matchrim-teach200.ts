@@ -4,15 +4,15 @@ import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 let count = 0; const same = (name: string, got: unknown, want: unknown) => { count += 1; assert.deepEqual(got, want, name); };
-const { candidate200, COLOUR200, colour200, counted200, flavour200, held200, keptOut200, KEPTOUT200, offers200, ONREQUEST200, rated200, settled200, switched200, taught200, waits200 } = await import('../src/utils/teach200');
+const { candidate200, COLOUR200, colour200, counted200, flavour200, held200, keptOut200, KEPTOUT200, LEFT200, offers200, ONREQUEST200, rated200, rejected200, settled200, switched200, taught200, waits200 } = await import('../src/utils/teach200');
 const { ownDraft198, checkOwn198, ownUpdate198 } = await import('../src/utils/ownIdentity198');
-const { mergePatch191 } = await import('../src/utils/twinWines191');
+const { mergePatch191, twinOf191 } = await import('../src/utils/twinWines191');
 const { DRAFT_PREFIXES198 } = await import('../src/utils/privateDraft198');
 const { nativeVerdictsSnapshot159, resolveNativeRescanVerdict159 } = await import('../src/utils/nativeRescanVerdict159');
 const { readCellarMasterReference260 } = await import('../src/utils/cellarMasterReference260');
 const { resolveMasterCandidate259 } = await import('../src/utils/nativeMasterLink259');
-const { isVerifiedCellarTrainingWine, readCellarSensoryEvidence } = await import('../src/utils/bodegaAffinity');
-const { wineSignature198, REJECTED198, rejectWinerim198 } = await import('../src/utils/rejectedSheet198');
+const { identitySignature, isVerifiedCellarTrainingWine, readCellarInitialAffinity, readCellarSensoryEvidence, withCellarInitialAffinity } = await import('../src/utils/bodegaAffinity');
+const { wineSignature198, REJECTED198, rejectWinerim198, teachesAgain198, UNTAUGHT198, winerimRejected198: winerimRejected } = await import('../src/utils/rejectedSheet198');
 
 const wine = (extra: Record<string, unknown> = {}) => ({ id: 'a', name: 'Imperial Reserva', producer: 'CVNE', vintage: 2018, region: 'Rioja', country: null, grape_varieties: null, alcohol_content: null,
   rating: 'love', sensory_attributes: null, matchrim_affinity: null, use_for_profile_training: false, created_at: '2026-12-23T10:00:00Z', place_details: { source: 'winerim_store', nota: 'mía' }, ...extra }) as never as Parameters<typeof waits200>[0];
@@ -116,19 +116,103 @@ same('la que ya tenía día lo conserva', place(counted200({ ...silent, place_de
 same('quitar la valoración quita su día y deja de contar', [rated200(known, null).use_for_profile_training, place(rated200(known, null)).matchrim_rating_at], [false, null]);
 same('lo que se compara antes de escribir', held200(chosen).filter(([, value]) => value !== null).map(([column]) => column.replace('place_details->', '')), ['name', 'producer', 'vintage', 'region', 'rating', 'use_for_profile_training', '>matchrim_rating_at', '>matchrim_training_policy', 'bodega_sensory_evidence->>identity_signature']);
 
+// La segunda revisión del 24/12. Dos entradas que se juntan: la nota que se queda manda sobre si cuenta y trae su día.
+const store = { source: 'winerim_store', store_id: 106018 }, ofMine = (extra: Row0 = {}) => wine({ id: 'b', place_details: { ...store, ...extra } }), both = (one: ReturnType<typeof wine>, two: ReturnType<typeof wine>) => ({ ...one, ...mergePatch191(twin(one), twin(two)) }) as ReturnType<typeof wine>;
+type Row0 = Record<string, unknown>;
+const saidDay = '2025-03-04T00:00:00.000Z', bareUse = { ...known, rating: null, use_for_profile_training: true } as ReturnType<typeof wine>;
+const quiet = both(bareUse, wine({ id: 'b', place_details: { import199: 'x' } }));
+same('la traída de otra aplicación no cuenta sola, aunque la entrada que se queda ya figurara como usada', [quiet.rating, quiet.use_for_profile_training, place(quiet)[ONREQUEST200], offers200(quiet)], ['love', false, true, true]);
+same('ni la que la persona dejó fuera', [both(bareUse, { ...chosen, id: 'b' } as never).use_for_profile_training, keptOut200(both(bareUse, { ...chosen, id: 'b' } as never))], [false, true]);
+const own = both(ofMine(), { ...unrated, id: 'c' } as never);
+same('una valoración propia que esperaba su sabor, junto a la entrada que lo tiene, cuenta', [own.use_for_profile_training, keptOut200(own), isVerifiedCellarTrainingWine(own, true)], [true, false, true]);
+same('también si la entrada que se queda solo tenía apuntado el día', isVerifiedCellarTrainingWine(both(ofMine({ matchrim_rating_at: saidDay }), { ...unrated, id: 'c' } as never), true), true);
+same('la misma nota, traída y dada aquí: es suya y cuenta', both({ ...known, use_for_profile_training: false, place_details: { ...place(known), import199: 'x' } } as never, wine({ id: 'b', place_details: null })).use_for_profile_training, true);
+same('el día va con la nota: la que llega trae el suyo, y la que se queda conserva el suyo', [place(both(unrated, ofMine({ matchrim_rating_at: saidDay }))).matchrim_rating_at, place(both({ ...known, place_details: { ...place(known), matchrim_rating_at: saidDay } } as never, ofMine({ matchrim_rating_at: '2026-01-01T00:00:00.000Z' }))).matchrim_rating_at,
+  place(both({ ...unrated, place_details: { ...place(unrated), matchrim_rating_at: '2026-06-06T00:00:00.000Z' } } as never, { ...ofMine(), consumption_date: '2024-05-14' } as never)).matchrim_rating_at], [saidDay, saidDay, '2024-05-14T00:00:00.000Z']);
+const lost = wine({ region: null }), noZone = { ...lost, ...taught200(lost, await ask(lost, ['2018']), 'first')! } as ReturnType<typeof wine>;
+const zoned = both(noZone, wine({ id: 'b', region: 'Rioja', country: 'España', place_details: null }));
+same('la zona o el país que trae la otra no le quitan el sabor verificado, ni su ficha', [zoned.region, zoned.country, isVerifiedCellarTrainingWine(zoned, true), Boolean(readCellarMasterReference260(zoned))], ['Rioja', 'España', true, true]);
+const paired = both(wine({ region: null, place_details: { source: 'label_only' } }), { ...unrated, id: 'b' } as never);
+same('y el sabor que trae la otra vale con lo que se queda', [paired.region, isVerifiedCellarTrainingWine(paired, true)], ['Rioja', true]);
+const paired200 = (one: Row0, two: Row0) => twinOf191(twin(ofMine() as never, one), [twin(ofMine() as never, { ...two, id: 'c' })]) !== null, { [COLOUR200]: _colour, ...mute } = place(known), scanned = { sensory_attributes: known.sensory_attributes, place_details: mute };
+same('el tinto y el blanco de una casa con el mismo nombre no son el mismo vino: lo dice cada uno, su ficha o los taninos', [paired200({ place_details: { wine_type: 'blanco' } }, { place_details: { wine_type: 'Tinto' } }), paired200({ place_details: { wine_type: 'blanco' } }, { sensory_attributes: known.sensory_attributes, place_details: known.place_details }),
+  paired200({ place_details: { wine_type: 'blanco' } }, scanned), paired200(scanned, { place_details: { wine_type: 'blanco' } })], [false, false, false, false]);
+same('y los que no dicen el color, o dicen el mismo, siguen siéndolo', [paired200({}, {}), paired200({ place_details: { wine_type: 'tinto' } }, {}), paired200({ place_details: { wine_type: 'tinto' } }, scanned), paired200({ place_details: { wine_type: 'espumoso' } }, { place_details: { wine_type: 'blanco' } })], [true, true, true, true]);
+
+// La segunda revisión del 24/12. Escribir mal la añada y volver a la buena lo deja todo como estaba.
+const paladar = { status: 'ready', profile: { potente: 1, acidez: 3, dulce: 3, tanico: 1, afrutado: 4 }, source: 'quiz', samples: null, note: '' } as never;
+const firstDay = (row: ReturnType<typeof wine>) => ({ ...row, place_details: withCellarInitialAffinity(row, paladar, 'saved', '2026-10-01T10:00:00.000Z', true) }) as ReturnType<typeof wine>;
+const dated = firstDay(known), bare = firstDay({ ...unrated, matchrim_affinity: 71 } as never), round = (row: ReturnType<typeof wine>, vintage: number | null = 2019) => year(year(row, vintage), 2018);
+const learnt = { ...round(dated), ...taught200(round(dated), exact, 'corrected')! } as ReturnType<typeof wine>; // rated: its flavour is asked for again
+same('la afinidad del primer día sale en su añada, no en otra, y vuelve con ella', [dated, year(dated, 2019), learnt, year(bare, 2019), round(bare)].map(row => Boolean(readCellarInitialAffinity(row))), [true, false, true, false, true]);
+same('un vino sin valorar no se queda con el sabor de la otra añada: lo guarda aparte', [year(bare, 2019).sensory_attributes, place(year(bare, 2019)).bodega_sensory_evidence, year(bare, 2019).matchrim_affinity, LEFT200 in place(year(bare, 2019))], [null, undefined, null, true]);
+same('y al volver a la suya lo tiene, sin preguntar a nadie', [round(bare).sensory_attributes, flavour200(round(bare)), round(bare).matchrim_affinity, LEFT200 in place(round(bare)), flavour200(round(bare, null))], [bare.sensory_attributes, true, 71, false, true]);
+same('también pasando por dos añadas, o si entre medias se corrige la zona', [flavour200(year(year(year(bare, 2019), 2015), 2018)), flavour200(year(moved(year(bare, 2019), { region: 'Rioja Alta' }), 2018))], [true, true]);
+const paintedRow = (row: ReturnType<typeof wine>, type: string) => ({ ...row, ...painted(row, type) }) as ReturnType<typeof wine>;
+same('no si mientras tanto la persona ha dicho que es de otro color, ni si es otro vino', [flavour200(year(paintedRow(year(bare, 2019), 'blanco'), 2018)), flavour200(year(fixed(year(bare, 2019), 'Imperial Gran Reserva'), 2018))], [false, false]);
+const later = { ...year(bare, 2019), rating: 'love', ...rated200(year(bare, 2019) as never, 'love') } as ReturnType<typeof wine>;
+same('valorado en la otra añada espera el sabor de esa, no cuenta con el de antes, y la app se acuerda de la nota', [later.use_for_profile_training, waits200(later, 'first'), await says(later)], [false, true, 'love']);
+const refused18 = { ...known, ...rejected200(known, true) } as ReturnType<typeof wine>;
+same('«No es este vino» vale para su añada: en otra se pregunta, y al volver sigue quitado y sin contar', [waits200(year(refused18, 2019), 'corrected'), winerimRejected(round(refused18)), round(refused18).use_for_profile_training, waits200(round(refused18), 'corrected')], [true, true, false, false]);
+same('y si entonces dice que sí era, vuelve a preguntar', [({ ...round(refused18), ...rejected200(round(refused18), false) }) as ReturnType<typeof wine>].map(row => [winerimRejected(row), waits200(row, 'corrected')]), [[false, true]]);
+
+// El interruptor dice lo que la persona quiere aunque la fila ya no tenga su sabor, y se compara todo lo que se lee.
+const emptied = year(known, 2019), shut = { ...emptied, ...switched200(emptied, false) } as ReturnType<typeof wine>;
+same('apagado sin sabor delante, sigue apagado cuando el sabor llega; encendido otra vez, se quita la marca', [keptOut200(shut), taught200(shut, await ask(shut, ['2019']), 'corrected')?.use_for_profile_training, KEPTOUT200 in place(switched200(shut, true))], [true, false, false]);
+const asksFor = readFileSync(new URL('../src/services/teach200.ts', import.meta.url), 'utf8').match(/const COLUMNS = '([^']+)'/)![1].split(',');
+same('todo lo que se compara antes de escribir está entre lo que se lee: si no, nunca coincidiría', held200({ ...known, status: 'tasted' } as never).map(([column]) => column.split('->')[0]).filter(column => !asksFor.includes(column)), []);
+same('y también se mira en qué sección está', held200({ ...known, status: 'tasted' } as never).filter(([column]) => column === 'status'), [['status', 'tasted']]);
+
+// Al juntar dos entradas, lo que una recuerda de otra añada no pasa a la otra; y lo que la persona apagó en cualquiera sigue apagado.
+const strayed = { ...year(dated, 2019), id: 'c' } as ReturnType<typeof wine>, plain19 = wine({ id: 'd', vintage: 2019, rating: null, place_details: null });
+same('ni el sabor apartado, ni la afinidad del primer día, ni «No es este vino» de otra añada', [both(plain19, { ...year(bare, 2019), id: 'c' } as never), both(plain19, strayed), both(plain19, { ...year(refused18, 2019), id: 'c' } as never)].map(row => [LEFT200, 'matchrim_affinity_initial', 'matchrim_affinity_initial_v3', REJECTED198].filter(key => key in place(row))), [[], [], []]);
+same('una nota que esperaba su sabor no cuenta si la persona había apagado este vino en la otra entrada', [both(wine({ id: 'e', place_details: store }), { ...chosen, id: 'f' } as never)].map(row => [row.use_for_profile_training, keptOut200(row)]), [[false, true]]);
+
+// Volver a contar: ni lo que solo esperaba a que lo pidieran, ni con otro día; y lo encendido en la web cuenta de verdad.
+same('la ficha que vuelve no enciende una nota que esperaba a que la pidieran', teachesAgain198({ ...unrated, rating: 'love', place_details: { ...(rejectWinerim198(unrated as never, unrated.place_details, true) as Row0), [ONREQUEST200]: true } } as never), false);
+const lit = switched200({ ...chosen, consumption_date: '2024-05-14', place_details: (({ matchrim_rating_at: _day, ...rest }) => rest)(place(chosen)) } as never, true);
+same('al encenderla pesa por el día de la nota, no por el de hoy; y la que ya lo tenía lo conserva', [place(lit).matchrim_rating_at, place(switched200({ ...chosen, place_details: { ...place(chosen), matchrim_rating_at: saidDay } } as never, true)).matchrim_rating_at, 'matchrim_rating_at' in place(switched200({ ...silent, place_details: store } as never, false))], ['2024-05-14T00:00:00.000Z', saidDay, false]);
+const webOn = { ...chosen, use_for_profile_training: true } as ReturnType<typeof wine>, again = rated200(webOn, 'ok');
+same('apagada en el iPhone y encendida en la web: cuenta, también al valorarla otra vez o al corregir el año', [keptOut200(webOn), again.use_for_profile_training, 'matchrim_training_policy' in place(again), taught200({ ...webOn, vintage: 2019 } as never, await ask({ ...webOn, vintage: 2019 } as never, ['2019']), 'corrected')?.use_for_profile_training], [false, true, false, true]);
+const off = (row: ReturnType<typeof wine>) => ({ ...row, ...rejected200(row, true) }) as ReturnType<typeof wine>, on = (row: ReturnType<typeof wine>) => ({ ...row, ...rejected200(row, false) }) as ReturnType<typeof wine>, again200 = (row: ReturnType<typeof wine>) => ({ ...row, ...rated200(row, 'ok') }) as ReturnType<typeof wine>;
+const asks = { ...silent, place_details: { ...place(silent), [ONREQUEST200]: true } } as ReturnType<typeof wine>, waited = wine({ place_details: store });
+same('quitar la ficha y devolverla deja cada nota como estaba', [known, silent, chosen, webOn, asks].map(row => [on(off(row)).use_for_profile_training, keptOut200(on(off(row)))]), [[true, false], [false, true], [false, true], [true, false], [false, false]]);
+same('y si entre medias se valora otra vez: la apagada sigue apagada; la que esperaba, cuenta', [silent, chosen, asks, known, { ...silent, place_details: { ...place(silent), import199: 'x' } } as never].map(row => [UNTAUGHT198 in place(again200(off(row))), on(again200(off(row))).use_for_profile_training]), [[false, false], [false, false], [false, true], [false, true], [false, true]]);
+same('una que aún no tenía sabor no queda como apagada', [keptOut200(again200(off(waited))), 'matchrim_training_policy' in place(again200(off(waited))), waits200(on(again200(off(waited))), 'first')], [false, false, true]);
+
+// Una nota traída de otra aplicación es de la persona en cuanto la da aquí o la pide: desde entonces se la trata como las suyas.
+const ours = { ...brought, ...rated200(brought, 'love') } as ReturnType<typeof wine>, called = { ...brought, ...taught200(brought, exact, 'asked')! } as ReturnType<typeof wine>;
+same('valorada aquí, vuelve a preguntar al corregirla, y no es de las que esperan', [waits200(ours, 'corrected'), offers200(ours), place(ours).import199], [true, true, 'x']);
+same('la que contaba y se apaga en la web no se vuelve a ofrecer', [called, { ...ours, ...taught200(ours, exact, 'first')! } as ReturnType<typeof wine>].map(row => [row.use_for_profile_training, offers200({ ...row, use_for_profile_training: false } as never)]), [[true, false], [true, false]]);
+same('y la que nadie ha pedido sigue esperando', [waits200(brought, 'corrected'), offers200(brought), place({ place_details: counted200({ ...brought, sensory_attributes: known.sensory_attributes } as never, 'corrected').place_details }).matchrim_training_policy], [false, true, undefined]);
+
+// El color de una ficha que no lo decía (la cámara, una carta, la biblioteca) se sabe por sus taninos, y solo cuando la persona dice otro.
+const unsaid = (tannin: number, extra: Row0 = {}) => { const { [COLOUR200]: _colour, ...rest } = place(known); return { ...known, sensory_attributes: { ...(known.sensory_attributes as object), taninos: tannin }, place_details: { ...rest, ...extra } } as ReturnType<typeof wine>; }, drops = (row: ReturnType<typeof wine>, type: string) => painted(row, type).sensory_attributes === null;
+same('de tinto a blanco o a rosado, y de blanco a tinto, el sabor se va', [drops(unsaid(4), 'blanco'), drops(unsaid(4), 'rosado'), drops(unsaid(0), 'tinto')], [true, true, true]);
+same('un blanco con algo de tanino sigue siendo blanco, y un tinto ligero, tinto', [drops(unsaid(0.8), 'blanco'), drops(unsaid(1), 'tinto'), drops(unsaid(2), 'rosado')], [false, false, false]);
+same('sin cambiar el color no se toca nada, tenga los taninos que tenga', [drops(unsaid(4, { wine_type: 'blanco' }), 'blanco'), drops(unsaid(0, { wine_type: 'tinto' }), 'tinto')], [false, false]);
+
 const menu = wine({ place_details: { source: 'menu_scanner', menu_wine_evidence: { version: 1, canonical_id: null, sensory_source: 'inference', identity_confirmed: false, affinity_calibrated: false } } });
 const fromMenu = taught200(menu, await ask(menu, ['2018']), 'first')!, trace = (fromMenu.place_details as { menu_wine_evidence: Record<string, unknown> }).menu_wine_evidence;
+same('también si se lo da la biblioteca; y la de otro color no se le pone', [/menu_wine_evidence: \{ \.\.\.menu, version: 1, canonical_id: from, sensory_source: 'catalog', identity_confirmed: true \}/.test(readFileSync(new URL('../src/pages/MyWines.tsx', import.meta.url), 'utf8')), /!\(isNative && otherColour200\(savedDetails\?\.wine_type, \{ sensory_attributes: attributes \}, true\)\)/.test(readFileSync(new URL('../src/pages/MyWines.tsx', import.meta.url), 'utf8'))], [true, true]);
 same('uno de una carta dice de dónde sale su sabor', [trace.sensory_source, trace.canonical_id, trace.identity_confirmed, trace.affinity_calibrated], ['catalog', 'mantalak-master:900001', true, false]);
 same('y se puede leer como los demás', Boolean(readCellarSensoryEvidence({ ...menu, ...fromMenu } as never, true)), true);
 
 const cellar = readFileSync(new URL('../src/pages/MyWines.tsx', import.meta.url), 'utf8'), choice = readFileSync(new URL('../src/components/NativeSaveChoice142.tsx', import.meta.url), 'utf8'), service = readFileSync(new URL('../src/services/teach200.ts', import.meta.url), 'utf8');
 same('valorar dos veces un vino sin datos no lo marca como dejado fuera', [rated200(wine(), 'ok').use_for_profile_training, 'matchrim_training_policy' in place(rated200(wine(), 'ok'))], [false, false]);
-same('se pregunta al valorar en Mis vinos, al corregir el vino o su año y al juntar dos entradas', [cellar.match(/teachFromRating200\([^)]*'first'\)/g)?.length, cellar.match(/teachFromRating200\([^)]*'corrected'\)/g)?.length, cellar.match(/correct200\(wine/g)?.length], [1, 2, 2]);
-same('una ficha verificada después de valorar cuenta: no queda como si se hubiera dejado fuera', /use_for_profile_training: Boolean\(wine\.rating && \(wine\.use_for_profile_training \|\| waiting\)\)/.test(cellar), true);
-same('un sabor sin verificar y apagado queda pendiente de que lo pidan, no encendido', /const doubt = isNative [^\n]*onRequest200\(wine\) \|\| Boolean\(wine\.unverified200\)/.test(cellar) && /unverified200: !sensory && \(wine\.unverified200 \|\| Boolean\(wine\.rating && wine\.sensory_attributes && !wine\.use_for_profile_training\)\)/.test(cellar), true);
-same('todo lo que la persona dice de un vino se guarda por el mismo sitio', cellar.match(/await saveOnRow200\(/g)?.length, 5);
+same('se pregunta al valorar en Mis vinos, al corregir el vino o su año, al juntar dos entradas y al decir «Sí era este vino»', [cellar.match(/teachFromRating200\([^)]*'first'\)/g)?.length, cellar.match(/teachFromRating200\([^)]*'corrected'\)/g)?.length, cellar.match(/correct200\(wine/g)?.length, /if \(!off && owner && wine\.rating\) void teachFromRating200\(owner, wine\.id, 'corrected'\)/.test(cellar)], [1, 3, 2, true]);
+same('una ficha verificada después de valorar cuenta: no queda como si se hubiera dejado fuera', /use_for_profile_training: Boolean\(now\.rating && \(now\.use_for_profile_training \|\| waiting\)\)/.test(cellar), true);
+same('un sabor sin verificar y apagado queda pendiente de que lo pidan, no encendido', /const doubt = isNative [^\n]*onRequest200\(now\) \|\| Boolean\(now\.unverified200\)/.test(cellar) && /unverified200: !sensory && \(wine\.unverified200 \|\| Boolean\(wine\.rating && wine\.sensory_attributes && !wine\.use_for_profile_training\)\)/.test(cellar), true);
+same('todo lo que la persona dice de un vino se guarda por el mismo sitio, y «Guardar afinidad de hoy» también', [cellar.match(/await saveOnRow200\(/g)?.length, /saveOnRow200\(action\.ownerId, wine, enrich,/.test(cellar)], [6, true]);
 same('y al valorar desde la ficha del buscador, nuevo o ya guardado', choice.match(/teachFromRating200\(userId/g)?.length, 2);
+same('el nuevo que se guarda ya valorado lleva el día de su nota', /rating && Capacitor\.isNativePlatform\(\) \? \{ matchrim_rating_at: new Date\(\)\.toISOString\(\) \}/.test(choice), true);
+same('un vino de una carta con su sabor verificado lo enseña, venga de donde venga, y con él el interruptor', [/const provenMenu200 = [^\n]*readCellarSensoryEvidence\(wine, true\)/.test(cellar), cellar.match(/provenMenu200\(wine\)/g)?.length, cellar.match(/hasStoredMenuCatalogEvidence\(/g)?.length], [true, 3, 1]);
 same('corregir la zona, el país o el color también vuelve a preguntar', [service.match(/asked200\(wine\)/g)?.length, /const asked200 = [^\n]*wine\.region[^\n]*wine\.country[^\n]*wine_type/.test(service)], [3, true]);
+same('«Deshacer» vuelve a mirar la fila antes de cada intento: si la persona ha dicho otra cosa después, no se toca', /undo198 = \(ownerId: string, before: UserWine, still: \(row: UserWine\) => boolean/.test(cellar) && /since/.test(cellar.slice(cellar.indexOf('const undo198 ='), cellar.indexOf('const undo198 =') + 1800)), true);
+same('corregir, beber una botella y «Deshacer» leen así, y sin poder leer cuántas quedan no se escribe', [cellar.match(/await readSoon200\(\(\) => supabase/g)?.length, /if \(unread \|\| now\?\.id !== wine\.id\) throw unread/.test(cellar)], [3, true]);
+same('juntar vuelve a leer las dos entradas después de preguntar, y si han cambiado no toca nada', [cellar.slice(cellar.indexOf('const handleMerge191'), cellar.indexOf('const handleMerge191') + 4200).match(/await read\(\)/g)?.length, /if \(asked !== seen\.asked \|\| !twinOf191\(mine, \[other\]\)\)/.test(cellar)], [2, true]);
+same('corregir solo la añada no deja en el vino la foto de la botella de otro año, ni la del catálogo sobre la de la persona', /const photo = isNative && quiet198 !== 'year' && !\(quiet198 && await readOwnWinePhoto133\(wine\.id\)\)/.test(cellar), true);
+same('se corrige lo que la persona ha tocado sobre lo que hay guardado, y un vino elegido en Winerim va entero', [/checkOwn198\(row, \{ \.\.\.ownDraft198\(row\), \.\.\.touched \}\)/.test(cellar), /key === 'store' \? value : \(to\.store && key !== 'vintage'\) \|\| value !== from\[key/.test(readFileSync(new URL('../src/components/CellarIdentity198.tsx', import.meta.url), 'utf8'))], [true, true]);
 same('lo que Winerim no supo se olvida al cambiar de cuenta', DRAFT_PREFIXES198.some(prefix => service.includes(`const MISSED = '${prefix}'`)), true);
 
 // Los guardados de verdad, contra una tabla de mentira con las reglas de la buena: nadie mueve `updated_at`.
@@ -136,7 +220,7 @@ type Row = Record<string, unknown>; type Asked = { kind: string; filters: number
 const table = { rows: [] as Row[], log: [] as Asked[], down: false, before: null as null | ((kind: string, times: number) => void) }, root = globalThis as Record<string, unknown>;
 const cell = (row: Row, column: string) => { const [first, ...path] = column.split(/->>?/); let value: unknown = row[first]; for (const key of path) value = (value as Row | null | undefined)?.[key]; return value === null || value === undefined ? null : typeof value === 'object' ? JSON.stringify(value) : String(value); };
 root.supabase200 = { from: (name: string) => { assert.equal(name, 'user_wines'); let kind = 'GET', body: Row = {}, one = false, span: [number, number] = [0, 999]; const rules: Array<(row: Row) => boolean> = [];
-  const query = { select: () => query, order: () => query, update: (patch: Row) => { kind = 'PATCH'; body = structuredClone(patch); return query; },
+  const query = { select: () => query, order: () => query, retry: () => query, update: (patch: Row) => { kind = 'PATCH'; body = structuredClone(patch); return query; },
     eq: (column: string, value: unknown) => { rules.push(row => cell(row, column) === String(value)); return query; }, not: (column: string) => { rules.push(row => cell(row, column) !== null); return query; },
     filter: (column: string, operator: string, value: unknown) => { rules.push(row => operator === 'is' ? cell(row, column) === null : cell(row, column) === String(value)); return query; },
     limit: (most: number) => { span = [0, most - 1]; return query; }, range: (from: number, to: number) => { span = [from, to]; return query; }, single: () => { one = true; return query; },
@@ -155,7 +239,7 @@ const built = await build({ entryPoints: [`${here}src/services/teach200.ts`], bu
   stub(/integrations\/supabase\/client$/, 'exports.supabase = globalThis.supabase200;', 'base'), stub(/^@capacitor\/core$/, 'exports.Capacitor = { isNativePlatform: () => globalThis.native200() };', 'capacitor'),
   stub(/hooks\/useRatedWines157$/, 'exports.ratedWinesChanged168 = () => undefined;', 'valorados'), stub(/utils\/invokeEdgeFunction$/, 'exports.invokeEdgeFunction = (...args) => globalThis.master200(...args);', 'funciones')] });
 const module200 = { exports: {} as typeof import('../src/services/teach200') }; new Function('module', 'exports', 'require', built.outputFiles[0].text)(module200, module200.exports, createRequire(import.meta.url));
-const { saveOnRow200, teachFromRating200, untaught200 } = module200.exports, owner = 'u1';
+const { readSoon200, saveOnRow200, teachFromRating200, untaught200 } = module200.exports, owner = 'u1';
 const start = (rows: Row[]) => { table.rows = structuredClone(rows); table.log = []; table.before = null; table.down = false; told.length = 0; kept.clear(); }, saved = (extra: Row = {}) => ({ ...(wine() as unknown as Row), user_id: owner, status: 'tasted', ...extra });
 const glass = (row: Row) => ({ place_details: { ...(row.place_details as object), matchrim_evolution164: 'better' } });
 
@@ -166,7 +250,12 @@ same('si el sabor acaba de llegar, no se pisa: se lee y se guarda encima', [tabl
 start([saved()]); table.before = kind => { if (kind === 'PATCH') table.rows[0].region = `Zona ${Math.random()}`; }; done = await saveOnRow200(owner, saved() as never, glass as never, 'id');
 same('y si no para de cambiar, la última vez se guarda sin condiciones', [table.log.map(item => `${item.kind} ${item.rows} ${item.filters}`).at(-1), Boolean(done.data), place(table.rows[0]).matchrim_evolution164], ['PATCH 1 2', true, 'better']);
 start([saved()]); table.down = true; done = await saveOnRow200(owner, saved() as never, glass as never, 'id'); same('sin red, lo dice', [Boolean(done.error), done.data], [true, null]);
+const asks200 = async (answers: boolean[], online = true) => { let times = 0; root.navigator = { onLine: online }; const got = await readSoon200(async () => { const ok = answers[Math.min(times, answers.length - 1)]; times += 1; return { data: ok ? 'fila' : null, error: ok ? null : 'Load failed' }; }); delete root.navigator; return [times, got.data]; };
+same('lo que hay que leer antes de guardar: un tropiezo de la red se reintenta una vez, dos se dicen, y sin red se dice al momento', [await asks200([true]), await asks200([false, true]), await asks200([false]), await asks200([false], false)], [[1, 'fila'], [2, 'fila'], [2, null], [1, null]]);
 start([]); done = await saveOnRow200(owner, saved() as never, glass as never, 'id'); same('y si ya no está, no dice que se ha guardado', [done.error, done.data], [null, null]);
+start([saved()]); table.before = (kind, times) => { if (kind === 'PATCH') order.push(times); }; const order: number[] = []; let held: null | (() => void) = null; const wait200 = new Promise<void>(go => { held = go; });
+const slowly = saveOnRow200(owner, saved() as never, (row => { order.push(-1); return { rating: 'ok', place_details: (row as Row).place_details }; }) as never, 'id'), next200 = saveOnRow200(owner, saved() as never, (row => { order.push(-2); return { rating: 'love', place_details: (row as Row).place_details }; }) as never, 'id'); void wait200; void held;
+await Promise.all([slowly, next200]); same('dos cosas dichas del mismo vino se guardan en el orden en que se dijeron: la segunda espera a la primera', [order.indexOf(-2) > order.indexOf(0), table.rows[0].rating], [true, 'love']);
 phone = false; start([{ ...saved(), region: 'otra' }]); done = await saveOnRow200(owner, saved() as never, (() => ({ use_for_profile_training: false })) as never, 'id'); same('en la web se escribe como siempre: una vez y sin condiciones', [table.log, done.error], [[{ kind: 'PATCH', filters: 2, keys: ['use_for_profile_training'], rows: 1 }], null]);
 same('y no se pregunta nada', [await teachFromRating200(owner, 'a', 'first'), table.log.length], ['known', 1]); phone = true;
 
@@ -178,5 +267,9 @@ for (const [name, change, want] of [['una respuesta', { place_details: { ...(sav
     await teachFromRating200(owner, 'a', 'first'); same(`${name}, ${when}: se queda lo que dijo la persona`, want(table.rows[0]), { 'una respuesta': 'worse,true', 'otra nota': 'ok,true', 'que no es ese vino': 'true,false', 'otra añada': '2019,true' }[name]); }
 start([saved()]); table.before = kind => { if (kind === 'PATCH') table.rows[0].use_for_profile_training = !table.rows[0].use_for_profile_training; }; same('si no hay manera, no se escribe a ciegas', [await teachFromRating200(owner, 'a', 'first'), table.rows[0].sensory_attributes], ['unavailable', null]);
 start([...Array.from({ length: 1100 }, (_, index) => saved({ id: `t${index}`, place_details: { import199: 'x' } })), ...Array.from({ length: 3 }, (_, index) => saved({ id: `p${index}` }))]); same('Perfil los cuenta todos, también con más de mil', await untaught200(owner).then(left => [left.own.length, left.brought.length]), [3, 1100]);
+start([saved({ id: 'm', region: 'Otra' })]); kept.clear(); root.master200 = async (_name: string, operation: { operation: string }) => operation.operation === 'search' ? { results: [], count: 0, total: 0, page: 1, limit: 10, pageCount: 0 } : null; const none = await teachFromRating200(owner, 'm', 'first'), gone = (await untaught200(owner)).own.length;
+Object.assign(table.rows[0], { sensory_attributes: patch.sensory_attributes, place_details: { ...place(known), [ONREQUEST200]: true, bodega_sensory_evidence: { ...(place(known).bodega_sensory_evidence as object), identity_signature: identitySignature(table.rows[0] as never) } } });
+same('la que Winerim no conocía no se ofrece otra vez, salvo que su sabor haya llegado por otro lado', [none, gone, (await untaught200(owner)).own.length], ['nothing', 0, 1]);
+start([saved({ id: 'z', place_details: { import199: 'x' } }), saved({ id: 'y', ...ours })]); same('las traídas y valoradas aquí van con las propias', await untaught200(owner).then(left => [left.own.length, left.brought.length]), [1, 1]);
 table.down = true; await assert.rejects(untaught200(owner), 'sin red no dice que no hay ninguno'); count += 1;
 console.log(`check-matchrim-teach200: ${count} comprobaciones`);

@@ -57,5 +57,5 @@ const profile = readFileSync(new URL('../src/pages/Profile.tsx', import.meta.url
 same('un fallo al leer deja lo que había', [/console\.error\('Error loading training wines:', error\);[^\n]*\n\s+return;/.test(profile), /if \(!cancelled && !error\) \{ setEvolutionNote164/.test(profile)], [true, true]);
 same('el sabor de un vino valorado justo antes lo pone al día', /detail\.why === 'asked'\) return;/.test(profile) && /window\.addEventListener\(TAUGHT200, taught\)/.test(profile), true);
 same('parar se nota al tocarlo, y se dice que ha quedado a medias', /step\.stopping \? 'Parando…' : 'Parar'/.test(older) && /step\.half \? 'Lo hemos dejado a medias\.'/.test(older), true);
-same('sin red, «Seguir» no desaparece', /next \?\? \{ own: still\(left\.own\), brought: still\(left\.brought\) \}/.test(older), true);
+same('sin red, «Seguir» no desaparece', /setLeft\(now => next \?\? \{ own: still\(now\.own\), brought: still\(now\.brought\) \}\)/.test(older), true);
 console.log(`ux200: ${count} comprobaciones correctas`); process.exit(0);

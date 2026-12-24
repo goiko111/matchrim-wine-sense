@@ -30,6 +30,7 @@ import {
 } from '@/utils/profileUtils';
 import { calculateLearnedMatchrimProfile, type TrainableWine } from '@/utils/matchrimLearningPlatform';
 import { Capacitor } from '@capacitor/core';
+import { allRows199 } from '@/utils/allRows199';
 import { cellarTrainingRows } from '@/utils/bodegaAffinity';
 import { buildAuthRedirectPath } from '@/utils/navigation';
 import type { MatchrimProfileLike } from '@/utils/matchrimPassport';
@@ -358,21 +359,22 @@ const Profile = () => {
     if (!user || !baseProfile) return;
 
     const loadTrainingWines = async () => {
-      const { data, error } = await supabase
+      const { data, error } = await allRows199<TrainableWine>((from, to) => supabase
         .from('user_wines')
         .select('id, name, producer, vintage, region, country, place_details, rating, sensory_attributes, use_for_profile_training, created_at, updated_at')
         .eq('user_id', user.id)
         .eq('use_for_profile_training', true)
         .not('rating', 'is', null)
-        .not('sensory_attributes', 'is', null);
+        .not('sensory_attributes', 'is', null)
+        .order('id').range(from, to)).then(rows => ({ data: rows, error: null }), (unread: unknown) => ({ data: null, error: unread }));
 
       if (cancelled) return;
-      if (error) {
+      if (error || !data) {
         console.error('Error loading training wines:', error); // 200: what was on screen stays
         return;
       }
 
-      setTrainingWines(cellarTrainingRows((data || []) as TrainableWine[], Capacitor.isNativePlatform()));
+      setTrainingWines(cellarTrainingRows(data, Capacitor.isNativePlatform()));
     };
     // 164: wines that changed in the glass; a pattern is shown only when it repeats (see evolution164).
     const loadEvolution164 = async () => {

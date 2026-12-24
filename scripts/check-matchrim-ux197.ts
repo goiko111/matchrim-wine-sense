@@ -121,7 +121,7 @@ const scanner = source('components/wine-import/WineMenuScanner.tsx'), mine = sou
 ok('78: a saved list says whose it is and hides the upload card', scanner.includes('Carta de {opened163.place.name}') && scanner.includes('aria-labelledby="wine-menu-upload-title" hidden={savedOnScreen197}') && scanner.includes('signed198 !== menuSignature197(menu198.wines'));
 ok('77: no light warnings for a PDF', scanner.includes('rendered197.current === file'));
 ok('79: the wines of the other tab are hidden and the count follows', mine.includes('hidden={isNative && menusOpen163}') && mine.includes('onChanged={() => setMenusTurn197'));
-ok('83: twins across tabs, of this account only', mine.includes('all197?.owner === user?.id') && mine.includes('!shown.has(item.id)') && mine.includes('if (!twinOf191(mine, [other]))'));
+ok('83: twins across tabs, of this account only', mine.includes('all197?.owner === user?.id') && mine.includes('!shown.has(item.id)') && mine.includes('if (!twinOf191(seen.mine, [seen.other]))') && mine.includes('if (asked !== seen.asked || !twinOf191(mine, [other]))'));
 ok('72: it is said in the privacy panel', chat.includes('Si me preguntas por tus vinos, miro tu lista de Mis vinos') && chat.includes('Tus notas, no.'));
 ok('80 and 81: search key closes the keyboard; no keyboard over results already there', /event\.key === 'Enter'/.test(source('components/NativeStoreSearch139.tsx')) && source('components/NativeStoreSearch139.tsx').includes('arrived197.current) return'));
 ok('87: a place can be removed', source('components/NativeWherePanel162.tsx').includes('Quitar el sitio, el precio y el día'));

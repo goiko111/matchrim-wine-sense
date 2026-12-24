@@ -1,4 +1,6 @@
-import { flavour200, keptOut200, KEPTOUT200, onRequest200, ONREQUEST200 } from '@/utils/teach200';
+import { identitySignature } from '@/utils/bodegaAffinity';
+import { REJECTED198, UNTAUGHT198, winerimRejected198 } from '@/utils/rejectedSheet198';
+import { colour200, COLOUR200, day200, flavour200, keptOut200, KEPTOUT200, LEFT200, onRequest200, ONREQUEST200, otherColour200, resigned200, type Rated200 } from '@/utils/teach200';
 
 // 191 (owner's iPhone, 22-dec-2026): «PSI 2023» was twice in Mis vinos, one «Te encantó» and the other «Te pareció
 // correcto» with a bottle. New saves already avoid it (NativeSaveChoice142); this is for the ones saved before. The
@@ -6,12 +8,17 @@ import { flavour200, keptOut200, KEPTOUT200, onRequest200, ONREQUEST200 } from '
 export interface Twin191 { id: string; name: string; producer: string | null; vintage: number | null; rating: 'love' | 'ok' | 'not_for_me' | null; status: 'collection' | 'wishlist' | 'tasted';
   quantity: number | null; is_favorite?: boolean; personal_note?: string | null; tasting_notes?: string | null; consumption_place?: string | null; consumption_place_type?: string | null;
   consumption_date?: string | null; price?: number | null; image_url?: string | null; region?: string | null; country?: string | null; grape_varieties?: string[] | null;
-  alcohol_content?: number | null; matchrim_affinity?: number | null; sensory_attributes?: unknown; use_for_profile_training?: boolean | null; place_details?: unknown }
+  alcohol_content?: number | null; matchrim_affinity?: number | null; sensory_attributes?: unknown; use_for_profile_training?: boolean | null; place_details?: unknown; created_at?: string | null }
 const fold = (value: string | null | undefined) => (value ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
 const house = (value: string | null | undefined) => fold(value).replace(/^(?:bodegas?|vinedos|vinos) /, '');
-/** Another saved entry of the same wine: same name, same vintage (both without one counts), and no different winery. */
+/** 200: a house may give the same name to its red and its white, and joining them deletes one. Two entries are of different colours if
+ *  they say so, or if the flavour of one of them does (the colour of its sheet or, where that was not noted, its tannins). */
+const colour = (wine: Twin191) => { const own = details(wine.place_details); return colour200(own.wine_type) ?? colour200(own[COLOUR200]); };
+const apart = (one: Twin191, two: Twin191) => { const first = colour(one), second = colour(two);
+  return Boolean(first && second && first !== second) || otherColour200(first, two, true) || otherColour200(second, one, true); };
+/** Another saved entry of the same wine: same name, same vintage (both without one counts), and neither another winery nor another colour. */
 export const twinOf191 = <W extends Twin191>(wine: W, wines: readonly W[]): W | null => fold(wine.name).length < 2 ? null : wines.find(other => other.id !== wine.id
-  && fold(other.name) === fold(wine.name) && (other.vintage ?? null) === (wine.vintage ?? null)
+  && fold(other.name) === fold(wine.name) && (other.vintage ?? null) === (wine.vintage ?? null) && !apart(wine, other)
   && (!house(other.producer) || !house(wine.producer) || house(other.producer) === house(wine.producer))) ?? null;
 const RATED = { love: '«Te encantó»', ok: '«Te pareció correcto»', not_for_me: '«No te gustó»' } as const;
 const bottles = (wine: Twin191) => wine.status === 'collection' ? wine.quantity ?? 1 : 0;
@@ -21,6 +28,10 @@ export const twinLine191 = (wine: Twin191): string => { const count = bottles(wi
 const OWN = new Set(['source', 'store_id', 'store_slug', 'wine_type', 'winerim_public_catalogue', 'matchrim_evolution164']);
 /** The noted facts of an entry, without the empty ones. */
 const details = (value: unknown): Record<string, unknown> => value && typeof value === 'object' && !Array.isArray(value) ? Object.fromEntries(Object.entries(value).filter(([, item]) => item !== null && item !== undefined)) : {};
+/** Without what an entry whose year was corrected still remembers of the other year (200): it says nothing of this one. */
+const ofThisYear = (wine: Twin191): Record<string, unknown> => { const now = identitySignature(wine), rejected = winerimRejected198(wine);
+  return Object.fromEntries(Object.entries(details(wine.place_details)).filter(([key, item]) => key !== LEFT200 && (rejected || (key !== REJECTED198 && key !== UNTAUGHT198))
+    && (!key.startsWith('matchrim_affinity_initial') || details(item).identity_signature === now))); };
 /** What the kept entry takes from the other one. Its own rating, notes and data always win; bottles are added up. */
 export const mergePatch191 = (kept: Twin191, other: Twin191): Partial<Twin191> => {
   const patch: Partial<Twin191> = {}, count = bottles(kept) + bottles(other);
@@ -32,27 +43,38 @@ export const mergePatch191 = (kept: Twin191, other: Twin191): Partial<Twin191> =
   for (const field of ['producer', 'tasting_notes', 'consumption_place', 'consumption_place_type', 'consumption_date', 'price', 'image_url', 'region', 'country', 'alcohol_content'] as const)
     if ((kept[field] ?? null) === null && (other[field] ?? null) !== null) Object.assign(patch, { [field]: other[field] });
   if (!kept.grape_varieties?.length && other.grape_varieties?.length) patch.grape_varieties = other.grape_varieties;
-  const mine = details(kept.place_details), theirs = details(other.place_details);
+  // 200: with the zone or the country of the other one it is still the same wine: what was verified of either stays verified.
+  const whole = { ...kept, ...patch }, before = details(kept.place_details), mine = resigned200(ofThisYear(kept), kept, whole), theirs = resigned200(ofThisYear(other), other, whole);
   // 199: the mark of a file («Quitar los vinos que trajiste») is for what that file alone brought. Once joined with another
   // entry the wine is the person's: taking the file away took their own entry, or what it had of theirs, with it.
   const marked = mine.import199 !== undefined, oneFile = marked && mine.import199 === theirs.import199;
   if (!oneFile) { delete mine.import199; delete theirs.import199; if (theirs.source === 'file_import199') delete theirs.source; }
-  // The flavour data go with the evidence kept beside them: all or nothing, and only onto an entry that has neither.
-  const bare = !kept.sensory_attributes && Object.keys(mine).every(key => OWN.has(key)), both = { ...(bare ? theirs : Object.fromEntries(Object.entries(theirs).filter(([key]) => OWN.has(key)))), ...mine };
+  // The flavour data go with the evidence kept beside them: all or nothing, and only onto an entry that has neither (the day of its
+  // rating is not one).
+  const bare = !kept.sensory_attributes && Object.keys(mine).every(key => OWN.has(key) || key === 'matchrim_rating_at'), both: Record<string, unknown> = { ...(bare ? theirs : Object.fromEntries(Object.entries(theirs).filter(([key]) => OWN.has(key)))), ...mine };
   if (bare && other.sensory_attributes) { patch.sensory_attributes = other.sensory_attributes;
     if ((kept.matchrim_affinity ?? null) === null && (other.matchrim_affinity ?? null) !== null) patch.matchrim_affinity = other.matchrim_affinity;
-    if (!kept.use_for_profile_training && other.use_for_profile_training) patch.use_for_profile_training = true; }
-  // 200: a rating that goes over to an entry whose flavour is known counts there, unless the person kept it out (then it says so) or
-  // it waits to be asked for. One that counted goes on counting.
-  if (patch.rating && !bare) {
-    if (keptOut200(other)) Object.assign(both, { matchrim_training_policy: 'excluded', [KEPTOUT200]: true });
-    else if ((other.use_for_profile_training || (flavour200(kept) && !onRequest200(other))) && mine.matchrim_training_policy !== 'excluded') patch.use_for_profile_training = true;
+    if (!kept.rating && !other.rating && !kept.use_for_profile_training && other.use_for_profile_training) patch.use_for_profile_training = true; }
+  // 200: the rating that stays brings what the person decided of it and the day it was given, whichever entry it was in. It counts if it
+  // counted, or if it is their own and was only waiting for a flavour that is known now; not if they keep it out, nor if it came from
+  // another application and nobody has asked for it to count (without the file's mark, it still has to say so). The same rating given
+  // here in the other entry is their own. One that was still waiting for its flavour stays out if they had kept this wine out in the
+  // other entry, where its flavour was known.
+  const waits = onRequest200(kept) && !kept.use_for_profile_training && !keptOut200(kept);
+  const rated = patch.rating || (waits && other.rating === kept.rating && !onRequest200(other)) ? other : kept;
+  if (rated.rating) {
+    const said = rated === other ? theirs : mine, waiting = rated === kept && !(kept.use_for_profile_training && flavour200(kept));
+    const out = keptOut200(rated) || (waiting && keptOut200(other)) || (Boolean(patch.rating) && keptOut200({ ...kept, use_for_profile_training: false })), asked = !out && onRequest200(rated) && !rated.use_for_profile_training;
+    for (const key of ['matchrim_training_policy', KEPTOUT200, ONREQUEST200]) if (said[key] === undefined) delete both[key]; else both[key] = said[key];
+    if (out && (rated === other || !keptOut200(kept))) Object.assign(both, { matchrim_training_policy: 'excluded', [KEPTOUT200]: true });
+    if (asked && both.import199 === undefined) both[ONREQUEST200] = true; else delete both[ONREQUEST200];
+    const use = !out && !asked && (Boolean(rated.use_for_profile_training) || flavour200({ ...kept, ...patch, place_details: both }));
+    delete both.matchrim_rating_at; if (typeof said.matchrim_rating_at === 'string') both.matchrim_rating_at = said.matchrim_rating_at;
+    else if (use || rated === other) Object.assign(both, day200({ ...rated, place_details: said } as Rated200, 'corrected'));
+    if (use !== Boolean(kept.use_for_profile_training)) patch.use_for_profile_training = use;
   }
-  // Without the file's mark, a rating that came with it still has to say that nobody has asked for it to count.
-  const rated = patch.rating ? other : kept;
-  if (rated.rating && onRequest200(rated) && !rated.use_for_profile_training && both.import199 === undefined) both[ONREQUEST200] = true; else delete both[ONREQUEST200];
   if ((mine.source === 'label_only' || mine.source === 'file_import199') && theirs.source) both.source = theirs.source;
-  if ((marked && !oneFile) || Object.keys({ ...mine, ...both }).some(key => both[key] !== mine[key])) patch.place_details = both;
+  if (Object.keys({ ...before, ...both }).some(key => both[key] !== before[key])) patch.place_details = both;
   if (patch.quantity === kept.quantity && patch.status === kept.status) { delete patch.quantity; delete patch.status; }
   return patch;
 };

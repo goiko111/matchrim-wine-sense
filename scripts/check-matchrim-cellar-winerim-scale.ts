@@ -1,12 +1,13 @@
 import { rejectWinerim198, winerimRejected198 } from '../src/utils/rejectedSheet198';
 import assert from 'node:assert/strict';
+import { brought200, counted200, keptOut200, onRequest200, ONREQUEST200, otherColour200, settled200 } from '../src/utils/teach200';
 import { readFileSync } from 'node:fs';
 import ts from 'typescript';
 import type { Json } from '../src/integrations/supabase/types';
 import type { ScanProfileSnapshot } from '../src/utils/scanProfile';
 import type { WineAttributeInput } from '../src/utils/wineAffinityExplanation';
 import { calculateLocalMatchrimAffinity, normalizeWineAttributesForInsight } from '../src/utils/wineAffinityExplanation';
-import { cellarAffinityView, cellarTrainingRows, confirmsCellarSaveEvidence, makeCellarCatalogEvidence,
+import { cellarAffinityView, cellarTrainingRows, confirmsCellarSaveEvidence, identitySignature, makeCellarCatalogEvidence,
   readCellarInitialAffinity, readCellarSensoryEvidence, withCellarInitialAffinity } from '../src/utils/bodegaAffinity';
 import { confirmsWineMutation } from '../src/utils/matchrimWineMutation';
 import { readMenuPrice, hasStoredMenuCatalogEvidence, confirmsMenuInsert, menuFinancialPrice,
@@ -153,7 +154,7 @@ await check('Literal old v1 evidence and snapshot still verify without being upg
 // Execute only the real normalization and resolver bodies with local dependency doubles.
 const source = readFileSync('src/pages/MyWines.tsx', 'utf8');
 const ast = ts.createSourceFile('MyWines.tsx', source, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
-const names = ['normalizeAttributeTo5', 'normalizeSensoryAttributesTo5', 'normalizeAffinity', 'normalizeUserWine'];
+const names = ['normalizeAttributeTo5', 'normalizeSensoryAttributesTo5', 'normalizeAffinity', 'provenMenu200', 'normalizeUserWine'];
 const declarations = ast.statements.filter(statement => ts.isVariableStatement(statement)
   && statement.declarationList.declarations.some(declaration => names.includes(declaration.name.getText(ast))));
 assert.equal(declarations.length, names.length);
@@ -193,7 +194,11 @@ await check('Actual native resolver persists grounded scale unchanged and never 
   const info: string[] = [], errors: string[] = [];
   const chain = { eq: () => chain, select: () => chain,
     single: async () => ({ data: { id: saved.id, ...structuredClone(payload) }, error: null }) };
+  const supabase = { from: () => ({ update: (value: Record<string, unknown>) => { writes++; payload = value; return chain; } }) };
   const dependencies = {
+    identitySignature, brought200, counted200, keptOut200, onRequest200, ONREQUEST200, otherColour200, settled200, loadCellarProfile: () => undefined, readOwnWinePhoto133: async () => null,
+    // 200: what is written goes through one place, on the row as it is (services/teach200, checked in check-matchrim-teach200).
+    saveOnRow200: async (_owner: string, row: never, make: (row: never) => Record<string, unknown>) => { const patch = make(row); supabase.from().update(patch); return { ...await chain.single(), patch, row }; },
     isNative: true, Capacitor: { isNativePlatform: () => true },
     beginWineAction: () => ({ ownerId: 'synthetic-owner', isCurrent: () => true, finish: () => { finished++; } }),
     findWinerimWineForLabel: async () => ({ wine: { id: 'SYN-SCALE', tastingAttributes: attributes } }),
@@ -203,7 +208,7 @@ await check('Actual native resolver persists grounded scale unchanged and never 
     makeCellarCatalogEvidence, loadMatchrimScanProfile: async () => snapshot,
     withCellarInitialAffinity, cellarAffinityView, confirmsWineMutation, readCellarSensoryEvidence, readCellarInitialAffinity,
     safeWineImageUrl98, winerimRejected198,
-    supabase: { from: () => ({ update: (value: Record<string, unknown>) => { writes++; payload = value; return chain; } }) },
+    supabase,
     toast: { info: (message: string) => info.push(message), success: () => undefined, error: (message: string) => errors.push(message) },
     setCellarProfile: () => undefined, setWines: (update: (rows: unknown[]) => unknown[]) => update([saved]),
     normalizeUserWine: nativeNormalizer(true),

@@ -140,7 +140,7 @@ let nativeReader = false;
 const context = vm.createContext({ readMenuPrice, hasStoredMenuCatalogEvidence, optionalScanNumber,
   normalizeWineAttributesForInsight, readCellarSensoryEvidence,
   Capacitor: { isNativePlatform: () => nativeReader } });
-for (const name of ['normalizeAttributeTo5', 'normalizeSensoryAttributesTo5', 'normalizeAffinity', 'normalizeUserWine']) {
+for (const name of ['normalizeAttributeTo5', 'normalizeSensoryAttributesTo5', 'normalizeAffinity', 'provenMenu200', 'normalizeUserWine']) {
   const init = initializers.get(name);
   assert.ok(init);
   vm.runInContext(ts.transpileModule(`globalThis.${name} = ${init.getText(readerTree)};`, { compilerOptions: { target: ts.ScriptTarget.ES2020 } }).outputText, context);

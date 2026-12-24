@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { calculateLearnedMatchrimProfile } from '../src/utils/matchrimLearning';
 import { calculateLocalMatchrimAffinity } from '../src/utils/wineAffinityExplanation';
+import { fitMatchrimProfileToRatings, type MatchrimFitEvidence } from '../supabase/functions/_shared/matchrim-fit-v4';
 
 type Profile = { potente: number; acidez: number; dulce: number; tanico: number; afrutado: number };
 const keys = ['potente', 'acidez', 'dulce', 'tanico', 'afrutado'] as const;
@@ -89,6 +90,27 @@ test('With many ratings the profile settles on the taste: one more wine hardly m
     assert.ok(far < 0.45 && distance(last, taste) < distance(quiz, taste) / 3, `${far} away; at the end ${distance(last, taste)}`);
   }
 });
+// 200: with almost everything «No me gustó» the fit stopped halfway: every dislike was counted whole to say how long the step may be,
+// when together they pull at most what the likes let them. At the end of the fit no small change of the taste is any better.
+test('With almost only dislikes the fit still arrives', () => {
+  const clamp = (value: number) => Math.max(0, Math.min(5, value)), rms = (a: number[], b: number[]) => Math.sqrt(a.reduce((sum, value, index) => sum + (value - b[index]) ** 2, 0) / 5);
+  for (const [seed, loved, fine] of [[64, 2, 8], [71, 2, 8], [101, 2, 8], [71, 5, 15], [112, 5, 15]]) {
+    let state = seed; const random = () => { state = (state * 1103515245 + 12345) % 2147483648; return state / 2147483648; };
+    const near = (mean: number, wide: number) => clamp(Math.round((mean + (random() + random() + random() - 1.5) * 2 * wide) * 2) / 2);
+    for (let skip = 0; skip < 5; skip += 1) random();
+    const base = [3, 3.2, 1.6, 2.4, 3.4].map(value => clamp(value + (random() - 0.5) * 3)), taste = base.map(value => clamp(value + (random() - 0.5) * 3.5));
+    const list = Array.from({ length: 100 }, () => (random() < 0.6 ? [[3.9, 0.7], [3, 0.5], [0.8, 0.3], [3.7, 0.7], [3.3, 0.7]] : [[2.3, 0.6], [3.9, 0.5], [1.1, 0.8], [0.4, 0.4], [3.7, 0.7]]).map(([mean, wide]) => near(mean, wide)))
+      .sort((one, other) => rms(taste, one) - rms(taste, other)).map((values, index): MatchrimFitEvidence => ({ values, rating: index < loved ? 'love' : index < loved + fine ? 'ok' : 'not_for_me', weight: 0.7 + 0.3 * random() }));
+    const dislikes = list.length - loved - fine, scale = Math.min(1, (3 + 2 * (loved + fine)) / dislikes), found = fitMatchrimProfileToRatings(base, list);
+    const energy = (point: number[]) => 0.7 * rms(point, base) ** 2 + list.reduce((sum, { values, rating, weight }) => { const far = rms(point, values);
+      const left = rating === 'love' ? far - 0.3 : rating === 'ok' ? Math.min(0, far - 0.8) + Math.max(0, far - 1.9) : Math.min(0, far - 2.1); return sum + (rating === 'not_for_me' ? scale : 1) * weight * left ** 2; }, 0);
+    let at = [...found], best = energy(at);
+    for (let step = 0.5; step > 0.01; step /= 2) for (let again = true; again;) { again = false;
+      for (let axis = 0; axis < 5; axis += 1) for (const move of [step, -step]) { const next = at.map((value, index) => index === axis ? clamp(value + move) : value), other = energy(next); if (other < best - 1e-6) { at = next; best = other; again = true; } } }
+    const gap = Math.max(...at.map((value, axis) => Math.abs(value - found[axis])));
+    assert.ok(gap < 0.2, `person ${seed}: it stopped ${gap.toFixed(2)} away`);
+  }
+});
 test('Native platform uses v4; web stays legacy-v1; v1-v3 untouched', () => {
   const platform = fs.readFileSync('src/utils/matchrimLearningPlatform.ts', 'utf8');
   assert.match(platform, /isNativePlatform\(\) \? 'native-v4' : 'legacy-v1'/);
@@ -96,5 +118,5 @@ test('Native platform uses v4; web stays legacy-v1; v1-v3 untouched', () => {
   for (const model of ['legacy-v1', 'native-v2', 'native-v3'] as const)
     assert.notDeepEqual(calculateLearnedMatchrimProfile(quiz, rows, { evidenceStrength: model }).profile, v4(quiz, rows).profile, model);
 });
-assert.equal(groups, 8);
-console.log(`Matchrim learner v4 132: ${groups}/8 PASS`);
+assert.equal(groups, 9);
+console.log(`Matchrim learner v4 132: ${groups}/9 PASS`);
