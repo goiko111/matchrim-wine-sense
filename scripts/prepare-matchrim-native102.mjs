@@ -56,7 +56,8 @@ try {
     VITE_SUPABASE_PUBLISHABLE_KEY: [...keys][0], VITE_MATCHRIM_EDGE_RELEASE: '75',
     VITE_SUPABASE_DB_SCHEMA: 'public', VITE_MATCHRIM_QA_FIXTURES: 'false', VITE_APP_ANALYTICS_ENABLED: 'false',
     VITE_MATCHRIM_NATIVE_GUIDE_ENABLED: 'true', VITE_MATCHRIM_ONBOARDING_PREVIEW: 'false',
-    VITE_MATCHRIM_SHARE_ORIGIN: 'https://matchrim-wine-sense.lovable.app', VITE_MATCHRIM_MASTER_CATALOG_URL: '' };
+    VITE_MATCHRIM_SHARE_ORIGIN: 'https://matchrim-wine-sense.lovable.app', VITE_MATCHRIM_MASTER_CATALOG_URL: '',
+    VITE_AUTH_REDIRECT_ORIGIN: 'https://matchrim-wine-sense.lovable.app' };
   const web = path.join(root, 'web');
   await build({ root: repo, configFile: false, envDir: false, envPrefix: 'NO_IMPLICIT_MATCHRIM102_ENV_', mode: 'production',
     plugins: [react()], resolve: { alias: { '@': path.join(repo, 'src') } },

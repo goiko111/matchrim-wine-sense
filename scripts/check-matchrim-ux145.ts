@@ -62,7 +62,8 @@ await test('One number per line on a tight list; no range pills on the photo', (
 
 await test('A wine the person already has moves instead of being saved twice; the scan sheet has the three choices', () => {
   const save = read('src/components/NativeSaveChoice142.tsx');
-  assert.match(save, /if \(had\) \{[\s\S]{0,1700}supabase\.from\('user_wines'\)\.update\(change\)/);
+  assert.match(save, /if \(had\) \{[\s\S]{0,2700}supabase\.from\('user_wines'\)\.update\(change\)/);
+  assert.match(save, /saveOnRow200<[^\n]*\(userId, had, now => \(\{ \.\.\.change, \.\.\.rated200\(now, rating, at\) \}\), 'id'\)/); // 200: on the iPhone, on its own row too
   // 146: at home and tasted at once: a bottle at home that is rated keeps its place.
   assert.match(save, /place === 'tasted' \? had\.status === 'collection' \? \(rating \? \{ rating \} : null\)/);
   assert.match(read('src/components/wine-import/MultiWineLabelScanner.tsx'), /saveChoice=\{saveSingle137 && user \? <NativeSaveChoice142/);

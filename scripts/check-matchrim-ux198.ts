@@ -16,6 +16,7 @@ import { againIfAway198 } from '../src/utils/away198';
 import { forgetSession198, keptSession198, sameUser198, sessionEnd198, sessionKey198, signedFetch198, soon198 } from '../src/utils/keptSession198';
 import { isMatchrimLocalOwner, localAccount198, reconcileMatchrimLocalOwner } from '../src/utils/matchrimLocalOwner';
 import { teachesAgain198 } from '../src/utils/rejectedSheet198';
+import { flavour200 } from '../src/utils/teach200';
 import { cellarDisplayAffinity110 } from '../src/utils/cellarReferenceStyle110';
 import { identitySignature, isVerifiedCellarTrainingWine, makeCellarCatalogEvidence, readCellarSensoryEvidence } from '../src/utils/bodegaAffinity';
 import { keepReading198, readReading198, readingAge198 } from '../src/utils/lastReading198';
@@ -100,7 +101,7 @@ const right = checkOwn198(no, { ...ownDraft198(no), name: 'Gamma' }), renamed = 
 same('95: corrected, the taste data of the wrong wine go and the rating waits for the right sheet', [renamed.sensory_attributes, renamed.use_for_profile_training, renamed.place_details], [null, true, {}]);
 ok('95: another name by hand lets go of the wine touched in Winerim', readFileSync('src/components/CellarIdentity198.tsx', 'utf8').includes("name === 'name' || name === 'producer' ? { store: null } : {}"));
 const item = readFileSync('src/components/NativeCellarItem98.tsx', 'utf8'), page = readFileSync('src/pages/MyWines.tsx', 'utf8');
-ok('97: nothing of the rejected sheet counts', item.includes('native && !off198 && Boolean(') && item.includes('off198 ? null : readCellarPublicReference107(wine)') && page.includes('!rejected198 && Boolean(normalizeSensoryAttributesTo5(wine.sensory_attributes))') && page.includes('if (winerimRejected198(wine)) { toast.info('));
+ok('97: nothing of the rejected sheet counts', item.includes('native && !off198 && Boolean(') && item.includes('off198 ? null : readCellarPublicReference107(wine)') && page.includes('const known = (wine: UserWine) => isNative ? flavour200(wine) : ') && !flavour200(no as never) && page.includes('if (winerimRejected198(wine)) { toast.info('));
 
 // 92 and 94: what is read is not lost by leaving the screen, and a saved list keeps its corrections.
 const store = new Map<string, string>(); (globalThis as { localStorage?: unknown }).localStorage = { getItem: (key: string) => store.get(key) ?? null, setItem: (key: string, value: string) => { store.set(key, value); }, removeItem: (key: string) => { store.delete(key); },

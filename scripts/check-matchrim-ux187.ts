@@ -23,8 +23,8 @@ test('the vintage of a saved wine can be corrected', () => {
   for (const bad of ['', '19', '20199', '1899', '2027', 'abcd']) assert.equal(validVintage187(bad, 2026), null, bad);
   const page = read('src/pages/MyWines.tsx'), field = read('src/components/CellarVintage187.tsx');
   assert.match(page, /<CellarVintage187 name=\{wine\.name\} vintage=\{wine\.vintage\} busy=\{savingWineActions\.has\(wine\.id\)\} onSave=\{vintage => handleVintage187\(wine\.id, vintage\)\} \/>/);
-  assert.match(page, /\.update\(\{ vintage \}\)\.eq\("id", wineId\)\.eq\("user_id", action\.ownerId\)\.select\('id'\)\.single\(\)/, 'only the vintage of the person\'s own wine is written');
-  assert.match(page, /setWines\(current => current\.map\(item => item\.id === wineId \? \{ \.\.\.item, vintage \} : item\)\)/);
+  // 200: saved as any other correction of the wine: with another harvest its flavour goes too (check-matchrim-teach200).
+  assert.match(page, /const handleVintage187 = \(wineId: string, vintage: number \| null\) => correct200\(wineId, row => \{ const \{ name, producer, region, country, grape_varieties \} = row;\n\s+return ownUpdate198\(row, \{ name, producer, vintage, region, country, grape_varieties \}, ownDraft198\(row\)\.type, null\); \}, vintage \? `Añada cambiada a \$\{vintage\}` : 'Añada quitada'\);/, 'only the vintage of the person\'s own wine changes');
   assert.match(field, /disabled=\{busy \|\| !year \|\| year === vintage\}/);
   // 188: the form comes into view and touching the field selects the year it holds.
   assert.match(field, /useEffect\(\(\) => \{ if \(open\) form\.current\?\.scrollIntoView\(\{ block: 'center' \}\); \}, \[open\]\);/);

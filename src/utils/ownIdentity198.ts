@@ -3,14 +3,14 @@ import { COUNTRY_NAMES, formatCountryName } from './wineFormatters';
 import { kindOf195, type WineKind195 } from './typeLeaning195';
 import { identitySignature } from './bodegaAffinity';
 import { REJECTED198, rejectWinerim198, teachesAgain198, UNTAUGHT198, winerimRejected198 } from './rejectedSheet198';
-import { keptOut200, KEPTOUT200 } from './teach200';
+import { colour200, COLOUR200, keptOut200, KEPTOUT200, ONREQUEST200 } from './teach200';
 import type { PublicGlobalRow103 } from './nativeGlobalCatalogue103';
 
 // 198: what the label or the list said of a wine could only be corrected before saving it. In «Mis vinos» the name, the
 // winery, the kind, the zone, the country and the grapes stayed wrong for good, and a Winerim sheet that was not of that
 // wine could not be taken away.
 export type OwnIdentity198 = { name: string; producer: string | null; vintage: number | null; region: string | null; country: string | null; grape_varieties: string[] | null };
-type Saved198 = OwnIdentity198 & { place_details?: unknown; image_url?: string | null; rating?: string | null; use_for_profile_training?: boolean | null };
+type Saved198 = OwnIdentity198 & { place_details?: unknown; image_url?: string | null; rating?: string | null; use_for_profile_training?: boolean | null; sensory_attributes?: unknown };
 export type OwnDraft198 = { name: string; producer: string; vintage: string; type: WineKind195 | ''; region: string; country: string; grapes: string; store: { id: number; slug: string } | null };
 const fold = (value: unknown) => String(value ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
 const record = (value: unknown): Record<string, unknown> => value && typeof value === 'object' && !Array.isArray(value) ? value as Record<string, unknown> : {};
@@ -35,20 +35,28 @@ export const checkOwn198 = (wine: Saved198, draft: OwnDraft198, now = new Date()
   if (vintage && (!/^\d{4}$/.test(vintage) || Number(vintage) < 1900 || Number(vintage) > now)) return { ok: false, field: 'vintage', message: `La añada es un año de cuatro cifras, entre 1900 y ${now}. Si no la lleva, déjala vacía.` };
   const seen = new Set<string>(), grapes = draft.grapes.split(/[,;/]|\s+y\s+/i).map(grape => tidy(grape, 60)).filter(grape => { const id = fold(grape); if (!id || seen.has(id)) return false; seen.add(id); return true; }).slice(0, 12);
   return { ok: true, type: draft.type, identity: { name, producer: tidy(draft.producer, 160) || null, vintage: vintage ? Number(vintage) : null, region: tidy(draft.region, 120) || null, country: countryOf(draft.country, wine.country), grape_varieties: grapes.length ? grapes : null } }; };
-/** What is written. With another name or winery, what had been matched to the wrong one (sheet, photo, note) goes. */
+/** What only holds for the harvest and the colour it was taken for, and what holds for that wine alone. */
+const FLAVOUR200 = ['bodega_sensory_evidence', 'matchrim_affinity_initial', 'matchrim_affinity_initial_v3', 'winerim_master_reference260', COLOUR200, REJECTED198, UNTAUGHT198], SHEET198 = ['store_id', 'store_slug', 'winerim_public_catalogue'];
+/** What is written. With another name or winery, what had been matched to the wrong one (sheet, photo, note) goes; with another
+ *  year, or when the person says that it is a white and its flavour is a red's, only its flavour does (200). */
 export const ownUpdate198 = (saved: Saved198, identity: OwnIdentity198, type: WineKind195 | '', store: OwnDraft198['store']): OwnIdentity198 & { place_details: Json; image_url?: null; matchrim_affinity?: null; sensory_attributes?: null; use_for_profile_training?: boolean } => {
-  const other = fold(saved.name) !== fold(identity.name) || fold(saved.producer) !== fold(identity.producer), details = { ...record(saved.place_details) };
-  // 200: the flavour of the wrong wine goes, but not the person's decision of keeping the rating out of their profile.
-  if ((other || store) && keptOut200(saved)) Object.assign(details, { matchrim_training_policy: 'excluded', [KEPTOUT200]: true });
-  if (other || store) for (const field of ['store_id', 'store_slug', 'winerim_public_catalogue', 'bodega_sensory_evidence', 'matchrim_affinity_initial', 'matchrim_affinity_initial_v3', REJECTED198, UNTAUGHT198]) delete details[field];
+  const details = { ...record(saved.place_details) }, sheet = fold(saved.name) !== fold(identity.name) || fold(saved.producer) !== fold(identity.producer), other = sheet || Boolean(store);
+  const year = (saved.vintage ?? null) !== identity.vintage, colour = colour200(type), taught = colour200(details[COLOUR200]), again = teachesAgain198(saved);
+  const flavour = other || (year && Boolean(details.bodega_sensory_evidence)) || Boolean(colour && taught && colour !== taught);
+  // 200: the flavour of the wrong wine goes, but not the person's decision of keeping the rating out of their profile, nor that it was off.
+  if (flavour && keptOut200(saved)) Object.assign(details, { matchrim_training_policy: 'excluded', [KEPTOUT200]: true });
+  else if (flavour && saved.rating && saved.sensory_attributes && !again) details[ONREQUEST200] = true;
+  if (flavour) for (const field of other ? [...SHEET198, ...FLAVOUR200] : FLAVOUR200) delete details[field];
+  else if (year) delete details.winerim_master_reference260;
   // Only the zone or the country was wrong: it is the same wine, and what was verified of it stays verified.
-  else if ((saved.vintage ?? null) === identity.vintage) {
+  else {
     const before = identitySignature(saved), after = identitySignature(identity);
     for (const field of ['bodega_sensory_evidence', 'matchrim_affinity_initial', 'matchrim_affinity_initial_v3']) { const item = record(details[field]); if (item.identity_signature === before) details[field] = { ...item, identity_signature: after }; }
-    const linked = record(details.winerim_public_catalogue), { name, producer, vintage, region, country } = identity; if (linked.bottle_identity) details.winerim_public_catalogue = { ...linked, bottle_identity: { name, producer, vintage, region, country } };
+    const { name, producer, vintage, region, country } = identity;
+    for (const field of ['winerim_public_catalogue', 'winerim_master_reference260']) { const linked = record(details[field]); if (linked.bottle_identity) details[field] = { ...linked, bottle_identity: { name, producer, vintage, region, country } }; }
   }
   if (store) { details.store_id = store.id; details.store_slug = store.slug; }
   const before = kindOf195(typeof details.wine_type === 'string' ? details.wine_type as string : null) ?? ''; if (type !== before) { if (type) details.wine_type = type; else delete details.wine_type; }
-  return { ...identity, place_details: details as Json, ...(other || store ? { use_for_profile_training: teachesAgain198(saved) } : {}),
-    // The taste data were of the wrong wine: without them the rating waits, and teaches again with the right sheet.
-    ...(other ? { matchrim_affinity: null, sensory_attributes: null, ...(isWinerimPhoto198(saved.image_url) ? { image_url: null } : {}) } : {}) }; };
+  // The taste data were of the wrong wine: without them the rating waits, and teaches again with the right sheet.
+  return { ...identity, place_details: details as Json, ...(flavour ? { use_for_profile_training: again, matchrim_affinity: null, sensory_attributes: null } : {}),
+    ...(sheet && isWinerimPhoto198(saved.image_url) ? { image_url: null } : {}) }; };

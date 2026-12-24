@@ -1,4 +1,4 @@
-import { brought200, flavour200, keptOut200, KEPTOUT200 } from '@/utils/teach200';
+import { flavour200, keptOut200, KEPTOUT200, onRequest200, ONREQUEST200 } from '@/utils/teach200';
 
 // 191 (owner's iPhone, 22-dec-2026): «PSI 2023» was twice in Mis vinos, one «Te encantó» and the other «Te pareció
 // correcto» with a bottle. New saves already avoid it (NativeSaveChoice142); this is for the ones saved before. The
@@ -43,13 +43,16 @@ export const mergePatch191 = (kept: Twin191, other: Twin191): Partial<Twin191> =
     if ((kept.matchrim_affinity ?? null) === null && (other.matchrim_affinity ?? null) !== null) patch.matchrim_affinity = other.matchrim_affinity;
     if (!kept.use_for_profile_training && other.use_for_profile_training) patch.use_for_profile_training = true; }
   // 200: a rating that goes over to an entry whose flavour is known counts there, unless the person kept it out (then it says so) or
-  // it came from another application.
+  // it waits to be asked for. One that counted goes on counting.
   if (patch.rating && !bare) {
     if (keptOut200(other)) Object.assign(both, { matchrim_training_policy: 'excluded', [KEPTOUT200]: true });
-    else if (flavour200(kept) && !brought200(other) && mine.matchrim_training_policy !== 'excluded') patch.use_for_profile_training = true;
+    else if ((other.use_for_profile_training || (flavour200(kept) && !onRequest200(other))) && mine.matchrim_training_policy !== 'excluded') patch.use_for_profile_training = true;
   }
+  // Without the file's mark, a rating that came with it still has to say that nobody has asked for it to count.
+  const rated = patch.rating ? other : kept;
+  if (rated.rating && onRequest200(rated) && !rated.use_for_profile_training && both.import199 === undefined) both[ONREQUEST200] = true; else delete both[ONREQUEST200];
   if ((mine.source === 'label_only' || mine.source === 'file_import199') && theirs.source) both.source = theirs.source;
-  if ((marked && !oneFile) || Object.keys(both).some(key => both[key] !== mine[key])) patch.place_details = both;
+  if ((marked && !oneFile) || Object.keys({ ...mine, ...both }).some(key => both[key] !== mine[key])) patch.place_details = both;
   if (patch.quantity === kept.quantity && patch.status === kept.status) { delete patch.quantity; delete patch.status; }
   return patch;
 };

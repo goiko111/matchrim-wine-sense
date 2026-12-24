@@ -2,10 +2,12 @@ import { rememberKind195 } from '@/utils/typeLeaning195';
 import { readOwnWinePhoto133, saveOwnWinePhoto133 } from '@/utils/ownWinePhoto133';
 import { sameSaved196, yearOf196 } from '@/utils/sameSaved196';
 import { ratedWinesChanged168 } from '@/hooks/useRatedWines157';
-import { teachFromRating200 } from '@/services/teach200';
+import { saveOnRow200, teachFromRating200, tellTaught200 } from '@/services/teach200';
+import { flavour200, rated200, type Rated200 } from '@/utils/teach200';
 import { useRef, useState } from 'react';
 import { NativeWineNote139 } from '@/components/NativeWineNote139';
 import { useNavigate } from 'react-router-dom';
+import { Capacitor } from '@capacitor/core';
 import { Bookmark, Check, Home, Loader2, ThumbsDown, ThumbsUp, Smile } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
@@ -33,7 +35,7 @@ export const saveStoreWine196 = async (userId: string, wine: QuickSaveWine141, p
   const vintage = yearOf196(wine.vintage);
   // 145: the same wine was saved twice (once «Por probar» from the scan, again «Probado» from Home's thumb). A wine
   // the person already has moves to the new place (and takes the rating) instead of being added again.
-  const { data: mine, error: unread } = await supabase.from('user_wines').select('id,name,producer,vintage,status,rating,quantity').eq('user_id', userId).eq('name', wine.name.slice(0, 200)).limit(200);
+  const { data: mine, error: unread } = await supabase.from('user_wines').select('id,name,producer,vintage,region,country,status,rating,quantity,sensory_attributes,place_details,use_for_profile_training').eq('user_id', userId).eq('name', wine.name.slice(0, 200)).limit(200);
   if (unread) return { ok: false };
   const had = (rowId ? (mine ?? []).find(row => row.id === rowId) : null) ?? sameSaved196(mine ?? [], wine, rating);
   // 157: the wine keeps the photo the person took (only where Winerim has none); 196: never in the place of one it has.
@@ -49,8 +51,17 @@ export const saveStoreWine196 = async (userId: string, wine: QuickSaveWine141, p
     const already = !change && (place === 'collection' || had.status !== place) ? { status: had.status as Place, quantity: had.quantity ?? null } : undefined;
     keepPhoto(had.id);
     if (!change) return { ok: true, id: had.id, already };
+    if (rating && Capacitor.isNativePlatform()) {
+      // 200: as when it is rated in «Mis vinos»: with its day, and counting if its flavour is known; if it is not, it is asked for.
+      const at = new Date().toISOString(), { data, error, patch, row } = await saveOnRow200<Rated200, typeof change & ReturnType<typeof rated200>>(userId, had, now => ({ ...change, ...rated200(now, rating, at) }), 'id');
+      if (error || !data) return { ok: false, id: had.id };
+      ratedWinesChanged168();
+      if (flavour200(row)) tellTaught200(had.id, { sensory_attributes: row.sensory_attributes as Json, use_for_profile_training: patch.use_for_profile_training, place_details: patch.place_details }, 'first');
+      else void teachFromRating200(userId, had.id, 'first');
+      return { ok: true, id: had.id };
+    }
     const { error } = await supabase.from('user_wines').update(change).eq('id', had.id).eq('user_id', userId);
-    if (!error && rating) { ratedWinesChanged168(); void teachFromRating200(userId, had.id, had.rating ? 'rated' : 'first'); }
+    if (!error && rating) ratedWinesChanged168();
     return { ok: !error, id: had.id };
   }
   const { data: added, error } = await supabase.from('user_wines').insert([{ user_id: userId, name: wine.name.slice(0, 200), producer: wine.producer?.slice(0, 160) || null, vintage,

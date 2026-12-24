@@ -71,6 +71,24 @@ test('Newer ratings weigh more after a change of taste', () => {
   const learned = v4(quiz, [...old, ...recent]);
   assert.ok(distance(learned.profile, bigRed) < distance(learned.profile, crispWhite));
 });
+// 200: with some thirty wines or more in favour the step was too long: the profile jumped from one side of the taste to the other
+// (up to 3,5 of 5 by adding one wine), and with 200 it was further from them than the quiz.
+test('With many ratings the profile settles on the taste: one more wine hardly moves it', () => {
+  let seed = 200;
+  const random = () => { seed = (seed * 1103515245 + 12345) % 2147483648; return seed / 2147483648; };
+  const taste = [4.6, 3.2, 1, 4.4, 3.4];
+  for (const dislikes of [0, 0.15]) {
+    const rows = Array.from({ length: 200 }, (_, index) => random() < dislikes ? wine(`d${index}`, [0.5 + random(), 4, 4, 0.5, 3], 'not_for_me')
+      : wine(`l${index}`, taste.map(value => Math.max(0, Math.min(5, value + (random() - 0.5) * 1.6))), 'love'));
+    let last = v4(quiz, rows.slice(0, 20)).profile, jump = 0, far = 0;
+    for (let count = 21; count <= rows.length; count += 1) {
+      const next = v4(quiz, rows.slice(0, count)).profile;
+      jump = Math.max(jump, ...keys.map(key => Math.abs(next[key] - last[key]))); far = Math.max(far, distance(next, taste)); last = next;
+    }
+    assert.ok(jump < 0.25, `one more wine moves it ${jump}`);
+    assert.ok(far < 0.45 && distance(last, taste) < distance(quiz, taste) / 3, `${far} away; at the end ${distance(last, taste)}`);
+  }
+});
 test('Native platform uses v4; web stays legacy-v1; v1-v3 untouched', () => {
   const platform = fs.readFileSync('src/utils/matchrimLearningPlatform.ts', 'utf8');
   assert.match(platform, /isNativePlatform\(\) \? 'native-v4' : 'legacy-v1'/);
@@ -78,5 +96,5 @@ test('Native platform uses v4; web stays legacy-v1; v1-v3 untouched', () => {
   for (const model of ['legacy-v1', 'native-v2', 'native-v3'] as const)
     assert.notDeepEqual(calculateLearnedMatchrimProfile(quiz, rows, { evidenceStrength: model }).profile, v4(quiz, rows).profile, model);
 });
-assert.equal(groups, 7);
-console.log(`Matchrim learner v4 132: ${groups}/7 PASS`);
+assert.equal(groups, 8);
+console.log(`Matchrim learner v4 132: ${groups}/8 PASS`);

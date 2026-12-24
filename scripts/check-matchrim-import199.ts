@@ -78,11 +78,12 @@ same('excel is said', [await readFiles199([file('vinos.xlsx', 'PK..')]), await r
   same('what the person has to do with it', all.map(mineLine199), ['Te encantó', '2 botellas en casa', 'No te gustó', 'Por probar', 'Sin botellas en casa']); }
 
 // Two entries of the same wine, one of them from a file: whatever is joined is the person's, and the file cannot take it away.
-{ const mark = { source: 'file_import199', import199: 'X' }, wine = { id: 'a', name: 'PSI', producer: 'Dominio de Pingus', vintage: 2023, rating: 'love' as const, status: 'tasted' as const, quantity: null }, details = (row: object) => (row as { place_details?: unknown }).place_details;
+// (200: the rating that came with it still waits for the person to say that it counts.)
+{ const waits = { matchrim_training_on_request200: true }, mark = { source: 'file_import199', import199: 'X' }, wine = { id: 'a', name: 'PSI', producer: 'Dominio de Pingus', vintage: 2023, rating: 'love' as const, status: 'tasted' as const, quantity: null }, details = (row: object) => (row as { place_details?: unknown }).place_details;
   same('their own does not take the mark', details(mergePatch191({ ...wine, place_details: null }, { ...wine, id: 'b', place_details: mark })), undefined);
   same('nor when it knows its page', details(mergePatch191({ ...wine, place_details: { source: 'winerim_store', store_id: '9' } }, { ...wine, id: 'b', place_details: { ...mark, wine_type: 'tinto' } })), { source: 'winerim_store', store_id: '9', wine_type: 'tinto' });
-  same('the one of the file, joined with theirs, loses it', details(mergePatch191({ ...wine, place_details: mark }, { ...wine, id: 'b', place_details: { source: 'winerim_store', store_id: '9' } })), { source: 'winerim_store', store_id: '9' });
-  same('also when the other says nothing', details(mergePatch191({ ...wine, place_details: mark }, { ...wine, id: 'b', place_details: null })), { source: 'file_import199' });
+  same('the one of the file, joined with theirs, loses it', details(mergePatch191({ ...wine, place_details: mark }, { ...wine, id: 'b', place_details: { source: 'winerim_store', store_id: '9' } })), { source: 'winerim_store', store_id: '9', ...waits });
+  same('also when the other says nothing', details(mergePatch191({ ...wine, place_details: mark }, { ...wine, id: 'b', place_details: null })), { source: 'file_import199', ...waits });
   same('two of the same file keep it', details(mergePatch191({ ...wine, place_details: mark }, { ...wine, id: 'b', place_details: mark })), undefined); }
 // One account still saving does not touch the panel of whoever signs in next.
 setImport199('A', { open: true, step: { at: 'saving', done: 0, total: 9 } }); setImport199('B', { open: true, step: { at: 'seen' } }); setImport199('A', { step: { at: 'cut', left: -1 } }); same('each account its own', [import199('A').step.at, import199('B').step.at, import199('B').open, import199('C').open], ['cut', 'seen', true, false]);

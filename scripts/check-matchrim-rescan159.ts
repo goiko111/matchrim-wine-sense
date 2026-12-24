@@ -9,6 +9,9 @@ import { createWinerimOriginalSheet } from '../src/utils/winerimOriginalSheet';
 import { makeCellarCatalogEvidence } from '../src/utils/bodegaAffinity';
 import { makeCellarPublicReference107 } from '../src/utils/cellarPublicReference107';
 import { nativeVerdictsSnapshot159, resolveNativeRescanVerdict159, personalVerdictTitle159 } from '../src/utils/nativeRescanVerdict159';
+import { resolveMasterCandidate259 } from '../src/utils/nativeMasterLink259';
+import { readCellarMasterReference260 } from '../src/utils/cellarMasterReference260';
+import { candidate200, taught200 } from '../src/utils/teach200';
 import type { WineCandidate } from '../src/utils/multiWineScan';
 
 globalThis.fetch = async () => { throw Error('NO_LIVE_NETWORK'); };
@@ -156,6 +159,22 @@ check('An explicit persisted master ID is authoritative over identical text', ()
   assert.equal(resolveNativeRescanVerdict159('owner-a', nativeVerdictsSnapshot159('owner-a', [persisted], 1), masterExact), 'not_for_me');
   const tampered = { ...persisted, sensory_attributes: { ...attrs, potencia: 5 } };
   assert.equal(resolveNativeRescanVerdict159('owner-a', nativeVerdictsSnapshot159('owner-a', [tampered], 1), masterExact), null);
+});
+
+// 200: rating a wine now writes the sheet its flavour came from. That sheet is of the wine, whichever public row stands for it.
+const rated159 = { ...saved(), id: 'qa-row200' }, linked200 = await resolveMasterCandidate259(candidate200(rated159 as never), (async (operation: { operation: string }) => {
+  const id = observed.id + 7, row = { mantalakWineId: 900002, name: exact.globalRecord!.name, winery: exact.globalRecord!.producer, type: 'tinto', country: exact.globalRecord!.country, region: exact.globalRecord!.region, grapes: [],
+    vintages: ['2020'], photo: null, slugname: 'vidure', webUrl: `https://web.winerim.com/matchrim/store/${id}/vidure`, representativePublicId: id };
+  return operation.operation === 'search' ? { results: [{ ...row, id, tastingAttributes: {} }], count: 1, total: 1, page: 1, limit: 10, pageCount: 1 }
+    : { ...row, tastingAttributes: { scale: { min: 0, max: 5, notApplicable: 0, axes: ['power', 'sweetness', 'acidity', 'tannin', 'fruity'] }, dependsOnVintage: true,
+      attributesByVintage: [{ vintage: '2020', power: 4, sweetness: 1, acidity: 3, tannin: 3, fruity: 4, aging: null, source: null }] } }; }) as never);
+check('The sheet its flavour came from does not hide the verdict when another public row stands for that wine', () => {
+  assert.equal(linked200.status, 'reference-ready');
+  const patch = taught200(rated159 as never, (linked200 as { candidate: Parameters<typeof taught200>[1] }).candidate, 'first'); assert(patch);
+  const taught = { ...rated159, ...patch }, reference = readCellarMasterReference260(taught as never); assert(reference);
+  assert.notEqual(reference.representative_public_id, exact.globalRecord!.id);
+  assert.equal(resolveNativeRescanVerdict159('owner-a', nativeVerdictsSnapshot159('owner-a', [taught], 1), exact), 'not_for_me');
+  assert.equal(resolveNativeRescanVerdict159('owner-a', nativeVerdictsSnapshot159('owner-a', [{ ...taught, name: 'Vidure Reserva' }], 1), exact), null);
 });
 
 const serviceSource = fs.readFileSync('src/services/nativeScanContext159.ts', 'utf8');

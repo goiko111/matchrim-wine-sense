@@ -18,7 +18,10 @@ const clamp = (value: number, min = 0, max = 5) => Math.max(min, Math.min(max, v
 // base and the result are [potente, acidez, dulce, tanico, afrutado] on 0-5.
 export const fitMatchrimProfileToRatings = (base: readonly number[], evidence: readonly MatchrimFitEvidence[]): number[] => {
   let point = [...base];
-  const rate = 0.6 / (1 + evidence.length * 0.05 + FIT_PRIOR * 0.1);
+  // 200: with some thirty wines or more in favour the step was longer than the fit allows: each turn jumped over the taste to the other
+  // side, and it stopped wherever turn 400 found it. It is never longer now than one over the steepest the sum can be (2/5 per vote).
+  const votes = FIT_PRIOR + evidence.reduce((sum, { weight }) => sum + weight, 0);
+  const rate = Math.min(0.6 / (1 + evidence.length * 0.05 + FIT_PRIOR * 0.1), 1 / (0.4 * votes));
   // 136: dislikes say what to avoid, not where the taste is; alone they pushed the profile ever further
   // from the quiz (simulated error 0.71 -> 1.00 after 40). Their total pull is worth FIT_NEGATIVE_ONLY votes
   // plus FIT_NEGATIVE_PER_POSITIVE per like/"ok", so one like no longer restores forty dislikes at once.

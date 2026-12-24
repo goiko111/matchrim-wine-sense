@@ -41,4 +41,21 @@ same('una corta no se confunde con una robada', leakedPassword200('Password shou
 const signUp = readFileSync(new URL('../src/contexts/AuthContext.tsx', import.meta.url), 'utf8'), reset = readFileSync(new URL('../src/pages/ResetPassword.tsx', import.meta.url), 'utf8');
 same('al crear la cuenta', /leakedPassword200\(raw\)\) \{\s*errorMessage = LEAKED_PASSWORD200;/.test(signUp), true);
 same('y al cambiarla', /leakedPassword200\(error\.message\) \? LEAKED_PASSWORD200/.test(reset), true);
+same('ni otro motivo del servidor, aunque un correo lleve esa palabra', leakedPassword200('Email address "pwned@example.invalid" cannot be used.'), false);
+// El correo de «¿Olvidaste tu contraseña?» pedido desde el iPhone vuelve a una página que el servidor acepta y que tiene el formulario.
+const { buildPasswordResetRedirect } = await import('../src/utils/authRedirect'), prepare = readFileSync(new URL('./prepare-matchrim-native102.mjs', import.meta.url), 'utf8');
+same('el enlace para cambiarla lleva a la web de Matchrim', /VITE_AUTH_REDIRECT_ORIGIN: 'https:\/\/matchrim-wine-sense\.lovable\.app'/.test(prepare) && /return trimSlash\(fromEnv \|\| 'https:\/\/matchrim-wine-sense\.lovable\.app'\);/.test(readFileSync(new URL('../src/utils/authRedirect.ts', import.meta.url), 'utf8')), true);
+same('a la página que la cambia', typeof buildPasswordResetRedirect === 'function' && /`\$\{origin\}\/reset-password\?mode=recovery`/.test(buildPasswordResetRedirect.toString()), true);
+
+// «Empezar de cero» sigue a mano si queda algo que quitar, y la web no se mueve de sitio.
+const restaurant = readFileSync(new URL('../src/pages/Restaurant.tsx', import.meta.url), 'utf8');
+same('lo quitado, el servicio y la moneda también cuentan como empezado', /state\.removed198\?\.length \|\| service !== 'any' \|\| currency !== 'EUR'\)/.test(restaurant), true);
+same('y volver al primer paso es de la app', /if \(native\) \{ setTab\('food'\); window\.scrollTo\(\{ top: 0 \}\); \}/.test(restaurant), true);
+
+// Perfil: lo que ya se ve no se borra por un corte, y se entera del sabor que llega tarde.
+const profile = readFileSync(new URL('../src/pages/Profile.tsx', import.meta.url), 'utf8'), older = readFileSync(new URL('../src/components/TeachOlder200.tsx', import.meta.url), 'utf8');
+same('un fallo al leer deja lo que había', [/console\.error\('Error loading training wines:', error\);[^\n]*\n\s+return;/.test(profile), /if \(!cancelled && !error\) \{ setEvolutionNote164/.test(profile)], [true, true]);
+same('el sabor de un vino valorado justo antes lo pone al día', /detail\.why === 'asked'\) return;/.test(profile) && /window\.addEventListener\(TAUGHT200, taught\)/.test(profile), true);
+same('parar se nota al tocarlo, y se dice que ha quedado a medias', /step\.stopping \? 'Parando…' : 'Parar'/.test(older) && /step\.half \? 'Lo hemos dejado a medias\.'/.test(older), true);
+same('sin red, «Seguir» no desaparece', /next \?\? \{ own: still\(left\.own\), brought: still\(left\.brought\) \}/.test(older), true);
 console.log(`ux200: ${count} comprobaciones correctas`); process.exit(0);

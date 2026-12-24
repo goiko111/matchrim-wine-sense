@@ -88,7 +88,6 @@ const rescanMatches164 = (
       if (!hostedReference) return false;
       if (hosted && hostedReference.mantalak_wine_id !== hosted.wine.mantalakWineId) return false;
       if (master && String(hostedReference.mantalak_wine_id) !== master.id) return false;
-      if (global && hostedReference.representative_public_id !== global.id) return false;
       // Library IDs have no observed master-ID mapping in this contract.
       if (sheet && !hosted && !master && !global) return false;
     }

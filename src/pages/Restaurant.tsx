@@ -415,7 +415,8 @@ const RestaurantSession = ({ owner }: { owner: string }) => {
     dulzura: sheet.sensoryAttributes.sweetness, taninos: sheet.sensoryAttributes.tannin, afrutado: sheet.sensoryAttributes.fruity } : null;
   const affinity = calculateLocalMatchrimAffinity(profile?.profile, attributes);
   if (!ready) return <p role="status" className="py-8">Recuperando cartas...</p>;
-  const started200 = Boolean(state.restaurant.trim() || state.documents.length || state.pages.length || state.rows.length || state.pairs.length || links.length || url || manualWine || dish198 || budget || error);
+  const started200 = Boolean(state.restaurant.trim() || state.documents.length || state.pages.length || state.rows.length || state.pairs.length || links.length || url || manualWine || dish198 || budget || error
+    || state.removed198?.length || service !== 'any' || currency !== 'EUR');
   return <>
     <div className="restaurant91-header flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-4">
       <div className="min-w-0 flex-1"><label htmlFor="restaurant-name" className="text-xs font-semibold text-slate-500">Restaurante (opcional)</label>
@@ -428,7 +429,7 @@ const RestaurantSession = ({ owner }: { owner: string }) => {
         // 134: a new restaurant starts without the previous budget, filters or error.
         setBudget(''); setCurrency('EUR'); setService('any'); setManualWine(''); setDish198(''); setUrl(''); setError(''); setSheetRow(''); setEditing(null);
         // 200: it stayed on the third step, empty and with its button off; starting over is adding the first menu.
-        setTab('food'); window.scrollTo({ top: 0 });
+        if (native) { setTab('food'); window.scrollTo({ top: 0 }); }
       }}><Trash2 className="h-4 w-4 shrink-0" />Empezar de cero</Button>}
     </div>
     {/* 156: «hay que explicar bien que esto es para el restaurante: saco la carta de platos, luego la de vinos…». Three numbered steps say it before anything is asked. */}

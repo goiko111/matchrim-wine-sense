@@ -2,7 +2,7 @@
 // ("Load failed", "Request rate limit reached", "you can only request this after 37 seconds").
 /** 200: a password found in lists of stolen ones. The server refuses it when that check is on, and «try again» would not help anybody. */
 export const LEAKED_PASSWORD200 = 'Esa contraseña aparece en listas de contraseñas robadas. Elige otra distinta.';
-export const leakedPassword200 = (message: unknown) => /known to be weak|pwned/i.test(String(message ?? ''));
+export const leakedPassword200 = (message: unknown) => /known to be weak/i.test(String(message ?? ''));
 export const authErrorText135 = (message: unknown, fallback: string): string => {
   const raw = String(message ?? '').toLowerCase();
   const wait = raw.match(/after (\d+) seconds?/);

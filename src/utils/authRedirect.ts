@@ -2,11 +2,11 @@
 // (signup confirmation, password recovery, magic links).
 //
 // Web → window.location.origin
-// Native (Capacitor) → VITE_AUTH_REDIRECT_ORIGIN → VITE_MATCHRIM_WEB_URL →
-//                      VITE_WINERIM_APP_URL → https://winerim.wine
+// Native (Capacitor) → VITE_AUTH_REDIRECT_ORIGIN (scripts/prepare-matchrim-native102.mjs) →
+//                      VITE_MATCHRIM_WEB_URL → VITE_WINERIM_APP_URL → Matchrim's own web
 //
-// NOTE: VITE_AUTH_REDIRECT_ORIGIN must be set in Lovable Project Settings
-// (Environment Variables) for production: VITE_AUTH_REDIRECT_ORIGIN=https://winerim.wine
+// 200: it was https://winerim.wine, and the server only sends people back to its own site: whoever asked for a new
+// password from the iPhone ended on Matchrim's front page, without the form to write it.
 import { Capacitor } from '@capacitor/core';
 
 const trimSlash = (value: string) => value.replace(/\/+$/, '');
@@ -24,7 +24,7 @@ export function getAuthRedirectOrigin(): string {
     env.VITE_MATCHRIM_WEB_URL ||
     env.VITE_WINERIM_APP_URL;
 
-  return trimSlash(fromEnv || 'https://winerim.wine');
+  return trimSlash(fromEnv || 'https://matchrim-wine-sense.lovable.app');
 }
 
 export function buildSignupRedirect(): string {

@@ -16,6 +16,8 @@ import AppNav from '@/components/AppNav';
 import NativeAccountActions from '@/components/NativeAccountActions';
 import { NativeProfileBody138 } from '@/components/NativeProfileBody138';
 import { TeachOlder200 } from '@/components/TeachOlder200';
+import { TAUGHT200 } from '@/services/teach200';
+import type { Why200 } from '@/utils/teach200';
 import { evolutionPattern164 } from '@/utils/evolution164';
 import NativeProfileLayout133 from '@/components/NativeProfileLayout133';
 import MatchrimPassport from '@/components/MatchrimPassport';
@@ -255,6 +257,10 @@ const Profile = () => {
   const [ratedZones164, setRatedZones164] = useState<Array<{ region: string | null; country: string | null; rating: string | null }>>([]);
   const [trainingWines, setTrainingWines] = useState<TrainableWine[]>([]);
   const [taught200, setTaught200] = useState(0), shown200 = useRef(0);
+  // 200: a wine rated just before opening Perfil gets its flavour while the person is here. (The ones asked for here are told by their card.)
+  useEffect(() => { if (!isNative) return; let timer: number | undefined;
+    const taught = (event: Event) => { if ((event as CustomEvent<{ why: Why200 }>).detail.why === 'asked') return; window.clearTimeout(timer); timer = window.setTimeout(() => setTaught200(value => value + 1), 1500); };
+    window.addEventListener(TAUGHT200, taught); return () => { window.removeEventListener(TAUGHT200, taught); window.clearTimeout(timer); }; }, [isNative]);
   const [savedWineKeys, setSavedWineKeys] = useState<Set<string>>(new Set());
   const [profileWinerimWines, setProfileWinerimWines] = useState<WinerimWineWithMatch[]>([]);
   const [loadingProfileWinerimWines, setLoadingProfileWinerimWines] = useState(false);
@@ -362,8 +368,7 @@ const Profile = () => {
 
       if (cancelled) return;
       if (error) {
-        console.error('Error loading training wines:', error);
-        setTrainingWines([]);
+        console.error('Error loading training wines:', error); // 200: what was on screen stays
         return;
       }
 
@@ -371,8 +376,8 @@ const Profile = () => {
     };
     // 164: wines that changed in the glass; a pattern is shown only when it repeats (see evolution164).
     const loadEvolution164 = async () => {
-      const { data } = await supabase.from('user_wines').select('place_details, region, country, rating').eq('user_id', user.id).not('rating', 'is', null).limit(1000);
-      if (!cancelled) { setEvolutionNote164(evolutionPattern164(data || [])); setRatedZones164(data || []); }
+      const { data, error } = await supabase.from('user_wines').select('place_details, region, country, rating').eq('user_id', user.id).not('rating', 'is', null).limit(1000);
+      if (!cancelled && !error) { setEvolutionNote164(evolutionPattern164(data || [])); setRatedZones164(data || []); }
     };
     if (Capacitor.isNativePlatform()) void loadEvolution164();
 
