@@ -1,6 +1,7 @@
 import { rejectWinerim198, winerimRejected198 } from '../src/utils/rejectedSheet198';
 import assert from 'node:assert/strict';
-import { brought200, counted200, keptOut200, onRequest200, ONREQUEST200, otherColour200, settled200 } from '../src/utils/teach200';
+import { canRetryScanProfile } from '../src/utils/scanProfile';
+import { brought200, clearlyOther200, counted200, keptOut200, onRequest200, ONREQUEST200, settled200 } from '../src/utils/teach200';
 import { readFileSync } from 'node:fs';
 import ts from 'typescript';
 import type { Json } from '../src/integrations/supabase/types';
@@ -196,7 +197,7 @@ await check('Actual native resolver persists grounded scale unchanged and never 
     single: async () => ({ data: { id: saved.id, ...structuredClone(payload) }, error: null }) };
   const supabase = { from: () => ({ update: (value: Record<string, unknown>) => { writes++; payload = value; return chain; } }) };
   const dependencies = {
-    identitySignature, brought200, counted200, keptOut200, onRequest200, ONREQUEST200, otherColour200, settled200, loadCellarProfile: () => undefined, readOwnWinePhoto133: async () => null,
+    identitySignature, brought200, counted200, keptOut200, onRequest200, ONREQUEST200, clearlyOther200, canRetryScanProfile, cellarScore198: () => null, settled200, loadCellarProfile: () => undefined, readOwnWinePhoto133: async () => null,
     // 200: what is written goes through one place, on the row as it is (services/teach200, checked in check-matchrim-teach200).
     saveOnRow200: async (_owner: string, row: never, make: (row: never) => Record<string, unknown>) => { const patch = make(row); supabase.from().update(patch); return { ...await chain.single(), patch, row }; },
     isNative: true, Capacitor: { isNativePlatform: () => true },

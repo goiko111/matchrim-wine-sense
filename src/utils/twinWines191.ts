@@ -1,6 +1,6 @@
 import { identitySignature } from '@/utils/bodegaAffinity';
 import { REJECTED198, UNTAUGHT198, winerimRejected198, wineSignature198 } from '@/utils/rejectedSheet198';
-import { colour200, COLOUR200, day200, flavour200, keptOut200, KEPTOUT200, LEFT200, onRequest200, ONREQUEST200, otherColour200, resigned200, type Rated200 } from '@/utils/teach200';
+import { clearlyOther200, colour200, COLOUR200, day200, flavour200, keptOut200, KEPTOUT200, LEFT200, onRequest200, ONREQUEST200, resigned200, type Rated200 } from '@/utils/teach200';
 
 // 191 (owner's iPhone, 22-dec-2026): «PSI 2023» was twice in Mis vinos, one «Te encantó» and the other «Te pareció
 // correcto» with a bottle. New saves already avoid it (NativeSaveChoice142); this is for the ones saved before. The
@@ -11,12 +11,12 @@ export interface Twin191 { id: string; name: string; producer: string | null; vi
   alcohol_content?: number | null; matchrim_affinity?: number | null; sensory_attributes?: unknown; use_for_profile_training?: boolean | null; place_details?: unknown; created_at?: string | null }
 const fold = (value: string | null | undefined) => (value ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
 const house = (value: string | null | undefined) => fold(value).replace(/^(?:bodegas?|vinedos|vinos) /, '');
-/** 200: a house may give the same name to its red and its white, and joining them deletes one. Two entries are of different colours if
- *  they say so, or if the flavour of one of them does (the colour of its sheet or, where that was not noted, its tannins). */
-type Coloured191 = { place_details?: unknown; sensory_attributes?: unknown };
-const colour = (wine: Coloured191) => { const own = details(wine.place_details); return colour200(own.wine_type) ?? colour200(own[COLOUR200]); };
+/** 200: a house may give the same name to its red and its white, and joining them deletes one. If both say their colour (themselves or
+ *  the sheet of their flavour), that settles it; if one does not, its flavour has to be clearly of another. */
+type Coloured191 = Parameters<typeof clearlyOther200>[1];
+const colour = (wine: Coloured191) => { const own = details(wine.place_details); return colour200(own.wine_type) ?? (winerimRejected198(wine) ? null : colour200(own[COLOUR200])); };
 export const apart191 = (one: Coloured191, two: Coloured191) => { const first = colour(one), second = colour(two);
-  return Boolean(first && second && first !== second) || otherColour200(first, two, true) || otherColour200(second, one, true); };
+  return first && second ? first !== second : clearlyOther200(first, two) || clearlyOther200(second, one); };
 /** Another saved entry of the same wine: same name, same vintage (both without one counts), and neither another winery nor another colour. */
 export const twinOf191 = <W extends Twin191>(wine: W, wines: readonly W[]): W | null => fold(wine.name).length < 2 ? null : wines.find(other => other.id !== wine.id
   && fold(other.name) === fold(wine.name) && (other.vintage ?? null) === (wine.vintage ?? null) && !apart191(wine, other)

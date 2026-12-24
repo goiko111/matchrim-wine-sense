@@ -5,6 +5,7 @@ import { NOTE_PARTS191, noteWithParts191 } from '@/utils/noteParts191';
 import { useWineLevel188 } from '@/utils/wineLevel188';
 import { supabase } from '@/integrations/supabase/client';
 import { readSoon200 } from '@/services/teach200';
+import { localAccount198 } from '@/utils/matchrimLocalOwner';
 import { dropNote198, isNoteGone198, joinNotes198, keepNote198, readNote198 } from '@/utils/privateDraft198';
 
 // 139: a place for the person's own words about a wine («lo tomamos en la boda de Ana», «mejor con carne»).
@@ -26,20 +27,22 @@ export const NativeWineNote139 = ({ wineId, initial, onSaved }: { wineId: string
     const { data, error } = await supabase.from('user_wines').update({ personal_note: whole || null }).eq('id', wineId).select('id'); if (error || !data?.length) return null;
     base.current = whole; if (latest.current.trim() === value) dropNote198(owner, wineId); else keepNote198(owner, wineId, latest.current, whole);
     onSaved?.(whole || null); return whole; } catch { return null; } }); pending.current = run; return run; };
-  const live = useRef(true), lost = () => { if (!isNoteGone198(wineId)) toast.error('Tu nota no se ha podido guardar. La tienes escrita en la ficha del vino.'); };
+  // 200: only to whoever wrote it, and not if it has been saved since from the sheet opened again (its draft is gone).
+  const live = useRef(true), held = useRef(waiting198 !== null), mine = () => !isNoteGone198(wineId) && localAccount198() === owner;
+  const lost = () => { if (mine() && !(held.current && readNote198(owner, wineId, base.current) === null)) toast.error(`Tu nota no se ha podido guardar.${held.current ? ' La tienes escrita en la ficha del vino.' : ''}`); };
   const save = async () => {
     const value = text.trim(); sending.current = value; setState('saving');
-    const whole = await write(value); if (whole === null) { setState('error'); if (!live.current) lost(); return; }
+    const whole = await write(value); if (whole === null) { setState('error'); if (!live.current && latest.current.trim() === value) lost(); return; } // what was written after it is saved, and told, on leaving
     setSaved(whole); if (latest.current.trim() === value) { setText(whole); setState('done'); } else setState('idle'); // still writing
   };
-  const change = (next: string) => { setText(next); if (next.trim() === saved.trim()) dropNote198(owner, wineId); else keepNote198(owner, wineId, next, base.current); if (state !== 'saving') setState('idle'); };
+  const change = (next: string) => { setText(next); if (next.trim() === saved.trim()) dropNote198(owner, wineId); else held.current = keepNote198(owner, wineId, next, base.current); if (state !== 'saving') setState('idle'); };
   // A newer list brings a newer note: it is shown unless this one is being written.
   useEffect(() => { const next = initial ?? ''; if (next.trim() === base.current || latest.current.trim() !== base.current) return; base.current = next.trim(); setSaved(next); setText(next); }, [initial]);
   // 198: closing the sheet, or rating the wine (it moves to another section), threw the note away without a word. It is
   // saved on leaving; if that fails it waits in the sheet.
   const sending = useRef<string | null>(null), leave198 = useRef<(() => void) | null>(null); sending.current = state === 'saving' ? sending.current : null;
   leave198.current = text.trim() === saved.trim() || text === waiting198 || text.trim() === sending.current ? null : () => { if (isNoteGone198(wineId)) return; const value = text.trim();
-    void write(value).then(done => { if (done === null) lost(); else if (!isNoteGone198(wineId)) toast.success('Nota guardada'); }); };
+    void write(value).then(done => { if (done === null) lost(); else if (mine()) toast.success('Nota guardada'); }); };
   useEffect(() => { live.current = true; return () => { live.current = false; leave198.current?.(); }; }, []);
   return <section className="border-b border-stone-200 px-4 py-3" aria-labelledby={`note139-${wineId}`} data-testid="native-wine-note139">
     <h3 id={`note139-${wineId}`} className="text-sm font-semibold">Mi nota</h3>

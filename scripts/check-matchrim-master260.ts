@@ -4,6 +4,8 @@ import vm from 'node:vm';
 import { execFileSync } from 'node:child_process';
 import ts from 'typescript';
 import { resolveMasterCandidate259 } from '../src/utils/nativeMasterLink259';
+import { sheetType200 } from '../src/utils/sheetType200';
+import { COLOUR200, colour200 } from '../src/utils/teach200';
 import { makeCellarMasterReference260, readCellarMasterReference260, confirmsCellarMasterReference260 } from '../src/utils/cellarMasterReference260';
 import { resolveNativeRescanVerdict159, nativeVerdictsSnapshot159 } from '../src/utils/nativeRescanVerdict159';
 import { confirmedLabelInsertId } from '../src/utils/labelScanSave';
@@ -38,7 +40,7 @@ const mapper = (source: string, native = true): ((group: { candidate: WineCandid
   }).outputText;
   vm.runInNewContext(code, { module: mod, isNative: native, makeCellarCatalogEvidence, nativeMasterAudit102,
     isGlobalWine103, makeCellarPublicReference107, makeCellarReferenceStyle110, makeCellarMasterReference260,
-    withCellarInitialAffinity, scanProfileRef: { current: snapshot } }, { timeout: 1000 });
+    sheetType200, COLOUR200, colour200, withCellarInitialAffinity, scanProfileRef: { current: snapshot } }, { timeout: 1000 });
   return mod.exports as (group: { candidate: WineCandidate }) => LabelSaveWine;
 };
 const make = async (wine = missing, vintage: number | null = 2023) => {
@@ -106,6 +108,8 @@ try {
     assert.equal(readCellarMasterReference260(row)?.sensory_usable, true);
     assert(readCellarSensoryEvidence(row, true), 'the saved row carries bound catalogue evidence');
     assert.equal(cellarTrainingRows([{ ...row, use_for_profile_training: true }], true).length, 1);
+    assert.equal((row.place_details as Record<string, unknown>)[COLOUR200], colour200(zorrera.type), '200: the colour of its sheet is noted beside the flavour');
+    assert.equal(sheetType200(candidate), zorrera.type); assert.equal(sheetType200({ ...candidate, masterLink259: undefined }), null);
     for (const rating of ['ok', 'not_for_me'] as const) {
       assert.equal(resolveNativeRescanVerdict159(owner, nativeVerdictsSnapshot159(owner, [{ ...row, rating }], 1), candidate), rating);
     }

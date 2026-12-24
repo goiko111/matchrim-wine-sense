@@ -1,7 +1,7 @@
 import { dayText199 } from '@/utils/day199';
 import { ratedWinesChanged168 } from '@/hooks/useRatedWines157';
 import { readSoon200, saveOnRow200, TAUGHT200, teachFromRating200, tellTaught200 } from '@/services/teach200';
-import { brought200, COLOUR200, counted200, flavour200, keptOut200, onRequest200, ONREQUEST200, otherColour200, rated200, rejected200, settled200, switched200, type Taught200 } from '@/utils/teach200';
+import { brought200, clearlyOther200, COLOUR200, counted200, flavour200, keptOut200, onRequest200, ONREQUEST200, rated200, rejected200, settled200, switched200, type Taught200 } from '@/utils/teach200';
 import { useCallback, useState, useEffect, useLayoutEffect, useMemo, useRef, type ReactNode } from "react";
 import { confirm135 } from '@/utils/nativeConfirm135';
 import { CellarOpenSoon191 } from '@/components/CellarOpenSoon191';
@@ -20,8 +20,9 @@ import { CellarIdentity198 } from '@/components/CellarIdentity198';
 import { checkOwn198, ownDraft198, ownUpdate198 } from '@/utils/ownIdentity198';
 import { winerimRejected198 } from '@/utils/rejectedSheet198';
 import { offline198 } from '@/utils/keptSession198';
+import { cellarScore198 } from '@/utils/cellarScore198';
 import { localAccount198 } from '@/utils/matchrimLocalOwner';
-import { dropCellar198, keepCellar198, noteGone198, readCellar198 } from '@/utils/privateDraft198';
+import { dropCellar198, isNoteGone198, keepCellar198, noteGone198, readCellar198 } from '@/utils/privateDraft198';
 import { readingAge198 } from '@/utils/lastReading198';
 import { CellarBottles198 } from '@/components/CellarBottles198';
 import { CellarVintage187 } from '@/components/CellarVintage187';
@@ -40,7 +41,7 @@ import { cellarAffinityView, identitySignature, makeCellarCatalogEvidence, readC
 import { cellarDisplayAffinity110, isHighCellarAffinity110 } from '@/utils/cellarReferenceStyle110';
 import { readCellarPublicReference107 } from '@/utils/cellarPublicReference107';
 import { loadMatchrimScanProfile } from '@/services/matchrimScanProfile';
-import type { ScanProfileSnapshot } from '@/utils/scanProfile';
+import { canRetryScanProfile, type ScanProfileSnapshot } from '@/utils/scanProfile';
 import { findOriginalWinerimWineForLabel, findWinerimWineForLabel } from '@/services/winerimApi';
 import { applyScanWineEvidence } from '@/utils/scanWineEvidence';
 import { normalizeWineAttributesForInsight, type WineAttributeInput } from '@/utils/wineAffinityExplanation';
@@ -196,7 +197,7 @@ interface WineSectionCountRow {
 }
 
 // 200: with what tells a red from the white of the same house and name (twin197).
-const COUNTED200 = 'id, status, rating, is_favorite, name, producer, vintage, quantity, sensory_attributes, kind:place_details->>wine_type, sheet:place_details->>matchrim_taste_colour200';
+const COUNTED200 = 'id, status, rating, is_favorite, name, producer, vintage, quantity, grape_varieties, sensory_attributes, kind:place_details->>wine_type, sheet:place_details->>matchrim_taste_colour200';
 
 const validWineSections: WineSection[] = ['collection', 'wishlist', 'tasted', 'favorites', 'rejected'];
 const emptySectionCounts: SectionCounts = {
@@ -1095,6 +1096,8 @@ const MyWinesForOwner = () => {
     } catch (error) {
       if (!isNative && !isCurrent()) return;
       console.error("Error toggling favorite:", error);
+      // 200: whoever has left is only told if it is not as they asked: perhaps just the answer was lost, or they have done it again since.
+      if (isNative && !isCurrent()) { const now = await readSoon200(() => supabase.from("user_wines").select("is_favorite").eq("id", wineId).eq("user_id", ownerId).limit(1).retry(false)); if (!now.error && now.data?.[0]?.is_favorite === !currentFavorite) return; }
       notSaved200({ ownerId, isCurrent }, wineId, "Error al actualizar favorito", "No se ha podido cambiar en Favoritos");
     } finally {
       pendingFavorites.current.delete(wineId);
@@ -1164,9 +1167,9 @@ const MyWinesForOwner = () => {
       const attributes = verified ?? (grounded.sensorySource === 'catalog'
         ? isNative ? grounded.sensoryAttributes : normalizeSensoryAttributesTo5(grounded.sensoryAttributes)
         : null);
-      // 200: the library does not say the colour of its sheet, and a house may give the same name to its red and its white: the tannins do.
+      // 200: the library does not say the colour of its sheet, and a house may give the same name to its red and its white: its grapes and its tannins do.
       const evidence = verified ? savedDetails?.bodega_sensory_evidence ?? null
-        : catalog?.id && attributes && !(isNative && otherColour200(savedDetails?.wine_type, { sensory_attributes: attributes }, true)) ? makeCellarCatalogEvidence(wine, catalog.id, attributes) : null;
+        : catalog?.id && attributes && !(isNative && clearlyOther200(savedDetails?.wine_type, { sensory_attributes: attributes, grape_varieties: catalog.grapes })) ? makeCellarCatalogEvidence(wine, catalog.id, attributes) : null;
       if (!evidence || !attributes) {
         if (!quiet198 && action.isCurrent()) toast.info('Vino guardado. No encontramos una ficha sensorial completa y verificable; afinidad pendiente.');
         return;
@@ -1176,6 +1179,8 @@ const MyWinesForOwner = () => {
       // 200: correcting a wine never takes away the photo that the person took of it, nor leaves in it the bottle of another year.
       const photo = isNative && quiet198 !== 'year' && !(quiet198 && await readOwnWinePhoto133(wine.id)) ? safeWineImageUrl98(catalog?.photo) : null;
       if (!goesOn()) return;
+      // Their test could not be read: writing now would take away the affinity there was, and tell them to do a test they have done.
+      if (asked && verified && canRetryScanProfile(snapshot)) throw new Error('Taste profile not read');
       // 200: written on the row as it is now, not on the copy of the screen: what the person said meanwhile (the switch, how the wine
       // moved in the glass, on another phone or on the web) stays. If it is another wine by then, nothing is written.
       const enrich = (now: UserWine) => {
@@ -1212,7 +1217,7 @@ const MyWinesForOwner = () => {
       if (isNative && update.use_for_profile_training) void loadCellarProfile(); else setCellarProfile(snapshot); // read before this wine counted
       setWines(previous => previous.map(item => item.id === wine.id ? normalizeUserWine({ ...item, ...(row === wine ? {} : row), ...update }) : item));
       toast.success(affinity === null ? 'Ficha sensorial verificada. Completa tu test para calcular afinidad.'
-        : `Afinidad ${phase === 'saved' ? 'inicial' : 'actual'}: ${affinity}%`);
+        : `Afinidad ${phase === 'saved' ? 'inicial' : 'actual'}: ${(isNative ? cellarScore198({ ...row, ...update } as unknown as UserWine, snapshot) : null) ?? affinity}%`); // 200: the number of its sheet
     } catch (error) {
       if (action.isCurrent()) {
         console.error('Error verifying cellar sensory record:', error);
@@ -1232,9 +1237,9 @@ const MyWinesForOwner = () => {
       // 200: tried again, it may have gone back already: only the answer was lost.
       const { data, error } = row.status === before.status && row.rating === before.rating ? { data: { id: before.id }, error: null } : await saveOnRow200(ownerId, row as unknown as UserWine, now => { if (!still(now)) { since = true; throw new Error('Changed since'); } return back(now); }, 'id');
       if (error || data?.id !== before.id) throw error ?? new Error('Undo not confirmed');
-      ratedWinesChanged168(); lastSeenWines174.clear(); toast.success(before.status === 'wishlist' ? 'Vuelve a estar en Por probar' : 'Vuelve a estar en casa');
+      ratedWinesChanged168(); lastSeenWines174.clear(); if (localAccount198() !== ownerId) return; toast.success(before.status === 'wishlist' ? 'Vuelve a estar en Por probar' : 'Vuelve a estar en casa');
       window.dispatchEvent(new CustomEvent(UNDONE198, { detail: before.status === 'collection' ? 'collection' : 'wishlist' }));
-    } catch (error) { if (since) { toast.info('Has cambiado este vino después: se queda como está.'); return; } console.error('Error undoing:', error);
+    } catch (error) { if (localAccount198() !== ownerId) return; if (since) { toast.info('Has cambiado este vino después: se queda como está.'); return; } console.error('Error undoing:', error);
       // 200: the notice closes when it is touched, and with it went the only way back.
       toast.error('No se ha podido deshacer. Comprueba la conexión.', undo198(ownerId, before, still, back)); }
   })(); } } });
@@ -1351,10 +1356,14 @@ const MyWinesForOwner = () => {
       if (isNative && !(await moveOwnWinePhoto195(twin.id, wine.id))) throw new Error('Merge photo not kept');
       if (Object.keys(patch).length) {
         const { data, error } = await supabase.from("user_wines").update(patch as never).eq("id", wine.id).eq("user_id", action.ownerId).select('id').single();
-        if (error || data?.id !== wine.id) throw error ?? new Error('Merge update not confirmed');
+        // 200: perhaps only the answer was lost: with the bottles already added up it goes on, or trying again would add them twice.
+        if (error || data?.id !== wine.id) { ratedWinesChanged168(); const now = patch.quantity === undefined ? null : await read().catch(() => null);
+          if (!now || now.mine.quantity !== patch.quantity || now.mine.status !== (patch.status ?? mine.status)) throw error ?? new Error('Merge update not confirmed'); }
       }
       const removed = await supabase.from("user_wines").delete().eq("id", twin.id).eq("user_id", action.ownerId).select('id').single();
-      if (removed.error || !confirmsWineMutation(removed.data, twin.id)) {
+      // 200: the same if the answer lost is this one: with the other entry gone they are joined, and giving the bottles back would lose them.
+      const there = removed.error || !confirmsWineMutation(removed.data, twin.id) ? await readSoon200(() => supabase.from("user_wines").select("id").eq("id", twin.id).eq("user_id", action.ownerId).limit(1).retry(false)) : null;
+      if (there && (there.error || there.data?.length)) {
         // Both are still there: the bottles go back, or trying again would add them twice.
         if (patch.quantity !== undefined || patch.status) await supabase.from("user_wines").update({ quantity: mine.quantity, status: mine.status }).eq("id", wine.id).eq("user_id", action.ownerId);
         throw removed.error ?? new Error('Merge deletion not confirmed');
@@ -1505,7 +1514,7 @@ const MyWinesForOwner = () => {
         : message, isNative && (updateData.status === 'tasted' || repeated) ? undo198(action.ownerId, before, row => row.status === 'tasted' && row.rating === rating, row => {
           const { matchrim_rating_at: _now, matchrim_training_policy: _policy, ...details } = (row.place_details && typeof row.place_details === 'object' && !Array.isArray(row.place_details) ? row.place_details : {}) as Record<string, Json>;
           const { matchrim_rating_at: day, matchrim_training_policy: policy } = (before.place_details ?? {}) as Record<string, Json | undefined>;
-          return { rating: before.rating, status: before.status, consumption_date: before.consumption_date, use_for_profile_training: before.use_for_profile_training,
+          return { rating: before.rating, status: before.status, use_for_profile_training: before.use_for_profile_training, // the day it was drunk is not the rating's here: one noted meanwhile stays
             place_details: { ...details, ...(day !== undefined ? { matchrim_rating_at: day } : {}), ...(policy !== undefined ? { matchrim_training_policy: policy } : {}) } }; }) : undefined);
       trackAppEvent("wine_rating_added", {
         userId: action.ownerId,
@@ -1576,7 +1585,8 @@ const MyWinesForOwner = () => {
 	    } catch (error) {
       if (!isNative && !action.isCurrent()) return;
       console.error("Error deleting wine:", error);
-      notSaved200(action, id, "No se pudo confirmar la eliminación del vino", "No se ha podido eliminar");
+      if (isNative && !action.isCurrent() && isNoteGone198(id)) return; // deleted since, with a second try
+      notSaved200(action, id, "No se pudo confirmar la eliminación del vino", "No se pudo confirmar que se haya eliminado");
     } finally {
       action.finish();
     }

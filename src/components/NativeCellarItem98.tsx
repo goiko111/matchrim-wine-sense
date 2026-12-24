@@ -120,7 +120,7 @@ export const NativeCellarItem98 = ({ native, wine: saved198, snapshot, resolveIm
   const estimate = ready?.score ?? null;
   const rated = wine.rating === 'love' || wine.rating === 'ok' || wine.rating === 'not_for_me' ? rated143[wine.rating] : null;
   // 141: no verdict text at all when there is nothing to say ("Afinidad por calcular" told the person nothing).
-  const verdict = rated?.[0] || (view?.current != null ? `≈${view.current}/100 para ti` : style?.current != null ? `≈${style.current}/100 por estilo` : estimate !== null ? `≈${estimate}/100 estimado` : null);
+  const verdict = rated?.[0] || (view?.current != null ? `≈${displayScore ?? view.current}/100 para ti` : style?.current != null ? `≈${style.current}/100 por estilo` : estimate !== null ? `≈${estimate}/100 estimado` : null);
   const score = displayScore ?? estimate;
   const stock = wine.status === 'collection' && wine.quantity != null ? `${wine.quantity} ${wine.quantity === 1 ? 'botella' : 'botellas'}` : null;
   // 134: the label used to be only "Ver <name>", so VoiceOver skipped vintage, verdict and stock.
@@ -171,7 +171,7 @@ export const NativeCellarItem98 = ({ native, wine: saved198, snapshot, resolveIm
             {rated && RatedIcon ? <><span className={`mx-auto flex h-16 w-16 items-center justify-center rounded-full ${rated[2]}`}><RatedIcon className="h-8 w-8" aria-hidden="true" /></span>
               <p className="mt-3 text-lg font-semibold leading-6" role="status">{rated[0]}</p><p className="mt-1 text-xs text-stone-600">Tu valoración</p>
               {/* 156: a rated wine still says how it fitted the person's taste on paper («no te gustó» next to a 77 is what teaches the profile). */}
-              {fit156 !== null && <p className="mt-3 flex flex-wrap items-center justify-center gap-2 text-xs text-stone-600" data-testid="native-cellar-fit156"><span>{displayScore === null ? 'Por tus gustos encajaba' : 'Con tus gustos de hoy encaja'}</span><ScorePill150 score={fit156} estimate={displayScore === null} /></p>}</>
+              {fit156 !== null && <p className="mt-3 flex flex-wrap items-center justify-center gap-2 text-xs text-stone-600" data-testid="native-cellar-fit156"><span>{displayScore === null ? 'Por tus gustos encajaba' : 'Con tus gustos de hoy encaja'}</span><ScorePill150 score={fit156} estimate={displayScore === null} />{' '}<span className="sr-only">{`${displayScore === null ? 'unos ' : ''}${fit156} de 100`}</span></p>}</>
               : score !== null ? <><p className={`text-5xl font-bold tabular-nums leading-none ${score >= 65 ? 'text-emerald-800' : 'text-stone-800'}`} aria-label={`Afinidad orientativa: ${score} de 100`}>{score}<span className="text-lg font-semibold text-stone-500">/100</span></p>
                 <p className="mt-2 text-lg font-semibold leading-6">{ready ? ready.title : scoreWords198(score)}</p>
                 <p className="mt-1 text-xs text-stone-600">{ready ? 'estimación para tu paladar' : view?.current != null ? 'para tu paladar' : 'por estilo'}</p></>

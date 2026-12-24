@@ -9,17 +9,18 @@ import { isSafeCanonicalLabelMatch } from './winerimLabelIdentity';
 import { nativeMasterLink259 } from './nativeMasterLink259';
 import { readCellarMasterReference260 } from './cellarMasterReference260';
 import { readEvolution164, type Evolution164 } from './evolution164';
-import { colour200, otherColour200 } from './teach200';
+import { winerimRejected198 } from './rejectedSheet198';
+import { clearlyOther200, COLOUR200, colour200 } from './teach200';
 
 export type PersonalRating159 = 'love' | 'ok' | 'not_for_me';
 const rowSchema = z.object({ id: z.string().min(1), user_id: z.string().min(1),
   name: z.string().trim().min(1), producer: z.string().nullable(),
   vintage: z.number().int().min(1900).max(2099).nullable(),
   region: z.string().nullable(), country: z.string().nullable(),
-  rating: z.enum(['love', 'ok', 'not_for_me']), place_details: z.unknown(), sensory_attributes: z.unknown() });
+  rating: z.enum(['love', 'ok', 'not_for_me']), place_details: z.unknown(), sensory_attributes: z.unknown(), grape_varieties: z.unknown() });
 export interface SavedVerdictRow159 {
   id: string; user_id: string; name: string; producer: string | null; vintage: number | null;
-  region: string | null; country: string | null; rating: PersonalRating159; place_details?: unknown; sensory_attributes?: unknown;
+  region: string | null; country: string | null; rating: PersonalRating159; place_details?: unknown; sensory_attributes?: unknown; grape_varieties?: unknown;
 }
 export type NativeVerdicts159 = { ownerId: string | null; status: 'ready' | 'unavailable'; rows: SavedVerdictRow159[] };
 // A complete owner-bound read is separate from which tastings train the profile.
@@ -73,7 +74,9 @@ const rescanMatches164 = (
       ? row.place_details as Record<string, unknown> : null;
     // 200: a house may give the same name to its red and its white, and the rating of one was read out over the bottle of the other.
     const seen200 = colour200(hosted?.wine.type ?? global?.type), said200 = colour200(details?.wine_type);
-    if (seen200 && (said200 ? said200 !== seen200 : otherColour200(seen200, row, true))) return false;
+    // The library does not say the colour of its sheet: what it found is compared with the one that the saved wine says.
+    if (seen200 ? (said200 ? said200 !== seen200 : clearlyOther200(seen200, row))
+      : clearlyOther200(said200 ?? (winerimRejected198(row) ? null : details?.[COLOUR200]), { sensory_attributes: candidate.sensoryAttributes, grape_varieties: candidate.grapes })) return false;
     const trace = details?.bodega_sensory_evidence;
     if (trace) {
       if (!readCellarSensoryEvidence(row)) return false;

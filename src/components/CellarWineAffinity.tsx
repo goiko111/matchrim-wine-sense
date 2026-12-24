@@ -5,6 +5,8 @@ import { Button } from '@/components/ui/button';
 import { Progress } from '@/components/ui/progress';
 import { NativeAffinitySummary } from './NativeAffinitySummary';
 import { cellarAffinityView, type CellarAffinityWine } from '@/utils/bodegaAffinity';
+import { shownScore145 } from '@/utils/consumerAffinity95';
+import type { MatchrimProfileLike } from '@/utils/matchrimPassport';
 import { canRetryScanProfile, type ScanProfileSnapshot } from '@/utils/scanProfile';
 import { cellarReferenceStyleView110 } from '@/utils/cellarReferenceStyle110';
 import { CellarReferenceStyle110 } from './CellarReferenceStyle110';
@@ -20,7 +22,11 @@ interface Props {
 export const CellarWineAffinity = ({ wine, snapshot, resolving, onResolve, onRetryProfile }: Props) => {
   const navigate = useNavigate();
   const [expanded, setExpanded] = useState(false);
-  const view = cellarAffinityView(wine, snapshot, true);
+  // 200: one number per wine (145): in a white, whose tannin of 0 does not count, the history said another one than its own sheet. What was
+  // saved does not change: the first affinity is read by the same rule, with the tastes there were that day.
+  const saved = cellarAffinityView(wine, snapshot, true), current = shownScore145(snapshot?.profile, saved.attributes, saved.current);
+  const first = saved.initial ? shownScore145(saved.initial.profile as MatchrimProfileLike, saved.attributes, saved.initial.score) ?? saved.initial.score : null;
+  const view = { ...saved, current, initial: saved.initial && first !== null ? { ...saved.initial, score: first } : saved.initial, delta: saved.delta === null || current === null || first === null ? saved.delta : current - first };
   const referenceStyle = view.current === null ? cellarReferenceStyleView110(wine, snapshot) : null;
   const rating = wine.rating === 'not_for_me'
     ? { title: 'Ya sabes que no te gusta', note: 'Lo marcaste como un vino que no quieres repetir.', Icon: ThumbsDown }

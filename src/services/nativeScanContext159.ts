@@ -13,7 +13,7 @@ export const loadNativeSavedVerdicts159 = async (ownerId: string | null, signal:
   const timer = setTimeout(abort, 5000);
   try {
     const pending = supabase.from('user_wines')
-      .select('id, user_id, name, producer, vintage, region, country, place_details, rating, sensory_attributes', { count: 'exact' })
+      .select('id, user_id, name, producer, vintage, region, country, place_details, rating, sensory_attributes, grape_varieties', { count: 'exact' })
       .eq('user_id', ownerId).not('rating', 'is', null).limit(1000).abortSignal(controller.signal);
     const result = await new Promise<Awaited<typeof pending>>((resolve, reject) => {
       const stopped = () => reject(new DOMException('Cancelled', 'AbortError'));

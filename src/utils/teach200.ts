@@ -4,6 +4,7 @@ import { makeCellarMasterReference260 } from '@/utils/cellarMasterReference260';
 import type { WineCandidate } from '@/utils/multiWineScan';
 import { ONREQUEST200, REJECTED198, rejectWinerim198, teachesAgain198, UNTAUGHT198, winerimRejected198 } from '@/utils/rejectedSheet198';
 import { kindOf195 } from '@/utils/typeLeaning195';
+import { guessWineType154 } from '@/utils/wineTypeGuess154';
 import { normalizeWineAttributesForInsight, type WineAttributeInput } from '@/utils/wineAffinityExplanation';
 
 // 200: only the camera asked Winerim's master catalogue for the flavour of a wine. One saved from the search, a menu or
@@ -39,7 +40,7 @@ export const keptOut200 = (wine: Ratable200, first = false) => { const own = det
     : !first && !onRequest200(wine) && Boolean(wine.rating) && flavour200(wine) && !teachesAgain198(wine); };
 /** Rated before this version from the search, the camera or Home: only the rating was written, neither its day nor any decision. It does
  *  not start to count by itself, but nobody has said no: Perfil offers it, and rating it again settles it. */
-const unsaid200 = (wine: Ratable200) => { const own = details(wine);
+export const unsaid200 = (wine: Ratable200) => { const own = details(wine);
   return !wine.use_for_profile_training && own.matchrim_training_policy === undefined && own[KEPTOUT200] === undefined && typeof own.matchrim_rating_at !== 'string'; };
 /** Whether something is missing for the rating to count: the flavour, or only using the one it has. A correction never switches on
  *  what was off: only what counted already, or a wine whose flavour nobody ever had, and so nobody could have kept out. */
@@ -66,7 +67,7 @@ export const rated200 = (wine: Rated200, rating: string | null, at = new Date().
 /** «No es este vino», or back. Without its sheet, a rating kept out of the profile could not be told from one that waits for its
  *  flavour: what the person decided stays written, and the mark that the web's switch left behind goes. */
 export const rejected200 = (wine: Rated200, off: boolean): { place_details: Json; use_for_profile_training: boolean } => {
-  const { matchrim_training_policy: policy, [KEPTOUT200]: _kept, ...rest } = details(wine), out = off && keptOut200(wine), stale = off && wine.use_for_profile_training && policy === 'excluded';
+  const { matchrim_training_policy: policy, [KEPTOUT200]: _kept, ...rest } = details(wine), out = off && keptOut200(wine) && !unsaid200(wine), stale = off && wine.use_for_profile_training && policy === 'excluded';
   return { place_details: rejectWinerim198(wine, out ? { ...rest, matchrim_training_policy: 'excluded', [KEPTOUT200]: true } : stale ? rest : wine.place_details, off), use_for_profile_training: !off && teachesAgain198(wine) }; };
 /** What the switch of a wine writes: from now on it is known what the person wants, also if the row has lost its flavour meanwhile (its
  *  year was corrected). One that starts to count weighs by the day it was rated. */
@@ -92,6 +93,17 @@ export const otherColour200 = (type: unknown, wine: { place_details?: unknown; s
   const said = colour200(type), sheet = colour200(details(wine)[COLOUR200]); if (!said || sheet || !now) return Boolean(said && sheet && said !== sheet);
   const tannin = normalizeWineAttributesForInsight(wine.sensory_attributes as WineAttributeInput)?.tanico;
   return typeof tannin === 'number' && (said === 'tinto' ? tannin === 0 : tannin >= ((wine.sensory_attributes as WineAttributeInput).scale !== 'winerim-0-5' ? 4 : said === 'blanco' ? 2 : 3)); };
+/** The colour that the grapes of a wine say, when all those known are of the same one («Tempranillo Blanco» is a white). */
+const byGrapes200 = (grapes: unknown) => { const kinds = new Set((Array.isArray(grapes) ? grapes : []).filter((grape): grape is string => typeof grape === 'string')
+  .map(grape => /\bblanc[ao]?\b|\bgris\b/i.test(grape) ? 'blanco' : colour200(guessWineType154('', [grape]))).filter(Boolean)); return kinds.size === 1 ? [...kinds][0] : null; };
+/** The same where nobody has said that its colour is wrong: saving from the search, joining two entries, remembering a rating. Of Winerim's
+ *  wines one in four thousand shares its name, its winery and its year with one of another colour, and one white in twenty-six has the
+ *  tannins of a red: it takes the grapes saying so too, or tannins that no white has. A sheet that was rejected says nothing of the wine. */
+export const clearlyOther200 = (type: unknown, wine: { name?: string | null; producer?: string | null; vintage?: number | null; place_details?: unknown; sensory_attributes?: unknown; grape_varieties?: unknown }): boolean => {
+  if (winerimRejected198(wine)) return false;
+  const said = colour200(type), sheet = colour200(details(wine)[COLOUR200]); if (!said || sheet || !otherColour200(said, wine, true)) return Boolean(said && sheet && said !== sheet);
+  const tannin = normalizeWineAttributesForInsight(wine.sensory_attributes as WineAttributeInput)?.tanico ?? 0, grapes = byGrapes200(wine.grape_varieties);
+  return said === 'tinto' ? grapes === 'blanco' : tannin >= 4 || (said === 'blanco' && grapes === 'tinto'); };
 /** The same wine with its zone, its country or its winery written otherwise: what was verified of it stays verified. */
 export const resigned200 = (own: Record<string, unknown>, before: CellarAffinityWine, after: CellarAffinityWine): Record<string, unknown> => {
   const was = identitySignature(before), now = identitySignature(after); if (was === now) return own;

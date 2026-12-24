@@ -77,6 +77,8 @@ import { evolutionAdvice164 } from '@/utils/evolution164';
 import { NativeAffinitySummary } from '@/components/NativeAffinitySummary';
 import type { ScanProfileSnapshot } from '@/utils/scanProfile';
 import { makeCellarCatalogEvidence, withCellarInitialAffinity } from '@/utils/bodegaAffinity';
+import { sheetType200 } from '@/utils/sheetType200';
+import { COLOUR200, colour200 } from '@/utils/teach200';
 import { makeCellarPublicReference107 } from '@/utils/cellarPublicReference107';
 import { makeCellarReferenceStyle110 } from '@/utils/cellarReferenceStyle110';
 import {
@@ -1169,10 +1171,10 @@ const MultiWineLabelScannerSession = ({ onExtractComplete }: MultiWineLabelScann
           const global = isNative && isGlobalWine103(candidate, candidate.globalRecord) ? candidate.globalRecord : null;
           const publicReference = global ? makeCellarPublicReference107(candidate, global) : null;
           const referenceStyle = global ? makeCellarReferenceStyle110(candidate, global, scanProfileRef.current) : null;
-          const masterReference = isNative ? makeCellarMasterReference260(candidate) : null;
+          const masterReference = isNative ? makeCellarMasterReference260(candidate) : null, colour = evidence ? colour200(sheetType200(candidate)) : null;
           const details = evidence || publicReference || masterReference ? withCellarInitialAffinity({ ...identity,
             sensory_attributes: candidate.sensoryAttributes,
-            place_details: { ...(evidence ? { bodega_sensory_evidence: evidence } : {}),
+            place_details: { ...(evidence ? { bodega_sensory_evidence: evidence } : {}), ...(colour ? { [COLOUR200]: colour } : {}),
               ...(publicReference ? { winerim_public_catalogue: publicReference } : {}),
               ...(referenceStyle ? { matchrim_reference_style110: referenceStyle } : {}),
               ...(masterReference ? { winerim_master_reference260: masterReference } : {}),
@@ -1864,14 +1866,14 @@ const MultiWineLabelScannerSession = ({ onExtractComplete }: MultiWineLabelScann
                     if (saveSingle137) void confirmBatch();
                   } : undefined}
                   saveChoice={saveSingle137 && user ? <NativeSaveChoice142 key={selectedCandidate.id}
-                    wine={{ name: selectedCandidate.name, producer: selectedCandidate.producer, vintage: selectedCandidate.vintage, region: selectedCandidate.region, country: selectedCandidate.country, labelPhoto: selectedRegion?.cropDataUrl || preview }}
+                    wine={{ name: selectedCandidate.name, producer: selectedCandidate.producer, vintage: selectedCandidate.vintage, region: selectedCandidate.region, country: selectedCandidate.country, type: sheetType200(selectedCandidate), labelPhoto: selectedRegion?.cropDataUrl || preview }}
                     onWishlist={() => { setNativeResultView('wines'); setSelectedRegionId(null); closeAfterSave146.current = true; setClosing148(true); void confirmBatch().finally(() => setClosing148(false)); }}
                     onSaved={place => { if (place === 'tasted') markScannedSaved144(user.id, { name: selectedCandidate.name, winery: selectedCandidate.producer ?? null, vintage: selectedCandidate.vintage == null ? null : String(selectedCandidate.vintage) });
                       toast.success(place === 'tasted' ? 'Guardado en Probados' : 'Guardado en tu bodega'); resetScan(); }} />
                     : saveMulti158 && selectedRegion ? savedOne158[selectedRegion.id]
                       ? <p role="status" data-testid="sheet-saved158" className="flex items-center gap-2 rounded-2xl bg-emerald-50 px-4 py-3 text-sm font-semibold text-emerald-900"><Check className="h-5 w-5 shrink-0" aria-hidden="true" />{savedPlace158[savedOne158[selectedRegion.id]]}</p>
                       : <NativeSaveChoice142 key={selectedCandidate.id}
-                        wine={{ name: selectedCandidate.name, producer: selectedCandidate.producer, vintage: selectedCandidate.vintage, region: selectedCandidate.region, country: selectedCandidate.country, labelPhoto: selectedRegion.cropDataUrl || null }}
+                        wine={{ name: selectedCandidate.name, producer: selectedCandidate.producer, vintage: selectedCandidate.vintage, region: selectedCandidate.region, country: selectedCandidate.country, type: sheetType200(selectedCandidate), labelPhoto: selectedRegion.cropDataUrl || null }}
                         onSaved={place => { const ids = duplicateGroups.find(group => group.regionIds.includes(selectedRegion.id))?.regionIds ?? [selectedRegion.id];
                           setSavedOne158(current => ({ ...current, ...Object.fromEntries(ids.map(id => [id, place])) }));
                           if (place === 'tasted' && user) markScannedSaved144(user.id, { name: selectedCandidate.name, winery: selectedCandidate.producer ?? null, vintage: selectedCandidate.vintage == null ? null : String(selectedCandidate.vintage) });

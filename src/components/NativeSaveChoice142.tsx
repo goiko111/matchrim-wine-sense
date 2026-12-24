@@ -36,7 +36,8 @@ export const saveStoreWine196 = async (userId: string, wine: QuickSaveWine141, p
   const vintage = yearOf196(wine.vintage);
   // 145: the same wine was saved twice (once «Por probar» from the scan, again «Probado» from Home's thumb). A wine
   // the person already has moves to the new place (and takes the rating) instead of being added again.
-  const native = Capacitor.isNativePlatform(), ask = () => supabase.from('user_wines').select('id,name,producer,vintage,region,country,status,rating,quantity,sensory_attributes,place_details,use_for_profile_training').eq('user_id', userId).eq('name', wine.name.slice(0, 200)).limit(200);
+  const native = Capacitor.isNativePlatform(), ask = () => supabase.from('user_wines').select((native ? 'id,name,producer,vintage,region,country,status,rating,quantity,sensory_attributes,place_details,use_for_profile_training,grape_varieties'
+    : 'id,name,producer,vintage,region,country,status,rating,quantity,sensory_attributes,place_details,use_for_profile_training') as 'id,name,producer,vintage,region,country,status,rating,quantity,sensory_attributes,place_details,use_for_profile_training').eq('user_id', userId).eq('name', wine.name.slice(0, 200)).limit(200);
   const { data: mine, error: unread } = await (native ? readSoon200(() => ask().retry(false)) : ask());
   if (unread) return { ok: false };
   // 200: a house may give the same name to its red and its white: rating one changed the rating of the other, and did not save it.

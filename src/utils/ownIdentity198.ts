@@ -3,7 +3,7 @@ import { COUNTRY_NAMES, formatCountryName } from './wineFormatters';
 import { kindOf195, type WineKind195 } from './typeLeaning195';
 import { identitySignature } from './bodegaAffinity';
 import { REJECTED198, rejectWinerim198, teachesAgain198, UNTAUGHT198, winerimRejected198, wineSignature198 } from './rejectedSheet198';
-import { COLOUR200, keptOut200, KEPTOUT200, LEFT200, onRequest200, ONREQUEST200, otherColour200 } from './teach200';
+import { COLOUR200, keptOut200, KEPTOUT200, LEFT200, onRequest200, ONREQUEST200, otherColour200, unsaid200 } from './teach200';
 import type { PublicGlobalRow103 } from './nativeGlobalCatalogue103';
 
 // 198: what the label or the list said of a wine could only be corrected before saving it. In «Mis vinos» the name, the
@@ -56,7 +56,7 @@ export const ownUpdate198 = (saved: Saved198, identity: OwnIdentity198, type: Wi
   if (aside && had.trace && had.taste && back !== had) details[LEFT200] = had;
   const onRequest = () => { details[ONREQUEST200] = true; if (details.matchrim_training_policy === 'included') delete details.matchrim_training_policy; };
   // 200: the flavour of the wrong wine goes, but not the person's decision of keeping the rating out of their profile, nor that it was off.
-  if (flavour && keptOut200(saved)) Object.assign(details, { matchrim_training_policy: 'excluded', [KEPTOUT200]: true });
+  if (flavour && keptOut200(saved) && !unsaid200(saved)) Object.assign(details, { matchrim_training_policy: 'excluded', [KEPTOUT200]: true });
   else if (flavour && saved.rating && saved.sensory_attributes && !again) onRequest();
   // A rating given meanwhile was only waiting for the flavour that is back, and counts. One that was off with a flavour nobody had
   // verified may have been switched off on the web: it is offered.
