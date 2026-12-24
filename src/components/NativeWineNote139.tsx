@@ -4,6 +4,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { NOTE_PARTS191, noteWithParts191 } from '@/utils/noteParts191';
 import { useWineLevel188 } from '@/utils/wineLevel188';
 import { supabase } from '@/integrations/supabase/client';
+import { readSoon200 } from '@/services/teach200';
 import { dropNote198, isNoteGone198, joinNotes198, keepNote198, readNote198 } from '@/utils/privateDraft198';
 
 // 139: a place for the person's own words about a wine («lo tomamos en la boda de Ana», «mejor con carne»).
@@ -20,14 +21,15 @@ export const NativeWineNote139 = ({ wineId, initial, onSaved }: { wineId: string
   const latest = useRef(text), base = useRef(saved.trim()), pending = useRef<Promise<unknown>>(Promise.resolve()); latest.current = text;
   // 198: the note of the server is read first: one written on another phone is joined, not replaced.
   const write = (value: string): Promise<string | null> => { const run = pending.current.then(async () => { try {
-    const { data: row, error: unread } = await supabase.from('user_wines').select('id, personal_note').eq('id', wineId).single(); if (unread || !row) return null;
+    const { data: row, error: unread } = await readSoon200(() => supabase.from('user_wines').select('id, personal_note').eq('id', wineId).single().retry(false)); if (unread || !row) return null;
     const there = (row.personal_note ?? '').trim(), whole = there === base.current || there === value ? value : joinNotes198(there, value);
     const { data, error } = await supabase.from('user_wines').update({ personal_note: whole || null }).eq('id', wineId).select('id'); if (error || !data?.length) return null;
     base.current = whole; if (latest.current.trim() === value) dropNote198(owner, wineId); else keepNote198(owner, wineId, latest.current, whole);
     onSaved?.(whole || null); return whole; } catch { return null; } }); pending.current = run; return run; };
+  const live = useRef(true), lost = () => { if (!isNoteGone198(wineId)) toast.error('Tu nota no se ha podido guardar. La tienes escrita en la ficha del vino.'); };
   const save = async () => {
     const value = text.trim(); sending.current = value; setState('saving');
-    const whole = await write(value); if (whole === null) { setState('error'); return; }
+    const whole = await write(value); if (whole === null) { setState('error'); if (!live.current) lost(); return; }
     setSaved(whole); if (latest.current.trim() === value) { setText(whole); setState('done'); } else setState('idle'); // still writing
   };
   const change = (next: string) => { setText(next); if (next.trim() === saved.trim()) dropNote198(owner, wineId); else keepNote198(owner, wineId, next, base.current); if (state !== 'saving') setState('idle'); };
@@ -37,8 +39,8 @@ export const NativeWineNote139 = ({ wineId, initial, onSaved }: { wineId: string
   // saved on leaving; if that fails it waits in the sheet.
   const sending = useRef<string | null>(null), leave198 = useRef<(() => void) | null>(null); sending.current = state === 'saving' ? sending.current : null;
   leave198.current = text.trim() === saved.trim() || text === waiting198 || text.trim() === sending.current ? null : () => { if (isNoteGone198(wineId)) return; const value = text.trim();
-    void write(value).then(done => { if (isNoteGone198(wineId)) return; if (done !== null) toast.success('Nota guardada'); else toast.error('Tu nota no se ha podido guardar. La tienes escrita en la ficha del vino.'); }); };
-  useEffect(() => () => leave198.current?.(), []);
+    void write(value).then(done => { if (done === null) lost(); else if (!isNoteGone198(wineId)) toast.success('Nota guardada'); }); };
+  useEffect(() => { live.current = true; return () => { live.current = false; leave198.current?.(); }; }, []);
   return <section className="border-b border-stone-200 px-4 py-3" aria-labelledby={`note139-${wineId}`} data-testid="native-wine-note139">
     <h3 id={`note139-${wineId}`} className="text-sm font-semibold">Mi nota</h3>
     <textarea value={text} maxLength={1000} rows={Math.min(8, Math.max(2, text.split('\n').length))} placeholder="Lo que quieras recordar de este vino" aria-labelledby={`note139-${wineId}`}

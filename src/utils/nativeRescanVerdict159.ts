@@ -9,6 +9,7 @@ import { isSafeCanonicalLabelMatch } from './winerimLabelIdentity';
 import { nativeMasterLink259 } from './nativeMasterLink259';
 import { readCellarMasterReference260 } from './cellarMasterReference260';
 import { readEvolution164, type Evolution164 } from './evolution164';
+import { colour200, otherColour200 } from './teach200';
 
 export type PersonalRating159 = 'love' | 'ok' | 'not_for_me';
 const rowSchema = z.object({ id: z.string().min(1), user_id: z.string().min(1),
@@ -70,6 +71,9 @@ const rescanMatches164 = (
     if (hasWinerimGeographyConflict(row, identity)) return false;
     const details = row.place_details && typeof row.place_details === 'object' && !Array.isArray(row.place_details)
       ? row.place_details as Record<string, unknown> : null;
+    // 200: a house may give the same name to its red and its white, and the rating of one was read out over the bottle of the other.
+    const seen200 = colour200(hosted?.wine.type ?? global?.type), said200 = colour200(details?.wine_type);
+    if (seen200 && (said200 ? said200 !== seen200 : otherColour200(seen200, row, true))) return false;
     const trace = details?.bodega_sensory_evidence;
     if (trace) {
       if (!readCellarSensoryEvidence(row)) return false;
@@ -88,8 +92,6 @@ const rescanMatches164 = (
       if (!hostedReference) return false;
       if (hosted && hostedReference.mantalak_wine_id !== hosted.wine.mantalakWineId) return false;
       if (master && String(hostedReference.mantalak_wine_id) !== master.id) return false;
-      // Library IDs have no observed master-ID mapping in this contract.
-      if (sheet && !hosted && !master && !global) return false;
     }
     if (hosted && details && Object.prototype.hasOwnProperty.call(details, 'winerim_public_catalogue') && !publicReference) return false;
     if (hosted && publicReference && publicReference.id !== hosted.wine.representativePublicId) return false;

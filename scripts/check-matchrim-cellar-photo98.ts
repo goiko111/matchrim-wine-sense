@@ -17,23 +17,23 @@ const visit = (node: ts.Node) => {
 visit(source); assert(body);
 const code = ts.transpileModule(`globalThis.run = ${body};`, { compilerOptions: { target: ts.ScriptTarget.ES2022 } }).outputText;
 const photo = 'https://images.example.test/verified-detail.png';
-type Options = { native?: boolean; existing?: string; photo?: string | null; mismatch?: boolean; current?: boolean; sensory?: boolean; why?: 'wine' | 'year'; own?: boolean };
+type Options = { native?: boolean; existing?: string; photo?: string | null; mismatch?: boolean; current?: boolean; sensory?: boolean; why?: 'wine' | 'year'; own?: boolean; left?: boolean };
 async function exercise(options: Options = {}) {
   const native = options.native !== false;
   const attributes = options.sensory === false ? null : { power: 0, acidity: 3.2, sweetness: 0, tannin: 1, fruity: 4 };
   const wine = { id: 'qa-wine', name: 'Luna Reserva', producer: 'Bodega Ejemplo', vintage: 2021,
     image_url: options.existing || null, rating: null, use_for_profile_training: false };
-  const events: { update?: Record<string, unknown>; select?: string; merge: boolean; error: boolean; finished: boolean } = { merge: false, error: false, finished: false };
+  const events: { update?: Record<string, unknown>; select?: string; merge: boolean; error: boolean; finished: boolean; away?: string } = { merge: false, error: false, finished: false };
   const query = { eq() { return query; }, select(value: string) { events.select = value; return query; },
     async single() { return { error: null, data: { id: wine.id, ...events.update,
       ...(options.mismatch ? { image_url: 'https://images.example.test/wrong.png' } : {}) } }; } };
   const supabase = { from(table: string) { assert.equal(table, 'user_wines'); return { update(value: Record<string, unknown>) { events.update = value; return query; } }; } };
   const context = vm.createContext({
-    identitySignature, brought200, counted200, keptOut200, onRequest200, ONREQUEST200, otherColour200, settled200, loadCellarProfile() {}, readOwnWinePhoto133: async () => options.own ? 'data:image/jpeg;base64,/9j/' : null,
+    identitySignature, brought200, counted200, keptOut200, onRequest200, ONREQUEST200, otherColour200, settled200, localAccount198: () => options.current === false ? 'someone-else' : 'qa-owner', notSaved200(_action: unknown, _wine: string, message: string) { events.away = message; }, loadCellarProfile() {}, readOwnWinePhoto133: async () => options.own ? 'data:image/jpeg;base64,/9j/' : null,
     // 200: what is written goes through one place, on the row as it is (services/teach200, checked in check-matchrim-teach200).
     saveOnRow200: async (_owner: string, row: typeof wine, make: (row: typeof wine) => Record<string, unknown>, columns: string) => { const patch = make(row); return { ...await supabase.from('user_wines').update(patch).select(columns).single(), patch, row }; },
     AbortController, isNative: native, Capacitor: { isNativePlatform: () => native },
-    beginWineAction: () => ({ ownerId: 'qa-owner', isCurrent: () => options.current !== false, finish() { events.finished = true; } }),
+    beginWineAction: () => ({ ownerId: 'qa-owner', isCurrent: () => options.current !== false && !options.left, finish() { events.finished = true; } }),
     findWinerimWineForLabel: async () => ({ wine: { id: 'canonical-123', photo: options.photo === undefined ? photo : options.photo, tastingAttributes: attributes } }),
     findOriginalWinerimWineForLabel: async () => null,
     applyScanWineEvidence: () => ({ sensorySource: attributes ? 'catalog' : null, sensoryAttributes: attributes }),
@@ -85,5 +85,11 @@ await check('A stale owner or absent verified sensory data sends no write', asyn
   for (const options of [{ current: false }, { sensory: false }]) {
     const result = await exercise(options); assert.equal(result.update, undefined); assert(!result.merge);
   }
+});
+await check('What is asked for with the button is finished after leaving the screen, and says so if it fails; what is only looked for is not', async () => {
+  const asked = await exercise({ left: true }); assert(asked.update); assert(!asked.merge); assert.equal(asked.away, undefined);
+  const failed = await exercise({ left: true, mismatch: true }); assert(failed.update); assert(!failed.error); assert.equal(failed.away, 'No se ha podido guardar la afinidad de hoy');
+  const quiet = await exercise({ left: true, why: 'wine' }); assert.equal(quiet.update, undefined); assert.equal(quiet.away, undefined);
+  const web = await exercise({ left: true, native: false }); assert.equal(web.update, undefined); assert.equal(web.away, undefined);
 });
 console.log(JSON.stringify({ checks, passed: checks, scope: 'Actual MyWines enrichment closure with controlled existing identity/sensory bindings and actual scalar mutation confirmation. Offline; not hosted persistence or recognition.' }));

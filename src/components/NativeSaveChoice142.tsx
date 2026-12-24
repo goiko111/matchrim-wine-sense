@@ -2,8 +2,9 @@ import { rememberKind195 } from '@/utils/typeLeaning195';
 import { readOwnWinePhoto133, saveOwnWinePhoto133 } from '@/utils/ownWinePhoto133';
 import { sameSaved196, yearOf196 } from '@/utils/sameSaved196';
 import { ratedWinesChanged168 } from '@/hooks/useRatedWines157';
-import { saveOnRow200, teachFromRating200, tellTaught200 } from '@/services/teach200';
+import { readSoon200, saveOnRow200, teachFromRating200, tellTaught200 } from '@/services/teach200';
 import { flavour200, rated200, type Rated200 } from '@/utils/teach200';
+import { apart191 } from '@/utils/twinWines191';
 import { useRef, useState } from 'react';
 import { NativeWineNote139 } from '@/components/NativeWineNote139';
 import { useNavigate } from 'react-router-dom';
@@ -35,9 +36,11 @@ export const saveStoreWine196 = async (userId: string, wine: QuickSaveWine141, p
   const vintage = yearOf196(wine.vintage);
   // 145: the same wine was saved twice (once «Por probar» from the scan, again «Probado» from Home's thumb). A wine
   // the person already has moves to the new place (and takes the rating) instead of being added again.
-  const { data: mine, error: unread } = await supabase.from('user_wines').select('id,name,producer,vintage,region,country,status,rating,quantity,sensory_attributes,place_details,use_for_profile_training').eq('user_id', userId).eq('name', wine.name.slice(0, 200)).limit(200);
+  const native = Capacitor.isNativePlatform(), ask = () => supabase.from('user_wines').select('id,name,producer,vintage,region,country,status,rating,quantity,sensory_attributes,place_details,use_for_profile_training').eq('user_id', userId).eq('name', wine.name.slice(0, 200)).limit(200);
+  const { data: mine, error: unread } = await (native ? readSoon200(() => ask().retry(false)) : ask());
   if (unread) return { ok: false };
-  const had = (rowId ? (mine ?? []).find(row => row.id === rowId) : null) ?? sameSaved196(mine ?? [], wine, rating);
+  // 200: a house may give the same name to its red and its white: rating one changed the rating of the other, and did not save it.
+  const had = (rowId ? (mine ?? []).find(row => row.id === rowId) : null) ?? sameSaved196((mine ?? []).filter(row => !native || !apart191({ place_details: { wine_type: wine.type } }, row)), wine, rating);
   // 157: the wine keeps the photo the person took (only where Winerim has none); 196: never in the place of one it has.
   const keepPhoto = (id: string) => { if (wine.labelPhoto && !wine.photo) void readOwnWinePhoto133(id).then(own => own ? false : saveOwnWinePhoto133(id, wine.labelPhoto)); };
   if (had) {

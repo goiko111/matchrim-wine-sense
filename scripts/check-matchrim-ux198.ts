@@ -132,7 +132,8 @@ ok('98: a wine that was not is forgotten in the four ways of saying so', labels.
   same('102: how long ago, also in days', [readingAge198(now - 1500 * 60_000, now), readingAge198(now - 3 * day, now)], ['hace un día', 'hace 3 días']);
   const source = (file: string) => readFileSync(`src/${file}`, 'utf8'), cellarPage = source('pages/MyWines.tsx'), owner = source('utils/matchrimLocalOwner.ts');
   ok('all of it goes when the account changes', owner.includes('DRAFT_PREFIXES198.some(prefix => key?.startsWith(prefix))') && ['matchrim.note_draft198.', 'matchrim.quiz_progress198.', 'matchrim.cellar198.', 'matchrim.last_reading198.'].every(prefix => (DRAFT_PREFIXES198 as readonly string[]).includes(prefix)));
-  ok('99: the note is saved on leaving', source('components/NativeWineNote139.tsx').includes('useEffect(() => () => leave198.current?.(), []);'));
+  ok('99: the note is saved on leaving', /useEffect\(\(\) => \{ live\.current = true; return \(\) => \{ live\.current = false; leave198\.current\?\.\(\); \}; \}, \[\]\);/.test(source('components/NativeWineNote139.tsx')));
+  ok('200: and what could not be written on leaving is said', (source('components/NativeWineNote139.tsx').match(/lost\(\)/g) ?? []).length >= 2);
   ok('100, 101: the last bottle and a rating that moves the wine can be undone', (cellarPage.match(/undo198\(action\.ownerId, (?:wine|before), row => row\.status === 'tasted' && /g) ?? []).length === 2 && cellarPage.includes('toast.dismiss(`undo198-${lastUndo198}`)') && cellarPage.includes('<CellarBottles198 name={wine.name}'));
   ok('102: nothing is written over the copy of the phone', (cellarPage.match(/onDisk198\(\)\) return/g) ?? []).length === 2 && cellarPage.includes('wineLoadFailed && !fromDisk198 ?'));
   ok('105: the question says which wine and what is lost', cellarPage.includes('isNative ? deleteAsk198(wines.find(wine => wine.id === id))'));

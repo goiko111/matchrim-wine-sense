@@ -2,8 +2,8 @@ import type { Json } from '@/integrations/supabase/types';
 import { COUNTRY_NAMES, formatCountryName } from './wineFormatters';
 import { kindOf195, type WineKind195 } from './typeLeaning195';
 import { identitySignature } from './bodegaAffinity';
-import { REJECTED198, rejectWinerim198, teachesAgain198, UNTAUGHT198, winerimRejected198 } from './rejectedSheet198';
-import { COLOUR200, keptOut200, KEPTOUT200, LEFT200, ONREQUEST200, otherColour200 } from './teach200';
+import { REJECTED198, rejectWinerim198, teachesAgain198, UNTAUGHT198, winerimRejected198, wineSignature198 } from './rejectedSheet198';
+import { COLOUR200, keptOut200, KEPTOUT200, LEFT200, onRequest200, ONREQUEST200, otherColour200 } from './teach200';
 import type { PublicGlobalRow103 } from './nativeGlobalCatalogue103';
 
 // 198: what the label or the list said of a wine could only be corrected before saving it. In «Mis vinos» the name, the
@@ -37,7 +37,7 @@ export const checkOwn198 = (wine: Saved198, draft: OwnDraft198, now = new Date()
   return { ok: true, type: draft.type, identity: { name, producer: tidy(draft.producer, 160) || null, vintage: vintage ? Number(vintage) : null, region: tidy(draft.region, 120) || null, country: countryOf(draft.country, wine.country), grape_varieties: grapes.length ? grapes : null } }; };
 /** What only holds for the harvest and the colour it was taken for, and what holds for that wine alone. The first affinity and the
  *  person's «No es este vino» are tied to a year: they say nothing of another one, and hold again for whoever comes back to theirs. */
-const TASTE200 = ['bodega_sensory_evidence', 'winerim_master_reference260', COLOUR200], FLAVOUR200 = [...TASTE200, LEFT200, 'matchrim_affinity_initial', 'matchrim_affinity_initial_v3', REJECTED198, UNTAUGHT198], SHEET198 = ['store_id', 'store_slug', 'winerim_public_catalogue'];
+const TASTE200 = ['bodega_sensory_evidence', 'winerim_master_reference260', COLOUR200], FLAVOUR200 = [...TASTE200, 'matchrim_affinity_initial', 'matchrim_affinity_initial_v3', REJECTED198, UNTAUGHT198], SHEET198 = ['store_id', 'store_slug', 'winerim_public_catalogue', LEFT200];
 /** The wine and the year a flavour was verified for, whatever its zone and its country are said to be. */
 const bottleOf = (trace: unknown) => { try { return JSON.stringify((JSON.parse(String(record(trace).identity_signature)) as unknown[]).slice(0, 3)); } catch { return ''; } };
 /** What is written. With another name or winery, what had been matched to the wrong one (sheet, photo, note) goes; with another
@@ -47,15 +47,21 @@ export const ownUpdate198 = (saved: Saved198, identity: OwnIdentity198, type: Wi
   const year = (saved.vintage ?? null) !== identity.vintage, again = teachesAgain198(saved);
   const kind = kindOf195(typeof details.wine_type === 'string' ? details.wine_type : null) ?? '', recoloured = otherColour200(type, saved, kind !== type);
   const flavour = other || recoloured || (year && Boolean(details.bodega_sensory_evidence));
-  // Nobody asks again for the flavour of a wine without a rating: that of the year it had is put aside, for whoever typed the wrong one.
-  const unrated = year && !other && !recoloured && !saved.rating, had = { trace: details.bodega_sensory_evidence, taste: saved.sensory_attributes ?? null, colour: details[COLOUR200] ?? null, type: kind, affinity: saved.matchrim_affinity ?? null };
-  const signed = identitySignature(identity), back = unrated ? [had, record(details[LEFT200])].find(item => item.taste && bottleOf(item.trace) === bottleOf({ identity_signature: signed })
+  // Winerim may not have it a second time, nor be asked without network: the flavour of the year or the colour it said is put aside, for
+  // whoever put the wrong one, with the «No es este vino» there was over it.
+  const aside = !other && (year || recoloured || (kind !== type && !saved.sensory_attributes)), had = { trace: details.bodega_sensory_evidence, taste: saved.sensory_attributes ?? null, colour: details[COLOUR200] ?? null, type: kind, affinity: saved.matchrim_affinity ?? null, refused: winerimRejected198(saved) };
+  const signed = identitySignature(identity), back = aside ? [had, record(details[LEFT200])].find(item => item.taste && bottleOf(item.trace) === bottleOf({ identity_signature: signed })
     && !otherColour200(type, { place_details: { [COLOUR200]: item.colour }, sensory_attributes: item.taste }, item.type !== type)) : undefined;
   if (back && back !== had) delete details[LEFT200];
-  if (unrated && had.trace && had.taste && back !== had) details[LEFT200] = had;
+  if (aside && had.trace && had.taste && back !== had) details[LEFT200] = had;
+  const onRequest = () => { details[ONREQUEST200] = true; if (details.matchrim_training_policy === 'included') delete details.matchrim_training_policy; };
   // 200: the flavour of the wrong wine goes, but not the person's decision of keeping the rating out of their profile, nor that it was off.
   if (flavour && keptOut200(saved)) Object.assign(details, { matchrim_training_policy: 'excluded', [KEPTOUT200]: true });
-  else if (flavour && saved.rating && saved.sensory_attributes && !again) details[ONREQUEST200] = true;
+  else if (flavour && saved.rating && saved.sensory_attributes && !again) onRequest();
+  // A rating given meanwhile was only waiting for the flavour that is back, and counts. One that was off with a flavour nobody had
+  // verified may have been switched off on the web: it is offered.
+  const idle = Boolean(back && !flavour && saved.rating) && !saved.use_for_profile_training && !keptOut200(saved) && !onRequest200(saved);
+  if (idle && saved.sensory_attributes) onRequest(); else if (idle && details.matchrim_training_policy === 'excluded') delete details.matchrim_training_policy;
   if (flavour) for (const field of other ? [...SHEET198, ...FLAVOUR200] : recoloured ? FLAVOUR200 : TASTE200) delete details[field];
   else if (year) delete details.winerim_master_reference260;
   // Only the zone or the country was wrong: it is the same wine, and what was verified of it stays verified.
@@ -65,11 +71,12 @@ export const ownUpdate198 = (saved: Saved198, identity: OwnIdentity198, type: Wi
     const { name, producer, vintage, region, country } = identity;
     for (const field of ['winerim_public_catalogue', 'winerim_master_reference260']) { const linked = record(details[field]); if (linked.bottle_identity) details[field] = { ...linked, bottle_identity: { name, producer, vintage, region, country } }; }
   }
-  if (back) { details.bodega_sensory_evidence = { ...record(back.trace), identity_signature: signed }; if (back.colour) details[COLOUR200] = back.colour; }
+  if (back) { details.bodega_sensory_evidence = { ...record(back.trace), identity_signature: signed }; if (back.colour) details[COLOUR200] = back.colour; if (back.refused) details[REJECTED198] = wineSignature198(identity); }
   if (store) { details.store_id = store.id; details.store_slug = store.slug; }
   if (type !== kind) { if (type) details.wine_type = type; else delete details.wine_type; }
   // The taste data were of the wrong wine: without them the rating waits, and teaches again with the right sheet (not with one rejected).
   const refused = winerimRejected198({ ...identity, place_details: details });
   return { ...identity, place_details: details as Json, ...(flavour || back ? { matchrim_affinity: (back?.affinity ?? null) as number | null, sensory_attributes: (back?.taste ?? null) as Json } : {}),
-    ...(flavour ? { use_for_profile_training: again && !refused } : year && refused && saved.use_for_profile_training ? { use_for_profile_training: false } : {}),
+    ...(flavour ? { use_for_profile_training: again && !refused } : idle && !saved.sensory_attributes && !refused ? { use_for_profile_training: true }
+      : (year || back) && refused && saved.use_for_profile_training ? { use_for_profile_training: false } : {}),
     ...(sheet && isWinerimPhoto198(saved.image_url) ? { image_url: null } : {}) }; };

@@ -38,7 +38,7 @@ export type CataloguePage172 = { status: 'complete' | 'partial' | 'incomplete' |
   rows: Row[]; next: CatalogueCursor172 | null; count: number | null; limited: boolean };
 export type GlobalWine103 = Readonly<{
   namespace: 'winerim-public-store'; id: number; name: string; producer: string; vintage: string | null;
-  region: string | null; country: string | null; slug: string; url: string; photo: string | null;
+  region: string | null; country: string | null; type: string | null; slug: string; url: string; photo: string | null;
   sensory: ReturnType<typeof validateWinerimOriginalSensory>; provenance: 'unspecified';
 }>;
 export type GlobalLookup103 = { status: 'exact' | 'reference'; wine: GlobalWine103 }
@@ -237,7 +237,7 @@ export const createGlobalCatalogue103 = (fetcher: typeof fetch = fetch) => {
         // validation alone cannot authorize affinity or profile training.
         const sensory = null;
         if (sensory) Object.freeze(sensory);
-        const wine: GlobalWine103 = Object.freeze({ namespace: 'winerim-public-store', id: detail.id, ...id,
+        const wine: GlobalWine103 = Object.freeze({ namespace: 'winerim-public-store', id: detail.id, ...id, type: detail.type ?? null,
           slug: detail.slugname, url: `https://web.winerim.com/matchrim/store/${detail.id}/${detail.slugname}`,
           photo: safeWineImageUrl98(detail.photo) || null, sensory, provenance: 'unspecified' });
         trusted.add(wine);

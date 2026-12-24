@@ -1,5 +1,5 @@
 import { identitySignature } from '@/utils/bodegaAffinity';
-import { REJECTED198, UNTAUGHT198, winerimRejected198 } from '@/utils/rejectedSheet198';
+import { REJECTED198, UNTAUGHT198, winerimRejected198, wineSignature198 } from '@/utils/rejectedSheet198';
 import { colour200, COLOUR200, day200, flavour200, keptOut200, KEPTOUT200, LEFT200, onRequest200, ONREQUEST200, otherColour200, resigned200, type Rated200 } from '@/utils/teach200';
 
 // 191 (owner's iPhone, 22-dec-2026): «PSI 2023» was twice in Mis vinos, one «Te encantó» and the other «Te pareció
@@ -13,12 +13,13 @@ const fold = (value: string | null | undefined) => (value ?? '').normalize('NFD'
 const house = (value: string | null | undefined) => fold(value).replace(/^(?:bodegas?|vinedos|vinos) /, '');
 /** 200: a house may give the same name to its red and its white, and joining them deletes one. Two entries are of different colours if
  *  they say so, or if the flavour of one of them does (the colour of its sheet or, where that was not noted, its tannins). */
-const colour = (wine: Twin191) => { const own = details(wine.place_details); return colour200(own.wine_type) ?? colour200(own[COLOUR200]); };
-const apart = (one: Twin191, two: Twin191) => { const first = colour(one), second = colour(two);
+type Coloured191 = { place_details?: unknown; sensory_attributes?: unknown };
+const colour = (wine: Coloured191) => { const own = details(wine.place_details); return colour200(own.wine_type) ?? colour200(own[COLOUR200]); };
+export const apart191 = (one: Coloured191, two: Coloured191) => { const first = colour(one), second = colour(two);
   return Boolean(first && second && first !== second) || otherColour200(first, two, true) || otherColour200(second, one, true); };
 /** Another saved entry of the same wine: same name, same vintage (both without one counts), and neither another winery nor another colour. */
 export const twinOf191 = <W extends Twin191>(wine: W, wines: readonly W[]): W | null => fold(wine.name).length < 2 ? null : wines.find(other => other.id !== wine.id
-  && fold(other.name) === fold(wine.name) && (other.vintage ?? null) === (wine.vintage ?? null) && !apart(wine, other)
+  && fold(other.name) === fold(wine.name) && (other.vintage ?? null) === (wine.vintage ?? null) && !apart191(wine, other)
   && (!house(other.producer) || !house(wine.producer) || house(other.producer) === house(wine.producer))) ?? null;
 const RATED = { love: '«Te encantó»', ok: '«Te pareció correcto»', not_for_me: '«No te gustó»' } as const;
 const bottles = (wine: Twin191) => wine.status === 'collection' ? wine.quantity ?? 1 : 0;
@@ -59,14 +60,17 @@ export const mergePatch191 = (kept: Twin191, other: Twin191): Partial<Twin191> =
   // counted, or if it is their own and was only waiting for a flavour that is known now; not if they keep it out, nor if it came from
   // another application and nobody has asked for it to count (without the file's mark, it still has to say so). The same rating given
   // here in the other entry is their own. One that was still waiting for its flavour stays out if they had kept this wine out in the
-  // other entry, where its flavour was known.
+  // other entry, where its flavour was known. One that was off with a flavour nobody had verified may have been switched off on the web:
+  // Perfil offers it (one that counted until they took its sheet away was not off).
   const waits = onRequest200(kept) && !kept.use_for_profile_training && !keptOut200(kept);
   const rated = patch.rating || (waits && other.rating === kept.rating && !onRequest200(other)) ? other : kept;
+  const unsure = Boolean(rated.sensory_attributes) && !flavour200(rated) && (!winerimRejected198(rated) || Boolean(details(rated.place_details)[UNTAUGHT198]));
   if (rated.rating) {
     const said = rated === other ? theirs : mine, waiting = rated === kept && !(kept.use_for_profile_training && flavour200(kept));
-    const out = keptOut200(rated) || (waiting && keptOut200(other)) || (Boolean(patch.rating) && keptOut200({ ...kept, use_for_profile_training: false })), asked = !out && onRequest200(rated) && !rated.use_for_profile_training;
+    const out = keptOut200(rated) || (waiting && keptOut200(other)) || (Boolean(patch.rating) && keptOut200({ ...kept, use_for_profile_training: false })), asked = !out && !rated.use_for_profile_training && (onRequest200(rated) || unsure);
     for (const key of ['matchrim_training_policy', KEPTOUT200, ONREQUEST200]) if (said[key] === undefined) delete both[key]; else both[key] = said[key];
     if (out && (rated === other || !keptOut200(kept))) Object.assign(both, { matchrim_training_policy: 'excluded', [KEPTOUT200]: true });
+    if (asked && both.matchrim_training_policy === 'included') delete both.matchrim_training_policy;
     if (asked && both.import199 === undefined) both[ONREQUEST200] = true; else delete both[ONREQUEST200];
     const use = !out && !asked && (Boolean(rated.use_for_profile_training) || flavour200({ ...kept, ...patch, place_details: both }));
     delete both.matchrim_rating_at; if (typeof said.matchrim_rating_at === 'string') both.matchrim_rating_at = said.matchrim_rating_at;
@@ -74,6 +78,10 @@ export const mergePatch191 = (kept: Twin191, other: Twin191): Partial<Twin191> =
     if (use !== Boolean(kept.use_for_profile_training)) patch.use_for_profile_training = use;
   }
   if ((mine.source === 'label_only' || mine.source === 'file_import199') && theirs.source) both.source = theirs.source;
+  // 200: «No es este vino», said in either of the two, holds for the one that stays, whichever way its winery is written; not over a
+  // flavour of its own that nobody has rejected.
+  if (winerimRejected198(kept) || (winerimRejected198(other) && !flavour200(kept))) { both[REJECTED198] = wineSignature198(whole);
+    if (patch.use_for_profile_training ?? kept.use_for_profile_training) patch.use_for_profile_training = false; }
   if (Object.keys({ ...before, ...both }).some(key => both[key] !== before[key])) patch.place_details = both;
   if (patch.quantity === kept.quantity && patch.status === kept.status) { delete patch.quantity; delete patch.status; }
   return patch;

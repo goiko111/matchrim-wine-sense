@@ -175,6 +175,17 @@ check('The sheet its flavour came from does not hide the verdict when another pu
   assert.notEqual(reference.representative_public_id, exact.globalRecord!.id);
   assert.equal(resolveNativeRescanVerdict159('owner-a', nativeVerdictsSnapshot159('owner-a', [taught], 1), exact), 'not_for_me');
   assert.equal(resolveNativeRescanVerdict159('owner-a', nativeVerdictsSnapshot159('owner-a', [{ ...taught, name: 'Vidure Reserva' }], 1), exact), null);
+  // Nor when only the sheet of the library answers.
+  const library = createWinerimOriginalSheet({ id: '77', name: exact.globalRecord!.name, winery: exact.globalRecord!.producer, vintage: 2020,
+    originalSheetSource: 'winerim-api', originalSheetUrl: 'https://web.winerim.com/the-library/wines/77/Vidure_2020' })!;
+  library.detailVerified = true;
+  const seen = { ...candidate, name: exact.globalRecord!.name, producer: exact.globalRecord!.producer, originalSheet: library };
+  for (const row of [rated159, taught]) assert.equal(resolveNativeRescanVerdict159('owner-a', nativeVerdictsSnapshot159('owner-a', [row], 1), seen), 'not_for_me');
+  // The public sheet says its colour: the white of the house does not read out the rating of its red, whether the entry says it or its tannins do.
+  assert.equal(exact.globalRecord!.type, observed.type ?? null);
+  const red = String(observed.type ?? 'tinto').toLowerCase(), other = /blanc/.test(red) ? 'tinto' : 'blanco';
+  for (const [details, said] of [[{ wine_type: other }, null], [{ wine_type: observed.type }, 'not_for_me'], [null, 'not_for_me']] as const)
+    assert.equal(resolveNativeRescanVerdict159('owner-a', nativeVerdictsSnapshot159('owner-a', [{ ...rated159, place_details: details }], 1), exact), said);
 });
 
 const serviceSource = fs.readFileSync('src/services/nativeScanContext159.ts', 'utf8');
