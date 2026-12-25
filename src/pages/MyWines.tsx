@@ -1167,9 +1167,9 @@ const MyWinesForOwner = () => {
       const attributes = verified ?? (grounded.sensorySource === 'catalog'
         ? isNative ? grounded.sensoryAttributes : normalizeSensoryAttributesTo5(grounded.sensoryAttributes)
         : null);
-      // 200: the library does not say the colour of its sheet, and a house may give the same name to its red and its white: its grapes and its tannins do.
+      // 200: a house may give the same name to its red and its white: the sheet of the library says which it is and, if it does not, its grapes and its tannins.
       const evidence = verified ? savedDetails?.bodega_sensory_evidence ?? null
-        : catalog?.id && attributes && !(isNative && clearlyOther200(savedDetails?.wine_type, { sensory_attributes: attributes, grape_varieties: catalog.grapes })) ? makeCellarCatalogEvidence(wine, catalog.id, attributes) : null;
+        : catalog?.id && attributes && !(isNative && clearlyOther200(savedDetails?.wine_type, { place_details: { [COLOUR200]: catalog.verifiedOriginalSheet?.type }, sensory_attributes: attributes, grape_varieties: catalog.grapes })) ? makeCellarCatalogEvidence(wine, catalog.id, attributes) : null;
       if (!evidence || !attributes) {
         if (!quiet198 && action.isCurrent()) toast.info('Vino guardado. No encontramos una ficha sensorial completa y verificable; afinidad pendiente.');
         return;
@@ -1362,10 +1362,14 @@ const MyWinesForOwner = () => {
       }
       const removed = await supabase.from("user_wines").delete().eq("id", twin.id).eq("user_id", action.ownerId).select('id').single();
       // 200: the same if the answer lost is this one: with the other entry gone they are joined, and giving the bottles back would lose them.
-      const there = removed.error || !confirmsWineMutation(removed.data, twin.id) ? await readSoon200(() => supabase.from("user_wines").select("id").eq("id", twin.id).eq("user_id", action.ownerId).limit(1).retry(false)) : null;
+      const look = () => readSoon200(() => supabase.from("user_wines").select("id").eq("id", twin.id).eq("user_id", action.ownerId).limit(1).retry(false));
+      let there = removed.error || !confirmsWineMutation(removed.data, twin.id) ? await look() : null;
+      if (there?.error) there = await look();
+      // Somebody else is in, or nobody: nothing can be known of this account, and nothing is said of it nor taken from the phone.
+      if (there && isNative && localAccount198() !== action.ownerId) return;
       if (there && (there.error || there.data?.length)) {
-        // Both are still there: the bottles go back, or trying again would add them twice.
-        if (patch.quantity !== undefined || patch.status) await supabase.from("user_wines").update({ quantity: mine.quantity, status: mine.status }).eq("id", wine.id).eq("user_id", action.ownerId);
+        // Both are still there: the bottles go back, or trying again would add them twice. Without knowing it they stay added up: there may be only this one left.
+        if (there.data?.length && (patch.quantity !== undefined || patch.status)) await supabase.from("user_wines").update({ quantity: mine.quantity, status: mine.status }).eq("id", wine.id).eq("user_id", action.ownerId);
         throw removed.error ?? new Error('Merge deletion not confirmed');
       }
       ratedWinesChanged168();

@@ -24,6 +24,8 @@ export interface WinerimOriginalSheet {
   url: string | null;
   photo?: string;
   detailVerified?: boolean;
+  /** Red, white…, as the library says it (200). */
+  type?: string;
   sensoryAttributes?: WinerimOriginalSensory | null;
 }
 
@@ -116,6 +118,7 @@ type LibraryWine = WinerimOriginalIdentity & {
   slug: string;
   grapes: string[];
   sensoryAttributes: WinerimOriginalSensory | null;
+  type?: string;
 };
 export const validateWinerimOriginalSensory = (value: unknown): WinerimOriginalSensory | null => {
   const attrs = record(value);
@@ -141,7 +144,7 @@ const parseLibraryWine = (value: unknown): LibraryWine | null => {
   return { id, slug: raw.slugname, name, producer: raw.winery.trim(), vintage,
     region: typeof raw.region === 'string' ? raw.region.trim() : null,
     country: typeof raw.country === 'string' ? raw.country.trim() : null,
-    grapes: [...new Set(grapes)], sensoryAttributes };
+    grapes: [...new Set(grapes)], sensoryAttributes, ...(typeof raw.type === 'string' && raw.type.trim() ? { type: raw.type.trim() } : {}) };
 };
 const matchesLibraryIdentity = (input: WinerimOriginalIdentity, wine: WinerimOriginalIdentity) =>
   !hasLabelProducerRoleConflict(input, wine)
@@ -250,7 +253,7 @@ export const lookupWinerimOriginalSheet = async (
       vintage: detail.vintage, region: detail.region, grapes: detail.grapes, originalSheetSource: 'winerim-api',
       originalSheetUrl: `https://web.winerim.com/the-library/wines/${detail.id}/${detail.slug}` });
     return sheet ? { status: 'verified', sheet: { ...sheet, country: detail.country, detailVerified: true,
-      sensoryAttributes: detail.sensoryAttributes, ...(photo ? { photo } : {}) } }
+      sensoryAttributes: detail.sensoryAttributes, ...(detail.type ? { type: detail.type } : {}), ...(photo ? { photo } : {}) } }
       : { status: 'unavailable' };
   } catch {
     if (signal?.aborted) throw new DOMException('Aborted', 'AbortError');
