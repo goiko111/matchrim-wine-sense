@@ -1,0 +1,15 @@
+{
+  "prep": "qa-artifacts/native218-20261025/candidate200-r3/preparation.json",
+  "archive": "qa-artifacts/native218-20261025/archive200-r3/ARCHIVE-RESULT.json",
+  "visual": {
+    "master259": {
+      "normal": "qa-artifacts/native218-20261025/native220-r443/RESULT.json",
+      "max": "qa-artifacts/native218-20261025/native220-r444/RESULT.json"
+    },
+    "vintage283": {
+      "normal": "qa-artifacts/native218-20261025/native220-r442/RESULT.json",
+      "max": "qa-artifacts/native218-20261025/native220-r441/RESULT.json"
+    }
+  },
+  "retainedFailures": []
+}
