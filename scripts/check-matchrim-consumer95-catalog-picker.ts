@@ -532,7 +532,7 @@ async function main() {
       h.click('Buscar por nombre'); await h.flush(); h.submit(); await h.flush(); h.choose(); await h.flush();
       assert.equal(h.callbacks.length, 1);
       assert.deepEqual(Object.keys(h.callbacks[0].sheet).sort(),
-        ['country', 'detailVerified', 'grapes', 'id', 'name', 'producer', 'region', 'sensoryAttributes', 'url', 'vintage']);
+        ['country', 'detailVerified', 'grapes', 'id', 'name', 'producer', 'region', 'sensoryAttributes', 'type', 'url', 'vintage']);
       assert.doesNotMatch(JSON.stringify(h.callbacks[0].sheet), /owner-a95|owner-b95|authorization|access_token|refresh_token/);
       for (const call of h.net.calls) {
         assert.equal(call.init.body, undefined);
