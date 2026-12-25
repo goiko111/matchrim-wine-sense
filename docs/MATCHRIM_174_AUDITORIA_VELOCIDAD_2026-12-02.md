@@ -816,8 +816,16 @@ sustituye `llenoreal`, 5 de 5. Sin probar en el iPhone.
 Desde el 23/12 al mediodía, las baterías de la app solo corren en un simulador (`Matchrim QA84 isolated`), el único que Goiko ha permitido
 en la sesión; lo demás va en el navegador sin pantalla (`harness/headless`).
 
-### La 200, en la rama y sin subir (23/12)
+### 200 en TestFlight (25/12, 21:54)
 
-`54efc8a`, `e7ac42d`, `66fd968`, `2cb6832` y el siguiente: hallazgos 132–136 de `docs/MATCHRIM_186_QA_IPHONE_185_2026-12-17.md` (lo que se abre al pie se ve, «Empezar de
-cero» vuelve al primer paso, toda valoración pregunta por el sabor del vino, Perfil ofrece recuperar lo valorado antes, y una contraseña robada
-se dice en llano). Probada en el navegador sin pantalla, dentro de la app del simulador y con las comprobaciones del repositorio; falta el proceso completo de versión: candidato, QA nativo, binario y subida.
+Subida con el OK permanente de Goiko («Sí, sin preguntar», 10/12). Fuente `ef7482f`. Apple confirmó la recepción
+(`qa-artifacts/testflight200-20261224/upload200-r1`); que se pueda instalar no está confirmado hasta que la procese. Contiene los
+hallazgos 132–171 de `docs/MATCHRIM_186_QA_IPHONE_185_2026-12-17.md`: toda valoración enseña al perfil, Perfil ofrece recuperar lo valorado antes,
+corregir la añada o el color, juntar dos entradas y deshacer sin perder nada con mala cobertura, y una contraseña robada se dice en llano.
+QA nativo r441–r444 bien, archive200-r3 firmado. 80 de 81 pasadas de las baterías dentro de la app compilada, a letra normal y máxima, bien; la otra (`aprende-max`) agrandaba la letra dos veces sobre un simulador que ya la tenía al máximo, y con el máximo real la pantalla cabe entera (440 de 440). Sin probar en el iPhone: `~/ClaudeCode/matchrim-tarde-20261109/REVISAR_200_EN_IPHONE.md`.
+
+En el servidor: `ai-wine-chat` y `scan-food-pairing` desplegadas el 24/12 a las 20:13 desde `main` (`eef5caf`, solo `matchrim-fit-v4.ts`). La
+comprobación de contraseñas robadas, activada en Lovable el 25/12 con el sí de Goiko del 24.
+
+Los bancos de prueba de esta versión (la pantalla de verdad contra un servidor de mentira, sin simulador) están en
+`~/ClaudeCode/matchrim-tarde-20261109/bancos-200`, con su `LEEME.md`.

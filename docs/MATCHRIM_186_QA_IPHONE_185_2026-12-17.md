@@ -595,7 +595,7 @@ Con 75 vinos corrientes, la búsqueda que hacía la app al valorar habría encon
 Simulado con `calculateLearnedMatchrimProfile`: a quien le gustan los tintos con cuerpo, con 12 valoraciones que cuentan un Malleolus le sube de 78 a 87 y
 un Belondrade le baja de 69 a 62.
 
-### Para la 200 (en la rama, sin subir)
+### Para la 200 (subida el 25/12, 21:54)
 
 - **132. Lo que se abre al pie de la pantalla, se ve.** Dieciocho desplegables («Más opciones» de la ficha, «Mi código Matchrim», «Consultas
   guiadas» de aiRIM, los vinos de Perfil…) se abrían por debajo de las pestañas: solo giraba la flecha y parecía que no pasaba nada. La página
@@ -612,8 +612,8 @@ un Belondrade le baja de 69 a 62.
   en 40, con «Parar».
 - **136. Contraseña robada, dicho en llano.** Si el servidor rechaza una contraseña porque aparece en listas de contraseñas robadas, la app decía «No se
   ha podido crear la cuenta. Inténtalo de nuevo», y la página de cambiarla lo decía en inglés. Ahora: «Esa contraseña aparece en listas de contraseñas
-  robadas. Elige otra distinta» (`leakedPassword200`, prueba `robada.mjs`). La comprobación del servidor está apagada en Lovable; activarla es decisión de
-  Goiko, y conviene hacerlo después de subir la 200 y de publicar la página de cambiar la contraseña.
+  robadas. Elige otra distinta» (`leakedPassword200`, prueba `robada.mjs`). La comprobación del servidor la activó Goiko («Sí, actívala», 24/12) al
+  subir la 200: quien ya tiene cuenta entra como siempre, y solo se mira al crear una cuenta o cambiar la contraseña.
 
 **Qué cuenta como «lo dejó fuera la persona»** (`keptOut200`, una sola regla para toda la app): la marca «excluded» puesta con el sabor del vino
 delante, o la misma decisión conservada al corregir el vino (`matchrim_training_kept_out200`). Una marca sin sabor es la que dejaba la app al valorar
@@ -635,3 +635,136 @@ direcciones de vuelta (`getSafeRedirectPath`, probado con 19 direcciones trampos
 
 También se miró, sin encontrar nada: unos 200 botones de veinte pantallas (ninguno se queda sin responder, tampoco con tres segundos y medio de
 espera en cada respuesta) y los nombres y tamaños para VoiceOver y dedos grandes en 23 pantallas.
+
+## 24/12 — La 200: lo que encontró la revisión antes de subirla
+
+Goiko dio el sí a activar en el servidor la comprobación de contraseñas robadas cuando suba la 200 («Sí, actívala», 24/12). Antes de compilar, cuatro
+lectores independientes repasaron el cambio y otros cuatro intentaron tumbar cada hallazgo: 30 fallos ciertos, todos con su reproducción sobre la
+pantalla real de «Mis vinos» (banco en jsdom con un PostgREST de mentira). Arreglados en `7eaeb1b`; cada uno tiene su comprobación.
+
+- **137. Lo que se dice de un vino se guarda sobre su fila, tal como está en ese momento.** El seguro contra pisarse comparaba `updated_at`, que en
+  producción nadie mueve: valorar y contestar «¿Cómo cambió en la copa?» mientras llegaba el sabor podía borrar una de las dos cosas. Ahora cada
+  guardado lleva como condición lo que la app creía que había (`held200`); si no coincide, lee la fila y repite encima (`saveOnRow200`). Vale para la
+  nota, la copa, el interruptor, las correcciones, la añada y «Deshacer», también si la persona sale de la pantalla al momento.
+  **No crear un disparador que mueva `updated_at`**: el aprendizaje de la web ordena por esa columna (`matchrimLearning.ts`).
+- **138. Corregir la añada** dejaba el sabor de la otra cosecha contando, y podía encender una valoración que la persona había apagado en la web. Ahora
+  la añada se corrige como cualquier otro dato (`ownUpdate198`): se va el sabor verificado de la otra cosecha y se queda lo que la persona decidió. El que
+  calculó la cámara de la web, sin ficha que lo pruebe, no se toca: el iPhone no lo usa y la web sí.
+- **139. Lo que no está claro no se enciende solo.** Una valoración traída de otra aplicación que se junta con un vino propio, o la que estaba apagada con un
+  sabor que nadie había verificado, queda marcada (`matchrim_training_on_request200`): Perfil la ofrece y valorarla otra vez lo resuelve.
+- **140. Tinto y blanco de la misma casa con el mismo nombre**: el sabor no se pone si el color no coincide (`matchrim_taste_colour200`).
+- **141. El día de la nota.** Al hacer contar una antigua se le ponía la fecha de hoy, y pesaba como recién dada. Lleva la suya.
+- **142. Con muchos vinos en favor el perfil saltaba.** Desde unos treinta «Me encantó» el paso del ajuste era demasiado largo y el resultado caía a un lado
+  u otro del gusto: con noventa tintos con cuerpo, Perfil decía «Frescura 0,2, Fruta 0,2»; ahora «3,5 y 3,5», y añadir uno más no lo mueve
+  (`matchrim-fit-v4.ts`, lo usan la app y el servidor; prueba `muchos.mjs`). Con pocos vinos el resultado es el mismo. A nadie le había pasado: en
+  producción hay 28 vinos valorados en total.
+- **143. El correo para cambiar la contraseña, pedido desde el iPhone**, acababa en la portada de Matchrim, sin el formulario: la app mandaba volver a
+  `winerim.wine`, que el servidor no admite. Ahora vuelve a `matchrim-wine-sense.lovable.app/reset-password` (comprobado con el servidor, no con un
+  correo de verdad). Se fija en `scripts/prepare-matchrim-native102.mjs` (`VITE_AUTH_REDIRECT_ORIGIN`).
+- **144. Volver a fotografiar una botella valorada** no recordaba la nota si la ficha maestra tenía otra ficha pública (`nativeRescanVerdict159.ts`).
+
+**La segunda revisión del mismo día** (otros cuatro lectores y cuatro que intentaron tumbar lo que decían) miró los arreglos de la primera: 22 fallos más,
+casi todos de casos poco frecuentes, ninguno de pérdida de datos nueva. Lo que cambió:
+
+- **145. Juntar dos entradas repetidas** (`twinWines191.ts`): la nota que se queda manda sobre si cuenta y trae su día. Una traída de otra aplicación ya no
+  empieza a contar al juntarla; una propia que esperaba su sabor, cuenta; lo que la persona apagó en cualquiera de las dos sigue apagado; con la zona o el
+  país de la otra el sabor sigue verificado. El tinto y el blanco de una casa con el mismo nombre ya no salen como «guardado dos veces» (se sabe por lo que
+  dice cada uno, por su ficha o por los taninos). Las dos filas se leen otra vez después de la pregunta: si han cambiado, no se toca nada.
+- **146. Escribir mal la añada y volver a la buena** lo deja todo como estaba: la afinidad del primer día, «¿No es este vino?», la foto que hizo la persona y
+  su sabor, que se guarda aparte (`matchrim_taste_left200`) mientras el vino dice otro año (desde la tercera revisión, también en los valorados y al
+  corregir el color: véase 155). No dejar nunca en la fila el sabor verificado de otra añada: la web lo lee sin comprobar de qué año es. Corregir solo la
+  añada ya no cambia la foto.
+- **147. Lo dicho de un vino se guarda en el orden en que se dijo** (una cola por vino en `services/teach200.ts`), y «Guardar afinidad de hoy» y la ficha que
+  llega después de guardar escriben también sobre la fila tal como está. `held200` mira además `status`: **toda columna que compare tiene que estar en
+  `COLUMNS`**, o dejaría de aprender en silencio (hay una comprobación que lo vigila).
+- **148. «Corregir»** manda solo lo que la persona tocó; el resto sigue como esté guardado. Un vino elegido en Winerim va entero.
+- **149. Sin red se dice al momento.** Una lectura se reintentaba sola tres veces, siete segundos con los botones apagados. Ahora un tropiezo se reintenta una vez
+  (`readSoon200`) y, si no hay red, el aviso sale enseguida, también para quien ya ha salido de la pantalla y con el nombre del vino. Beber una botella no
+  escribe nada si no ha podido leer cuántas quedan.
+- **150. Perfil › «Que cuenten también»**: dos consultas que fallan siempre ya no bloquean a las demás, la tarjeta se pone al día si se valora y se abre
+  Perfil enseguida, y no se contradice cuando la red se corta a medias.
+- **151. El ajuste del perfil con casi todo «no me gustó»** y unos cuarenta vinos o más se quedaba a medio camino: el paso depende ahora de cuántas notas
+  hay a favor y en contra (`votes` en `matchrim-fit-v4.ts`). Con pocos vinos el resultado no cambia.
+- **152. Valorar desde «Por probar»** un vino que otro teléfono ya había puesto en casa no lo saca de ahí, y repetir la nota porque se perdió la respuesta lleva a
+  Probados con su «Deshacer». «Deshacer» vuelve a mirar la fila antes de cada intento y devuelve también las afinidades de los demás vinos.
+
+**La tercera revisión, también del 24/12** (cuatro lectores y cuatro que intentaron tumbar lo que decían), miró los arreglos de la segunda: 23 avisos ciertos.
+Lo que cambió:
+
+- **153. El tinto y el blanco de la misma casa, también al guardar y en la cámara.** Decir «No me gustó» a un blanco desde el buscador cambiaba la nota del
+  tinto del mismo nombre y el blanco no se guardaba (`NativeSaveChoice142.tsx`). «Lo tienes guardado dos veces» salía con uno en cada pestaña y al tocarlo
+  contestaba que no eran el mismo (los recuentos no traían el color: `COUNTED200`). Y fotografiar el blanco enseñaba la nota del tinto
+  (`nativeRescanVerdict159.ts`). Los tres sitios usan ya la misma regla (`apart191`). El sabor que calcula la web pone taninos 3 a los blancos: solo dice
+  «es un tinto» desde 4.
+- **154. «¿No es este vino?» vale para la que se queda** al juntar dos, se escriba como se escriba la bodega, y sigue ahí si se corrige la añada o el color y se
+  vuelve atrás. Antes el vino rechazado volvía a contar.
+- **155. Ida y vuelta de la añada o del color, con nota y sin red.** Lo que había vuelve al poner lo de antes aunque Winerim no tenga la ficha o no conteste;
+  una valoración que contaba dejaba de contar para siempre y Perfil no la ofrecía.
+- **156. Lo que la 199 dejó valorado sin contar** (desde el buscador, la cámara o Inicio) se tomaba por apagado por la persona. Perfil lo ofrece y valorarlo otra
+  vez lo resuelve; no se enciende solo (`unsaid200`).
+- **157. Tocar otra pestaña antes de que conteste el servidor** dejaba debajo la lista de la anterior, y volver a tocarla no lo arreglaba (5 de 60 recorridos al
+  azar; ahora 0 de 120). `loadWines` lee la pestaña que hay en ese momento.
+- **158. «Deshacer» sin red** se perdía: el aviso se cierra al tocarlo. El del fallo lo lleva otra vez, y repetirlo cuando solo se perdió la respuesta termina bien.
+- **159. Lo que no se ha podido guardar se dice en los once casos** a quien ya ha salido de la pantalla (antes en seis): también favorito, eliminar, juntar,
+  «Guardar afinidad de hoy» y la nota escrita, con el nombre del vino y qué valoración era. No se dice si la persona ha cerrado sesión o ha entrado otra:
+  lo sabe el teléfono (`localAccount198`), sin preguntar al servidor. **Un banco que no ponga `matchrim.local_profile_owner.v1` no verá ningún aviso.**
+- **160. Al juntar dos entradas** la segunda lectura sale del servidor: el teléfono contestaba con lo leído hacía menos de medio minuto y podía borrar la nota
+  puesta en otro teléfono mientras se pensaba la respuesta.
+- **161. Palabras.** «Con tus gustos de hoy encaja 80/100» cuando la cifra es de hoy (decía «encajaba», y no coincidía con la de antes de valorar); la tarjeta de
+  Perfil habla en singular cuando es un solo vino; corregir y salir ya no deja el botón en «Seguir corrigiendo».
+
+**La cuarta revisión, también del 24/12** (tres lectores y tres que intentaron tumbar lo que decían), miró los arreglos de la tercera: 16 avisos ciertos, uno de
+los que obligan a parar. Y midiendo ese salió otro que no había visto ningún lector. Lo que cambió:
+
+- **162. El color por los taninos se pasaba de listo.** La regla de la 153 tomaba por «otro vino» un blanco con taninos 2 o más, un rosado con 3 o más y un tinto con 0.
+  Medido con 3.874 fichas reales de Winerim: 59 de 1.558 blancos (3,8 %), 4 de 92 rosados (4,3 %) y 6 de 1.513 tintos (0,4 %) son así, y solo 1 vino de cada 3.908 se
+  llama igual que otro de otro color con la misma bodega y añada. Consecuencias: valorar desde el buscador un blanco así que la cámara ya había guardado lo dejaba
+  repetido y sin contar, y la cámara dejaba de recordar su nota. `clearlyOther200` (`src/utils/teach200.ts`) pide ahora que lo digan también las uvas, o unos taninos
+  de 4 o más, que no tiene ningún blanco: se equivoca con 2 de 3.163, y las dos están mal clasificadas en Winerim. Donde la persona ha dicho otro color
+  (`ownIdentity198.ts`) sigue `otherColour200`: ahí ya se sabe que hay algo que cambiar.
+- **163. La cámara apunta el color de la ficha** junto al sabor (`matchrim_taste_colour200`, `src/utils/sheetType200.ts`), y al guardar una sola botella pasa también
+  el tipo. Así el caso anterior ya no depende de los taninos para lo que se guarde desde la 200.
+- **164. Juntar dos entradas con mala cobertura.** Si el borrado llegaba pero su respuesta no, se devolvían las botellas a la que quedaba y se perdían las de la otra
+  (ya pasaba en la 199); si se perdía la respuesta de la suma, repetirlo las sumaba dos veces. Ahora se mira cómo ha quedado antes de deshacer nada.
+- **165. Un vino valorado con la 199 sin contar** dejaba de ofrecerse en Perfil, y ya no se podía encender valorándolo, si antes se corregía la añada o se decía
+  «¿No es este vino?» y luego «Sí era este».
+- **166. «Guardar afinidad de hoy» sin poder leer el test** borraba la afinidad que tenía el vino y decía «Completa tu test» a quien ya lo ha hecho.
+- **167. Una sola cifra en los blancos.** El historial decía otra que la cabecera (66 y 79 en el mismo vino): los taninos 0 de un blanco no cuentan arriba y sí contaban
+  abajo. Las dos pasan por la misma regla (145), también el aviso al guardarla. VoiceOver lee ya el número: «Con tus gustos de hoy encaja 82 de 100».
+- **168. Avisos de más.** «No se ha podido guardar tu nota» salía dos veces, o después de haberla guardado al segundo intento, o a quien había entrado con otra
+  cuenta; lo mismo con «Deshacer», eliminar y favoritos. «Deshacer» de una valoración ya no borra la fecha en que se bebió si se había apuntado entretanto.
+
+**La quinta lectura, el 25/12**, con la 200 ya firmada: tres lectores sobre lo último cambiado y tres más que intentaron tumbar sus avisos. La del 24 por la noche se
+había cortado por el límite de uso sin contestar nada. Uno de los avisos paró la subida, y se compiló otra vez.
+
+- **169. Juntar dos entradas con varios cortes seguidos.** Si se perdía la respuesta del borrado y tampoco se podía leer si la otra seguía, se devolvían las botellas a
+  ciegas: quedaba 1 donde había 3, y la otra entrada ya borrada. En ese caso era peor que la 199. Ahora se lee una vez más, y las botellas solo se devuelven si consta que
+  la otra sigue ahí. Con el banco (`bancos-200/quinta/juez-red/a.mjs`): de 8 pérdidas en 36 tiempos probados a ninguna, y tampoco se suman dos veces.
+- **170. Cerrar sesión con «Dejar solo esta» a medias.** Salía «Listo: queda uno solo» en la pantalla de otra cuenta, y se borraba del teléfono la foto de una entrada que
+  seguía guardada. Ya no se dice ni se borra nada.
+- **171. La biblioteca de Winerim sí dice el color de su ficha**, y la app lo tiraba. Al corregir la añada o el nombre de un blanco podía entrar el sabor del tinto que se
+  llama igual, y contar. Ahora manda ese color (`type` en `winerimOriginalSheet.ts`); solo si falta se miran los taninos y las uvas.
+
+Para otra versión, porque ya pasaban en la 199 o son solo palabras: la nota de la otra entrada puede quedar escrita dos veces si hay que repetir «Dejar solo esta»; el
+historial dice «esta diferencia no indica que hayan cambiado tus gustos» también cuando han cambiado; si no se puede leer el test, el aviso habla de la ficha del vino; y
+faltan comprobaciones que vigilen que la web no cambie en dos puntos (la consulta de `NativeSaveChoice142` y el aviso de la afinidad).
+
+**La sexta lectura, el mismo día**, solo de esos tres arreglos (dos lectores y dos verificadores): nada que pare la subida. Para la 201, en este orden:
+
+- Apuntar en el vino el color de la ficha de la biblioteca (`COLOUR200`, en `enriched` de `MyWines.tsx`): si el tipo y la añada estaban mal y se corrigen por separado, en ese
+  orden puede quedarse, contando, el sabor del otro color. Y al corregir solo el tipo, volver a preguntar a la biblioteca si el vino se ha quedado sin sabor.
+- La cámara no usa ese color (`nativeRescanVerdict159.ts`): a un blanco con uvas de tinta o taninos de 4 que solo está en la biblioteca no le recuerda su valoración.
+- Con el borrado fallido, cerrar sesión y volver a entrar con la misma cuenta antes de que conteste la lectura: sale «Listo: queda uno solo» con los dos guardados todavía ahí
+  y se borra la foto del segundo en el teléfono. Hay que darlo por hecho solo si la sesión no se ha cerrado entre medias.
+- `winerimOriginalSheet.ts:239`: el mismo vino repetido con dos tipos distintos sería ahora «ambiguo», también en la web cuando se publique. No hay ninguno en las respuestas reales guardadas.
+
+Límites que quedan, a propósito: `matchrimScanProfile.ts` y las funciones del servidor leen hasta 1.000 vinos que cuentan; el interruptor de la web publicada no
+deja marca ni día (una nota puesta y apagada allí, sin sabor verificado, Perfil la ofrece; no se enciende sola); dos notas dadas a la vez en dos pantallas
+distintas, gana la última que llega; si la primera petición se queda colgada, la segunda nota del mismo vino espera hasta 12 segundos; un vino guardado antes de
+la 200 sin tipo ni uvas conocidas todavía se puede tomar por el de otro color que se llame igual, en los dos sentidos, como en la 199 (uno de cada 3.908 vinos tiene ese tocayo);
+si al juntar dos entradas la red se corta más de un segundo justo al sumar las botellas, quedan las dos y hay que mirarlas, como dice el aviso; con la ficha maestra solo del tinto, la cámara puede enlazar el blanco
+con ella (como en la 199).
+
+**Funciones del servidor: las publicadas son las de `main`, no las de esta rama.** **Trampa**: `supabase/functions/_shared/matchrim-master194.ts`
+de la rama rechaza `includeUnlisted`, que la app manda siempre: no publicar nunca `matchrim-master-catalog` desde aquí. Para publicar una función se lleva a
+`main` solo su archivo, después de compararlo. Si cambia `matchrim-fit-v4.ts` hay que publicar también `ai-wine-chat` y `scan-food-pairing`, que lo usan.
