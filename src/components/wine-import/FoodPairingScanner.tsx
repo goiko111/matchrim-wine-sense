@@ -254,7 +254,7 @@ export const FoodPairingScanner = ({ initialMode = "menu", restaurantName, lockM
         userId: user?.id,
         metadata: { mode, error: message },
       });
-      toast.error(message);
+      toast.error("No se pudo analizar la imagen. Comprueba la conexión y vuelve a intentarlo.");
     } finally {
       setLoading(false);
       if (event.target) event.target.value = "";

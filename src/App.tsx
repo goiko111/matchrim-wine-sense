@@ -3,6 +3,7 @@ import { lazy, Suspense, type ReactNode } from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { Toaster } from '@/components/ui/toaster';
+import { Toaster as Notices } from '@/components/ui/sonner';
 import { AuthProvider } from '@/contexts/AuthContext';
 import { useIsAdmin } from '@/hooks/useIsAdmin';
 import { AppErrorBoundary } from '@/components/AppErrorBoundary';
@@ -86,7 +87,7 @@ function AppRoutes() {
             <Route path="/wines/:id/:slug?" element={<WineDetail />} />
             <Route path="/wine-search" element={<AdminOnly><WineSearch /></AdminOnly>} />
             <Route path="/wine-import" element={<AdminOnly><WineImport /></AdminOnly>} />
-            <Route path="/my-wines" element={<MyWines />} />
+            <Route path="/my-wines/:section?" element={<MyWines />} />
             <Route path="/privacy" element={<PrivacyPolicy />} />
             <Route path="/terms" element={<Terms />} />
             <Route path="/account/delete" element={<AccountDeletion />} />
@@ -94,6 +95,8 @@ function AppRoutes() {
           </Routes>
         </Suspense>
         <Toaster />
+        {/* Up, because down there on a phone is the navigation bar */}
+        <Notices theme="light" position="top-center" closeButton />
       </div>
     </AppErrorBoundary>
   );

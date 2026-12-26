@@ -553,13 +553,13 @@ export const WineMenuScanner = ({
       const rawMessage = error instanceof Error ? error.message : 'Error al procesar el documento';
       const message = /scanline|scanlines/i.test(rawMessage)
         ? 'No he podido leer esta imagen correctamente. Repite la foto con más luz o sube la carta desde archivo'
-        : /non-2xx|FunctionsHttpError|User not authenticated|auth/i.test(rawMessage)
-          ? 'No he podido analizar esta carta ahora. Reintenta en unos segundos o prueba con una foto más cercana'
-        : rawMessage;
+        : /fetch|load failed|network|send a request/i.test(rawMessage)
+          ? 'No he podido enviar la carta. Comprueba la conexión y vuelve a intentarlo'
+        : 'No he podido analizar esta carta ahora. Reintenta en unos segundos o prueba con una foto más cercana';
       trackAppEvent("wine_menu_scan_failed", {
         userId: user?.id,
         metadata: {
-          error: message,
+          error: rawMessage,
           restaurant_name: restaurantName || null,
           pairing_dish_name: pairingDishName || null,
           similar_wine_name: similarWineName || null,

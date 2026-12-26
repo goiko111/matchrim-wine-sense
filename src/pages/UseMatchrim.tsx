@@ -35,10 +35,6 @@ const parseProfileVector = (vector: string | null): MatchrimProfileLike | null =
   return { potente, acidez, dulce, tanico, afrutado };
 };
 
-const getErrorMessage = (error: unknown, fallback: string) => (
-  error instanceof Error ? error.message : fallback
-);
-
 const ScannerFallback = () => (
   <div className="flex min-h-40 items-center justify-center rounded-lg border border-dashed bg-white/70">
     <Loader2 className="mr-2 h-5 w-5 animate-spin text-red-800" />
@@ -316,7 +312,7 @@ const UseMatchrim = () => {
     } catch (error) {
       console.error('Error loading Winerim wines:', error);
       trackAppEvent('winerim_wines_failed', { error: String(error) });
-      setWinerimError(getErrorMessage(error, 'No se pudo cargar la carta Winerim'));
+      setWinerimError('No se pudo cargar la carta Winerim. Vuelve a intentarlo en unos minutos.');
       toast.error('No se pudo cargar la carta Winerim');
     } finally {
       setLoadingWinerimWines(false);

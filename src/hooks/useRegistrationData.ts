@@ -177,7 +177,7 @@ export const useRegistrationData = () => {
       console.error('Registration error:', error);
       toast({
         title: "Error en el registro",
-        description: `Ocurrió un error inesperado: ${error.message || 'Error desconocido'}`,
+        description: 'Ha fallado algo al crear la cuenta. Vuelve a intentarlo en unos minutos.',
         variant: "destructive"
       });
       return { success: false };

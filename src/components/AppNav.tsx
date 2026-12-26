@@ -23,7 +23,8 @@ const AppNav = () => {
     navigate('/auth');
   };
 
-  const isActivePath = (path: string) => location.pathname === path;
+  const isActivePath = (path: string) =>
+    location.pathname === path || (path === '/my-wines' && location.pathname.startsWith('/my-wines/'));
 
   const navLinks = [
     { path: '/', label: 'Inicio', icon: Home },

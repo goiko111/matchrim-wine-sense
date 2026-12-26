@@ -62,7 +62,7 @@ const AccountDeletion = () => {
     }
 
     if (!isConfirmed) {
-      toast.error('Confirma que quieres iniciar la eliminacion de tu cuenta');
+      toast.error('Confirma que quieres iniciar la eliminación de tu cuenta');
       return;
     }
 
@@ -81,14 +81,14 @@ const AccountDeletion = () => {
 
     if (error) {
       console.error('Error creating account deletion request:', error);
-      toast.error('No se pudo crear la solicitud de eliminacion');
+      toast.error('No se pudo crear la solicitud de eliminación');
       return;
     }
 
     setExistingRequest(data);
     setReason('');
     setIsConfirmed(false);
-    toast.success('Solicitud de eliminacion creada');
+    toast.success('Solicitud de eliminación creada');
   };
 
   return (

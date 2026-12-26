@@ -1,10 +1,12 @@
 
-import React, { createContext, useContext, useEffect, useState } from 'react';
+import React, { createContext, useContext, useEffect, useRef, useState } from 'react';
 import { User, Session } from '@supabase/supabase-js';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from '@/hooks/use-toast';
 import { buildPasswordResetRedirect, buildSignupRedirect } from '@/utils/authRedirect';
-import { leakedPassword200, LEAKED_PASSWORD200 } from '@/utils/authErrorText135';
+import { authMessage } from '@/utils/authMessage';
+import { sessionReady } from '@/lib/sessionReady';
+import { useI18n } from '@/i18n';
 
 interface AuthContextType {
   user: User | null;
@@ -30,6 +32,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [user, setUser] = useState<User | null>(null);
   const [session, setSession] = useState<Session | null>(null);
   const [loading, setLoading] = useState(true);
+  const { t } = useI18n();
+  const signedIn = useRef(false);
 
   useEffect(() => {
     console.log('Setting up auth state listener...');
@@ -38,6 +42,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     const { data: { subscription } } = supabase.auth.onAuthStateChange(
       (event, session) => {
         console.log('Auth state changed:', event, session?.user?.email);
+        signedIn.current = Boolean(session);
         setSession(session);
         setUser(session?.user ?? null);
         setLoading(false);
@@ -52,7 +57,18 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       setLoading(false);
     });
 
-    return () => subscription.unsubscribe();
+    // Back from sleep or from a cut: renew now instead of living a minute with the public key.
+    const recover = () => {
+      if (document.visibilityState !== 'hidden') void sessionReady();
+    };
+    window.addEventListener('online', recover);
+    document.addEventListener('visibilitychange', recover);
+
+    return () => {
+      subscription.unsubscribe();
+      window.removeEventListener('online', recover);
+      document.removeEventListener('visibilitychange', recover);
+    };
   }, []);
 
   const signUp = async (email: string, password: string, firstName?: string, lastName?: string) => {
@@ -75,22 +91,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       
       if (error) {
         console.error('Signup error:', error);
-        let errorMessage = error.message;
-        
-        // Translate common error messages to Spanish
-        if (error.message.includes('already registered')) {
-          errorMessage = 'Este email ya está registrado. Intenta iniciar sesión o usa otro email.';
-        } else if (error.message.includes('invalid email')) {
-          errorMessage = 'El formato del email no es válido.';
-        } else if (leakedPassword200(error.message)) {
-          errorMessage = LEAKED_PASSWORD200;
-        } else if (error.message.includes('weak password')) {
-          errorMessage = 'La contraseña debe tener al menos 6 caracteres.';
-        }
-        
         toast({
-          title: "Error en el registro",
-          description: errorMessage,
+          title: t('account.signUpFailed'),
+          description: authMessage(error, t),
           variant: "destructive"
         });
         return { error };
@@ -102,15 +105,15 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         // User created but needs email confirmation
         console.log('User created, email confirmation required');
         toast({
-          title: "¡Registro exitoso!",
-          description: "Te hemos enviado un email de confirmación. Por favor revisa tu bandeja de entrada y spam, y haz clic en el enlace para activar tu cuenta.",
+          title: t('account.signedUpTitle'),
+          description: t('account.signedUpText'),
         });
       } else if (data.session) {
         // User is immediately signed in (email confirmation disabled)
         console.log('User created and signed in');
         toast({
-          title: "¡Bienvenido!",
-          description: "Tu cuenta ha sido creada exitosamente."
+          title: t('account.welcomeTitle'),
+          description: t('account.welcomeText')
         });
       }
       
@@ -118,8 +121,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     } catch (error: any) {
       console.error('Unexpected signup error:', error);
       toast({
-        title: "Error en el registro",
-        description: "Ocurrió un error inesperado. Por favor intenta de nuevo.",
+        title: t('account.signUpFailed'),
+        description: authMessage(error, t),
         variant: "destructive"
       });
       return { error };
@@ -135,18 +138,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       
       if (error) {
         console.error('Signin error:', error);
-        let errorMessage = error.message;
-        
-        // Translate common error messages to Spanish
-        if (error.message.includes('Invalid login credentials')) {
-          errorMessage = 'Credenciales incorrectas. Verifica tu email y contraseña.';
-        } else if (error.message.includes('Email not confirmed')) {
-          errorMessage = 'Debes confirmar tu email antes de iniciar sesión. Revisa tu bandeja de entrada.';
-        }
-        
         toast({
-          title: "Error de autenticación",
-          description: errorMessage,
+          title: t('account.signInFailed'),
+          description: authMessage(error, t),
           variant: "destructive"
         });
         return { error };
@@ -154,16 +148,16 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       
       console.log('Signin successful for:', data.user?.email);
       toast({
-        title: "¡Bienvenido de vuelta!",
-        description: "Has iniciado sesión exitosamente."
+        title: t('account.backTitle'),
+        description: t('account.backText')
       });
       
       return { error: null };
     } catch (error: any) {
       console.error('Unexpected signin error:', error);
       toast({
-        title: "Error de autenticación",
-        description: "Ocurrió un error inesperado. Por favor intenta de nuevo.",
+        title: t('account.signInFailed'),
+        description: authMessage(error, t),
         variant: "destructive"
       });
       return { error };
@@ -172,28 +166,30 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const signOut = async () => {
     try {
-      const { error } = await supabase.auth.signOut();
-      if (error) {
-        console.error('Signout error:', error);
-        toast({
-          title: "Error al cerrar sesión",
-          description: error.message,
-          variant: "destructive"
-        });
-      } else {
-        toast({
-          title: "Sesión cerrada",
-          description: "Has cerrado sesión exitosamente."
-        });
+      // With the session expired and no network the library refuses to sign out: say so, do not pretend.
+      const ready = !user || await sessionReady();
+      if (ready) {
+        const { error } = await supabase.auth.signOut();
+        if (error) console.error('Signout error:', error);
       }
     } catch (error: any) {
       console.error('Unexpected signout error:', error);
+    }
+
+    // What counts is whether this device forgot the session, not whether the server could be told.
+    if (signedIn.current) {
       toast({
-        title: "Error al cerrar sesión",
-        description: "Ocurrió un error inesperado.",
+        title: t('account.signOutFailed'),
+        description: t('account.signOutFailedText'),
         variant: "destructive"
       });
+      return;
     }
+
+    toast({
+      title: t('account.signedOutTitle'),
+      description: t('account.signedOutText')
+    });
   };
 
   const resetPassword = async (email: string) => {
@@ -202,11 +198,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         redirectTo: buildPasswordResetRedirect(),
       });
       if (error) {
-        toast({ title: 'Error', description: error.message, variant: 'destructive' });
+        toast({ title: t('account.recoverFailed'), description: authMessage(error, t), variant: 'destructive' });
       }
       return { error };
     } catch (error: any) {
-      toast({ title: 'Error', description: error?.message ?? 'Unexpected', variant: 'destructive' });
+      toast({ title: t('account.recoverFailed'), description: authMessage(error, t), variant: 'destructive' });
       return { error };
     }
   };

@@ -6,6 +6,7 @@ import { Input } from '@/components/ui/input';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { toast } from '@/hooks/use-toast';
 import { useI18n } from '@/i18n';
+import { authMessage } from '@/utils/authMessage';
 import { buildPasswordResetRedirect } from '@/utils/authRedirect';
 import LanguageSwitcher from '@/components/LanguageSwitcher';
 import { ArrowLeft } from 'lucide-react';
@@ -30,7 +31,7 @@ const ForgotPassword = () => {
     });
     setLoading(false);
     if (error) {
-      toast({ title: 'Error', description: error.message, variant: 'destructive' });
+      toast({ title: t('account.recoverFailed'), description: authMessage(error, t), variant: 'destructive' });
       return;
     }
     setSent(true);

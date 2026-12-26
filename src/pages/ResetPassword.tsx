@@ -8,7 +8,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { toast } from '@/hooks/use-toast';
 import { useI18n } from '@/i18n';
 import LanguageSwitcher from '@/components/LanguageSwitcher';
-import { leakedPassword200 } from '@/utils/authErrorText135';
+import { authMessage } from '@/utils/authMessage';
 
 /**
  * Password recovery target page.
@@ -55,8 +55,8 @@ const ResetPassword = () => {
     e.preventDefault();
     if (!password || password.length < 6) {
       toast({
-        title: 'Error',
-        description: 'La contraseña debe tener al menos 6 caracteres.',
+        title: t('account.passwordFailed'),
+        description: t('account.err.short').replace('{n}', '6'),
         variant: 'destructive',
       });
       return;
@@ -65,7 +65,7 @@ const ResetPassword = () => {
     const { error } = await supabase.auth.updateUser({ password });
     setLoading(false);
     if (error) {
-      toast({ title: 'Error', description: leakedPassword200(error.message) ? t('reset.leakedPassword') : error.message, variant: 'destructive' });
+      toast({ title: t('account.passwordFailed'), description: authMessage(error, t), variant: 'destructive' });
       return;
     }
     toast({ title: 'OK', description: t('reset.success') });

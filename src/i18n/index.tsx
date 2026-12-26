@@ -7,6 +7,33 @@ type Dictionaries = Record<Locale, Dict>;
 
 const dictionaries: Dictionaries = {
   ES: {
+    'account.signUpFailed': 'Error en el registro',
+    'account.signInFailed': 'Error de autenticación',
+    'account.recoverFailed': 'No se ha podido enviar el enlace',
+    'account.passwordFailed': 'No se ha podido cambiar la contraseña',
+    'account.signedUpTitle': '¡Registro exitoso!',
+    'account.signedUpText': 'Te hemos enviado un email de confirmación. Por favor revisa tu bandeja de entrada y spam, y haz clic en el enlace para activar tu cuenta.',
+    'account.welcomeTitle': '¡Bienvenido!',
+    'account.welcomeText': 'Tu cuenta ha sido creada exitosamente.',
+    'account.backTitle': '¡Bienvenido de vuelta!',
+    'account.backText': 'Has iniciado sesión exitosamente.',
+    'account.signedOutTitle': 'Sesión cerrada',
+    'account.signedOutText': 'Has cerrado sesión exitosamente.',
+    'account.signOutFailed': 'No se ha cerrado la sesión',
+    'account.signOutFailedText': 'No hay conexión. Comprueba la red y vuelve a intentarlo.',
+    'account.err.wait': 'Espera {n} segundos antes de volver a intentarlo.',
+    'account.err.leaked': 'Esa contraseña aparece en listas de contraseñas robadas. Elige otra distinta.',
+    'account.err.short': 'La contraseña debe tener al menos {n} caracteres.',
+    'account.err.simple': 'Esa contraseña es demasiado sencilla. Prueba con una más larga que mezcle letras y números.',
+    'account.err.same': 'La contraseña nueva tiene que ser distinta de la anterior.',
+    'account.err.credentials': 'Credenciales incorrectas. Verifica tu email y contraseña.',
+    'account.err.notConfirmed': 'Debes confirmar tu email antes de iniciar sesión. Revisa tu bandeja de entrada.',
+    'account.err.registered': 'Este email ya está registrado. Intenta iniciar sesión o usa otro email.',
+    'account.err.tooMany': 'Demasiados intentos. Espera unos minutos y vuelve a probar.',
+    'account.err.network': 'No hay conexión. Comprueba la red y vuelve a intentarlo.',
+    'account.err.email': 'El formato del email no es válido.',
+    'account.err.expired': 'El enlace no es válido o ha caducado. Solicita uno nuevo.',
+    'account.err.unknown': 'Algo ha fallado. Vuelve a intentarlo en unos minutos.',
     'common.back': 'Volver',
     'common.continue': 'Continuar',
     'common.cancel': 'Cancelar',
@@ -60,6 +87,33 @@ const dictionaries: Dictionaries = {
     'native.tagline': 'Tu mesa, tu carta, tu vino.',
   },
   EN: {
+    'account.signUpFailed': 'Sign-up error',
+    'account.signInFailed': 'Sign-in error',
+    'account.recoverFailed': 'The link could not be sent',
+    'account.passwordFailed': 'The password could not be changed',
+    'account.signedUpTitle': 'You are registered!',
+    'account.signedUpText': 'We have sent you a confirmation email. Check your inbox and spam folder, and click the link to activate your account.',
+    'account.welcomeTitle': 'Welcome!',
+    'account.welcomeText': 'Your account has been created.',
+    'account.backTitle': 'Welcome back!',
+    'account.backText': 'You are signed in.',
+    'account.signedOutTitle': 'Signed out',
+    'account.signedOutText': 'You have signed out.',
+    'account.signOutFailed': 'You are still signed in',
+    'account.signOutFailedText': 'There is no connection. Check your network and try again.',
+    'account.err.wait': 'Wait {n} seconds before trying again.',
+    'account.err.leaked': 'That password appears in lists of stolen passwords. Choose a different one.',
+    'account.err.short': 'The password must be at least {n} characters long.',
+    'account.err.simple': 'That password is too simple. Try a longer one that mixes letters and numbers.',
+    'account.err.same': 'The new password must be different from the old one.',
+    'account.err.credentials': 'Wrong email or password. Check them and try again.',
+    'account.err.notConfirmed': 'Confirm your email before signing in. Check your inbox.',
+    'account.err.registered': 'This email is already registered. Sign in or use another email.',
+    'account.err.tooMany': 'Too many attempts. Wait a few minutes and try again.',
+    'account.err.network': 'There is no connection. Check your network and try again.',
+    'account.err.email': 'The email format is not valid.',
+    'account.err.expired': 'This link is invalid or expired. Request a new one.',
+    'account.err.unknown': 'Something went wrong. Try again in a few minutes.',
     'common.back': 'Back',
     'common.continue': 'Continue',
     'common.cancel': 'Cancel',
@@ -113,6 +167,33 @@ const dictionaries: Dictionaries = {
     'native.tagline': 'Your table, your menu, your wine.',
   },
   FR: {
+    'account.signUpFailed': "Erreur d'inscription",
+    'account.signInFailed': 'Erreur de connexion',
+    'account.recoverFailed': "Le lien n'a pas pu être envoyé",
+    'account.passwordFailed': "Le mot de passe n'a pas pu être modifié",
+    'account.signedUpTitle': 'Inscription réussie !',
+    'account.signedUpText': 'Nous vous avons envoyé un email de confirmation. Vérifiez votre boîte de réception et vos spams, puis cliquez sur le lien pour activer votre compte.',
+    'account.welcomeTitle': 'Bienvenue !',
+    'account.welcomeText': 'Votre compte a été créé.',
+    'account.backTitle': 'Content de vous revoir !',
+    'account.backText': 'Vous êtes connecté.',
+    'account.signedOutTitle': 'Déconnexion effectuée',
+    'account.signedOutText': 'Vous êtes déconnecté.',
+    'account.signOutFailed': 'Vous êtes toujours connecté',
+    'account.signOutFailedText': 'Pas de connexion. Vérifiez le réseau et réessayez.',
+    'account.err.wait': 'Attendez {n} secondes avant de réessayer.',
+    'account.err.leaked': 'Ce mot de passe figure dans des listes de mots de passe volés. Choisissez-en un autre.',
+    'account.err.short': 'Le mot de passe doit contenir au moins {n} caractères.',
+    'account.err.simple': 'Ce mot de passe est trop simple. Essayez-en un plus long, avec des lettres et des chiffres.',
+    'account.err.same': "Le nouveau mot de passe doit être différent de l'ancien.",
+    'account.err.credentials': 'Email ou mot de passe incorrect. Vérifiez-les et réessayez.',
+    'account.err.notConfirmed': 'Confirmez votre email avant de vous connecter. Vérifiez votre boîte de réception.',
+    'account.err.registered': 'Cet email est déjà enregistré. Connectez-vous ou utilisez un autre email.',
+    'account.err.tooMany': 'Trop de tentatives. Attendez quelques minutes et réessayez.',
+    'account.err.network': 'Pas de connexion. Vérifiez le réseau et réessayez.',
+    'account.err.email': "Le format de l'email n'est pas valide.",
+    'account.err.expired': 'Lien invalide ou expiré. Demandez-en un nouveau.',
+    'account.err.unknown': 'Un problème est survenu. Réessayez dans quelques minutes.',
     'common.back': 'Retour',
     'common.continue': 'Continuer',
     'common.cancel': 'Annuler',
@@ -179,8 +260,12 @@ const STORAGE_KEY = 'matchrim.locale';
 
 const detectInitialLocale = (): Locale => {
   if (typeof window === 'undefined') return 'ES';
-  const stored = window.localStorage.getItem(STORAGE_KEY) as Locale | null;
-  if (stored && (stored === 'ES' || stored === 'EN' || stored === 'FR')) return stored;
+  try {
+    const stored = window.localStorage.getItem(STORAGE_KEY) as Locale | null;
+    if (stored && (stored === 'ES' || stored === 'EN' || stored === 'FR')) return stored;
+  } catch {
+    // storage blocked by the browser: the page still has to open
+  }
   return 'ES';
 };
 
