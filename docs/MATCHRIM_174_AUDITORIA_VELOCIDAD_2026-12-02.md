@@ -845,3 +845,17 @@ La web lleva puesto su commit: `curl -s https://matchrim-wine-sense.lovable.app/
   Mis vinos, escáneres y eliminar cuenta no enseñan ningún aviso, ni bueno ni malo (falta montar el `Toaster` de sonner); un administrador que abre directamente `/import-csv`,
   `/data-viewer`, `/wine-search` o `/wine-import` acaba en la portada; varios errores del registro siguen en inglés.
 - Banco y guiones: `~/ClaudeCode/matchrim-web-20261226` (`LEEME.md`).
+
+### Web publicada otra vez (26/12, 13:15): Mis vinos arreglado
+
+Con el sí de Goiko («Sí, arréglalos»). Fuente `main` `28b3b95` (0db186e, 6274661 y 28b3b95). Los fallos de los dos últimos puntos de arriba quedan corregidos:
+
+- Mis vinos: ruta `/my-wines/:section?`, así que las cinco secciones, «Añadir manualmente» y los enlaces directos funcionan. «Ya Probados» cuenta y enseña también lo marcado como probado sin nota.
+- Avisos: montado el `Toaster` de sonner. Con un diálogo abierto, el aviso se puede cerrar sin cerrar el diálogo.
+- Sesión (`src/lib/sessionReady.ts`): antes de leer o guardar se comprueba que hay sesión y se distingue «no hay red» de «ha terminado». Una valoración hecha tras un corte se guarda o se avisa.
+- Administración por enlace directo espera a saber quién es; cerrar sesión da el aviso correcto; errores de cuenta en ES, EN y FR (`src/utils/authMessage.ts`).
+- Antiguos encontrados de paso y corregidos: guardar un vino dos veces si se perdía la respuesta (ahora el id lo pone el cliente); papelera invisible en pantallas táctiles; con el reloj del equipo
+  adelantado una hora, la página recargaba sin parar.
+- Comprobado: dos revisiones independientes con verificadores (la segunda paró un fallo de la primera corrección: los botones del alta quedaban apagados tras cerrar un guardado a medias);
+  48 comprobaciones en Chromium 393 y 1280 y WebKit 393; 52 rutas iguales a la anterior salvo ese contador; 104 archivos publicados idénticos a los probados; y las 48 repetidas sobre la web en vivo.
+- Sin probar: servidor real con una cuenta real y un iPhone de verdad. Estos cambios están solo en `main`, no en la rama de la app.
