@@ -17,6 +17,9 @@ export const authMessage = (error: unknown, t: Translate): string => {
     return [short && say('short', short[1]), leaked && say('leaked')].filter(Boolean).join(' ');
   }
 
+  const long = raw.match(/longer than (\d+) characters?/);
+  if (long) return say('long', long[1]);
+
   if (raw.includes('password should contain') || raw.includes('weak password')) return say('simple');
   if (raw.includes('different from the old password')) return say('same');
   if (raw.includes('invalid login credentials')) return say('credentials');

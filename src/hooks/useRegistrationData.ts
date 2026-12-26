@@ -3,6 +3,8 @@ import { useState } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
 import { toast } from '@/hooks/use-toast';
+import { useI18n } from '@/i18n';
+import { authMessage } from '@/utils/authMessage';
 
 export interface RegistrationData {
   // Basic Info
@@ -60,6 +62,7 @@ export const useRegistrationData = () => {
   const [registrationData, setRegistrationData] = useState<RegistrationData>(initialData);
   const [isSaving, setIsSaving] = useState(false);
   const { signUp } = useAuth();
+  const { t } = useI18n();
 
   const updateRegistrationData = (updates: Partial<RegistrationData>) => {
     setRegistrationData(prev => ({ ...prev, ...updates }));
@@ -96,8 +99,8 @@ export const useRegistrationData = () => {
       if (sessionError) {
         console.error('Session error:', sessionError);
         toast({
-          title: "Error",
-          description: "Error al obtener la sesión de usuario",
+          title: t('account.signUpFailed'),
+          description: authMessage(sessionError, t),
           variant: "destructive"
         });
         return { success: false };
@@ -105,10 +108,7 @@ export const useRegistrationData = () => {
 
       if (!session?.user) {
         console.log('No session available, user needs to verify email first');
-        toast({
-          title: "¡Registro exitoso!",
-          description: "Te hemos enviado un email de confirmación. Por favor revisa tu bandeja de entrada y haz clic en el enlace para activar tu cuenta.",
-        });
+        // signUp has already said it, in the person's language.
         return { success: true, requiresEmailConfirmation: true };
       }
 
@@ -167,17 +167,12 @@ export const useRegistrationData = () => {
         }
       }
 
-      toast({
-        title: "¡Registro completado!",
-        description: "Tu cuenta ha sido creada exitosamente. Si no estás autenticado automáticamente, revisa tu email para verificar tu cuenta."
-      });
-
       return { success: true };
     } catch (error: any) {
       console.error('Registration error:', error);
       toast({
-        title: "Error en el registro",
-        description: 'Ha fallado algo al crear la cuenta. Vuelve a intentarlo en unos minutos.',
+        title: t('account.signUpFailed'),
+        description: authMessage(error, t),
         variant: "destructive"
       });
       return { success: false };

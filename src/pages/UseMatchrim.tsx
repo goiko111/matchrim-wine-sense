@@ -277,7 +277,8 @@ const UseMatchrim = () => {
       return data.id;
     } catch (error) {
       console.error('Error creating restaurant Matchrim session:', error);
-      toast.error('No se pudo guardar el restaurante');
+      // Without a name this is only our own record of the search: the person did not ask to save anything.
+      if (requireRestaurantName) toast.error('No se pudo guardar el restaurante');
       return null;
     } finally {
       setSavingSession(false);

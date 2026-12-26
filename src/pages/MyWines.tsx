@@ -1,5 +1,5 @@
 import { useState, useEffect, useMemo, useRef } from "react";
-import { useLocation, useNavigate, useParams } from "react-router-dom";
+import { useLocation, useNavigate, useNavigationType, useParams } from "react-router-dom";
 import AppNav from "@/components/AppNav";
 import { useAuth } from "@/contexts/AuthContext";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -17,7 +17,7 @@ import { supabase } from "@/integrations/supabase/client";
 import type { Json } from "@/integrations/supabase/types";
 import { buildAuthRedirectPath } from "@/utils/navigation";
 import { trackAppEvent } from "@/lib/analytics";
-import { NothingSavedError, SessionNotReadyError, requireSession } from "@/lib/sessionReady";
+import { NothingSavedError, SessionEndedError, SessionNotReadyError, requireSession } from "@/lib/sessionReady";
 import { toast } from "sonner";
 import {
   Wine,
@@ -164,13 +164,29 @@ const statusLabels: Record<WineStatus, string> = {
   tasted: 'Ya Probados',
 };
 
+const isNetworkError = (error: unknown) =>
+  /failed to fetch|load failed|network/i.test(String((error as { message?: unknown } | null)?.message ?? ''));
+
 const saveErrorText = (error: unknown, fallback: string) => {
   if (error instanceof NothingSavedError) return 'No se ha guardado: ese vino ya no está en tus listas';
-  const message = String((error as { message?: unknown } | null)?.message ?? '');
-  if (error instanceof SessionNotReadyError || /failed to fetch|load failed|network/i.test(message)) {
+  if (error instanceof SessionEndedError) return 'No se ha guardado: tu sesión ha terminado. Vuelve a entrar';
+  if (error instanceof SessionNotReadyError || isNetworkError(error)) {
     return 'No se ha guardado: no hay conexión. Comprueba la red y vuelve a intentarlo';
   }
   return fallback;
+};
+
+const announceWait = () => {
+  toast.info('Recuperando la conexión con tu cuenta. Un momento...');
+};
+
+/** crypto.randomUUID does not exist in Safari before 15.4 */
+const newWineId = () => {
+  const bytes = crypto.getRandomValues(new Uint8Array(16));
+  bytes[6] = (bytes[6] & 0x0f) | 0x40;
+  bytes[8] = (bytes[8] & 0x3f) | 0x80;
+  const hex = Array.from(bytes, (byte) => byte.toString(16).padStart(2, '0')).join('');
+  return [hex.slice(0, 8), hex.slice(8, 12), hex.slice(12, 16), hex.slice(16, 20), hex.slice(20)].join('-');
 };
 
 const normalizeAttributeTo5 = (value: unknown) => {
@@ -211,6 +227,7 @@ const MyWines = () => {
   const { user, loading: authLoading } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
+  const navigationType = useNavigationType();
   const { section } = useParams<{ section?: string }>();
   const isAddWineRoute = location.pathname === '/my-wines/add';
   const initialSection = sectionFromRoute(section);
@@ -239,7 +256,14 @@ const MyWines = () => {
   const loadTurn = useRef(0);
   const loadVisible = useRef(false);
   const loadedUser = useRef<typeof user>(null);
+  const lastLoadAt = useRef(-Infinity);
+  const countTurn = useRef(0);
+  const sectionNow = useRef(statusFilter);
+  sectionNow.current = statusFilter;
   const savingNow = useRef(false);
+  // Each opening of the purchase dialog is one save, with its own wine id: repeating it cannot duplicate the wine.
+  const saveAttempt = useRef(0);
+  const attemptWineId = useRef('');
   const wasAddRoute = useRef(isAddWineRoute);
   const shownSection = useRef(statusFilter);
   const listTop = useRef<HTMLDivElement>(null);
@@ -270,7 +294,16 @@ const MyWines = () => {
     if (isAddWineRoute) navigate(routeForWineSection(statusFilter), { replace: true });
   };
 
+  const openPurchaseDialog = () => {
+    saveAttempt.current += 1;
+    attemptWineId.current = newWineId();
+    savingNow.current = false;
+    setSaving(false);
+    setShowPurchaseDialog(true);
+  };
+
   const closePurchaseDialog = () => {
+    saveAttempt.current += 1;
     setShowPurchaseDialog(false);
     resetForm();
     if (isAddWineRoute) navigate(routeForWineSection(statusFilter), { replace: true });
@@ -303,14 +336,17 @@ const MyWines = () => {
     setStatusFilter((current) => current === nextSection ? current : nextSection);
   }, [isAddWineRoute, section, navigate]);
 
-  // Going back with the browser leaves the form: it must not stay open over the list.
+  // Going back with the browser leaves whatever was being added: it must not stay open over another section.
   useEffect(() => {
-    if (wasAddRoute.current && !isAddWineRoute) {
+    if (!isAddWineRoute && (wasAddRoute.current || navigationType === 'POP')) {
+      saveAttempt.current += 1;
       setShowAddDialog(false);
       setShowPurchaseDialog(false);
+      resetForm();
     }
     wasAddRoute.current = isAddWineRoute;
-  }, [isAddWineRoute]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [location.key]);
 
   useEffect(() => {
     if (authLoading) return;
@@ -335,6 +371,9 @@ const MyWines = () => {
     if (authLoading || !user) return;
     if (loadedUser.current !== user) {
       loadedUser.current = user;
+      // Reading can renew the session, and renewing brings us here: with a wrong clock it never ended.
+      const sinceLast = performance.now() - lastLoadAt.current;
+      if (sinceLast < (loadFailed ? 5000 : 30000)) return;
       loadWines({ quiet: true });
     }
     loadLearningWines();
@@ -356,6 +395,7 @@ const MyWines = () => {
   useEffect(() => {
     if (shownSection.current === statusFilter) return;
     shownSection.current = statusFilter;
+    setFilterType('all');
     listTop.current?.scrollIntoView({ block: 'start', behavior: 'smooth' });
   }, [statusFilter]);
 
@@ -426,6 +466,7 @@ const MyWines = () => {
 
   const loadSectionCounts = async () => {
     if (!user) return;
+    const turn = ++countTurn.current;
 
     try {
       await requireSession();
@@ -435,6 +476,8 @@ const MyWines = () => {
         .eq("user_id", user.id);
 
       if (error) throw error;
+
+      if (turn !== countTurn.current) return;
 
       const rows = ((data as WineSectionCountRow[]) || []);
       setSectionCounts({
@@ -451,7 +494,9 @@ const MyWines = () => {
   };
 
   const loadWines = async ({ quiet = false }: { quiet?: boolean } = {}) => {
-    if (!user) return;
+    if (!user || loadedUser.current?.id !== user.id) return;
+    const openSection = sectionNow.current;
+    lastLoadAt.current = performance.now();
 
     // Only the last request counts: a slow section must not land on top of the one now open.
     const turn = ++loadTurn.current;
@@ -465,15 +510,15 @@ const MyWines = () => {
       let query = supabase.from("user_wines").select("*").eq("user_id", user.id);
 
       // Filter based on status
-      if (statusFilter === 'favorites') {
+      if (openSection === 'favorites') {
         query = query.eq("is_favorite", true);
-      } else if (statusFilter === 'rejected') {
+      } else if (openSection === 'rejected') {
         query = query.eq("rating", "not_for_me");
-      } else if (statusFilter === 'collection') {
+      } else if (openSection === 'collection') {
         query = query.eq("status", "collection");
-      } else if (statusFilter === 'wishlist') {
+      } else if (openSection === 'wishlist') {
         query = query.eq("status", "wishlist");
-      } else if (statusFilter === 'tasted') {
+      } else if (openSection === 'tasted') {
         // Every rated wine, whatever its status, and the tasted ones still to be rated
         query = query.or("status.eq.tasted,rating.not.is.null");
       }
@@ -558,8 +603,8 @@ const MyWines = () => {
       personal_note: "",
       quantity: "1",
     });
-    savingNow.current = false;
-    setShowPurchaseDialog(true);
+    setSaveTarget(null);
+    openPurchaseDialog();
   };
 
   const updateManualWineName = (value: string) => {
@@ -599,8 +644,7 @@ const MyWines = () => {
     }
 
     setSaveTarget(targetStatus);
-    savingNow.current = false;
-    setShowPurchaseDialog(true);
+    openPurchaseDialog();
     setShowAddDialog(false);
   };
 
@@ -621,8 +665,12 @@ const MyWines = () => {
 
     savingNow.current = true;
     setSaving(true);
+    const attempt = saveAttempt.current;
+    const wineId = attemptWineId.current;
+    const stillOpen = () => attempt === saveAttempt.current;
     try {
-      await requireSession();
+      await requireSession(announceWait);
+      if (!stillOpen()) return;
       const saveStatus = purchaseDialogMode;
       const sensoryAttributes = normalizeSensoryAttributesTo5(extractedData?.sensory_attributes || null);
       const manualSource = manualWineSelectedFromResults
@@ -631,6 +679,7 @@ const MyWines = () => {
           ? 'manual_user_verified'
           : 'manual';
       const wineData = {
+        id: wineId,
         user_id: user.id,
         name: formData.name,
         producer: formData.producer || null,
@@ -665,19 +714,20 @@ const MyWines = () => {
             } as Json),
       };
 
-      const { data: insertedWine, error } = await supabase
+      const { error } = await supabase
         .from("user_wines")
         .insert([wineData])
-        .select()
+        .select("id")
         .single();
 
-      if (error) throw error;
+      // 23505: an earlier try did save it and only its answer was lost.
+      if (error && error.code !== '23505') throw error;
 
       // Calculate affinity in background
-      if (insertedWine && (saveStatus === 'collection' || saveStatus === 'tasted') && !extractedData?.matchrim_affinity) {
+      if ((saveStatus === 'collection' || saveStatus === 'tasted') && !extractedData?.matchrim_affinity) {
         supabase.functions
           .invoke("calculate-wine-affinity", {
-            body: { wine_id: insertedWine.id }
+            body: { wine_id: wineId }
           })
           .then(({ data: affinityData }) => {
             const affinity = normalizeAffinity(affinityData?.affinity);
@@ -686,7 +736,7 @@ const MyWines = () => {
             if (affinity !== null) {
               setWines((prev) =>
                 prev.map((w) =>
-                  w.id === insertedWine.id
+                  w.id === wineId
                     ? {
                         ...w,
                         matchrim_affinity: affinity,
@@ -709,11 +759,14 @@ const MyWines = () => {
           has_affinity: Boolean(extractedData?.matchrim_affinity),
         },
       });
-      setShowPurchaseDialog(false);
-	      setShowAddDialog(false);
-      resetForm();
       loadWines({ quiet: true });
       loadLearningWines();
+      // The person may have left, or be writing another wine by now.
+      if (!stillOpen()) return;
+      setShowPurchaseDialog(false);
+      setShowAddDialog(false);
+      resetForm();
+      if (!window.location.pathname.startsWith('/my-wines')) return;
       if (isAddWineRoute) {
         navigate(routeForWineSection(saveStatus), { replace: true });
       } else if (saveTarget) {
@@ -721,16 +774,18 @@ const MyWines = () => {
       }
 	    } catch (error) {
       console.error("Error saving wine:", error);
-      savingNow.current = false;
-      toast.error(saveErrorText(error, "Error al guardar el vino"));
+      if (stillOpen()) savingNow.current = false;
+      toast.error(isNetworkError(error)
+        ? "No hemos podido confirmar que se haya guardado. Comprueba la red y vuelve a intentarlo: no se duplicará"
+        : saveErrorText(error, "Error al guardar el vino"));
     } finally {
-      setSaving(false);
+      if (stillOpen()) setSaving(false);
     }
   };
 
   const handleToggleFavorite = async (wineId: string, currentFavorite: boolean) => {
     try {
-      await requireSession();
+      await requireSession(announceWait);
       const { data: changed, error } = await supabase
         .from("user_wines")
         .update({ is_favorite: !currentFavorite })
@@ -764,7 +819,7 @@ const MyWines = () => {
     }
 
     try {
-      await requireSession();
+      await requireSession(announceWait);
       const { data: changed, error } = await supabase
         .from("user_wines")
         .update({ use_for_profile_training: nextValue })
@@ -810,7 +865,7 @@ const MyWines = () => {
         }
       }
 
-      await requireSession();
+      await requireSession(announceWait);
       const { data: changed, error } = await supabase
         .from("user_wines")
         .update(updateData)
@@ -847,7 +902,9 @@ const MyWines = () => {
         });
       }
 
-      if (updateData.status === 'tasted') {
+      // Only from where it was rated: with a slow network the person may be somewhere else by now.
+      const stillHere = window.location.pathname === routeForWineSection(statusFilter);
+      if (updateData.status === 'tasted' && stillHere) {
         navigateToWineSection(rating === 'not_for_me' ? 'rejected' : 'tasted');
       }
 
@@ -874,7 +931,7 @@ const MyWines = () => {
     if (!confirm("¿Estás seguro de eliminar este vino?")) return;
 
     try {
-      await requireSession();
+      await requireSession(announceWait);
       const { error } = await supabase.from("user_wines").delete().eq("id", id).eq("user_id", user!.id);
 
       if (error) throw error;
@@ -884,7 +941,9 @@ const MyWines = () => {
 	      loadLearningWines();
 	    } catch (error) {
       console.error("Error deleting wine:", error);
-      toast.error(error instanceof SessionNotReadyError
+      toast.error(error instanceof SessionEndedError
+        ? "No se ha eliminado: tu sesión ha terminado. Vuelve a entrar"
+        : error instanceof SessionNotReadyError || isNetworkError(error)
         ? "No se ha eliminado: no hay conexión. Comprueba la red y vuelve a intentarlo"
         : "Error al eliminar el vino");
     }
@@ -1355,6 +1414,7 @@ const MyWines = () => {
             <div ref={listTop} className="scroll-mt-4">
 	            <Tabs
 	              value={statusFilter}
+	              activationMode="manual"
 	              onValueChange={(v) => {
                 navigateToWineSection(v as WineSection);
                 setFilterType('all');
@@ -1590,6 +1650,7 @@ const MyWines = () => {
                               <Button
                                 variant="ghost"
                                 size="icon"
+                                aria-label={wine.is_favorite ? `Quitar ${wine.name} de Favoritos` : `Añadir ${wine.name} a Favoritos`}
                                 className="h-8 w-8"
                                 onClick={() => handleToggleFavorite(wine.id, wine.is_favorite)}
                               >
@@ -1598,7 +1659,8 @@ const MyWines = () => {
                               <Button
                                 variant="ghost"
                                 size="icon"
-                                className="h-8 w-8 opacity-0 group-hover:opacity-100 transition-opacity"
+                                aria-label={`Eliminar ${wine.name}`}
+                                className="h-8 w-8 transition-opacity [@media(hover:hover)]:opacity-0 group-hover:opacity-100 focus-visible:opacity-100"
                                 onClick={() => handleDeleteWine(wine.id)}
                               >
                                 <Trash2 className="h-4 w-4 text-destructive" />
@@ -1787,6 +1849,7 @@ const MyWines = () => {
               mode={purchaseDialogMode}
               onConfirm={handlePurchaseInfoConfirm}
               onCancel={closePurchaseDialog}
+              saving={saving}
             />
           </DialogContent>
         </Dialog>

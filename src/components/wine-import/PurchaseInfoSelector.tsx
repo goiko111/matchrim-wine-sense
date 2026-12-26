@@ -22,9 +22,10 @@ interface PurchaseInfoSelectorProps {
   mode: 'collection' | 'wishlist' | 'tasted';
   onConfirm: (data: PurchaseData) => void;
   onCancel: () => void;
+  saving?: boolean;
 }
 
-export const PurchaseInfoSelector = ({ mode, onConfirm, onCancel }: PurchaseInfoSelectorProps) => {
+export const PurchaseInfoSelector = ({ mode, onConfirm, onCancel, saving = false }: PurchaseInfoSelectorProps) => {
   const [locationType, setLocationType] = useState<string>('');
   const [placeName, setPlaceName] = useState("");
   const [price, setPrice] = useState("");
@@ -332,11 +333,12 @@ export const PurchaseInfoSelector = ({ mode, onConfirm, onCancel }: PurchaseInfo
         </div>
 
         <div className="flex gap-2 pt-4">
-          <Button variant="outline" onClick={onCancel} className="flex-1">
+          <Button variant="outline" onClick={onCancel} disabled={saving} className="flex-1">
             Cancelar
           </Button>
-          <Button onClick={handleConfirm} className="flex-1">
-            Confirmar
+          <Button onClick={handleConfirm} disabled={saving} className="flex-1 gap-2">
+            {saving && <Loader2 className="h-4 w-4 animate-spin" />}
+            {saving ? 'Guardando...' : 'Confirmar'}
           </Button>
         </div>
       </CardContent>

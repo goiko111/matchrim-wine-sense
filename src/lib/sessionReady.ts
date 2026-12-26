@@ -1,3 +1,4 @@
+import { isAuthRetryableFetchError } from '@supabase/supabase-js';
 import { supabase } from '@/integrations/supabase/client';
 
 /**
@@ -5,10 +6,21 @@ import { supabase } from '@/integrations/supabase/client';
  * time every request leaves with the public key: the list reads as empty and an edit touches no row
  * without any error. Ask here before reading or writing something that belongs to the person.
  */
+export type SessionState = 'ready' | 'ended' | 'unreachable';
+
+/** There is a session, but it could not be renewed now. Nothing was sent. */
 export class SessionNotReadyError extends Error {
   constructor() {
     super('The session could not be renewed');
     this.name = 'SessionNotReadyError';
+  }
+}
+
+/** This device no longer keeps a session: the person has to sign in again. Nothing was sent. */
+export class SessionEndedError extends Error {
+  constructor() {
+    super('The session has ended');
+    this.name = 'SessionEndedError';
   }
 }
 
@@ -26,30 +38,52 @@ const forgetFailedRenewal = () => {
   if (auth.lastRefreshFailure) auth.lastRefreshFailure = null;
 };
 
-const checkSession = async (): Promise<boolean> => {
-  const startedAt = Date.now();
+const readSession = async (): Promise<SessionState> => {
+  const startedAt = performance.now();
   const first = await supabase.auth.getSession();
-  if (first.data.session) return true;
+  if (first.data.session) return 'ready';
+  if (!first.error) return 'ended';
 
-  // A slow «no» has just been asked to the server; a quick one may be the remembered failure.
-  if (navigator.onLine === false || Date.now() - startedAt > 1000) return false;
+  // A slow failure has just been asked to the server; a quick one may be the remembered one.
+  const justAsked = navigator.onLine === false || performance.now() - startedAt > 1000;
+  if (isAuthRetryableFetchError(first.error) && justAsked) return 'unreachable';
 
   forgetFailedRenewal();
   const second = await supabase.auth.getSession();
-  return Boolean(second.data.session);
+  if (second.data.session) return 'ready';
+  return second.error ? 'unreachable' : 'ended';
 };
 
-export const sessionReady = (limitMs = 8000): Promise<boolean> =>
+const OFFLINE_LIMIT_MS = 8000;
+// The library spaces its retries up to 25 s: with network it is worth waiting for the last one.
+const ONLINE_LIMIT_MS = 30000;
+
+export const sessionState = (): Promise<SessionState> =>
   new Promise((resolve) => {
-    const limit = window.setTimeout(() => resolve(false), limitMs);
-    checkSession()
-      .catch(() => false)
-      .then((ready) => {
-        window.clearTimeout(limit);
-        resolve(ready);
+    const offlineLimit = window.setTimeout(() => {
+      if (navigator.onLine === false) resolve('unreachable');
+    }, OFFLINE_LIMIT_MS);
+    const onlineLimit = window.setTimeout(() => resolve('unreachable'), ONLINE_LIMIT_MS);
+
+    readSession()
+      .catch((): SessionState => 'unreachable')
+      .then((state) => {
+        window.clearTimeout(offlineLimit);
+        window.clearTimeout(onlineLimit);
+        resolve(state);
       });
   });
 
-export const requireSession = async () => {
-  if (!(await sessionReady())) throw new SessionNotReadyError();
+/** For someone who is signed in. `onSlow` runs once if the answer takes long enough to look broken. */
+export const requireSession = async (onSlow?: () => void) => {
+  const slow = onSlow ? window.setTimeout(onSlow, 3000) : undefined;
+  const state = await sessionState();
+  window.clearTimeout(slow);
+
+  if (state === 'ended') {
+    // The page still believes there is somebody (another tab signed out, or the site data was cleared).
+    await supabase.auth.signOut({ scope: 'local' });
+    throw new SessionEndedError();
+  }
+  if (state === 'unreachable') throw new SessionNotReadyError();
 };

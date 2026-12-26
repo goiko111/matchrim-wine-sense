@@ -14,6 +14,7 @@ import {
 import { toast } from 'sonner';
 
 import { supabase } from '@/integrations/supabase/client';
+import { NothingSavedError, requireSession } from '@/lib/sessionReady';
 import type { Database } from '@/integrations/supabase/types';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
@@ -152,13 +153,21 @@ export function AdminAccountDeletionRequests() {
     setUpdatingId(request.id);
 
     const completedAt = status === 'completed' ? new Date().toISOString() : null;
-    const { error } = await supabase
-      .from('account_deletion_requests')
-      .update({
-        status,
-        completed_at: completedAt,
-      })
-      .eq('id', request.id);
+    let error: unknown = null;
+    try {
+      await requireSession();
+      const { data: changed, error: updateError } = await supabase
+        .from('account_deletion_requests')
+        .update({
+          status,
+          completed_at: completedAt,
+        })
+        .eq('id', request.id)
+        .select('id');
+      error = updateError ?? (changed?.length ? null : new NothingSavedError());
+    } catch (failure) {
+      error = failure;
+    }
 
     if (error) {
       console.error('Error updating account deletion request:', error);

@@ -5,7 +5,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { toast } from '@/hooks/use-toast';
 import { buildPasswordResetRedirect, buildSignupRedirect } from '@/utils/authRedirect';
 import { authMessage } from '@/utils/authMessage';
-import { sessionReady } from '@/lib/sessionReady';
+import { requireSession, sessionState } from '@/lib/sessionReady';
 import { useI18n } from '@/i18n';
 
 interface AuthContextType {
@@ -59,7 +59,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
     // Back from sleep or from a cut: renew now instead of living a minute with the public key.
     const recover = () => {
-      if (document.visibilityState !== 'hidden') void sessionReady();
+      if (document.visibilityState === 'hidden') return;
+      if (signedIn.current) requireSession().catch(() => {});
+      else void sessionState();
     };
     window.addEventListener('online', recover);
     document.addEventListener('visibilitychange', recover);
@@ -165,15 +167,22 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const signOut = async () => {
+    const slow = window.setTimeout(() => toast({
+      title: t('account.waitTitle'),
+      description: t('account.waitText')
+    }), 3000);
+
     try {
       // With the session expired and no network the library refuses to sign out: say so, do not pretend.
-      const ready = !user || await sessionReady();
-      if (ready) {
+      const state = user ? await sessionState() : 'ready';
+      if (state !== 'unreachable') {
         const { error } = await supabase.auth.signOut();
         if (error) console.error('Signout error:', error);
       }
     } catch (error: any) {
       console.error('Unexpected signout error:', error);
+    } finally {
+      window.clearTimeout(slow);
     }
 
     // What counts is whether this device forgot the session, not whether the server could be told.

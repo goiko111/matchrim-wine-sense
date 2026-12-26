@@ -119,3 +119,8 @@
 .radar-fill {
   @apply h-full bg-primary rounded-full transition-all duration-700 ease-out;
 }
+
+/* With a dialog open the body lets no press through; the notice can still be closed */
+[data-sonner-toast] [data-close-button] {
+  pointer-events: auto;
+}
