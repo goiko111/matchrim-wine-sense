@@ -765,6 +765,26 @@ la 200 sin tipo ni uvas conocidas todavía se puede tomar por el de otro color q
 si al juntar dos entradas la red se corta más de un segundo justo al sumar las botellas, quedan las dos y hay que mirarlas, como dice el aviso; con la ficha maestra solo del tinto, la cámara puede enlazar el blanco
 con ella (como en la 199).
 
+### La 201 (26/12): preparada y sin subir hasta que Goiko vea la 200
+
+- **172. Un vino se guarda una sola vez.** Reintentar tras perder la respuesta, tocar dos veces, volver a una carta, un plato o una foto de varias botellas, o salir mientras se
+  guarda dejaba el vino repetido. El formulario usa un identificador propio (`pendingSave160.ts`), y todos los sitios que guardan pasan por una misma fila por vino y persona
+  (`src/utils/turn201.ts`): el segundo espera al primero y mira antes de escribir. Lo pedido sigue guardándose al salir de la pantalla, y si hay duda se dice con el nombre del vino.
+- **173. La hora del teléfono.** Con el reloj adelantado o atrasado la app renovaba o recargaba sin parar y escondía borradores. La duración de la sesión se cuenta con el reloj
+  del teléfono (`keptSession198.ts`); tras una renovación fallida o lenta, lo que se quedó sin leer se lee solo.
+- **174. La lista de arriba.** Color de la ficha de la biblioteca apuntado y usado por la cámara; cerrar sesión con «Dejar solo esta» a medias; la nota que se escribía dos veces;
+  las palabras del historial y del test. El tinto y el blanco de una casa con el mismo nombre en una carta son dos vinos.
+- **175. Tres lecturas independientes.** La última encontró dos cosas que había metido la segunda tanda: un lote no volvía a mirar la botella guardada mientras esperaba, y Mis vinos
+  se quedaba con la ruedecita hasta acabar el lote (18 segundos con doce botellas y red lenta; ahora 2,6, como en la 200). También, con más de mil vinos, una nota guardada
+  mientras llegaba la lista desaparecía de la pantalla (ya pasaba antes).
+
+Para otra versión: el reloj atrasado con la app dormida y una renovación a medias (arreglo probado aparte en `matchrim-build201/revision3/d-formulario-y-sesion/arreglo-reloj.diff`);
+el primer guardado colgado más de doce segundos que llega tarde (lo que lo quitaría: repetir siempre con el mismo identificador de fila); añadir a mano un vino que ya se tiene (decide Goiko).
+**Estado:** compilada y firmada desde 72fc225 (`candidate201-r1`, `compile201-r1`, `archive201-r1`), con las cuatro pasadas nativas (r445–r448) bien. En las baterías dentro de la app, en
+el simulador, solo falla `aprende-max`, igual que en la 200, porque la prueba fuerza la letra; con la letra máxima real no se sale nada. No se ha visto en un iPhone.
+Los casos nuevos (red cortada, lotes, reloj) se probaron con la app montada sin pantalla. La subida espera a que Goiko vea la 200.
+Pruebas fijas: `check-matchrim-guardar201` y `check-matchrim-lista201`. Bancos en `~/ClaudeCode/matchrim-build201/arreglo` (`repite4.sh` y `ronda4.sh`).
+
 **Funciones del servidor: las publicadas son las de `main`, no las de esta rama.** **Trampa**: `supabase/functions/_shared/matchrim-master194.ts`
 de la rama rechaza `includeUnlisted`, que la app manda siempre: no publicar nunca `matchrim-master-catalog` desde aquí. Para publicar una función se lleva a
 `main` solo su archivo, después de compararlo. Si cambia `matchrim-fit-v4.ts` hay que publicar también `ai-wine-chat` y `scan-food-pairing`, que lo usan.
