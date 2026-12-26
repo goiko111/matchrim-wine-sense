@@ -829,3 +829,19 @@ comprobación de contraseñas robadas, activada en Lovable el 25/12 con el sí d
 
 Los bancos de prueba de esta versión (la pantalla de verdad contra un servidor de mentira, sin simulador) están en
 `~/ClaudeCode/matchrim-tarde-20261109/bancos-200`, con su `LEEME.md`.
+
+### Web publicada (26/12, 11:31)
+
+Con el sí de Goiko («Sí, publícala»). Fuente `main` `b0b5d99`; antes estaba `95aa750`, del 21/10 (Lovable lo confirma: el «4 de septiembre» que se decía era un error).
+La web lleva puesto su commit: `curl -s https://matchrim-wine-sense.lovable.app/ | grep -o 'commit-sha="[a-f0-9]*'`.
+
+- Cambia: la contraseña robada se explica en ES, EN y FR al cambiarla, y en castellano al registrarse; «ya registrada» sale en castellano (un segundo aviso tapaba el
+  traducido); supabase-js 2.103.3 → 2.118.0, que ya había subido Lovable en `main`; y el fichero de sesión de la vista previa de Lovable.
+- Comprobado: compilar `95aa750` en local da el mismo archivo publicado, byte a byte, así que se comparó contra eso. 52 recorridos en Chromium (393 y 1280) y WebKit, 21 de cuenta,
+  y tres revisores con sus verificadores sobre vinos, escáner, chat, sesión entre versiones y navegadores antiguos. Lo servido después es idéntico a lo probado (126 archivos).
+- Empeora, raro: con la sesión caducada y más de unos 25 s sin red, durante cerca de un minuto Mis vinos sale vacío y una valoración hecha entonces se pierde sin avisar. Es una espera
+  nueva de auth-js 2.118 (`REFRESH_FAILURE_COOLDOWN_MS`). Al cerrar sesión sin red, ahora sí sale, pero el aviso dice «Error al cerrar sesión».
+- Ya pasaba en la web y sigue: en Mis vinos, «Añadir manualmente», «Quiero Probar», «Ya Probados», «Favoritos» y «No repetir» dan 404 (`src/App.tsx` solo tiene `/my-wines`);
+  Mis vinos, escáneres y eliminar cuenta no enseñan ningún aviso, ni bueno ni malo (falta montar el `Toaster` de sonner); un administrador que abre directamente `/import-csv`,
+  `/data-viewer`, `/wine-search` o `/wine-import` acaba en la portada; varios errores del registro siguen en inglés.
+- Banco y guiones: `~/ClaudeCode/matchrim-web-20261226` (`LEEME.md`).
