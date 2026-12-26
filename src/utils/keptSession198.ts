@@ -23,25 +23,28 @@ export const sameUser198 = (a: User | null, b: User | null) => a === b || Boolea
   && a.email === b.email && JSON.stringify(a.user_metadata ?? {}) === JSON.stringify(b.user_metadata ?? {}));
 /** 201: the server says when the session ends by its own clock. With the phone an hour ahead it was over at birth and each request renewed it; behind, it was
  *  never renewed. What it lasts is counted on the phone's clock, */
-const onPhoneClock201 = async (answer: Response): Promise<Response> => { if (!answer.ok) return answer;
+const onPhoneClock201 = async (answer: Response, asked: number): Promise<Response> => { if (!answer.ok) return answer;
   const given = await answer.clone().json().catch(() => null) as { expires_in?: unknown; access_token?: unknown } | null;
   if (typeof given?.access_token !== 'string' || typeof given.expires_in !== 'number') return answer;
-  return new Response(JSON.stringify({ ...given, expires_at: Math.floor(Date.now() / 1000) + given.expires_in }), { status: answer.status, headers: { 'Content-Type': 'application/json' } }); };
+  return new Response(JSON.stringify({ ...given, expires_at: Math.floor(Math.min(asked, Date.now()) / 1000) + given.expires_in }), { status: answer.status, headers: { 'Content-Type': 'application/json' } }); };
 /** and one with more left than it lasts was given before the clock was put back: it is renewed (0 would mean «never ends»). */
 const clockMoved201 = (key: string) => { const kept = keptSession198(key); if (!kept?.expires_at || !(kept.expires_in > 0) || kept.expires_at - Date.now() / 1000 <= kept.expires_in + 60) return;
   try { globalThis.localStorage?.setItem(key, JSON.stringify({ ...kept, expires_at: 1 })); } catch { /* as before */ } };
+/** 201: somebody was left without reading (without session, or waiting for it longer than the screens wait): once it is renewed, they read again. */
+export const missed201 = { current: false };
+const waited201 = <T,>(asked: Promise<T>): Promise<T> => { const late = setTimeout(() => { missed201.current = true; }, 5000); return asked.finally(() => clearTimeout(late)); };
 /** Whoever asks for the session waits for the renewal, half a minute without network. Two seconds, and it counts as «no network». */
 export const soon198 = <T,>(ask: () => Promise<T>, none: T, key: string, ms = 2000) => (): Promise<T> => { clockMoved201(key); const kept = offline198() ? keptSession198(key) : null;
-  return !kept || (kept.expires_at ?? 0) * 1000 - Date.now() > 90_000 ? ask() : Promise.race([ask(), new Promise<T>(done => { setTimeout(() => done(none), ms); })]); };
+  return !kept || (kept.expires_at ?? 0) * 1000 - Date.now() > 90_000 ? waited201(ask()) : Promise.race([ask(), new Promise<T>(done => { setTimeout(() => done(none), ms); })]); };
 /** With the session still to be renewed the library signs with the public key: the server answers «no rows» to somebody who
  *  has them, and the app believed it. Such a request counts as «no network» and is not sent. */
 export const signedFetch198 = (publicKey: string, key: string, send: typeof fetch = (input, init) => fetch(input, init)): typeof fetch => async (input, init) => {
-  const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
+  const asked = Date.now(), url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
   if (/\/auth\/v1\/logout/.test(url)) { // eight seconds at most: a late answer would close the session of whoever signs in next
     const stop = new AbortController(), timer = setTimeout(() => stop.abort(new TypeError('Load failed')), 8000);
     return send(input, { ...init, signal: stop.signal }).finally(() => clearTimeout(timer)); }
   if (/\/auth\/v1\/token\?grant_type=refresh_token/.test(url)) { // the library tries again later and later, up to thirteen seconds: with the network back it goes at once
-    try { return await onPhoneClock201(await send(input, init)); } catch (error) { if (!offline198()) throw error; await network198(12_000); if (offline198()) throw error; return onPhoneClock201(await send(input, init)); } }
-  if (/\/auth\/v1\/(?:token|signup|verify)/.test(url)) return onPhoneClock201(await send(input, init));
-  if (/\/(?:rest|functions)\/v1\//.test(url) && new Headers(init?.headers).get('Authorization') === `Bearer ${publicKey}` && keptSession198(key)) throw new TypeError('Load failed');
+    try { return await onPhoneClock201(await send(input, init), asked); } catch (error) { if (!offline198()) throw error; await network198(12_000); if (offline198()) throw error; const again = Date.now(); return onPhoneClock201(await send(input, init), again); } }
+  if (/\/auth\/v1\/(?:token|signup|verify)/.test(url)) return onPhoneClock201(await send(input, init), asked);
+  if (/\/(?:rest|functions)\/v1\//.test(url) && new Headers(init?.headers).get('Authorization') === `Bearer ${publicKey}` && keptSession198(key)) { missed201.current = true; throw new TypeError('Load failed'); }
   return send(input, init); };

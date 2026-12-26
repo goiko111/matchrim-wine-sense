@@ -2,7 +2,9 @@ import { sameSaved196 } from '@/utils/sameSaved196';
 import { readSoon200 } from '@/services/teach200';
 import { localAccount198 } from '@/utils/matchrimLocalOwner';
 import { apart191 } from '@/utils/twinWines191';
+import { byGrapes200, colour200 } from '@/utils/teach200';
 import { offline198 } from '@/utils/keptSession198';
+import { tellLate201, turn201, wineLine201 } from '@/utils/turn201';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { optionalScanNumber, normalizeScanSensoryValue } from '../../../supabase/functions/_shared/matchrim-scan-values';
 import { useLocation, useNavigate } from "react-router-dom";
@@ -1792,7 +1794,7 @@ const WineMenuScannerSession = ({
     }
 
     const saveKey = `${favorite ? 'favorite' : status}-${wine.nombre}-${index}`;
-    if (isNative && offline198()) { toast.error('Todavía no se ha guardado: no hay conexión. Prueba otra vez en un momento.'); return; }
+    if (isNative && offline198()) { toast.error(unconfirmedRef.current.has(index) ? 'No hay conexión: todavía no podemos comprobar si se ha guardado. Prueba otra vez en un momento.' : 'Todavía no se ha guardado: no hay conexión. Prueba otra vez en un momento.'); return; }
     if (savingRef.current || !isNative && unconfirmedRef.current.has(index) || identityHoldsRef.current.has(index) || savedWineKeys.has(saveKey)) return;
     const ownerId = user.id;
     const generation = saveLifetime.current.generation;
@@ -1804,6 +1806,7 @@ const WineMenuScannerSession = ({
       toast.warning(isNative ? 'No sabemos si se ha guardado. Toca otra vez y lo comprobamos.' : 'Guardado sin confirmar. Revisa Bodega antes de repetirlo.');
     };
     savingRef.current = true;
+    let ended201: () => void = () => undefined;
     const identity = menuCardIdentity(wine);
     pendingIdentitiesRef.current.set(index, identity);
     setSavingWineKey(saveKey);
@@ -1839,6 +1842,7 @@ const WineMenuScannerSession = ({
             scanned_currency: normalizeScanCurrency(wine.moneda),
             menu_price_snapshot: priceSnapshot,
             menu_wine_evidence: evidence.trace,
+            ...(isNative && wine.tipo ? { scanned_type: wine.tipo } : {}),
           } as Json,
         };
       if (isNative && wine.canonicalId && evidence.sensory_attributes) {
@@ -1854,13 +1858,21 @@ const WineMenuScannerSession = ({
         return;
       }
       if (isNative && !saved) { // 201: the list opened again does not remember what was saved from it
+        ended201 = await turn201(wineLine201(ownerId, draftPayload.name));
+        if (localAccount198() !== ownerId) return;
         const { data: mine, error: unread } = await readSoon200(() => supabase.from('user_wines').select('id,producer,vintage,status,rating,quantity,is_favorite,sensory_attributes,place_details,grape_varieties').eq('user_id', ownerId).eq('name', draftPayload.name).limit(200).retry(false));
-        if (!isCurrent()) return;
-        if (unread) { toast.error('Todavía no se ha guardado: no hay conexión. Prueba otra vez en un momento.'); return; }
-        const had = sameSaved196((mine ?? []).filter(row => !apart191({ place_details: { wine_type: wine.tipo } }, row)), draftPayload);
+        // Asked for before leaving: it is still saved, for whoever asked for it.
+        if (localAccount198() !== ownerId) return;
+        if (unread) { toast.error(!isCurrent() ? `No se ha guardado «${wine.nombre}»: no hay conexión.` : unconfirmedRef.current.has(index) ? 'No hay conexión: todavía no podemos comprobar si se ha guardado. Prueba otra vez en un momento.' : 'Todavía no se ha guardado: no hay conexión. Prueba otra vez en un momento.'); return; }
+        // The red and the white of a house may have the same name: by the colour read on each line; without it, by the grapes; and what was
+        // saved from another line of this list is another wine unless both say the same colour.
+        const kind = colour200(wine.tipo), others = new Set([...savedCardsRef.current].flatMap(([line, card]) => line === index ? [] : [card.rowId]));
+        const other = (row: { id: string; place_details: unknown; grape_varieties: string[] | null }) => { const own = row.place_details as Record<string, Json> | null, read = colour200(own?.wine_type) ?? colour200(own?.scanned_type), grapes = byGrapes200(row.grape_varieties);
+          if (kind && read) return kind !== read; return others.has(row.id) || (kind === 'tinto' && grapes === 'blanco') || (kind === 'blanco' && grapes === 'tinto'); };
+        const had = sameSaved196((mine ?? []).filter(row => !other(row) && !apart191({ place_details: { wine_type: wine.tipo } }, row)), draftPayload);
         if (had) { const change = { ...(status === 'tasted' && had.status === 'wishlist' ? { status: 'tasted' as const } : {}), ...(favorite && !had.is_favorite ? { is_favorite: true } : {}) };
-          if (Object.keys(change).length) { const { error: failed } = await supabase.from('user_wines').update(change).eq('id', had.id).eq('user_id', ownerId); if (!isCurrent()) return; if (failed) { toast.error('No se ha podido guardar. Toca otra vez.'); return; } }
-          unconfirmedRef.current.delete(index); setUnconfirmedWineIndexes(new Set(unconfirmedRef.current)); setSavedWineKeys(keys => new Set(keys).add(saveKey).add(`wishlist-${wine.nombre}-${index}`));
+          if (Object.keys(change).length) { const { error: failed } = await supabase.from('user_wines').update(change).eq('id', had.id).eq('user_id', ownerId); if (localAccount198() !== ownerId) return; if (failed) { toast.error(isCurrent() ? 'No se ha podido guardar. Toca otra vez.' : `No se ha podido guardar «${wine.nombre}». Míralo en Mis vinos.`); return; } }
+          if (isCurrent()) { unconfirmedRef.current.delete(index); setUnconfirmedWineIndexes(new Set(unconfirmedRef.current)); setSavedWineKeys(keys => new Set(keys).add(saveKey).add(`wishlist-${wine.nombre}-${index}`)); }
           toast.info(Object.keys(change).length ? `${draftPayload.name}: guardado` : 'Ya lo tenías en Mis vinos'); return; } }
       const changes = saved ? menuIntentChanges(saved, status, favorite) : null;
       if (saved && Object.keys(changes).length === 0) {
@@ -1882,6 +1894,7 @@ const WineMenuScannerSession = ({
       if (!(saved ? confirmsMenuAction(data, payload, saved.rowId) : confirmsMenuInsert(data, payload)) || data.rating !== null) { markUnconfirmed(); return; }
       if (!saved && isNative && !confirmsCellarSaveEvidence(data, payload)) { markUnconfirmed(); return; }
       savedCardsRef.current.set(index, { rowId: data.id, ownerId, identity, payload });
+      if (isNative) { unconfirmedRef.current.delete(index); setUnconfirmedWineIndexes(new Set(unconfirmedRef.current)); }
       if (identityHoldsRef.current.has(index)) return;
 
       setSavedWineKeys((currentKeys) => {
@@ -1912,7 +1925,9 @@ const WineMenuScannerSession = ({
       console.error("Error saving scanned wine:", error);
       markUnconfirmed();
     } finally {
+      ended201();
       if (isCurrent()) { pendingIdentitiesRef.current.delete(index); savingRef.current = false; setSavingWineKey(null); }
+      else if (localAccount198() === ownerId) tellLate201();
     }
   };
 

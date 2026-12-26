@@ -1,4 +1,5 @@
 import { offline198 } from '@/utils/keptSession198';
+import { tellLate201, turn201, wineLine201 } from '@/utils/turn201';
 import { readSoon200 } from '@/services/teach200';
 import { localAccount198 } from '@/utils/matchrimLocalOwner';
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -336,8 +337,9 @@ const FoodPairingScannerSession = ({ initialMode = "menu", restaurantName, lockM
     const rowKey = `${dishIndex}-${recommendationIndex}`;
     const saveKey = `${favorite ? "favorite" : "wishlist"}-${rowKey}`;
     if (savingRef.current || savedKeys.has(saveKey)) return;
-    if (isNative && offline198()) { setSaveError({ rowKey, message: 'Todavía no se ha guardado: no hay conexión. Prueba otra vez en un momento.' }); return; }
+    if (isNative && offline198()) { setSaveError({ rowKey, message: unconfirmedRowsRef.current.has(rowKey) ? 'No hay conexión: todavía no podemos comprobar si se ha guardado. Prueba otra vez en un momento.' : 'Todavía no se ha guardado: no hay conexión. Prueba otra vez en un momento.' }); return; }
     savingRef.current = true;
+    let ended201: () => void = () => undefined;
     setSaveError(null);
     setSavingKey(saveKey);
     const markUnconfirmed = () => {
@@ -350,8 +352,10 @@ const FoodPairingScannerSession = ({ initialMode = "menu", restaurantName, lockM
     try {
       let existingId = savedRows.current.get(rowKey);
       if (isNative && !existingId) { // 201: whether an earlier try got there
+        ended201 = await turn201(wineLine201(user.id, recommendation.nombre));
+        if (localAccount198() !== user.id) return;
         const { data: mine, error: unread } = await readSoon200(() => supabase.from('user_wines').select('id,is_favorite,place_details').eq('user_id', user.id).eq('name', recommendation.nombre).eq('status', 'wishlist').limit(200).retry(false));
-        if (unread) { if (mountedRef.current) setSaveError({ rowKey, message: 'Todavía no se ha guardado: no hay conexión. Prueba otra vez en un momento.' }); return; }
+        if (unread) { if (mountedRef.current) setSaveError({ rowKey, message: unconfirmedRowsRef.current.has(rowKey) ? 'No hay conexión: todavía no podemos comprobar si se ha guardado. Prueba otra vez en un momento.' : 'Todavía no se ha guardado: no hay conexión. Prueba otra vez en un momento.' }); else if (localAccount198() === user.id) toast.error(unconfirmedRowsRef.current.has(rowKey) ? `No sabemos si se ha guardado «${recommendation.nombre}». Míralo en Mis vinos.` : `No se ha guardado «${recommendation.nombre}»: no hay conexión.`); return; }
         const had = (mine ?? []).find(row => { const from = row.place_details as Record<string, Json> | null; return from?.source === 'food_pairing_scanner' && from.dish_name === dish.nombre; });
         if (had) { savedRows.current.set(rowKey, had.id); existingId = had.id; if (!favorite || had.is_favorite) { unconfirmedRowsRef.current.delete(rowKey); setUnconfirmedRows(new Set(unconfirmedRowsRef.current)); setSavedKeys(current => new Set(current).add(`wishlist-${rowKey}`).add(saveKey)); toast.info('Ya la tenías en Por probar'); return; } }
       }
@@ -422,8 +426,8 @@ const FoodPairingScannerSession = ({ initialMode = "menu", restaurantName, lockM
       console.error("Error saving food recommendation:", error);
       setSaveError({ rowKey, message: "No se pudo guardar la recomendación" });
     } finally {
-      savingRef.current = false;
-      if (mountedRef.current) setSavingKey(null);
+      savingRef.current = false; ended201();
+      if (mountedRef.current) setSavingKey(null); else if (localAccount198() === user.id) tellLate201();
     }
   };
 

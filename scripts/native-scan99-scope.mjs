@@ -41,7 +41,7 @@ export function restoreNativeScan99(file, source) {
   source = source.replaceAll("${isNative ? 'Por probar' : 'Quiero Probar'}", 'Quiero Probar');
   // 201: on the iPhone the rest of a shelf goes on being saved when the person leaves the screen; the web stops, as before.
   source = once(source, "import { localAccount198 } from '@/utils/matchrimLocalOwner';\n", '');
-  source = once(source, 'const isCurrent = () => isNative ? context.isCurrent() && localAccount198() === user?.id : saveLifetime.current.active', 'const isCurrent = () => saveLifetime.current.active');
+  source = once(source, 'const isCurrent = () => isNative ? context.isCurrent() && localAccount198() === (user?.id ?? null) : saveLifetime.current.active', 'const isCurrent = () => saveLifetime.current.active');
   source = once(source, importAnchor + scanImport, importAnchor);
   source = once(source, routeGuard + scanBranch, routeGuard);
   assert.equal(digest(source), beforeHash,

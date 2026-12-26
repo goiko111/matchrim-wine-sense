@@ -1,5 +1,6 @@
 import { sameSaved196 } from '../src/utils/sameSaved196';
 import { apart191 } from '../src/utils/twinWines191';
+import { byGrapes200, colour200 } from '../src/utils/teach200';
 import { rejectWinerim198, winerimRejected198 } from '../src/utils/rejectedSheet198';
 import assert from 'node:assert/strict';
 import { canRetryScanProfile } from '../src/utils/scanProfile';
@@ -276,7 +277,7 @@ const saveMenu = async (wine: MenuScanWine, profile: ScanProfileSnapshot) => {
     restaurantName: 'Synthetic restaurant', restaurantSessionId: null, matchrimCode: null,
     pairingDishName: null, similarWineName: null, menuIntentChanges, labelInsertErrorResult,
     // 201: before adding it, whether it is already among theirs is asked.
-    offline198: () => false, localAccount198: () => ownerId, sameSaved196, apart191, readSoon200: async () => ({ data: [], error: null }),
+    offline198: () => false, localAccount198: () => ownerId, sameSaved196, apart191, byGrapes200, colour200, turn201: async () => () => undefined, wineLine201: () => '', tellLate201: () => undefined, readSoon200: async () => ({ data: [], error: null }),
     confirmsMenuAction, confirmsMenuInsert, confirmsCellarSaveEvidence,
     supabase: { from: (table: string) => {
       assert.equal(table, 'user_wines');

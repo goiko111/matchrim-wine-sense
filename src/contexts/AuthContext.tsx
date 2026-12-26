@@ -7,7 +7,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { toast } from '@/hooks/use-toast';
 import { buildPasswordResetRedirect, buildSignupRedirect } from '@/utils/authRedirect';
 import { localAccount198, reconcileMatchrimLocalOwner } from '@/utils/matchrimLocalOwner';
-import { forgetSession198, keptSession198, offline198, sameUser198, sessionEnd198, sessionKey198 } from '@/utils/keptSession198';
+import { forgetSession198, keptSession198, offline198, missed201, sameUser198, sessionEnd198, sessionKey198 } from '@/utils/keptSession198';
 import { Capacitor } from '@capacitor/core';
 
 interface AuthContextType {
@@ -51,7 +51,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     reconcileMatchrimLocalOwner(next?.user?.id ?? null, left, ended);
     if (next) { if (!closing198.current) leaving198.current = false; setExpired198(false); } else if (ended) setExpired198(true);
     // Renewed after a while without network: another copy of the person, so that the screens read again what failed.
-    const back = Boolean(given) && waiting198.current; waiting198.current = Boolean(next) && !given;
+    const back = Boolean(given) && (waiting198.current || missed201.current); if (given || !next) missed201.current = false; waiting198.current = Boolean(next) && !given;
     setSession(next); setUser(before => !back && sameUser198(before, next?.user ?? null) ? before : next?.user ? { ...next.user } : null); setLoading(false);
   };
 

@@ -1,3 +1,4 @@
+import { inLine201 } from '@/utils/turn201';
 import { newId201 } from '@/utils/newId201';
 import { rememberKind195 } from '@/utils/typeLeaning195';
 import { readOwnWinePhoto133, saveOwnWinePhoto133 } from '@/utils/ownWinePhoto133';
@@ -34,12 +35,9 @@ const already196 = ({ status, quantity }: { status: Place; quantity: number | nu
 export type SaveResult196 = { ok: boolean; id?: string; already?: { status: Place; quantity: number | null } };
 /** Saves a wine known from Winerim's store to the person's wines. Stores no flavour data by itself: a rating asks for it afterwards (200).
  *  `rowId`: the entry just saved from the same sheet, when the person changes the answer. */
-const line201 = new Map<string, Promise<unknown>>();
 export const saveStoreWine196 = (userId: string, wine: QuickSaveWine141, place: Place, rating: 'love' | 'ok' | 'not_for_me' | null = null, rowId?: string, newId?: string): Promise<SaveResult196> => {
   if (!Capacitor.isNativePlatform()) return saveNow201(userId, wine, place, rating, rowId);
-  const key = `${userId}|${wine.name.slice(0, 200)}`, before = line201.get(key), go = () => saveNow201(userId, wine, place, rating, rowId, newId);
-  const mine = before ? new Promise<void>(done => { const late = setTimeout(done, 12_000); void before.catch(() => undefined).then(() => { clearTimeout(late); done(); }); }).then(go) : go();
-  line201.set(key, mine); void mine.catch(() => undefined).then(() => { if (line201.get(key) === mine) line201.delete(key); }); return mine; };
+  return inLine201(userId, wine.name, () => saveNow201(userId, wine, place, rating, rowId, newId)); };
 const saveNow201 = async (userId: string, wine: QuickSaveWine141, place: Place, rating: 'love' | 'ok' | 'not_for_me' | null = null, rowId?: string, newId?: string): Promise<SaveResult196> => {
   rememberKind195(wine, wine.type);
   const vintage = yearOf196(wine.vintage);
@@ -86,7 +84,7 @@ const saveNow201 = async (userId: string, wine: QuickSaveWine141, place: Place, 
     region: wine.region || null, country: wine.country || null, grape_varieties: wine.grapes?.length ? wine.grapes.slice(0, 12) : null,
     image_url: wine.photo && /^https:\/\/app\.winerim\.com\//.test(wine.photo) ? wine.photo : null, status: place, quantity: place === 'collection' ? 1 : null, rating,
     matchrim_affinity: null, sensory_attributes: null, use_for_profile_training: false,
-    ...(wine.seen201 ? { consumption_place: wine.seen201.place, consumption_place_type: 'restaurant', price: wine.seen201.price } : {}),
+    ...(wine.seen201 && place === 'wishlist' ? { consumption_place: wine.seen201.place, consumption_place_type: 'restaurant', price: wine.seen201.price } : {}),
     place_details: { ...wine.seen201?.details, ...(wine.source === 'label' ? { source: 'label_only' } : { source: 'winerim_store', store_id: wine.storeId ?? null, store_slug: wine.storeSlug ?? null, ...(wine.type ? { wine_type: wine.type.slice(0, 40) } : {}) }),
       ...(rating && Capacitor.isNativePlatform() ? { matchrim_rating_at: new Date().toISOString() } : {}) } as Json }]).select('id');
   if (native && newId && error?.code === '23505') ({ data: added, error } = await supabase.from('user_wines').update({ ...said201, status: place, quantity: place === 'collection' ? 1 : null, rating }).eq('id', newId).eq('user_id', userId).select('id'));
@@ -129,7 +127,7 @@ export const NativeSaveChoice142 = ({ wine, onWishlist, onSaved }: { wine: Quick
     setBusy144(place); setState({ phase: 'saving' });
     const { ok, id, already } = await saveStoreWine196(user.id, wine, place, rating, row196.current, new201.current).catch((): SaveResult196 => ({ ok: false }));
     if (ok) row196.current = id;
-    if (!ok && !here201.current && Capacitor.isNativePlatform() && localAccount198() === user.id) { toast.error(`No se ha guardado «${wine.name}». Comprueba la conexión y búscalo otra vez.`); return; }
+    if (!ok && !here201.current && Capacitor.isNativePlatform() && localAccount198() === user.id) { toast.error(`No sabemos si se ha guardado «${wine.name}». Míralo en Mis vinos.`); return; }
     setState(ok ? { phase: 'saved', place, already } : { phase: 'error' });
     if (ok) onSaved?.(place);
   };

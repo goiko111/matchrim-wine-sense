@@ -94,7 +94,7 @@ export const otherColour200 = (type: unknown, wine: { place_details?: unknown; s
   const tannin = normalizeWineAttributesForInsight(wine.sensory_attributes as WineAttributeInput)?.tanico;
   return typeof tannin === 'number' && (said === 'tinto' ? tannin === 0 : tannin >= ((wine.sensory_attributes as WineAttributeInput).scale !== 'winerim-0-5' ? 4 : said === 'blanco' ? 2 : 3)); };
 /** The colour that the grapes of a wine say, when all those known are of the same one («Tempranillo Blanco» is a white). */
-const byGrapes200 = (grapes: unknown) => { const kinds = new Set((Array.isArray(grapes) ? grapes : []).filter((grape): grape is string => typeof grape === 'string')
+export const byGrapes200 = (grapes: unknown) => { const kinds = new Set((Array.isArray(grapes) ? grapes : []).filter((grape): grape is string => typeof grape === 'string')
   .map(grape => /\bblanc[ao]?\b|\bgris\b/i.test(grape) ? 'blanco' : colour200(guessWineType154('', [grape]))).filter(Boolean)); return kinds.size === 1 ? [...kinds][0] : null; };
 /** The same where nobody has said that its colour is wrong: saving from the search, joining two entries, remembering a rating. Of Winerim's
  *  wines one in four thousand shares its name, its winery and its year with one of another colour, and one white in twenty-six has the

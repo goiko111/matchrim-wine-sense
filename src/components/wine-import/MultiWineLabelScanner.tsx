@@ -127,6 +127,7 @@ import { openCamera133, openGallery168 } from '@/utils/nativeCamera133';
 import { dropFiles198, keepFiles198, readFiles198 } from '@/utils/keptFiles198';
 import { beforeSaving198, namesIn198, savedSaid198, type Mine198, type Place198 } from '@/utils/beforeSaving198';
 import { offline198 } from '@/utils/keptSession198';
+import { inLine201, tellLate201 } from '@/utils/turn201';
 import { supabase } from '@/integrations/supabase/client';
 import { readingAge198 } from '@/utils/lastReading198';
 import { LastReadingCard198 } from '@/components/LastReading198';
@@ -136,6 +137,8 @@ interface MultiWineLabelScannerProps {
   onExtractComplete: LabelSaveCallback;
 }
 
+// 201: the saving goes on after leaving the screen; whoever comes back and saves again waits for it, or everything left was there twice.
+const batches201 = new Map<string, Promise<void>>(), PATIENCE201 = 30_000;
 type ScanPhase = 'idle' | 'quality' | 'profile' | 'detecting' | 'analyzing' | 'ready' | 'cancelled' | 'error';
 const savedPlace158 = { wishlist: 'Guardado en Por probar', tasted: 'Guardado en Probados', collection: 'Guardado en tu bodega' } as const;
 type NativeResultView = 'scene' | 'wines' | 'compare';
@@ -1206,20 +1209,42 @@ const MultiWineLabelScannerSession = ({ onExtractComplete }: MultiWineLabelScann
     savingRef.current = true;
     setSaving(true);
     setBatchLocked(true);
+    const goesOn201 = () => isNative ? localAccount198() === batch.ownerId : isCurrent(), turn = isNative ? batch.ownerId : null;
+    const notYet201 = (said: string) => { savingRef.current = false; setSaving(false); closeAfterSave146.current = false; if (!batch.results.some(Boolean)) { batchRef.current = null; setBatchLocked(false); } toast.error(said); };
+    for (let before = turn && batches201.get(turn); turn && before; before = batches201.get(turn)) {
+      const ended = await Promise.race([before.then(() => true), new Promise<boolean>(go => { window.setTimeout(() => go(false), PATIENCE201); })]);
+      if (!goesOn201()) return;
+      if (!ended && isCurrent()) { notYet201('Todavía se están guardando los vinos de antes. Prueba otra vez en un momento.'); return; } } // whoever left is not there to try again: it waits for its turn
+    let ended201: () => void = () => undefined;
+    if (turn) batches201.set(turn, new Promise<void>(done => { ended201 = () => { batches201.delete(turn); done(); }; }));
+    const left201 = (sent: boolean) => { const names = batch.wines.filter((_, index) => batch.results[index]?.status !== 'saved').map(wine => wine.nombre), one = names.length === 1;
+      return `${sent ? `Puede que no se ${one ? 'haya' : 'hayan'} guardado` : 'No hemos podido guardar'}: ${names.join(', ')}. ${sent ? '' : 'Comprueba la conexión y '}${sent ? 'Míralo' : 'míralo'} en Mis vinos.`; };
+    const send201 = async () => {
     if (isNative && user && !isMatchrimFixtureQaEnabled) {
       const stop = new AbortController(), timer = window.setTimeout(() => stop.abort(), 10_000), names = batch.wines.filter((_, index) => batch.results[index]?.status !== 'saved').map(wine => wine.nombre);
       const mine = offline198() ? null : await supabase.from('user_wines').select('id,name,producer,vintage,status,rating').eq('user_id', user.id).filter('name', 'in', namesIn198(names)).limit(500).abortSignal(stop.signal)
         .then(({ data, error }) => error ? null : data as Mine198[], () => null); window.clearTimeout(timer);
-      if (!isCurrent()) return;
+      if (!goesOn201()) return null;
       if (!mine) { // nothing has been sent: the list can be corrected and saved again
-        savingRef.current = false; setSaving(false); closeAfterSave146.current = false; const begun = batch.results.some(Boolean); if (!begun) { batchRef.current = null; setBatchLocked(false); }
-        toast.error(begun ? 'No hemos podido comprobar lo que falta. Prueba otra vez cuando tengas conexión.' : 'Todavía no se ha guardado: no hay conexión. Prueba otra vez en un momento.'); return; }
+        if (isCurrent()) notYet201(batch.results.some(Boolean) ? 'No hemos podido comprobar lo que falta. Prueba otra vez cuando tengas conexión.' : 'Todavía no se ha guardado: no hay conexión. Prueba otra vez en un momento.');
+        else toast.error(left201(false)); return null; }
       const before = beforeSaving198(batch, mine, user.id); batch.had198 = batch.wines.map((_, index) => batch.had198?.[index] ?? before.had[index]);
-      batch.results.splice(0, batch.results.length, ...before.results); setSaveResults([...batch.results]);
+      batch.results.splice(0, batch.results.length, ...before.results); if (isCurrent()) setSaveResults([...batch.results]);
     }
-    const goesOn201 = () => isNative ? localAccount198() === batch.ownerId : isCurrent();
-    const outcome = await saveLabelBatch(batch, onExtractComplete, goesOn201, () => { if (isCurrent()) setSaveResults([...batch.results]); });
-    if (isNative && !isCurrent() && goesOn201() && outcome !== 'confirmed') toast.error(`Faltan vinos por guardar: ${batch.wines.filter((_, index) => batch.results[index]?.status !== 'saved').map(wine => wine.nombre).join(', ')}. Vuelve a la foto y toca «Guardar lo que falta».`);
+    // With the screen left, a bottle may have been saved meanwhile from its own sheet: each one is looked for before adding it.
+    const one201: LabelSaveCallback = async (wine, context) => { const index = batch.wines.indexOf(wine as typeof batch.wines[number]);
+      if (turn && !isCurrent() && !isMatchrimFixtureQaEnabled) { const taken = new Set(batch.results.flatMap(result => result?.status === 'saved' ? [result.rowId] : []));
+        const stop = new AbortController(), timer = window.setTimeout(() => stop.abort(), 10_000);
+        const seen = await supabase.from('user_wines').select('id,name,producer,vintage,status,rating').eq('user_id', turn).eq('name', wine.nombre).limit(200).abortSignal(stop.signal)
+          .then(({ data, error }) => error ? null : data as Mine198[], () => null); window.clearTimeout(timer);
+        if (!seen) return { status: 'rejected' }; // nothing was sent
+        const found = beforeSaving198({ wines: [wine], results: [] }, seen.filter(row => !taken.has(row.id)), turn);
+        if (found.results[0]) { batch.had198 = Object.assign([...(batch.had198 ?? [])], { [index]: found.had[0] }); return found.results[0]; } }
+      return onExtractComplete(wine, context); };
+    const save201: LabelSaveCallback = (wine, context) => turn ? inLine201(turn, wine.nombre, () => one201(wine, context)) : one201(wine, context);
+    return saveLabelBatch(batch, save201, goesOn201, () => { if (isCurrent()) setSaveResults([...batch.results]); else if (turn) tellLate201(); }); };
+    const outcome = await send201().finally(() => ended201()); if (!outcome) return;
+    if (turn && !isCurrent() && goesOn201() && outcome !== 'confirmed') toast.error(left201(true));
     if (isNative) batch.groups.forEach((group, index) => {
       const result = batch.results[index];
       const crop = regions.find(region => region.id === group.regionIds[0])?.cropDataUrl || (localBatch && batch.groups.length === 1 ? preview : null);

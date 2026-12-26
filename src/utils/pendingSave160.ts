@@ -14,7 +14,11 @@ export type PendingSave160 = { wine: QuickSaveWine141; place: PendingPlace160; r
 export const savedLine201 = ({ wine, more }: PendingSave160) => more ? `«${wine.name}» y ${more} ${more === 1 ? 'vino' : 'vinos'} más guardados en tus vinos` : `«${wine.name}» guardado en tus vinos`;
 const KEY160 = 'matchrim.pending_save160', KEY196 = 'matchrim.pending_retry196', WAIT = 30 * 60_000, RETRY = 7 * 24 * 3600_000, MOST = 10;
 const fresh = (item: PendingSave160 | null) => item && typeof item.at === 'number' && Date.now() - item.at < (item.owner ? RETRY : WAIT) && typeof item.wine?.name === 'string' && item.wine.name.trim() ? item : null;
-const same = (a: PendingSave160, b: PendingSave160) => [a.wine.name, a.wine.producer ?? '', a.wine.vintage ?? '', a.owner ?? ''].join('|') === [b.wine.name, b.wine.producer ?? '', b.wine.vintage ?? '', b.owner ?? ''].join('|');
+const which = ({ wine, owner }: PendingSave160) => [wine.name, wine.producer ?? '', wine.vintage ?? '', wine.type ?? '', owner ?? ''].join('|');
+const same = (a: PendingSave160, b: PendingSave160) => which(a) === which(b);
+const maybeSame = (a: PendingSave160, b: PendingSave160) => (!a.wine.type || !b.wine.type) && which({ ...a, wine: { ...a.wine, type: null } }) === which({ ...b, wine: { ...b.wine, type: null } });
+// The same wine said twice is one: the last answer, without losing the rating of the first; «Por probar» never takes a wine back.
+const joined = (old: PendingSave160, now: PendingSave160): PendingSave160 => ({ ...now, place: now.place === 'wishlist' ? old.place : now.place, rating: now.rating ?? old.rating });
 let memory160: PendingSave160[] = [];
 // The one of the 160 and the 196 was a single wine: it is read as a list of one.
 const read = (store: Storage | undefined, key: string): PendingSave160[] => { try { const raw = JSON.parse(store?.getItem(key) ?? '[]') as PendingSave160 | PendingSave160[]; return ([] as PendingSave160[]).concat(raw).flatMap(item => fresh(item) ?? []); } catch { return []; } };
@@ -25,7 +29,8 @@ const keep = (item: PendingSave160) => write([item, ...all().filter(other => !sa
 const drop = (item: PendingSave160) => write(all().filter(other => !same(other, item)));
 const waiting = (userId: string) => all().filter(item => !item.owner || item.owner === userId).reverse().sort((a, b) => a.at - b.at);
 export const pendingLine196 = (userId: string): string | null => { const items = waiting(userId).filter(item => item.owner); return !items.length ? null : items.length === 1 ? `«${items[0].wine.name}» aún no se ha guardado. Lo volveremos a intentar al abrir Mis vinos.` : `${items.length} vinos aún no se han guardado. Lo volveremos a intentar al abrir Mis vinos.`; };
-export const stashPendingSave160 = (wine: QuickSaveWine141, place: PendingPlace160, rating: PendingRating160) => { keep({ wine, place, rating, at: Date.now() }); };
+export const stashPendingSave160 = (wine: QuickSaveWine141, place: PendingPlace160, rating: PendingRating160) => {
+  const now: PendingSave160 = { wine, place, rating, at: Date.now() }, old = all().find(item => !item.owner && same(item, now)); keep(old ? joined(old, now) : now); };
 export const peekPendingSave160 = (): PendingSave160 | null => all().filter(item => !item.owner).sort((a, b) => b.at - a.at)[0] ?? null;
 
 let running160: Promise<PendingSave160 | null> | null = null;
@@ -35,9 +40,13 @@ export const settlePendingSave160 = (userId: string | null | undefined, save: (u
   const items = waiting(userId);
   if (!items.length) return Promise.resolve(null);
   // From now on they are this person's, and wait on the phone until it is known that they are saved.
-  const mine = items.map(item => { const own = { ...item, owner: userId, at: item.owner ? item.at : Date.now() }; drop(item); keep(own); return own; });
+  const mine: PendingSave160[] = [];
+  for (const item of items) { const own = { ...item, owner: userId, at: item.owner ? item.at : Date.now() }, at = mine.findIndex(other => same(other, own));
+    if (at < 0) mine.push(own); else mine[at] = joined(mine[at], own); }
+  items.forEach(drop); mine.forEach(keep);
   running160 = (async () => { let last: PendingSave160 | null = null;
-    let more = 0; for (const item of mine) { if (await save(userId, item).catch(() => false)) { drop(item); if (last) more += 1; last = { ...item, more }; } }
+    let more = 0; const done: PendingSave160[] = []; // the same wine, with and without its colour, is one
+    for (const item of mine) { if (await save(userId, item).catch(() => false)) { drop(item); if (last && !done.some(other => maybeSame(other, item))) more += 1; done.push(item); last = { ...item, more }; } }
     return last; })().finally(() => { running160 = null; });
   return running160;
 };
