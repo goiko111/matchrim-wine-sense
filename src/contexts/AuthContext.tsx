@@ -4,6 +4,7 @@ import { User, Session } from '@supabase/supabase-js';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from '@/hooks/use-toast';
 import { buildPasswordResetRedirect, buildSignupRedirect } from '@/utils/authRedirect';
+import { leakedPassword200, LEAKED_PASSWORD200 } from '@/utils/authErrorText135';
 
 interface AuthContextType {
   user: User | null;
@@ -81,6 +82,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           errorMessage = 'Este email ya está registrado. Intenta iniciar sesión o usa otro email.';
         } else if (error.message.includes('invalid email')) {
           errorMessage = 'El formato del email no es válido.';
+        } else if (leakedPassword200(error.message)) {
+          errorMessage = LEAKED_PASSWORD200;
         } else if (error.message.includes('weak password')) {
           errorMessage = 'La contraseña debe tener al menos 6 caracteres.';
         }

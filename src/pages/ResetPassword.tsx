@@ -8,6 +8,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { toast } from '@/hooks/use-toast';
 import { useI18n } from '@/i18n';
 import LanguageSwitcher from '@/components/LanguageSwitcher';
+import { leakedPassword200 } from '@/utils/authErrorText135';
 
 /**
  * Password recovery target page.
@@ -64,7 +65,7 @@ const ResetPassword = () => {
     const { error } = await supabase.auth.updateUser({ password });
     setLoading(false);
     if (error) {
-      toast({ title: 'Error', description: error.message, variant: 'destructive' });
+      toast({ title: 'Error', description: leakedPassword200(error.message) ? t('reset.leakedPassword') : error.message, variant: 'destructive' });
       return;
     }
     toast({ title: 'OK', description: t('reset.success') });
