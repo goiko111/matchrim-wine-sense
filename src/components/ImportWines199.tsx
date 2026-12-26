@@ -1,3 +1,4 @@
+import { newId201 } from '@/utils/newId201';
 import { useEffect, useMemo, useRef } from 'react';
 import { FileUp, X } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
@@ -41,7 +42,7 @@ export const ImportWines199 = ({ ownerId, onChanged }: { ownerId: string; onChan
   // Nobody knows how much of the last hundred arrived when it is cut: before going on, what is there is looked at.
   const missing = (list: Array<[Draft199, Where199]>, have: readonly Mine199[]) => { const left = new Set(fresh199(list.map(([wine]) => wine), have).fresh); return list.filter(([wine]) => left.has(wine)); };
   const save = async () => { const before = import199(ownerId); if (before.step.at !== 'seen' && before.step.at !== 'cut') return; // a double tap
-    const first = before.step.at === 'seen', last = lastImport199(ownerId), id = first ? last && last.files === before.files.slice(0, 400) && !last.done ? last.id : crypto.randomUUID() : before.id; let whole = first ? read.list : before.going, list = whole;
+    const first = before.step.at === 'seen', last = lastImport199(ownerId), id = first ? last && last.files === before.files.slice(0, 400) && !last.done ? last.id : newId201() : before.id; let whole = first ? read.list : before.going, list = whole;
     put({ step: { at: 'saving', done: 0, total: whole.length }, going: whole, id });
     // Looked at now, also the first time: one of them may have been saved meanwhile with the camera or on another device.
     try { const have = await loadMine199(ownerId); list = missing(whole, have); if (first) { put({ mine: have, going: list }); whole = list; } } catch { put({ step: first ? { at: 'cut', left: whole.length } : before.step }); return; }

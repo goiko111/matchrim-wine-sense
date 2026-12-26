@@ -299,21 +299,22 @@ assert.equal(sha256(oldRead), '5aa6914899d130bb7672ec75cbff75aca2810bd9e90d35060
 assert.equal(sha256(currentRead), '6a41c2d85ea49a8e1d98dafa8b0b2dbc6eb2373687ce7d2bff782994c0b748e2');
 assert.equal(sha256(currentDispatch), '5147ef3cdf801562e29505ed95f8c6e475289a2236b03d23e2b735c787e5e95a');
 const oldSaveGuard = 'if (savingRef.current || savedKeys.has(saveKey)) return;';
-const currentSaveGuard = 'if (savingRef.current || savedKeys.has(saveKey) || isNative && unconfirmedRowsRef.current.has(rowKey)) return;';
+const currentSaveGuard = "if (savingRef.current || savedKeys.has(saveKey)) return;\n    if (isNative && offline198()) { setSaveError({ rowKey, message: 'Todavía no se ha guardado: no hay conexión. Prueba otra vez en un momento.' }); return; }"; // 201: without network nothing is tried, and it can be tapped again
 assert.equal(oldFoodClient.split(oldSaveGuard).length, 2);
 assert.equal(foodClient.split(currentSaveGuard).length, 2);
 const webFoodClient = foodClient.replace(currentPreparation.text, oldPreparation.text)
   .replace(currentRead, 'reviewed95Read').replace(currentDispatch, oldRead).replace(currentSaveGuard, oldSaveGuard);
 
-test('actual save guard retains the independent busy/saved truth table and native-only unconfirmed lock', () => {
-  const evaluate = new Function('savingRef', 'savedKeys', 'saveKey', 'isNative', 'unconfirmedRowsRef', 'rowKey',
+test('actual save guard retains the independent busy/saved truth table and native-only connection check', () => {
+  const said: string[] = [], evaluate = new Function('savingRef', 'savedKeys', 'saveKey', 'isNative', 'offline198', 'rowKey', 'setSaveError',
     `${currentSaveGuard} return 'allowed';`);
   const oldEvaluate = new Function('savingRef', 'savedKeys', 'saveKey', `${oldSaveGuard} return 'allowed';`);
   for (const native of [false, true]) for (const busy of [false, true]) {
-    for (const saved of [false, true]) for (const unconfirmed of [false, true]) {
+    for (const saved of [false, true]) for (const offline of [false, true]) {
       const args = [{ current: busy }, new Set(saved ? ['save'] : []), 'save'] as const;
-      const actual = evaluate(...args, native, { current: new Set(unconfirmed ? ['row'] : []) }, 'row');
-      assert.equal(actual, busy || saved || native && unconfirmed ? undefined : 'allowed');
+      said.length = 0; const actual = evaluate(...args, native, () => offline, 'row', (error: { message: string }) => said.push(error.message));
+      assert.equal(actual, busy || saved || native && offline ? undefined : 'allowed');
+      assert.equal(said.length, !busy && !saved && native && offline ? 1 : 0, 'Without network it is said');
       if (!native) assert.equal(actual, oldEvaluate(...args), 'Web duplicate-save policy is identical');
     }
   }

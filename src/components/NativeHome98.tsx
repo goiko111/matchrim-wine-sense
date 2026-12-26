@@ -1,3 +1,4 @@
+import { localAccount198 } from '@/utils/matchrimLocalOwner';
 import { AnonymousTest196 } from '@/components/AnonymousTest196';
 import { toast } from 'sonner';
 import { askAiRim197 } from '@/utils/airimDraft194';
@@ -77,6 +78,7 @@ export const NativeHome98 = ({ ownerId, hasProfile, loading, unavailable, exhaus
   useEffect(() => { const refresh = () => setScanned(getScannedWines139(ownerId)); refresh();
     window.addEventListener(SCANNED_WINES_EVENT139, refresh); return () => window.removeEventListener(SCANNED_WINES_EVENT139, refresh); }, [ownerId]);
   const [liked, setLiked] = useState<{ key: string; ok: boolean } | null>(null);
+  const here201 = useRef(true); useEffect(() => { here201.current = true; return () => { here201.current = false; }; }, []);
   // 168: the last scan may already be rated (from the search, from Mis vinos): then Home says so instead of asking again.
   const rated168 = useRatedWines157(Boolean(ownerId));
   // 189: the reasons of the cards, in the words of the person's level (same reasons, see affinityLevel189).
@@ -181,7 +183,7 @@ export const NativeHome98 = ({ ownerId, hasProfile, loading, unavailable, exhaus
             : <>{liked?.key === scanKey(scanned[0]) ? <span role="alert" className="min-w-0 text-sm text-red-800" data-testid="home-liked-failed198">No se ha podido guardar. Toca otra vez.</span> : <span className="text-sm text-stone-700">¿Lo has probado? ¿Te gustó?</span>}
               <span className="flex gap-2">{([['not_for_me', ThumbsDown, 'No me gustó'], ['love', ThumbsUp, 'Me gustó']] as const).map(([rating, Icon, label]) =>
                 <button key={rating} type="button" aria-label={label} className="flex h-11 w-11 items-center justify-center rounded-full border border-stone-300 bg-white text-stone-800 active:bg-stone-100 [html.matchrim-accessibility-text_&]:h-[56px] [html.matchrim-accessibility-text_&]:w-[56px]"
-                  onClick={() => void saveStoreWine142(ownerId, { name: scanned[0].name, producer: scanned[0].winery, vintage: scanned[0].vintage }, 'tasted', rating).then(ok => { setLiked({ key: scanKey(scanned[0]), ok }); if (ok) markScannedSaved144(ownerId, scanned[0]); })}>
+                  onClick={() => void saveStoreWine142(ownerId, { name: scanned[0].name, producer: scanned[0].winery, vintage: scanned[0].vintage }, 'tasted', rating).then(ok => { if (!ok && !here201.current && localAccount198() === ownerId) toast.error(`No se ha guardado «${scanned[0].name}». Comprueba la conexión.`); setLiked({ key: scanKey(scanned[0]), ok }); if (ok) markScannedSaved144(ownerId, scanned[0]); })}>
                   <Icon className="h-5 w-5" aria-hidden="true" /></button>)}</span></>}
         </div>}
       </div>}

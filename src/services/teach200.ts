@@ -89,7 +89,7 @@ const saveOn200 = async <W extends Rated200, P extends object>(ownerId: string, 
     const { data, error } = await write(ownerId, wine.id, patch, left > 1 ? still : null).select(columns);
     if (error || data?.length || left === 1) return { data: data?.[0] ?? null, error, patch, row };
     const now = (await readSoon200(() => supabase.from('user_wines').select('*').eq('id', wine.id).eq('user_id', ownerId).limit(1).retry(false))) as unknown as { data: W[] | null; error: unknown };
-    if (now.error || !now.data?.[0]) return { data: null, error: now.error, patch, row };
+    if (now.error || !now.data?.[0]) return { data: null, error: now.error ?? { code: 'PGRST116', message: 'Wine not found' }, patch, row };
     still = now.data[0]; row = seen(now.data[0]); patch = make(row);
   }
 };

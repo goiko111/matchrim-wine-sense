@@ -12,6 +12,7 @@ import { NativeAffinitySummary } from '@/components/NativeAffinitySummary';
 import { buildNativeRecommendation95 } from '@/utils/nativeRecommendation95';
 import { NativeWinePhoto98 } from '@/components/NativeWinePhoto98';
 import { NativeSaveChoice142 } from '@/components/NativeSaveChoice142';
+import type { QuickSaveWine141 } from '@/components/NativeQuickSave141';
 import { WinerimSheetLookup } from '@/components/WinerimSheetLookup';
 import { NativeWinerimFacts140 } from '@/components/NativeWinerimFacts140';
 import { card150, ScorePill150, TypeDot150 } from '@/components/Relief150';
@@ -24,9 +25,11 @@ interface WineCardProps {
   profile?: MatchrimProfileLike | null;
   /** 147 (iOS): in a list (the profile) the card starts closed and opens on a tap; alone (Home's dialog) it is open. */
   compact?: boolean;
+  /** 201: the restaurant where it is being chosen, kept with the wine. */
+  seen201?: QuickSaveWine141['seen201'];
 }
 
-const WineCard: React.FC<WineCardProps> = ({ wine, index, isHighlighted = false, setWineRef, profile, compact = false }) => {
+const WineCard: React.FC<WineCardProps> = ({ wine, index, isHighlighted = false, setWineRef, profile, compact = false, seen201 }) => {
   if (Capacitor.isNativePlatform()) {
     const evidence = buildNativeRecommendation95(wine, profile);
     const ready = evidence.result.state === 'ready' ? evidence.result : null;
@@ -52,7 +55,7 @@ const WineCard: React.FC<WineCardProps> = ({ wine, index, isHighlighted = false,
         <div className="border-t border-stone-100 px-3 pb-4 pt-1 [html.matchrim-accessibility-text_&]:px-[12px]">
         <div className="mt-3"><NativeAffinitySummary result={evidence.result} /></div>
         {/* 144: the same three choices as every other wine sheet («Guardar en Mis vinos» opened a ten-field form). */}
-        <div className="mt-4"><NativeSaveChoice142 wine={{ name: wine.name, producer: wine.winery, vintage: wine.vintage, region: wine.region, country: wine.country, photo: wine.photo, type: wine.type, grapes: wine.grapes }} /></div>
+        <div className="mt-4"><NativeSaveChoice142 wine={{ name: wine.name, producer: wine.winery, vintage: wine.vintage, region: wine.region, country: wine.country, photo: wine.photo, type: wine.type, grapes: wine.grapes, ...(seen201 ? { seen201 } : {}) }} /></div>
         {/* 142: the wine's Winerim data (facts, flavour bars, pairings, notes) is shown here, inside the app. */}
         <div className="mt-4 empty:hidden"><NativeWinerimFacts140 identity={{ name: wine.name, producer: wine.winery, vintage: wine.vintage }} part="facts" profile={profile} /></div>
         {evidence.sourceAvailable && <details className="mt-2 border-t border-stone-200 pt-2">

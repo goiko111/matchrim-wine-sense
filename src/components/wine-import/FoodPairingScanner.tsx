@@ -1,3 +1,6 @@
+import { offline198 } from '@/utils/keptSession198';
+import { readSoon200 } from '@/services/teach200';
+import { localAccount198 } from '@/utils/matchrimLocalOwner';
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { Capacitor } from "@capacitor/core";
@@ -332,19 +335,26 @@ const FoodPairingScannerSession = ({ initialMode = "menu", restaurantName, lockM
 
     const rowKey = `${dishIndex}-${recommendationIndex}`;
     const saveKey = `${favorite ? "favorite" : "wishlist"}-${rowKey}`;
-    if (savingRef.current || savedKeys.has(saveKey) || isNative && unconfirmedRowsRef.current.has(rowKey)) return;
+    if (savingRef.current || savedKeys.has(saveKey)) return;
+    if (isNative && offline198()) { setSaveError({ rowKey, message: 'Todavía no se ha guardado: no hay conexión. Prueba otra vez en un momento.' }); return; }
     savingRef.current = true;
     setSaveError(null);
     setSavingKey(saveKey);
     const markUnconfirmed = () => {
-      if (!mountedRef.current) return;
+      if (!mountedRef.current) { if (isNative && localAccount198() === user.id) toast.error(`No sabemos si se ha guardado «${recommendation.nombre}». Míralo en Mis vinos.`); return; }
       unconfirmedRowsRef.current.add(rowKey);
       setUnconfirmedRows(new Set(unconfirmedRowsRef.current));
-      setSaveError({ rowKey, message: 'Guardado sin confirmar. Revisa Bodega antes de repetirlo.' });
+      setSaveError({ rowKey, message: isNative ? 'No sabemos si se ha guardado. Toca otra vez y lo comprobamos.' : 'Guardado sin confirmar. Revisa Bodega antes de repetirlo.' });
     };
 
     try {
-      const existingId = savedRows.current.get(rowKey);
+      let existingId = savedRows.current.get(rowKey);
+      if (isNative && !existingId) { // 201: whether an earlier try got there
+        const { data: mine, error: unread } = await readSoon200(() => supabase.from('user_wines').select('id,is_favorite,place_details').eq('user_id', user.id).eq('name', recommendation.nombre).eq('status', 'wishlist').limit(200).retry(false));
+        if (unread) { if (mountedRef.current) setSaveError({ rowKey, message: 'Todavía no se ha guardado: no hay conexión. Prueba otra vez en un momento.' }); return; }
+        const had = (mine ?? []).find(row => { const from = row.place_details as Record<string, Json> | null; return from?.source === 'food_pairing_scanner' && from.dish_name === dish.nombre; });
+        if (had) { savedRows.current.set(rowKey, had.id); existingId = had.id; if (!favorite || had.is_favorite) { unconfirmedRowsRef.current.delete(rowKey); setUnconfirmedRows(new Set(unconfirmedRowsRef.current)); setSavedKeys(current => new Set(current).add(`wishlist-${rowKey}`).add(saveKey)); toast.info('Ya la tenías en Por probar'); return; } }
+      }
       // A favourite is a flag on the same saved idea, not a second wine.
       const mutation = existingId
         ? supabase.from("user_wines").update({ is_favorite: true }).eq('id', existingId).eq('user_id', user.id)
@@ -407,7 +417,7 @@ const FoodPairingScannerSession = ({ initialMode = "menu", restaurantName, lockM
           : `${recommendation.nombre} guardado en ${isNative ? 'Por probar' : 'Quiero Probar'}`
       );
     } catch (error) {
-      if (!mountedRef.current) return;
+      if (!mountedRef.current) { markUnconfirmed(); return; }
       if (isNative && labelInsertErrorResult(error as { code?: string }).status !== 'rejected') { markUnconfirmed(); return; }
       console.error("Error saving food recommendation:", error);
       setSaveError({ rowKey, message: "No se pudo guardar la recomendación" });
@@ -784,7 +794,7 @@ const FoodPairingScannerSession = ({ initialMode = "menu", restaurantName, lockM
                           type="button"
                           variant={isSaved ? "secondary" : "outline"}
                           className={isNative ? 'min-h-[44px] w-full min-w-0 justify-start gap-[12px] whitespace-normal px-[12px] py-[10px] text-left [overflow-wrap:normal] [&_svg]:shrink-0' : "gap-2"}
-                          disabled={isSaved || Boolean(savingKey) || isNative && unconfirmedRows.has(`${dishIndex}-${recommendationIndex}`)}
+                          disabled={isSaved || Boolean(savingKey)}
                           onClick={() => saveRecommendation(dish, recommendation, dishIndex, recommendationIndex)}
                         >
                           {isSaved ? (
@@ -800,7 +810,7 @@ const FoodPairingScannerSession = ({ initialMode = "menu", restaurantName, lockM
                           type="button"
                           variant={isFavoriteSaved ? "secondary" : "outline"}
                           className={isNative ? 'min-h-[44px] w-full min-w-0 justify-start gap-[12px] whitespace-normal px-[12px] py-[10px] text-left [overflow-wrap:normal] [&_svg]:shrink-0' : "gap-2"}
-                          disabled={isFavoriteSaved || Boolean(savingKey) || isNative && unconfirmedRows.has(`${dishIndex}-${recommendationIndex}`)}
+                          disabled={isFavoriteSaved || Boolean(savingKey)}
                           onClick={() => saveRecommendation(dish, recommendation, dishIndex, recommendationIndex, true)}
                         >
                           {isFavoriteSaved ? (

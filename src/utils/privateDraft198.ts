@@ -7,7 +7,7 @@ const put = (key: string, value: unknown) => { try { globalThis.localStorage?.se
 const drop = (key: string) => { try { globalThis.localStorage?.removeItem(key); } catch { /* it expires on its own */ } };
 const read = <T,>(key: string, days: number, now: number): (T & { at: number }) | null => {
   try { const kept = JSON.parse(globalThis.localStorage?.getItem(key) || 'null') as (T & { at: number }) | null;
-    return kept && typeof kept === 'object' && typeof kept.at === 'number' && now >= kept.at && now - kept.at < days * 86_400_000 ? kept : null; } catch { return null; } };
+    return kept && typeof kept === 'object' && typeof kept.at === 'number' && now - kept.at < days * 86_400_000 ? kept : null; } catch { return null; } };
 
 /** A note being written. `base` is what was saved when it was started: with another one saved since then, both stay. */
 export const keepNote198 = (owner: string | null, wineId: string, text: string, base: string, now = Date.now()) => put(KEY('note_draft198', owner, wineId), { at: now, text: text.slice(0, 1000), base });

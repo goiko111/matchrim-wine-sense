@@ -1,3 +1,4 @@
+import { newId201 } from '@/utils/newId201';
 import { useEffect, useRef, useState, type ChangeEvent } from 'react';
 import { confirm135 } from '@/utils/nativeConfirm135';
 import { formatScanPrice } from '@/utils/scanMoney';
@@ -186,7 +187,7 @@ const RestaurantSession = ({ owner }: { owner: string }) => {
         try {
           const info = await inspectRestaurantFile(file, controller.signal);
           check(controller);
-          mutate(current => addRestaurantDocument91(current, { id: crypto.randomUUID(), kind, file,
+          mutate(current => addRestaurantDocument91(current, { id: newId201(), kind, file,
             name: file.name, digest: info.digest, pageCount: info.pageCount }));
         } catch (failure) { check(controller); errors.push(`${file.name}: ${message(failure)}`); }
       }
@@ -209,11 +210,11 @@ const RestaurantSession = ({ owner }: { owner: string }) => {
       check(controller);
       if (result.kind === 'file') {
         const info = await inspectRestaurantFile(result.file, controller.signal); check(controller);
-        mutate(current => addRestaurantDocument91(current, { id: crypto.randomUUID(), kind, file: result.file,
+        mutate(current => addRestaurantDocument91(current, { id: newId201(), kind, file: result.file,
           name: result.file.name, digest: info.digest, pageCount: info.pageCount, sourceUrl: result.sourceUrl }));
       } else {
         const digest = await digestText(result.text); check(controller);
-        if (result.text.trim()) mutate(current => addRestaurantDocument91(current, { id: crypto.randomUUID(), kind,
+        if (result.text.trim()) mutate(current => addRestaurantDocument91(current, { id: newId201(), kind,
           name: new URL(result.sourceUrl).hostname, digest, pageCount: 1, text: result.text, sourceUrl: result.sourceUrl }));
         setLinks(result.links);
         if (!result.text.trim() && !result.links.length) throw new Error('El enlace no contiene una carta legible. Añade un PDF o capturas.');
@@ -315,10 +316,10 @@ const RestaurantSession = ({ owner }: { owner: string }) => {
   // 198: whoever already knows what to order writes it; the list of wines is the only one to photograph.
   const addDish198 = () => { const name = dish198.replace(/\s+/g, ' ').trim(); if (!name) return; setDish198('');
     mutate(current => current.rows.some(row => row.kind === 'food' && row.name.toLowerCase() === name.toLowerCase()) ? current : { ...current, revision: current.revision + 1, pairs: [], pairWarnings: [], rows: [...current.rows,
-      { id: `manual-${crypto.randomUUID()}`, kind: 'food', name, sourceText: name, pageIds: [], reviewed: false, manual: true, availability: 'unknown' }] }); };
+      { id: `manual-${newId201()}`, kind: 'food', name, sourceText: name, pageIds: [], reviewed: false, manual: true, availability: 'unknown' }] }); };
   const addManualWine = () => {
     const name = manualWine.trim(); if (!name) return;
-    const id = `manual-${crypto.randomUUID()}`;
+    const id = `manual-${newId201()}`;
     mutate(current => ({ ...current, revision: current.revision + 1, pairs: [], pairWarnings: [], rows: [...current.rows,
       { id, kind: 'wine', name, sourceText: name, pageIds: [], reviewed: true, manual: true, availability: 'unknown' },
     ] }));

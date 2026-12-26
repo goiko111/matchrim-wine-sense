@@ -1,7 +1,8 @@
+import { newId201 } from '@/utils/newId201';
 import { dayText199 } from '@/utils/day199';
 import { ratedWinesChanged168 } from '@/hooks/useRatedWines157';
 import { readSoon200, saveOnRow200, TAUGHT200, teachFromRating200, tellTaught200 } from '@/services/teach200';
-import { brought200, clearlyOther200, COLOUR200, counted200, flavour200, keptOut200, onRequest200, ONREQUEST200, rated200, rejected200, settled200, switched200, type Taught200 } from '@/utils/teach200';
+import { brought200, clearlyOther200, COLOUR200, colour200, counted200, flavour200, keptOut200, onRequest200, ONREQUEST200, rated200, rejected200, settled200, switched200, type Taught200 } from '@/utils/teach200';
 import { useCallback, useState, useEffect, useLayoutEffect, useMemo, useRef, type ReactNode } from "react";
 import { confirm135 } from '@/utils/nativeConfirm135';
 import { CellarOpenSoon191 } from '@/components/CellarOpenSoon191';
@@ -34,7 +35,7 @@ import { listSavedMenus162 } from '@/utils/savedMenus162';
 import { NativeCellarItem98 } from '@/components/NativeCellarItem98';
 import { deleteOwnWinePhoto133, moveOwnWinePhoto195, readOwnWinePhoto133 } from '@/utils/ownWinePhoto133';
 import { readNativeWineDraft98, takeSignedOutWineDraft134 } from '@/utils/nativeWineDraft98';
-import { pendingLine196, settlePendingSave160 } from '@/utils/pendingSave160';
+import { pendingLine196, savedLine201, settlePendingSave160 } from '@/utils/pendingSave160';
 import { savePending160 } from '@/components/NativeSaveChoice142';
 import { safeWineImageUrl98 } from '@/utils/wineImage98';
 import { cellarAffinityView, identitySignature, makeCellarCatalogEvidence, readCellarInitialAffinity, readCellarSensoryEvidence, withCellarInitialAffinity, type CellarAffinityWine } from '@/utils/bodegaAffinity';
@@ -360,7 +361,7 @@ const MyWinesForOwner = () => {
   useEffect(() => { if (!isNative) return; const again = () => { if (failed198.current) reload198.current(); }; // the network is back
     window.addEventListener('online', again); return () => window.removeEventListener('online', again); }, [isNative]);
   useEffect(() => { if (!isNative) return; let timer: number | undefined;
-    const undone = (event: Event) => { profileAgain200.current(); const section = (event as CustomEvent<WineSection>).detail; if (section !== statusFilterRef198.current) { navigateToWineSection(section); return; }
+    const undone = (event: Event) => { profileAgain200.current(); const section = (event as CustomEvent<WineSection>).detail; if (section !== statusFilterRef198.current && window.location.pathname !== '/my-wines/add') { navigateToWineSection(section); return; }
       timer = window.setTimeout(() => reload198.current(), 0); };
     window.addEventListener(UNDONE198, undone); return () => { window.removeEventListener(UNDONE198, undone); window.clearTimeout(timer); }; }, [isNative]); // eslint-disable-line react-hooks/exhaustive-deps -- refs
   const profileAgain200 = useRef<() => void>(() => undefined);
@@ -410,6 +411,9 @@ const MyWinesForOwner = () => {
   }, [isNative, showAddDialog]);
   const [showPurchaseDialog, setShowPurchaseDialog] = useState(false);
   const [saving, setSaving] = useState(false);
+  const form201 = useRef(newId201()), sending201 = useRef<string | null>(null);
+  // Cancelling goes back to the list they came from.
+  const back201 = useRef('/my-wines'); if (!isAddWineRoute) back201.current = location.pathname;
   const [extractedData, setExtractedData] = useState<ExtractedWineData | null>(null);
   const [extractedImageUrl, setExtractedImageUrl] = useState<string | null>(null);
   const [selectedWine, setSelectedWine] = useState<UserWine | null>(null);
@@ -471,7 +475,7 @@ const MyWinesForOwner = () => {
     resetForm();
     // 191 (owner's iPhone): «Cancelar» on the form opened from the search left the person in Mis vinos; it goes back to that search.
     const search191 = (location.state as { search191?: unknown } | null)?.search191;
-    if (isAddWineRoute) { if (isNative && typeof search191 === 'string') navigate('/', { state: { openSearch191: search191.slice(0, 120) } }); else navigate('/my-wines'); }
+    if (isAddWineRoute) { if (isNative && typeof search191 === 'string') navigate('/', { state: { openSearch191: search191.slice(0, 120) } }); else navigate(isNative ? back201.current : '/my-wines'); }
   };
 
   const manualWineName = formData.name.trim();
@@ -510,7 +514,7 @@ const MyWinesForOwner = () => {
 	      return;
 	    }
 	    // 160: a wine chosen before signing up (the sign-up path does not pass through the sign-in screen) is saved before the list loads.
-	    void settlePendingSave160(user.id, savePending160).then(done => { if (done) toast.success(`«${done.wine.name}» guardado en tus vinos`); else { const waits = pendingLine196(user.id); if (waits) toast.error(waits); } loadWines(); });
+	    void settlePendingSave160(user.id, savePending160).then(done => { if (done) toast.success(savedLine201(done)); const waits = pendingLine196(user.id); if (waits) toast.error(waits); loadWines(); });
 	    return () => {
         wineLoadController.current?.abort();
         countLoadController.current?.abort();
@@ -856,6 +860,8 @@ const MyWinesForOwner = () => {
       return;
     }
 
+    const mine201 = form201.current;
+    if (isNative) { if (sending201.current === mine201) return; sending201.current = mine201; }
     setSaving(true);
     const ownerId = user.id;
     const generation = ownerLifetime.current.generation;
@@ -872,6 +878,7 @@ const MyWinesForOwner = () => {
           ? 'manual_user_verified'
           : 'manual';
       const wineData = {
+        ...(isNative ? { id: mine201 } : {}),
         user_id: ownerId,
         name: formData.name,
         producer: formData.producer || null,
@@ -909,18 +916,19 @@ const MyWinesForOwner = () => {
             } as Json),
       };
 
-      const { data: insertedWine, error } = await supabase
+      let { data: insertedWine, error } = await supabase
         .from("user_wines")
         .insert([wineData])
         .select()
         .single();
+      if (isNative && error?.code === '23505') ({ data: insertedWine, error } = await supabase.from('user_wines').update(wineData).eq('id', mine201).eq('user_id', ownerId).select().single());
 
       if (!isCurrent()) return;
       if (error) throw error;
 
       // Calculate affinity in background
       if (isNative && insertedWine) {
-        await resolveCellarWine(normalizeUserWine(insertedWine as UserWine), 'saved');
+        void resolveCellarWine(normalizeUserWine(insertedWine as UserWine), 'saved', 'wine');
       } else if (insertedWine && (saveStatus === 'collection' || saveStatus === 'tasted') && !extractedData?.matchrim_affinity) {
         supabase.functions
           .invoke(resolveMatchrimEdgeFunctionName("calculate-wine-affinity", import.meta.env.VITE_MATCHRIM_EDGE_RELEASE), {
@@ -957,6 +965,7 @@ const MyWinesForOwner = () => {
           has_affinity: Boolean(extractedData?.matchrim_affinity),
         },
       });
+      if (isNative && form201.current !== mine201) { loadWines(); loadLearningWines(); return; }
       setShowPurchaseDialog(false);
 	      setShowAddDialog(false);
 	      resetForm();
@@ -968,103 +977,17 @@ const MyWinesForOwner = () => {
       console.error("Error saving wine:", error);
       toast.error("Error al guardar el vino");
     } finally {
-      if (isCurrent()) setSaving(false);
-    }
-  };
-
-  const handleSaveWine = async () => {
-    if (!formData.name.trim()) {
-      toast.error("El nombre del vino es obligatorio");
-      return;
-    }
-
-    const ownerId = user?.id;
-    if (!ownerId || !ownerLifetime.current.active) return;
-    const generation = ownerLifetime.current.generation;
-    const isCurrent = () => ownerLifetime.current.active && currentOwner.current === ownerId
-      && ownerLifetime.current.generation === generation;
-    setSaving(true);
-    try {
-      const saveStatus: WineStatus = statusFilter === 'favorites' || statusFilter === 'rejected'
-        ? 'wishlist'
-        : statusFilter;
-      const wineData: any = {
-        user_id: ownerId,
-        name: formData.name,
-        producer: formData.producer || null,
-        vintage: formData.vintage ? parseInt(formData.vintage) : null,
-        region: formData.region || null,
-        country: formData.country || null,
-        grape_varieties: formData.grape_varieties
-          ? formData.grape_varieties.split(",").map((v) => v.trim())
-          : null,
-        alcohol_content: formData.alcohol_content ? parseFloat(formData.alcohol_content) : null,
-        tasting_notes: formData.tasting_notes || null,
-        personal_note: formData.personal_note || null,
-        consumption_date: new Date().toISOString(),
-        status: saveStatus,
-        quantity: saveStatus === 'collection' ? (formData.quantity ? parseInt(formData.quantity) : 1) : null,
-        is_favorite: statusFilter === 'favorites' ? true : undefined,
-        image_url: extractedImageUrl || null,
-        use_for_profile_training: saveStatus === 'tasted',
-      };
-
-      if (purchaseData) {
-        wineData.consumption_place_type = purchaseData.location_type;
-        wineData.consumption_place = purchaseData.place_name || null;
-        wineData.price = purchaseData.price || null;
-        wineData.consumption_date = purchaseData.purchase_date || new Date().toISOString();
-      }
-
-      const { data: newWine, error } = await supabase.from("user_wines").insert([wineData]).select().single();
-
-      if (!isCurrent()) return;
-      if (error) throw error;
-
-      toast.success("¡Vino añadido!");
-      trackAppEvent("wine_saved", {
-        userId: user!.id,
-        metadata: {
-          source: "manual",
-          status: saveStatus,
-          wine_name: formData.name,
-        },
-      });
-      setShowAddDialog(false);
-      resetForm();
-      if (isAddWineRoute) navigateToWineSection(saveStatus);
-
-      // Calculate affinity in background for collection and tasted wines
-      if (isNative && newWine) {
-        await resolveCellarWine(normalizeUserWine(newWine as UserWine), 'saved');
-      } else if (newWine && (saveStatus === 'collection' || saveStatus === 'tasted')) {
-        toast.info("Calculando afinidad Matchrim...");
-        const { data: affinityData, error: affinityError } = await supabase.functions.invoke(resolveMatchrimEdgeFunctionName('calculate-wine-affinity', import.meta.env.VITE_MATCHRIM_EDGE_RELEASE), {
-          body: { wine_id: newWine.id }
-        });
-
-        if (affinityError) {
-          console.error('Error calculating affinity:', affinityError);
-          toast.error("No se pudo calcular la afinidad");
-        } else if (affinityData?.affinity) {
-          toast.success(`Afinidad Matchrim: ${affinityData.affinity}%`);
-        }
-      }
-
-	      loadWines();
-	      loadLearningWines();
-	    } catch (error) {
-      if (!isCurrent()) return;
-      console.error("Error saving wine:", error);
-      toast.error("Error al guardar el vino");
-    } finally {
-      if (isCurrent()) setSaving(false);
+      if (sending201.current === mine201) sending201.current = null;
+      if (isCurrent() && (!isNative || form201.current === mine201)) setSaving(false);
     }
   };
 
   // 198: over the copy of the phone nothing is written: it could undo something newer.
   const onDisk198 = () => { if (!disk198.current) return false;
     toast.info(offline198() ? 'Sin conexión: ahora no se puede cambiar.' : 'Estamos actualizando tus vinos. Prueba en un momento.'); return true; };
+  // 201: deleted meanwhile somewhere else, it said that it could not be confirmed, and to try again.
+  const gone201 = (error: unknown, here: boolean) => { if (!isNative || !here || (error as { code?: string } | null)?.code !== 'PGRST116') return false;
+    toast.info('Este vino ya no está en tu lista.'); ratedWinesChanged168(); void loadWines(); return true; };
   const handleToggleFavorite = async (wineId: string, currentFavorite: boolean) => {
     const ownerId = user?.id;
     if (!ownerId || !ownerLifetime.current.active || pendingFavorites.current.has(wineId) || onDisk198()) return;
@@ -1098,6 +1021,7 @@ const MyWinesForOwner = () => {
       console.error("Error toggling favorite:", error);
       // 200: whoever has left is only told if it is not as they asked: perhaps just the answer was lost, or they have done it again since.
       if (isNative && !isCurrent()) { const now = await readSoon200(() => supabase.from("user_wines").select("is_favorite").eq("id", wineId).eq("user_id", ownerId).limit(1).retry(false)); if (!now.error && now.data?.[0]?.is_favorite === !currentFavorite) return; }
+      if (gone201(error, isCurrent())) return;
       notSaved200({ ownerId, isCurrent }, wineId, "Error al actualizar favorito", "No se ha podido cambiar en Favoritos");
     } finally {
       pendingFavorites.current.delete(wineId);
@@ -1144,7 +1068,7 @@ const MyWinesForOwner = () => {
     const action = beginWineAction(wine.id, !quiet198);
     if (!action) return;
     // 200: what they ask for with the button goes on when they leave the screen, as a rating does. The rest is only looked for while they are here.
-    const asked = isNative && !quiet198 && phase === 'first_verified', goesOn = () => action.isCurrent() || (asked && localAccount198() === action.ownerId);
+    const asked = isNative && (phase === 'saved' || !quiet198 && phase === 'first_verified'), goesOn = () => action.isCurrent() || (asked && localAccount198() === action.ownerId);
     try {
       // 136: a bottle whose sheet is already verified shows its affinity; saving it must not search the
       // catalogue again (a miss, e.g. no producer, said "afinidad pendiente" next to the score on screen).
@@ -1174,6 +1098,7 @@ const MyWinesForOwner = () => {
         if (!quiet198 && action.isCurrent()) toast.info('Vino guardado. No encontramos una ficha sensorial completa y verificable; afinidad pendiente.');
         return;
       }
+      const sheetColour = isNative && !verified ? colour200(catalog?.verifiedOriginalSheet?.type) : null;
       const controller = new AbortController();
       const snapshot = await loadMatchrimScanProfile(action.ownerId, controller.signal);
       // 200: correcting a wine never takes away the photo that the person took of it, nor leaves in it the bottle of another year.
@@ -1195,6 +1120,8 @@ const MyWinesForOwner = () => {
         // One kept from a menu says in its own trace where its flavour comes from (as in taught200): without it the web hid the flavour.
         const menu = isNative ? (existing as Record<string, Json>).menu_wine_evidence : null, from = (evidence as { canonical_id?: string } | null)?.canonical_id ?? null;
         const enriched = { ...now, sensory_attributes: attributes, place_details: { ...existing, bodega_sensory_evidence: evidence,
+          // 201: the colour of the sheet stays with its flavour, as the camera and the catalogue leave it: corrected later, it goes with it.
+          ...(sheetColour ? { [COLOUR200]: sheetColour } : {}),
           ...(menu && typeof menu === 'object' && !Array.isArray(menu) && from ? { menu_wine_evidence: { ...menu, version: 1, canonical_id: from, sensory_source: 'catalog', identity_confirmed: true } } : {}) } };
         // The first affinity of the right year is still there for whoever corrects it by mistake and comes back.
         const first = quiet198 && ((existing as Record<string, Json>).matchrim_affinity_initial || (existing as Record<string, Json>).matchrim_affinity_initial_v3);
@@ -1221,7 +1148,7 @@ const MyWinesForOwner = () => {
     } catch (error) {
       if (action.isCurrent()) {
         console.error('Error verifying cellar sensory record:', error);
-        if (!quiet198) toast.error('El vino sigue guardado. No se pudo verificar su ficha; puedes reintentarlo.');
+        if (!quiet198) toast.error(error instanceof Error && error.message === 'Taste profile not read' ? 'No hemos podido leer tus gustos. La afinidad que tenías sigue igual; comprueba la conexión y vuelve a intentarlo.' : 'El vino sigue guardado. No se pudo verificar su ficha; puedes reintentarlo.');
       } else if (asked) notSaved200(action, wine.id, 'No se ha podido guardar la afinidad de hoy');
     } finally {
       action.finish();
@@ -1309,17 +1236,20 @@ const MyWinesForOwner = () => {
       if (!action.isCurrent()) return false;
       setWines(current => current.map(item => item.id === wineId ? { ...item, ...patch } as UserWine : item));
       void loadSectionCounts(); void loadLearningWines(); toast.success(said); return true;
-    } catch (error) { console.error("Error saving wine data:", error); notSaved200(action, wineId, 'No se ha podido guardar. Comprueba la conexión.'); return false; }
+    } catch (error) { console.error("Error saving wine data:", error); if (gone201(error, action.isCurrent())) return false; notSaved200(action, wineId, 'No se ha podido guardar. Comprueba la conexión.'); return false; }
     finally { action.finish(); }
   };
 
   // 200: a correction of which wine it is, or of its year, takes the wrong flavour away (ownUpdate198). The right one is looked for at
   // once, without a word if there is none: its own verified sheet and, for a rated wine, Winerim's catalogue.
   const correct200 = async (wineId: string, make: (row: UserWine) => ReturnType<typeof ownUpdate198>, said: string, chosen = false) => {
+    const kindSaid = (own: unknown) => colour200((own as { wine_type?: unknown } | null)?.wine_type);
     let next: UserWine | null = null, sheet: false | 'wine' | 'year' = false, saved = false; const owner = currentOwner.current;
     const done = await saveOwn198(wineId, row => { const update = make(row);
       // With only its colour corrected, that sheet would be the one it had.
-      sheet = chosen || ('sensory_attributes' in update && (['name', 'producer'] as const).some(key => row[key] !== update[key])) ? 'wine' : row.vintage !== update.vintage && ('sensory_attributes' in update || !row.sensory_attributes) ? 'year' : false;
+      sheet = chosen || ('sensory_attributes' in update && (['name', 'producer'] as const).some(key => row[key] !== update[key])) ? 'wine' : row.vintage !== update.vintage && ('sensory_attributes' in update || !row.sensory_attributes) ? 'year'
+        // 201: its sheet may have been refused only because the colour was wrong: with the right one it is looked for again.
+        : !row.sensory_attributes && !update.sensory_attributes && kindSaid(row.place_details) !== kindSaid(update.place_details) ? 'year' : false;
       next = { ...row, ...update } as UserWine; return { ...update }; }, said, () => { saved = true; });
     const wine = next as UserWine | null;
     if (saved && wine) void (done && sheet && !winerimRejected198(wine) ? resolveCellarWine(normalizeUserWine(wine), 'first_verified', sheet) : Promise.resolve())
@@ -1362,7 +1292,9 @@ const MyWinesForOwner = () => {
       }
       const removed = await supabase.from("user_wines").delete().eq("id", twin.id).eq("user_id", action.ownerId).select('id').single();
       // 200: the same if the answer lost is this one: with the other entry gone they are joined, and giving the bottles back would lose them.
-      const look = () => readSoon200(() => supabase.from("user_wines").select("id").eq("id", twin.id).eq("user_id", action.ownerId).limit(1).retry(false));
+      // 201: the one that stays is asked for too: an answer without it was given to nobody (signed out meanwhile), and says nothing of the other.
+      const look = async () => { const { data: rows, error: unseen } = await readSoon200(() => supabase.from("user_wines").select("id").in("id", [wine.id, twin.id]).eq("user_id", action.ownerId).limit(2).retry(false));
+        return { data: rows?.filter(row => row.id === twin.id) ?? null, error: unseen ?? (rows?.some(row => row.id === wine.id) ? null : new Error('Merge rows not seen')) }; };
       let there = removed.error || !confirmsWineMutation(removed.data, twin.id) ? await look() : null;
       if (there?.error) there = await look();
       // Somebody else is in, or nobody: nothing can be known of this account, and nothing is said of it nor taken from the phone.
@@ -1448,11 +1380,14 @@ const MyWinesForOwner = () => {
     }
   };
 
+  // 201: whether they are still where they answered: the list, or that same sheet. A slow answer took them out of the one they had opened since.
+  const here201 = () => { const from = window.location.pathname, sheet = document.querySelector('[role=dialog]');
+    return () => { const now = document.querySelector('[role=dialog]'); return window.location.pathname === from && (!now || now === sheet); }; };
   const handleRating = async (wineId: string, rating: 'love' | 'ok' | 'not_for_me' | null) => {
     const action = beginWineAction(wineId);
     if (!action) return;
     try {
-      const onScreen = wines.find(w => w.id === wineId), at = new Date().toISOString();
+      const onScreen = wines.find(w => w.id === wineId), at = new Date().toISOString(), still201 = here201();
       if (!onScreen) throw new Error('Wine unavailable for rating');
       const known = (wine: UserWine) => isNative ? flavour200(wine) : Boolean(normalizeSensoryAttributesTo5(wine.sensory_attributes));
       const update = (wine: UserWine) => {
@@ -1539,7 +1474,7 @@ const MyWinesForOwner = () => {
         });
       }
 
-      if (updateData.status === 'tasted' || (left && !home)) {
+      if ((updateData.status === 'tasted' || (left && !home)) && (!isNative || still201())) {
         navigateToWineSection(rating === 'not_for_me' ? 'rejected' : 'tasted');
       }
 
@@ -1559,6 +1494,7 @@ const MyWinesForOwner = () => {
     } catch (error) {
       if (!isNative && !action.isCurrent()) return;
       console.error("Error rating wine:", error);
+      if (gone201(error, action.isCurrent())) return;
       notSaved200(action, wineId, "No se pudo confirmar la valoración", rating ? `No se pudo confirmar «${RATED200[rating]}»` : undefined);
     } finally {
       action.finish();
@@ -1590,6 +1526,7 @@ const MyWinesForOwner = () => {
       if (!isNative && !action.isCurrent()) return;
       console.error("Error deleting wine:", error);
       if (isNative && !action.isCurrent() && isNoteGone198(id)) return; // deleted since, with a second try
+      if (gone201(error, action.isCurrent())) return;
       notSaved200(action, id, "No se pudo confirmar la eliminación del vino", "No se pudo confirmar que se haya eliminado");
     } finally {
       action.finish();
@@ -1597,6 +1534,7 @@ const MyWinesForOwner = () => {
   };
 
   const resetForm = () => {
+    if (isNative) { form201.current = newId201(); setSaving(false); }
     setFormData({
       name: "",
       producer: "",
@@ -1923,7 +1861,7 @@ const MyWinesForOwner = () => {
         <Heart className={`h-4 w-4 shrink-0 ${wine.is_favorite ? 'fill-red-500 text-red-500' : ''}`} aria-hidden="true" />{wine.is_favorite ? 'Quitar favorito' : 'Añadir favorito'}</Button>
       {/* 198: a wine in Probados by mistake, once without a rating, had no way back to «Por probar». */}
       {isNative && wine.status === 'tasted' && !wine.rating && <Button type="button" variant="outline" className="h-auto min-h-11 justify-start gap-2 whitespace-normal py-2" data-testid="cellar-untasted198"
-        disabled={savingWineActions.has(wine.id)} onClick={() => { void saveOwn198(wine.id, () => ({ status: 'wishlist', consumption_date: null }), 'Pasado a Por probar').then(done => { if (done) navigateToWineSection('wishlist'); }); }}>
+        disabled={savingWineActions.has(wine.id)} onClick={() => { const still201 = here201(); void saveOwn198(wine.id, () => ({ status: 'wishlist', consumption_date: null }), 'Pasado a Por probar').then(done => { if (done) { if (still201()) navigateToWineSection('wishlist'); else reload198.current(); } }); }}>
         <Undo2 className="h-4 w-4 shrink-0" aria-hidden="true" />Aún no lo he probado</Button>}
       <Button type="button" variant="outline" className="h-auto min-h-11 justify-start gap-2 whitespace-normal py-2 text-destructive" aria-label={`Eliminar ${wine.name}`}
         disabled={savingWineActions.has(wine.id)} aria-busy={savingWineActions.has(wine.id)} onClick={() => handleDeleteWine(wine.id)}>
@@ -2662,9 +2600,10 @@ const MyWinesForOwner = () => {
             <PurchaseInfoSelector
               mode={purchaseDialogMode}
               onConfirm={handlePurchaseInfoConfirm}
+              busy={isNative && saving}
               onCancel={() => {
                 setShowPurchaseDialog(false);
-                if (isAddWineRoute) navigate('/my-wines');
+                if (isAddWineRoute) navigate(isNative ? back201.current : '/my-wines');
                 resetForm();
               }}
             />
@@ -2877,7 +2816,7 @@ const MyWinesForOwner = () => {
                 </div>
 
                 {/* Quantity field only for collection */}
-                {purchaseDialogMode === 'collection' && (
+                {(purchaseDialogMode === 'collection' || (isNative && isAddWineRoute)) && (
                   <div>
                     <Label htmlFor="quantity">{isNative ? "Botellas que tienes" : "Cantidad en Bodega"}</Label>
                     <Input

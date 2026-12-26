@@ -22,6 +22,6 @@ export const keepFiles198 = (kind: KeptKind198, owner: string | null, data: unkn
 export const dropFiles198 = (kind: KeptKind198, owner: string | null) => next(() => run('readwrite', store => store.delete(KEY(kind, owner))).then(() => true), false);
 export const readFiles198 = <T,>(kind: KeptKind198, owner: string | null, valid: (data: unknown) => boolean, now = Date.now()) => next<{ at: number; data: T } | null>(async () => {
   const kept = await run<unknown>('readonly', store => store.get(KEY(kind, owner))) as { at?: number; data?: T } | undefined; if (!kept) return null;
-  if (typeof kept.at === 'number' && now >= kept.at && now - kept.at < HOURS[kind] * 3_600_000 && valid(kept.data)) return kept as { at: number; data: T };
+  if (typeof kept.at === 'number' && now - kept.at < HOURS[kind] * 3_600_000 && valid(kept.data)) return kept as { at: number; data: T };
   await run('readwrite', store => store.delete(KEY(kind, owner))); return null; }, null);
 export const dropAllFiles198 = () => next(() => new Promise<boolean>(resolve => { const gone = indexedDB.deleteDatabase(NAME); gone.onsuccess = () => resolve(true); gone.onerror = gone.onblocked = () => resolve(false); }), false);

@@ -18,7 +18,7 @@ const touched198 = (from: OwnDraft198, to: OwnDraft198) => Object.fromEntries(Ob
 /** 198: whatever was read wrong of a wine already saved is corrected here, by hand or by choosing the wine in Winerim. */
 export const CellarIdentity198 = ({ wine, busy, onSave }: { wine: OwnIdentity198 & { id?: string; place_details?: unknown }; busy: boolean; onSave: (change: OwnChange198) => Promise<boolean> }) => {
   const id = useId(), [open, setOpen] = useState(false), part = wine.id ? halfway198.get(wine.id) : undefined, half = part && Object.keys(part).length ? part : undefined, [touched, setTouched] = useState<Partial<OwnDraft198>>(() => half ?? {}), [error, setError] = useState<{ field: string; message: string } | null>(null);
-  const [query, setQuery] = useState<string | null>(null), form = useRef<HTMLFormElement>(null);
+  const [query, setQuery] = useState<string | null>(null), form = useRef<HTMLFormElement>(null), [sending, setSending] = useState(false);
   useEffect(() => { if (open) form.current?.scrollIntoView({ block: 'start' }); }, [open]);
   // 200: what was not touched follows the wine: the form sent back the year it had copied on opening, over the one just corrected.
   const draft: OwnDraft198 = { ...ownDraft198(wine), ...touched };
@@ -32,10 +32,10 @@ export const CellarIdentity198 = ({ wine, busy, onSave }: { wine: OwnIdentity198
         // Another name written by hand is another wine: it is no longer the one touched in Winerim.
         ...(name === 'name' || name === 'producer' ? { store: null } : {}) })} /></label>;
   return <form ref={form} noValidate data-testid="cellar-fix-form198" aria-label={`Corregir los datos de ${wine.name}`} className="mt-2 min-w-0 scroll-mt-2 space-y-3 rounded-2xl bg-white p-4 ring-1 ring-stone-200 [html.matchrim-accessibility-text_&]:p-[12px]"
-    onSubmit={event => { event.preventDefault(); if (busy) return; const checked = checkOwn198(wine, draft);
+    onSubmit={event => { event.preventDefault(); if (busy || sending) return; const checked = checkOwn198(wine, draft);
       if (checked.ok === false) { setError(checked); form.current?.querySelector<HTMLInputElement>(`[name="own-${checked.field}"]`)?.focus(); return; }
-      void onSave({ ...checked, store: draft.store, touched }).then(done => { if (done) { forget(); setOpen(false); } }); }}>
-    {query === null ? <Button type="button" variant="outline" className="h-auto min-h-11 w-full justify-start gap-2 whitespace-normal py-2 text-left" data-testid="cellar-fix-search198" onClick={() => { const read = ownDraft198(wine); // with another name, the winery read with the wrong one only gets in the way
+      setSending(true); void onSave({ ...checked, store: draft.store, touched }).finally(() => setSending(false)).then(done => { if (done) { forget(); setOpen(false); } }); }}>
+    <fieldset disabled={sending} className="m-0 min-w-0 space-y-3 border-0 p-0 disabled:opacity-60">{query === null ? <Button type="button" variant="outline" className="h-auto min-h-11 w-full justify-start gap-2 whitespace-normal py-2 text-left" data-testid="cellar-fix-search198" onClick={() => { const read = ownDraft198(wine); // with another name, the winery read with the wrong one only gets in the way
       setQuery([draft.name, draft.name.trim() !== read.name.trim() && draft.producer === read.producer ? '' : draft.producer].filter(Boolean).join(' ').slice(0, 80)); }}>
       <Search className="h-4 w-4 shrink-0" aria-hidden="true" />Buscarlo en Winerim y copiar sus datos</Button>
       : <section aria-label="Buscar el vino en Winerim" className="min-w-0 space-y-2" data-testid="cellar-fix-results198"><p className="text-sm leading-5 text-stone-600">Toca tu vino y copiamos sus datos. La añada sigue siendo la de tu botella.</p>
@@ -49,6 +49,6 @@ export const CellarIdentity198 = ({ wine, busy, onSave }: { wine: OwnIdentity198
       {text('Zona', 'region', 'Por ejemplo, Rioja')}{text('País', 'country')}{text('Uvas, separadas por comas', 'grapes', 'Por ejemplo, Tempranillo, Graciano')}
       {error && <p id={`${id}-error`} role="alert" className="text-sm leading-5 text-red-800">{error.message}</p>}
       <div className="flex flex-wrap gap-2"><Button type="submit" className="min-h-11 bg-red-900 hover:bg-red-950" disabled={busy} aria-busy={busy}>Guardar</Button>
-        <Button type="button" variant="ghost" className="min-h-11" disabled={busy} onClick={() => { forget(); setOpen(false); }}>Cancelar</Button></div></>}
+        <Button type="button" variant="ghost" className="min-h-11" disabled={busy} onClick={() => { forget(); setOpen(false); }}>Cancelar</Button></div></>}</fieldset>
   </form>;
 };

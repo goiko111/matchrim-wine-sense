@@ -708,6 +708,8 @@ const UseMatchrim = () => {
                                 wine={wine}
                                 index={index}
                                 profile={Capacitor.isNativePlatform() ? profile : undefined}
+                                seen201={{ place: restaurantName.trim() || restaurantCode.trim() || null, price: wine.prices?.find(item => Number.isFinite(item.price))?.price ?? null,
+                                  details: { winerim_wine_id: wine.id, restaurant_code: restaurantCode || null, restaurant_session_id: restaurantSessionId || null, matchrim_code: matchrimCode } }}
                               />
                               {!Capacitor.isNativePlatform() && <div className="rounded-lg border border-red-100 bg-red-50 p-3 text-sm text-red-950">
                                 <div className="flex gap-2">
@@ -715,7 +717,7 @@ const UseMatchrim = () => {
                                   <p>{getWinerimFitReason(wine)}</p>
                                 </div>
                               </div>}
-                              <Button
+                              {!Capacitor.isNativePlatform() && <Button
                                 onClick={() => saveWinerimWineToMyWines(wine)}
                                 disabled={savingWineId === wine.id || isSaved}
                                 variant="outline"
@@ -729,7 +731,7 @@ const UseMatchrim = () => {
                                   <BookmarkPlus className="h-4 w-4" />
                                 )}
                                 {isSaved ? 'Guardado en Quiero Probar' : 'Guardar en Quiero Probar'}
-                              </Button>
+                              </Button>}
                             </div>
                           );
                         })}

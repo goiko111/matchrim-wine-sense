@@ -1,3 +1,4 @@
+import { localAccount198 } from '@/utils/matchrimLocalOwner';
 import { NativeStoreEstimate139 } from './NativeStoreEstimate139';
 import { RowEstimate156, RowPhoto163 } from './RowEstimate156';
 import { useNavigate } from 'react-router-dom';
@@ -1216,7 +1217,9 @@ const MultiWineLabelScannerSession = ({ onExtractComplete }: MultiWineLabelScann
       const before = beforeSaving198(batch, mine, user.id); batch.had198 = batch.wines.map((_, index) => batch.had198?.[index] ?? before.had[index]);
       batch.results.splice(0, batch.results.length, ...before.results); setSaveResults([...batch.results]);
     }
-    const outcome = await saveLabelBatch(batch, onExtractComplete, isCurrent, () => setSaveResults([...batch.results]));
+    const goesOn201 = () => isNative ? localAccount198() === batch.ownerId : isCurrent();
+    const outcome = await saveLabelBatch(batch, onExtractComplete, goesOn201, () => { if (isCurrent()) setSaveResults([...batch.results]); });
+    if (isNative && !isCurrent() && goesOn201() && outcome !== 'confirmed') toast.error(`Faltan vinos por guardar: ${batch.wines.filter((_, index) => batch.results[index]?.status !== 'saved').map(wine => wine.nombre).join(', ')}. Vuelve a la foto y toca «Guardar lo que falta».`);
     if (isNative) batch.groups.forEach((group, index) => {
       const result = batch.results[index];
       const crop = regions.find(region => region.id === group.regionIds[0])?.cropDataUrl || (localBatch && batch.groups.length === 1 ? preview : null);

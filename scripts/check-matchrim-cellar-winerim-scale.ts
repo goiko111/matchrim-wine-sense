@@ -1,7 +1,9 @@
+import { sameSaved196 } from '../src/utils/sameSaved196';
+import { apart191 } from '../src/utils/twinWines191';
 import { rejectWinerim198, winerimRejected198 } from '../src/utils/rejectedSheet198';
 import assert from 'node:assert/strict';
 import { canRetryScanProfile } from '../src/utils/scanProfile';
-import { brought200, clearlyOther200, COLOUR200, counted200, keptOut200, onRequest200, ONREQUEST200, settled200 } from '../src/utils/teach200';
+import { brought200, clearlyOther200, COLOUR200, colour200, counted200, keptOut200, onRequest200, ONREQUEST200, settled200 } from '../src/utils/teach200';
 import { readFileSync } from 'node:fs';
 import ts from 'typescript';
 import type { Json } from '../src/integrations/supabase/types';
@@ -197,7 +199,7 @@ await check('Actual native resolver persists grounded scale unchanged and never 
     single: async () => ({ data: { id: saved.id, ...structuredClone(payload) }, error: null }) };
   const supabase = { from: () => ({ update: (value: Record<string, unknown>) => { writes++; payload = value; return chain; } }) };
   const dependencies = {
-    identitySignature, brought200, counted200, keptOut200, onRequest200, ONREQUEST200, clearlyOther200, COLOUR200, canRetryScanProfile, cellarScore198: () => null, settled200, loadCellarProfile: () => undefined, readOwnWinePhoto133: async () => null,
+    identitySignature, brought200, counted200, keptOut200, onRequest200, ONREQUEST200, clearlyOther200, COLOUR200, colour200, canRetryScanProfile, cellarScore198: () => null, settled200, loadCellarProfile: () => undefined, readOwnWinePhoto133: async () => null,
     // 200: what is written goes through one place, on the row as it is (services/teach200, checked in check-matchrim-teach200).
     saveOnRow200: async (_owner: string, row: never, make: (row: never) => Record<string, unknown>) => { const patch = make(row); supabase.from().update(patch); return { ...await chain.single(), patch, row }; },
     isNative: true, Capacitor: { isNativePlatform: () => true },
@@ -273,6 +275,8 @@ const saveMenu = async (wine: MenuScanWine, profile: ScanProfileSnapshot) => {
     normalizeScanCurrency, makeCellarCatalogEvidence, withCellarInitialAffinity, scanProfile: profile,
     restaurantName: 'Synthetic restaurant', restaurantSessionId: null, matchrimCode: null,
     pairingDishName: null, similarWineName: null, menuIntentChanges, labelInsertErrorResult,
+    // 201: before adding it, whether it is already among theirs is asked.
+    offline198: () => false, localAccount198: () => ownerId, sameSaved196, apart191, readSoon200: async () => ({ data: [], error: null }),
     confirmsMenuAction, confirmsMenuInsert, confirmsCellarSaveEvidence,
     supabase: { from: (table: string) => {
       assert.equal(table, 'user_wines');

@@ -24,6 +24,7 @@ interface PurchaseInfoSelectorProps {
   mode: 'collection' | 'wishlist' | 'tasted';
   onConfirm: (data: PurchaseData) => void;
   onCancel: () => void;
+  busy?: boolean;
 }
 
 // 162: on the iPhone this form is NativeWherePanel162 (the owner asked to rebuild it); the web keeps the form below.

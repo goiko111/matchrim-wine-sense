@@ -386,7 +386,7 @@ function renderActualRecommendationRow(source: string, native: boolean, saved = 
     type === actualCard ? actualCard(props || {}) : element(type, props, ...children) },
     WineCard: actualCard, Capacitor: { isNativePlatform: () => native }, profile, wine, index: 0,
     Button: 'Button', Sparkles: 'Sparkles', CheckCircle: 'CheckCircle', Loader2: 'Loader2', BookmarkPlus: 'BookmarkPlus',
-    isSaved: saved, savingWineId: saving ? wine.id : null,
+    isSaved: saved, savingWineId: saving ? wine.id : null, restaurantName: ' Casa QA ', restaurantCode: '', restaurantSessionId: 'sesion', matchrimCode: '32124',
     getWinerimFitReason: () => { reasonCalls++; return 'LEGACY_RAW_REASON 93% score sensorial'; },
     saveWinerimWineToMyWines: (value: WinerimWineWithMatch) => { assert.equal(value, wine); saveCalls++; },
   });
@@ -408,14 +408,14 @@ check('UseMatchrim actual web recommendation row preserves c25b282 markup', () =
     assert.equal(JSON.stringify(clean(current.tree)), JSON.stringify(clean(before.tree)));
   }
 });
-check('UseMatchrim native save action and saved/saving states remain intact', () => {
-  const row = renderActualRecommendationRow(useCurrentSource, true);
-  const button = flatten(row.tree).find(n => n.type === 'Button' && n.children.includes('Guardar en Quiero Probar'))!;
-  assert(button); assert.equal(button.props.disabled, false); (button.props.onClick as () => void)(); assert.equal(row.saves(), 1);
-  for (const [saved, saving] of [[true, false], [false, true]]) {
-    const state = renderActualRecommendationRow(useCurrentSource, true, saved, saving);
-    const action = flatten(state.tree).find(n => n.type === 'Button' && n.children.some(c => typeof c === 'string' && c.includes('Quiero Probar')))!;
-    assert.equal(action.props.disabled, true);
+check('201: on the iPhone only the three buttons of the card save it, with the restaurant and its price', () => {
+  for (const [saved, saving] of [[false, false], [true, false], [false, true]]) {
+    const row = renderActualRecommendationRow(useCurrentSource, true, saved, saving), nodes = flatten(row.tree);
+    assert(!nodes.some(n => n.type === 'Button' && n.children.some(c => typeof c === 'string' && c.includes('Quiero Probar'))));
+    const kept = nodes.filter(n => n.type === 'NativeSaveChoice142'); assert.equal(kept.length, 1);
+    const seen = (kept[0].props.wine as { seen201: { place: string; price: number | null; details: Record<string, unknown> } }).seen201;
+    assert.equal(seen.place, 'Casa QA'); assert.equal(seen.price, wine.prices?.[0]?.price ?? null);
+    assert.deepEqual({ ...seen.details }, { winerim_wine_id: wine.id, restaurant_code: null, restaurant_session_id: 'sesion', matchrim_code: '32124' });
   }
 });
 const output = process.argv.find(v => v.startsWith('--output='))?.slice(9);

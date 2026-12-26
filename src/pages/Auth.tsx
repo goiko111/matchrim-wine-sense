@@ -12,7 +12,7 @@ import { useI18n } from '@/i18n';
 import LanguageSwitcher from '@/components/LanguageSwitcher';
 import { Capacitor } from '@capacitor/core';
 import { toast } from 'sonner';
-import { peekPendingSave160, pendingLine196, settlePendingSave160 } from '@/utils/pendingSave160';
+import { peekPendingSave160, pendingLine196, savedLine201, settlePendingSave160 } from '@/utils/pendingSave160';
 import { savePending160 } from '@/components/NativeSaveChoice142';
 import { SESSION_EXPIRED198 } from '@/components/SessionExpired198';
 
@@ -36,7 +36,7 @@ const Auth = () => {
     // 160: a wine chosen before signing in is saved first, so the list it lands on already has it.
     let live = true;
     void settlePendingSave160(user.id, savePending160).then(done => {
-      if (done) toast.success(`«${done.wine.name}» guardado en tus vinos`); else { const waits = pendingLine196(user.id); if (waits) toast.error(waits); }
+      if (done) toast.success(savedLine201(done)); const waits = pendingLine196(user.id); if (waits) toast.error(waits);
       if (live) navigate(redirectPath, { replace: true });
     });
     return () => { live = false; };

@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef } from 'react';
+import { useEffect, useLayoutEffect, useRef } from 'react';
 import { toast } from 'sonner';
 import { useAuth } from '@/contexts/AuthContext';
 import { clearToasts } from '@/hooks/use-toast';
@@ -17,6 +17,9 @@ export default function AccountNotifications() {
     }
   }, [owner]);
 
+  // Radix closes a dialog with any press outside it, and it listens on the document: a press on a notice stops here.
+  useEffect(() => { const keep = (event: Event) => { if ((event.target as Element | null)?.closest?.('[data-sonner-toaster]')) event.stopPropagation(); };
+    document.body.addEventListener('pointerdown', keep); return () => document.body.removeEventListener('pointerdown', keep); }, []);
   return <>
     <LegacyToaster />
     <SonnerToaster key={`sonner-${owner}`} position="top-center" offset="calc(var(--matchrim-safe-top) + 12px)"

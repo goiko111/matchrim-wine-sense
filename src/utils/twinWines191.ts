@@ -39,7 +39,9 @@ export const mergePatch191 = (kept: Twin191, other: Twin191): Partial<Twin191> =
   if (count > 0) { patch.status = 'collection'; patch.quantity = count; } else if (kept.status === 'wishlist' && other.status === 'tasted') patch.status = 'tasted';
   if (!kept.rating && other.rating) patch.rating = other.rating;
   if (!kept.is_favorite && other.is_favorite) patch.is_favorite = true;
-  if (other.personal_note?.trim() && other.personal_note.trim() !== kept.personal_note?.trim()) patch.personal_note = [kept.personal_note?.trim(), other.personal_note.trim()].filter(Boolean).join('\n\n');
+  // 201: tried again after a cut, the note of the other one is already in this one: it was written twice.
+  const noted = kept.personal_note?.trim() ?? '', theirNote = other.personal_note?.trim() ?? '';
+  if (theirNote && !`\n\n${noted}\n\n`.includes(`\n\n${theirNote}\n\n`)) patch.personal_note = [noted, theirNote].filter(Boolean).join('\n\n');
   // 195: the zone, the grapes and the link to Winerim of the other one were lost with it.
   for (const field of ['producer', 'tasting_notes', 'consumption_place', 'consumption_place_type', 'consumption_date', 'price', 'image_url', 'region', 'country', 'alcohol_content'] as const)
     if ((kept[field] ?? null) === null && (other[field] ?? null) !== null) Object.assign(patch, { [field]: other[field] });

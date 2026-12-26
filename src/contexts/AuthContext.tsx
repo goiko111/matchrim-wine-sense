@@ -106,8 +106,14 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         let errorMessage = error.message;
         
         // Translate common error messages to Spanish
-        const raw = error.message.toLowerCase();
-        if (raw.includes('already registered')) {
+        const raw = error.message.toLowerCase(), wait = raw.match(/after (\d+) seconds?/), short = raw.match(/at least (\d+) characters?/);
+        if (native198 && wait) {
+          errorMessage = `Espera ${wait[1]} segundos y vuelve a intentarlo.`;
+        } else if (native198 && short) {
+          errorMessage = `La contraseña debe tener al menos ${short[1]} caracteres.`;
+        } else if (native198 && raw.includes('password should contain')) {
+          errorMessage = 'La contraseña es demasiado sencilla. Mezcla letras y números.';
+        } else if (raw.includes('already registered')) {
           errorMessage = 'Este email ya está registrado. Intenta iniciar sesión o usa otro email.';
         } else if (raw.includes('invalid email') || (raw.includes('email') && raw.includes('invalid'))) {
           errorMessage = 'El formato del email no es válido.';
@@ -213,7 +219,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         // that must be renewed kept trying for more than a minute). The phone then forgets it; the server's copy ends on its own.
         const closed = !offline198() && await Promise.race([supabase.auth.signOut().then(({ error }) => !error, () => false),
           new Promise<boolean>(done => window.setTimeout(() => done(false), 10_000))]);
-        if (closed) { toast({ title: 'Sesión cerrada', description: 'Has cerrado sesión exitosamente.' }); return true; }
+        if (closed) { flushSync(() => settle198('SIGNED_OUT', null)); toast({ title: 'Sesión cerrada', description: 'Has cerrado sesión exitosamente.' }); return true; }
         forgetSession198(sessionKey198(import.meta.env.VITE_SUPABASE_URL));
         flushSync(() => settle198('SIGNED_OUT', null)); // said once the account has changed: the notices of the one that leaves are cleared then
         toast({ title: 'Sesión cerrada', description: 'La hemos cerrado en este iPhone.' });

@@ -1,3 +1,4 @@
+import { newId201 } from './newId201';
 import type { RestaurantRow91, RestaurantPair91 } from '../../supabase/functions/_shared/matchrim-restaurant91';
 
 export type MenuKind91 = 'food' | 'wine';
@@ -25,7 +26,7 @@ export type RestaurantSession91 = {
 export const RESTAURANT_SESSION_MAX_PAGES = 100;
 export const RESTAURANT_SESSION_MAX_FILES = 20;
 export const createRestaurantSession91 = (): RestaurantSession91 => ({
-  version: 1, id: crypto.randomUUID(), restaurant: '', revision: 0,
+  version: 1, id: newId201(), restaurant: '', revision: 0,
   documents: [], pages: [], rows: [], pairs: [], pairWarnings: [],
 });
 const invalidate = (state: RestaurantSession91): RestaurantSession91 => ({
@@ -241,7 +242,7 @@ export const completeRestaurantPage91 = (
   const usedIds = new Set([...retained, ...(state.removed198 ?? [])].flatMap(row => [row.id, ...restaurantRowOrigins91(row).map(origin => origin.row.id)]));
   for (const [ordinal, row] of rows.entries()) {
     if (skip198.has(ordinal)) continue;
-    const reading = restaurantRowForRequest91({ ...row, id: usedIds.has(row.id) ? `${row.id}-${crypto.randomUUID()}` : row.id });
+    const reading = restaurantRowForRequest91({ ...row, id: usedIds.has(row.id) ? `${row.id}-${newId201()}` : row.id });
     usedIds.add(reading.id);
     const mentionedNames = rows.filter(item => fold(item.sourceText) === fold(row.sourceText)).map(item => item.name);
     const origin = { pageId, row: reading, mentionedNames, ordinal }, corrected = found198.get(ordinal);

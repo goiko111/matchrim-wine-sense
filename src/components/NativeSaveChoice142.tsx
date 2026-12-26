@@ -1,3 +1,4 @@
+import { newId201 } from '@/utils/newId201';
 import { rememberKind195 } from '@/utils/typeLeaning195';
 import { readOwnWinePhoto133, saveOwnWinePhoto133 } from '@/utils/ownWinePhoto133';
 import { sameSaved196, yearOf196 } from '@/utils/sameSaved196';
@@ -5,7 +6,9 @@ import { ratedWinesChanged168 } from '@/hooks/useRatedWines157';
 import { readSoon200, saveOnRow200, teachFromRating200, tellTaught200 } from '@/services/teach200';
 import { flavour200, rated200, type Rated200 } from '@/utils/teach200';
 import { apart191 } from '@/utils/twinWines191';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { toast } from 'sonner';
+import { localAccount198 } from '@/utils/matchrimLocalOwner';
 import { NativeWineNote139 } from '@/components/NativeWineNote139';
 import { useNavigate } from 'react-router-dom';
 import { Capacitor } from '@capacitor/core';
@@ -31,7 +34,13 @@ const already196 = ({ status, quantity }: { status: Place; quantity: number | nu
 export type SaveResult196 = { ok: boolean; id?: string; already?: { status: Place; quantity: number | null } };
 /** Saves a wine known from Winerim's store to the person's wines. Stores no flavour data by itself: a rating asks for it afterwards (200).
  *  `rowId`: the entry just saved from the same sheet, when the person changes the answer. */
-export const saveStoreWine196 = async (userId: string, wine: QuickSaveWine141, place: Place, rating: 'love' | 'ok' | 'not_for_me' | null = null, rowId?: string): Promise<SaveResult196> => {
+const line201 = new Map<string, Promise<unknown>>();
+export const saveStoreWine196 = (userId: string, wine: QuickSaveWine141, place: Place, rating: 'love' | 'ok' | 'not_for_me' | null = null, rowId?: string, newId?: string): Promise<SaveResult196> => {
+  if (!Capacitor.isNativePlatform()) return saveNow201(userId, wine, place, rating, rowId);
+  const key = `${userId}|${wine.name.slice(0, 200)}`, before = line201.get(key), go = () => saveNow201(userId, wine, place, rating, rowId, newId);
+  const mine = before ? new Promise<void>(done => { const late = setTimeout(done, 12_000); void before.catch(() => undefined).then(() => { clearTimeout(late); done(); }); }).then(go) : go();
+  line201.set(key, mine); void mine.catch(() => undefined).then(() => { if (line201.get(key) === mine) line201.delete(key); }); return mine; };
+const saveNow201 = async (userId: string, wine: QuickSaveWine141, place: Place, rating: 'love' | 'ok' | 'not_for_me' | null = null, rowId?: string, newId?: string): Promise<SaveResult196> => {
   rememberKind195(wine, wine.type);
   const vintage = yearOf196(wine.vintage);
   // 145: the same wine was saved twice (once «Por probar» from the scan, again «Probado» from Home's thumb). A wine
@@ -44,6 +53,9 @@ export const saveStoreWine196 = async (userId: string, wine: QuickSaveWine141, p
   const had = (rowId ? (mine ?? []).find(row => row.id === rowId) : null) ?? sameSaved196((mine ?? []).filter(row => !native || !apart191({ place_details: { wine_type: wine.type } }, row)), wine, rating);
   // 157: the wine keeps the photo the person took (only where Winerim has none); 196: never in the place of one it has.
   const keepPhoto = (id: string) => { if (wine.labelPhoto && !wine.photo) void readOwnWinePhoto133(id).then(own => own ? false : saveOwnWinePhoto133(id, wine.labelPhoto)); };
+  // 201: the same sheet, corrected after an answer that was lost.
+  const said201 = { name: wine.name.slice(0, 200), producer: wine.producer?.slice(0, 160) || null, vintage };
+  if (native && newId && had?.id === newId && (had.vintage ?? null) !== vintage) { const { error } = await supabase.from('user_wines').update({ ...said201, status: place, quantity: place === 'collection' ? 1 : null, ...(rating ? { rating } : {}) }).eq('id', newId).eq('user_id', userId); return { ok: !error, id: newId }; }
   if (had) {
     // 146 (owner's decision): a wine can be tasted and at home at once. «Probados» is every wine with a rating and
     // «En bodega» every wine kept at home, so a bottle at home that is rated keeps its place and takes the rating;
@@ -70,12 +82,14 @@ export const saveStoreWine196 = async (userId: string, wine: QuickSaveWine141, p
     if (!error && rating) ratedWinesChanged168();
     return { ok: !error, id: had.id };
   }
-  const { data: added, error } = await supabase.from('user_wines').insert([{ user_id: userId, name: wine.name.slice(0, 200), producer: wine.producer?.slice(0, 160) || null, vintage,
+  let { data: added, error } = await supabase.from('user_wines').insert([{ ...(native && newId ? { id: newId } : {}), user_id: userId, name: wine.name.slice(0, 200), producer: wine.producer?.slice(0, 160) || null, vintage,
     region: wine.region || null, country: wine.country || null, grape_varieties: wine.grapes?.length ? wine.grapes.slice(0, 12) : null,
     image_url: wine.photo && /^https:\/\/app\.winerim\.com\//.test(wine.photo) ? wine.photo : null, status: place, quantity: place === 'collection' ? 1 : null, rating,
     matchrim_affinity: null, sensory_attributes: null, use_for_profile_training: false,
-    place_details: { ...(wine.source === 'label' ? { source: 'label_only' } : { source: 'winerim_store', store_id: wine.storeId ?? null, store_slug: wine.storeSlug ?? null, ...(wine.type ? { wine_type: wine.type.slice(0, 40) } : {}) }),
+    ...(wine.seen201 ? { consumption_place: wine.seen201.place, consumption_place_type: 'restaurant', price: wine.seen201.price } : {}),
+    place_details: { ...wine.seen201?.details, ...(wine.source === 'label' ? { source: 'label_only' } : { source: 'winerim_store', store_id: wine.storeId ?? null, store_slug: wine.storeSlug ?? null, ...(wine.type ? { wine_type: wine.type.slice(0, 40) } : {}) }),
       ...(rating && Capacitor.isNativePlatform() ? { matchrim_rating_at: new Date().toISOString() } : {}) } as Json }]).select('id');
+  if (native && newId && error?.code === '23505') ({ data: added, error } = await supabase.from('user_wines').update({ ...said201, status: place, quantity: place === 'collection' ? 1 : null, rating }).eq('id', newId).eq('user_id', userId).select('id'));
   const id = added?.[0]?.id;
   if (!error && id) keepPhoto(id);
   if (!error && rating) { ratedWinesChanged168(); if (id) void teachFromRating200(userId, id, 'first'); }
@@ -106,14 +120,16 @@ export const NativeSaveChoice142 = ({ wine, onWishlist, onSaved }: { wine: Quick
   // 144: the first choice was filled in wine red and read as already selected; the three are now equal, and the one tapped shows the wait.
   const [note192, setNote192] = useState<{ id: string; note: string | null } | 'loading' | 'error' | null>(null);
   const openNote192 = async () => { if (!user) return; setNote192('loading'); setNote192(await savedWineId192(user.id, wine, row196.current).catch(() => null) ?? 'error'); };
-  const row196 = useRef<string | undefined>(undefined);
+  const row196 = useRef<string | undefined>(undefined), new201 = useRef(wine.source === 'label' ? newId201() : undefined), here201 = useRef(true);
+  useEffect(() => { here201.current = true; return () => { here201.current = false; }; }, []);
   const [busy144, setBusy144] = useState<Place | null>(null);
   const save = async (place: Place, rating: 'love' | 'ok' | 'not_for_me' | null = null) => {
     // 160: the choice (place and rating) waits for the session instead of being lost on the way to the old form.
     if (!user) { stashPendingSave160(wine, place, rating); navigate(buildAuthRedirectPath(place === 'collection' ? '/my-wines' : `/my-wines/${place}`)); return; }
     setBusy144(place); setState({ phase: 'saving' });
-    const { ok, id, already } = await saveStoreWine196(user.id, wine, place, rating, row196.current).catch((): SaveResult196 => ({ ok: false }));
+    const { ok, id, already } = await saveStoreWine196(user.id, wine, place, rating, row196.current, new201.current).catch((): SaveResult196 => ({ ok: false }));
     if (ok) row196.current = id;
+    if (!ok && !here201.current && Capacitor.isNativePlatform() && localAccount198() === user.id) { toast.error(`No se ha guardado «${wine.name}». Comprueba la conexión y búscalo otra vez.`); return; }
     setState(ok ? { phase: 'saved', place, already } : { phase: 'error' });
     if (ok) onSaved?.(place);
   };

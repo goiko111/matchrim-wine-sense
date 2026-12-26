@@ -1,0 +1,39 @@
+// 201: guardar una sola vez, y la hora del teléfono. node --import tsx scripts/check-matchrim-guardar201.ts
+import assert from 'node:assert/strict'; import { readFileSync } from 'node:fs';
+let count = 0, bad = 0; const same = (name: string, got: unknown, want: unknown) => { count += 1; try { assert.deepEqual(got, want); } catch { bad += 1; console.error(`FALLA ${name}: ${JSON.stringify(got)}`); } };
+const file = (path: string) => readFileSync(new URL(`../src/${path}`, import.meta.url), 'utf8'), g = globalThis as unknown as Record<string, unknown>;
+const box = () => { const kept = new Map<string, string>(); return { getItem: (key: string) => kept.get(key) ?? null, setItem: (key: string, value: string) => { kept.set(key, String(value)); }, removeItem: (key: string) => { kept.delete(key); }, clear: () => kept.clear() }; };
+const local = box(), session = box(); Object.defineProperty(g, 'localStorage', { value: local, configurable: true }); Object.defineProperty(g, 'sessionStorage', { value: session, configurable: true });
+const main = async () => {
+  const { newId201 } = await import('../src/utils/newId201'), V4 = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/, whole = globalThis.crypto;
+  Object.defineProperty(g, 'crypto', { value: { getRandomValues: (list: Uint8Array) => whole.getRandomValues(list) }, configurable: true });
+  const ids = Array.from({ length: 200 }, newId201); same('un identificador válido también sin randomUUID (iOS 15.0 a 15.3)', [ids.every(id => V4.test(id)), new Set(ids).size], [true, 200]);
+  Object.defineProperty(g, 'crypto', { value: whole, configurable: true });
+  same('nadie llama a randomUUID sin mirar antes si existe', ['pages/MyWines.tsx', 'pages/Restaurant.tsx', 'utils/restaurantSession91.ts', 'components/ImportWines199.tsx', 'components/NativeSaveChoice142.tsx'].filter(path => file(path).includes('randomUUID')), []);
+
+  const { stashPendingSave160, peekPendingSave160, pendingLine196, savedLine201, settlePendingSave160 } = await import('../src/utils/pendingSave160');
+  const wine = (name: string) => ({ name, producer: 'Casa', vintage: 2019 });
+  stashPendingSave160(wine('Uno'), 'tasted', 'love'); stashPendingSave160(wine('Dos'), 'wishlist', null); stashPendingSave160(wine('Dos'), 'collection', null);
+  same('elegidos sin cuenta: se guardan los dos, el repetido una vez y con lo último dicho', [peekPendingSave160()?.wine.name, JSON.parse(session.getItem('matchrim.pending_save160')!).map((item: { wine: { name: string }; place: string }) => `${item.wine.name}:${item.place}`)], ['Dos', ['Dos:collection', 'Uno:tasted']]);
+  let during: unknown = null; const cut = await settlePendingSave160('u1', async () => { during = JSON.parse(local.getItem('matchrim.pending_retry196')!).length; return false; });
+  same('mientras no conste guardado, sigue en el teléfono', [during, cut, pendingLine196('u1'), session.getItem('matchrim.pending_save160')], [2, null, '2 vinos aún no se han guardado. Lo volveremos a intentar al abrir Mis vinos.', null]);
+  same('y solo es de esa persona', [pendingLine196('u2'), await settlePendingSave160('u2', async () => true)], [null, null]);
+  const half = await settlePendingSave160('u1', async (_user, item) => item.wine.name === 'Uno'); same('uno llega y otro no: se dice de cada uno', [half && savedLine201(half), pendingLine196('u1')], ['«Uno» guardado en tus vinos', '«Dos» aún no se ha guardado. Lo volveremos a intentar al abrir Mis vinos.']);
+  stashPendingSave160(wine('Tres'), 'wishlist', null); const all = await settlePendingSave160('u1', async () => true); same('guardados los dos, ya no queda nada', [all && savedLine201(all), pendingLine196('u1'), local.getItem('matchrim.pending_retry196')], ['«Tres» y 1 vino más guardados en tus vinos', null, null]);
+  for (let turn = 0; turn < 14; turn += 1) stashPendingSave160(wine(`Vino ${turn}`), 'wishlist', null); same('como mucho diez', JSON.parse(session.getItem('matchrim.pending_save160')!).length, 10); await settlePendingSave160('u1', async () => true);
+
+  // La hora: el servidor dice cuándo acaba la sesión con SU reloj.
+  const { soon198, sameUser198 } = await import('../src/utils/keptSession198'), KEY = 'sb-prueba-auth-token', now = () => Math.floor(Date.now() / 1000), put = (left: number) => local.setItem(KEY, JSON.stringify({ access_token: 'a', refresh_token: 'r', expires_in: 3600, expires_at: now() + left, user: { id: 'u1' } })), left = () => JSON.parse(local.getItem(KEY)!).expires_at;
+  put(3600); await soon198(async () => 1, 0, KEY)(); same('una sesión recién dada se queda como está', left() - now() > 3590, true);
+  put(3600 + 7200); await soon198(async () => 1, 0, KEY)(); same('si le queda más de lo que dura, se dio con otra hora: se renueva', left(), 1);
+  const me = { id: 'u1', updated_at: '1', user_metadata: { a: 1 } }; same('una renovación no es otra persona, y otra cuenta sí', [sameUser198(me as never, { ...me, updated_at: '2' } as never), sameUser198(me as never, { ...me, id: 'u2' } as never)], [true, false]);
+  same('la duración se cuenta con el reloj del teléfono al entrar, al registrarse y al renovar', [/\(\?:token\|signup\|verify\)/.test(file('utils/keptSession198.ts')), /expires_at: Math\.floor\(Date\.now\(\) \/ 1000\) \+ given\.expires_in/.test(file('utils/keptSession198.ts'))], [true, true]);
+
+  const cellar = file('pages/MyWines.tsx'), choice = file('components/NativeSaveChoice142.tsx'), menu = file('components/wine-import/WineMenuScanner.tsx'), dish = file('components/wine-import/FoodPairingScanner.tsx');
+  same('el formulario guarda con un identificador propio y, si ya estaba, corrige esa misma fila', [/\.\.\.\(isNative \? \{ id: mine201 \} : \{\}\)/.test(cellar), /error\?\.code === '23505'/.test(cellar), /if \(sending201\.current === mine201\) return;/.test(cellar)], [true, true, true]);
+  same('los guardados del mismo vino van en fila', /line201\.get\(key\)/.test(choice), true);
+  same('la carta y el plato miran primero si ya está, y sin conexión lo dicen', [menu, dish].map(text => [/Todavía no se ha guardado: no hay conexión/.test(text), /if \(isNative && !(?:saved|existingId)\)/.test(text)]), [[true, true], [true, true]]);
+  same('en el restaurante quedan los tres botones, con el sitio y el precio', [/\{!Capacitor\.isNativePlatform\(\) && <Button\s+onClick=\{\(\) => saveWinerimWineToMyWines/.test(file('pages/UseMatchrim.tsx')), /seen201=\{\{ place/.test(file('pages/UseMatchrim.tsx')), /consumption_place: wine\.seen201\.place/.test(choice)], [true, true, true]);
+  same('un toque en el aviso no llega a lo de debajo', /\[data-sonner-toast\] \{ pointer-events: auto; \}/.test(file('index.css')) && /stopPropagation/.test(file('components/AccountNotifications.tsx')), true);
+  if (bad) process.exit(1); console.log(`check-matchrim-guardar201: ${count} comprobaciones`); };
+void main();

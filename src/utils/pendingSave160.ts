@@ -8,41 +8,36 @@ export type PendingPlace160 = 'wishlist' | 'tasted' | 'collection';
 export type PendingRating160 = 'love' | 'ok' | 'not_for_me' | null;
 export type PendingSave160 = { wine: QuickSaveWine141; place: PendingPlace160; rating: PendingRating160; at: number;
   /** 196: whose it is, once a first try to save it failed. */
-  owner?: string };
-const KEY160 = 'matchrim.pending_save160';
-let memory160: PendingSave160 | null = null;
-// 196: a choice made signed out waits thirty minutes in this session; one that already has an owner and could not be
-// saved waits a week on the phone, only for that person.
-const KEY196 = 'matchrim.pending_retry196', WAIT = 30 * 60_000, RETRY = 7 * 24 * 3600_000;
+  owner?: string;
+  /** 201: how many others were saved with it. */
+  more?: number };
+export const savedLine201 = ({ wine, more }: PendingSave160) => more ? `«${wine.name}» y ${more} ${more === 1 ? 'vino' : 'vinos'} más guardados en tus vinos` : `«${wine.name}» guardado en tus vinos`;
+const KEY160 = 'matchrim.pending_save160', KEY196 = 'matchrim.pending_retry196', WAIT = 30 * 60_000, RETRY = 7 * 24 * 3600_000, MOST = 10;
 const fresh = (item: PendingSave160 | null) => item && typeof item.at === 'number' && Date.now() - item.at < (item.owner ? RETRY : WAIT) && typeof item.wine?.name === 'string' && item.wine.name.trim() ? item : null;
-const read = (store: Storage | undefined, key: string): PendingSave160 | null => { try { const raw = store?.getItem(key); return raw ? fresh(JSON.parse(raw) as PendingSave160) : null; } catch { return null; } };
-const keep = (item: PendingSave160) => { memory160 = item;
-  // The label photo stays in memory only: it is large and never leaves the phone.
-  try { (item.owner ? localStorage : sessionStorage).setItem(item.owner ? KEY196 : KEY160, JSON.stringify({ ...item, wine: { ...item.wine, labelPhoto: null } })); } catch { /* memory is enough */ } };
-/** The one chosen signed out first; if there is none, the one this person is still waiting for. */
-const waiting = (userId: string): PendingSave160 | null => { const now = peekPendingSave160(); if (now) return now;
-  const later = fresh(memory160)?.owner ? memory160 : read(globalThis.localStorage, KEY196); return later?.owner === userId ? later : null; };
-/** 196: what to say when the wine is still waiting after a try. */
-export const pendingLine196 = (userId: string): string | null => { const item = waiting(userId); return item?.owner ? `«${item.wine.name}» aún no se ha guardado. Lo volveremos a intentar al abrir Mis vinos.` : null; };
-
-export const stashPendingSave160 = (wine: QuickSaveWine141, place: PendingPlace160, rating: PendingRating160) => {
-  keep({ wine, place, rating, at: Date.now() });
-};
-export const peekPendingSave160 = (): PendingSave160 | null => { const now = fresh(memory160); if (now && !now.owner) return now;
-  return read(globalThis.sessionStorage, KEY160); };
-const forget = (item: PendingSave160) => { if (memory160 === item || !item.owner || memory160?.owner) memory160 = null;
-  try { if (item.owner) localStorage.removeItem(KEY196); else sessionStorage.removeItem(KEY160); } catch { /* nothing kept */ } };
+const same = (a: PendingSave160, b: PendingSave160) => [a.wine.name, a.wine.producer ?? '', a.wine.vintage ?? '', a.owner ?? ''].join('|') === [b.wine.name, b.wine.producer ?? '', b.wine.vintage ?? '', b.owner ?? ''].join('|');
+let memory160: PendingSave160[] = [];
+// The one of the 160 and the 196 was a single wine: it is read as a list of one.
+const read = (store: Storage | undefined, key: string): PendingSave160[] => { try { const raw = JSON.parse(store?.getItem(key) ?? '[]') as PendingSave160 | PendingSave160[]; return ([] as PendingSave160[]).concat(raw).flatMap(item => fresh(item) ?? []); } catch { return []; } };
+const all = () => [...memory160.flatMap(item => fresh(item) ?? []), ...read(globalThis.sessionStorage, KEY160), ...read(globalThis.localStorage, KEY196)].filter((item, index, list) => list.findIndex(other => same(other, item)) === index);
+const write = (list: PendingSave160[]) => { memory160 = list; const bare = (items: PendingSave160[]) => JSON.stringify(items.map(item => ({ ...item, wine: { ...item.wine, labelPhoto: null } })));
+  for (const [store, key, items] of [[globalThis.sessionStorage, KEY160, list.filter(item => !item.owner)], [globalThis.localStorage, KEY196, list.filter(item => item.owner)]] as const) try { if (items.length) store.setItem(key, bare(items)); else store.removeItem(key); } catch { /* memory is enough */ } };
+const keep = (item: PendingSave160) => write([item, ...all().filter(other => !same(other, item))].slice(0, MOST));
+const drop = (item: PendingSave160) => write(all().filter(other => !same(other, item)));
+const waiting = (userId: string) => all().filter(item => !item.owner || item.owner === userId).reverse().sort((a, b) => a.at - b.at);
+export const pendingLine196 = (userId: string): string | null => { const items = waiting(userId).filter(item => item.owner); return !items.length ? null : items.length === 1 ? `«${items[0].wine.name}» aún no se ha guardado. Lo volveremos a intentar al abrir Mis vinos.` : `${items.length} vinos aún no se han guardado. Lo volveremos a intentar al abrir Mis vinos.`; };
+export const stashPendingSave160 = (wine: QuickSaveWine141, place: PendingPlace160, rating: PendingRating160) => { keep({ wine, place, rating, at: Date.now() }); };
+export const peekPendingSave160 = (): PendingSave160 | null => all().filter(item => !item.owner).sort((a, b) => b.at - a.at)[0] ?? null;
 
 let running160: Promise<PendingSave160 | null> | null = null;
-/** Saves the waiting wine once for the person now signed in; every caller awaits the same save. Resolves to what was saved, or null. */
 export const settlePendingSave160 = (userId: string | null | undefined, save: (userId: string, item: PendingSave160) => Promise<boolean>): Promise<PendingSave160 | null> => {
   if (!userId) return Promise.resolve(null);
   if (running160) return running160;
-  const item = waiting(userId);
-  if (!item) return Promise.resolve(null);
-  forget(item);
-  // 196: if it cannot be saved it waits for the next try (the wine and its rating were dropped without a word).
-  const back = () => { keep({ ...item, owner: userId, at: item.owner ? item.at : Date.now() }); return null; };
-  running160 = save(userId, item).then(ok => ok ? item : back(), back).finally(() => { running160 = null; });
+  const items = waiting(userId);
+  if (!items.length) return Promise.resolve(null);
+  // From now on they are this person's, and wait on the phone until it is known that they are saved.
+  const mine = items.map(item => { const own = { ...item, owner: userId, at: item.owner ? item.at : Date.now() }; drop(item); keep(own); return own; });
+  running160 = (async () => { let last: PendingSave160 | null = null;
+    let more = 0; for (const item of mine) { if (await save(userId, item).catch(() => false)) { drop(item); if (last) more += 1; last = { ...item, more }; } }
+    return last; })().finally(() => { running160 = null; });
   return running160;
 };

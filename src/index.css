@@ -1134,3 +1134,5 @@ html.matchrim-accessibility-text .matchrim-restaurant-main .p-6 { padding: 12px;
   html.matchrim-native-platform [data-testid="airim-consumer-context"] { display: none; }
   html.matchrim-native-platform [data-testid="native-airim-chat99"] textarea { min-height: 44px; height: 44px; }
 }
+
+html.matchrim-native-platform [data-sonner-toaster].matchrim-notices [data-sonner-toast] { pointer-events: auto; }

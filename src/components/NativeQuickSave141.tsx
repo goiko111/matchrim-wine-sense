@@ -11,6 +11,8 @@ export interface QuickSaveWine141 { name: string; producer?: string | null; vint
   country?: string | null; grapes?: string[]; photo?: string | null; type?: string | null; storeId?: number | null; storeSlug?: string | null;
   /** 156: a wine Winerim does not have, kept with what its label says. */
   source?: 'label';
+  /** 201: where it is being seen («Usar en restaurante»): the place, what it costs there and which menu it is of. */
+  seen201?: { place: string | null; price: number | null; details: { [key: string]: string | number | null } };
   /** 157: the picture the person took of the label; kept on this iPhone only as the wine's thumbnail (ownWinePhoto133). */
   labelPhoto?: string | null }
 

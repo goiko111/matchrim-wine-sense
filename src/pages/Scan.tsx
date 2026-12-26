@@ -1,3 +1,4 @@
+import { localAccount198 } from '@/utils/matchrimLocalOwner';
 import AppNav from "@/components/AppNav";
 import MobileBottomNav from "@/components/MobileBottomNav";
 import { NativeScanHub99 } from "@/components/NativeScanHub99";
@@ -82,7 +83,7 @@ const Scan = () => {
 
   const handleExtractComplete: LabelSaveCallback = async (wine, context) => {
     const generation = saveLifetime.current.generation;
-    const isCurrent = () => saveLifetime.current.active
+    const isCurrent = () => isNative ? context.isCurrent() && localAccount198() === user?.id : saveLifetime.current.active
       && saveLifetime.current.generation === generation && context.isCurrent();
     if (!isCurrent()) return { status: "obsolete" };
     if (!user) {

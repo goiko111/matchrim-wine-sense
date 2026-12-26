@@ -1,3 +1,8 @@
+import { sameSaved196 } from '@/utils/sameSaved196';
+import { readSoon200 } from '@/services/teach200';
+import { localAccount198 } from '@/utils/matchrimLocalOwner';
+import { apart191 } from '@/utils/twinWines191';
+import { offline198 } from '@/utils/keptSession198';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { optionalScanNumber, normalizeScanSensoryValue } from '../../../supabase/functions/_shared/matchrim-scan-values';
 import { useLocation, useNavigate } from "react-router-dom";
@@ -1787,7 +1792,8 @@ const WineMenuScannerSession = ({
     }
 
     const saveKey = `${favorite ? 'favorite' : status}-${wine.nombre}-${index}`;
-    if (savingRef.current || unconfirmedRef.current.has(index) || identityHoldsRef.current.has(index) || savedWineKeys.has(saveKey)) return;
+    if (isNative && offline198()) { toast.error('Todavía no se ha guardado: no hay conexión. Prueba otra vez en un momento.'); return; }
+    if (savingRef.current || !isNative && unconfirmedRef.current.has(index) || identityHoldsRef.current.has(index) || savedWineKeys.has(saveKey)) return;
     const ownerId = user.id;
     const generation = saveLifetime.current.generation;
     const isCurrent = () => saveLifetime.current.active && saveLifetime.current.generation === generation
@@ -1795,7 +1801,7 @@ const WineMenuScannerSession = ({
     const markUnconfirmed = () => {
       unconfirmedRef.current.add(index);
       setUnconfirmedWineIndexes(new Set(unconfirmedRef.current));
-      toast.warning('Guardado sin confirmar. Revisa Bodega antes de repetirlo.');
+      toast.warning(isNative ? 'No sabemos si se ha guardado. Toca otra vez y lo comprobamos.' : 'Guardado sin confirmar. Revisa Bodega antes de repetirlo.');
     };
     savingRef.current = true;
     const identity = menuCardIdentity(wine);
@@ -1847,6 +1853,15 @@ const WineMenuScannerSession = ({
         setIdentityHoldIndexes(new Set(identityHoldsRef.current));
         return;
       }
+      if (isNative && !saved) { // 201: the list opened again does not remember what was saved from it
+        const { data: mine, error: unread } = await readSoon200(() => supabase.from('user_wines').select('id,producer,vintage,status,rating,quantity,is_favorite,sensory_attributes,place_details,grape_varieties').eq('user_id', ownerId).eq('name', draftPayload.name).limit(200).retry(false));
+        if (!isCurrent()) return;
+        if (unread) { toast.error('Todavía no se ha guardado: no hay conexión. Prueba otra vez en un momento.'); return; }
+        const had = sameSaved196((mine ?? []).filter(row => !apart191({ place_details: { wine_type: wine.tipo } }, row)), draftPayload);
+        if (had) { const change = { ...(status === 'tasted' && had.status === 'wishlist' ? { status: 'tasted' as const } : {}), ...(favorite && !had.is_favorite ? { is_favorite: true } : {}) };
+          if (Object.keys(change).length) { const { error: failed } = await supabase.from('user_wines').update(change).eq('id', had.id).eq('user_id', ownerId); if (!isCurrent()) return; if (failed) { toast.error('No se ha podido guardar. Toca otra vez.'); return; } }
+          unconfirmedRef.current.delete(index); setUnconfirmedWineIndexes(new Set(unconfirmedRef.current)); setSavedWineKeys(keys => new Set(keys).add(saveKey).add(`wishlist-${wine.nombre}-${index}`));
+          toast.info(Object.keys(change).length ? `${draftPayload.name}: guardado` : 'Ya lo tenías en Mis vinos'); return; } }
       const changes = saved ? menuIntentChanges(saved, status, favorite) : null;
       if (saved && Object.keys(changes).length === 0) {
         setSavedWineKeys((keys) => new Set(keys).add(saveKey));
@@ -1858,7 +1873,7 @@ const WineMenuScannerSession = ({
         : supabase.from("user_wines").insert(draftPayload);
       const { data, error } = await query
         .select('id, user_id, name, producer, vintage, region, country, status, is_favorite, rating, price, place_details, sensory_attributes, matchrim_affinity, use_for_profile_training').single();
-      if (!isCurrent()) return;
+      if (!isCurrent()) { if (isNative && error && localAccount198() === ownerId) toast.error(`No sabemos si se ha guardado «${wine.nombre}». Míralo en Mis vinos.`); return; }
       if (error) {
         if (labelInsertErrorResult(error).status === 'rejected') toast.error('No se pudo guardar el vino');
         else markUnconfirmed();
@@ -1893,7 +1908,7 @@ const WineMenuScannerSession = ({
           : `${payload.name} guardado en ${isNative ? 'Probados' : 'Ya Probados'}. Puntúalo para afinar tu Matchrim`
       );
     } catch (error) {
-      if (!isCurrent()) return;
+      if (!isCurrent()) { if (isNative && localAccount198() === ownerId) toast.error(`No sabemos si se ha guardado «${wine.nombre}». Míralo en Mis vinos.`); return; }
       console.error("Error saving scanned wine:", error);
       markUnconfirmed();
     } finally {
@@ -2337,7 +2352,7 @@ const WineMenuScannerSession = ({
                         </p>}
 
                         {unconfirmedWineIndexes.has(index) && (
-                          <p role="status" className="mt-4 text-sm text-amber-900">Guardado sin confirmar. Revisa Bodega antes de repetirlo.</p>
+                          <p role="status" className="mt-4 text-sm text-amber-900">{isNative ? 'No sabemos si se ha guardado. Toca otra vez y lo comprobamos.' : 'Guardado sin confirmar. Revisa Bodega antes de repetirlo.'}</p>
                         )}
                         {identityHoldIndexes.has(index) && (
                           <p role="status" className="mt-4 text-sm text-amber-900">Identidad editada; el guardado anterior no se modifica. Revisa la identificación en Bodega.</p>
@@ -2346,7 +2361,7 @@ const WineMenuScannerSession = ({
 			                  <div className={isNative ? 'mt-[16px] grid min-w-0 grid-cols-1 gap-[8px] [&>button]:h-auto [&>button]:min-h-[44px] [&>button]:min-w-0 [&>button]:whitespace-normal [&>button]:px-[12px] [&>button]:py-[10px] [&>button_svg]:shrink-0' : "mt-4 grid min-w-0 grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-5 [&>button]:h-auto [&>button]:min-h-11 [&>button]:whitespace-normal [&>button]:py-2 [&>button_svg]:shrink-0"}>
 		                    <Button
 		                      onClick={() => saveWineToWishlist(wine, index)}
-		                      disabled={isNative && isLiteralWineStyle95(wine) || Boolean(savingWineKey) || unconfirmedWineIndexes.has(index) || identityHoldIndexes.has(index) || savedWineKeys.has(wishlistSaveKey)}
+		                      disabled={isNative && isLiteralWineStyle95(wine) || Boolean(savingWineKey) || !isNative && unconfirmedWineIndexes.has(index) || identityHoldIndexes.has(index) || savedWineKeys.has(wishlistSaveKey)}
 		                      variant="outline"
 		                      className="gap-2"
 		                    >
@@ -2361,7 +2376,7 @@ const WineMenuScannerSession = ({
 		                    </Button>
 			                    <Button
 			                      onClick={() => saveWineAsTasted(wine, index)}
-			                      disabled={isNative && isLiteralWineStyle95(wine) || Boolean(savingWineKey) || unconfirmedWineIndexes.has(index) || identityHoldIndexes.has(index) || savedWineKeys.has(tastedSaveKey)}
+			                      disabled={isNative && isLiteralWineStyle95(wine) || Boolean(savingWineKey) || !isNative && unconfirmedWineIndexes.has(index) || identityHoldIndexes.has(index) || savedWineKeys.has(tastedSaveKey)}
 			                      variant="outline"
 		                      className="gap-2"
 		                    >
@@ -2376,7 +2391,7 @@ const WineMenuScannerSession = ({
 			                    </Button>
 			                    <Button
 			                      onClick={() => saveWineAsFavorite(wine, index)}
-			                      disabled={isNative && isLiteralWineStyle95(wine) || Boolean(savingWineKey) || unconfirmedWineIndexes.has(index) || identityHoldIndexes.has(index) || savedWineKeys.has(favoriteSaveKey)}
+			                      disabled={isNative && isLiteralWineStyle95(wine) || Boolean(savingWineKey) || !isNative && unconfirmedWineIndexes.has(index) || identityHoldIndexes.has(index) || savedWineKeys.has(favoriteSaveKey)}
 			                      variant="outline"
 			                      className="gap-2"
 			                    >
@@ -3297,11 +3312,11 @@ const WineMenuScannerSession = ({
                   const winerim = verdict.kind === 'verified' ? null : { nombre: storeOptionName139(verdict.estimate), productor: verdict.estimate.row.winery };
                   return <div className="my-3 min-w-0" data-testid="native-menu-save140">
                     <Button type="button" variant="outline" className="h-auto min-h-[44px] w-full min-w-0 gap-2 whitespace-normal px-[12px] py-[10px]"
-                      disabled={Boolean(savingWineKey) || unconfirmedWineIndexes.has(selectedPinIndex) || identityHoldIndexes.has(selectedPinIndex) || saved}
+                      disabled={Boolean(savingWineKey) || !isNative && unconfirmedWineIndexes.has(selectedPinIndex) || identityHoldIndexes.has(selectedPinIndex) || saved}
                       onClick={() => void saveScannedWine(selectedPinWine, selectedPinIndex, 'wishlist', false, winerim)}>
                       {saved ? <CheckCircle className="h-4 w-4 shrink-0 text-green-600" /> : savingWineKey === saveKey ? <Loader2 className="h-4 w-4 shrink-0 animate-spin" /> : <BookmarkPlus className="h-4 w-4 shrink-0" />}
                       {saved ? 'Guardado en Por probar' : 'Guardar en Por probar'}</Button>
-                    {unconfirmedWineIndexes.has(selectedPinIndex) && <p role="status" className="mt-2 text-sm text-amber-900">Guardado sin confirmar. Revisa Bodega antes de repetirlo.</p>}
+                    {unconfirmedWineIndexes.has(selectedPinIndex) && <p role="status" className="mt-2 text-sm text-amber-900">{isNative ? 'No sabemos si se ha guardado. Toca otra vez y lo comprobamos.' : 'Guardado sin confirmar. Revisa Bodega antes de repetirlo.'}</p>}
                   </div>;
                 })()}
 	                {!isNative && <div className="matchrim-data-rail mb-4 grid grid-cols-3 gap-3 rounded-lg px-2 py-3 text-center">

@@ -73,8 +73,8 @@ const rescanMatches164 = (
     const details = row.place_details && typeof row.place_details === 'object' && !Array.isArray(row.place_details)
       ? row.place_details as Record<string, unknown> : null;
     // 200: a house may give the same name to its red and its white, and the rating of one was read out over the bottle of the other.
-    const seen200 = colour200(hosted?.wine.type ?? global?.type), said200 = colour200(details?.wine_type);
-    // The library does not say the colour of its sheet: what it found is compared with the one that the saved wine says.
+    const seen200 = colour200(hosted?.wine.type ?? global?.type ?? sheet?.type), said200 = colour200(details?.wine_type);
+    // When neither the store nor the sheet says its colour, what was found is compared with the one that the saved wine says.
     if (seen200 ? (said200 ? said200 !== seen200 : clearlyOther200(seen200, row))
       : clearlyOther200(said200 ?? (winerimRejected198(row) ? null : details?.[COLOUR200]), { sensory_attributes: candidate.sensoryAttributes, grape_varieties: candidate.grapes })) return false;
     const trace = details?.bodega_sensory_evidence;

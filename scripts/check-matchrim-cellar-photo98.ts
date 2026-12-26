@@ -6,7 +6,7 @@ import { safeWineImageUrl98 } from '../src/utils/wineImage98';
 import { winerimRejected198 } from '../src/utils/rejectedSheet198';
 import { identitySignature } from '../src/utils/bodegaAffinity';
 import { canRetryScanProfile } from '../src/utils/scanProfile';
-import { brought200, clearlyOther200, COLOUR200, counted200, keptOut200, onRequest200, ONREQUEST200, settled200 } from '../src/utils/teach200';
+import { brought200, clearlyOther200, COLOUR200, colour200, counted200, keptOut200, onRequest200, ONREQUEST200, settled200 } from '../src/utils/teach200';
 import { confirmsWineMutation } from '../src/utils/matchrimWineMutation';
 
 const source = ts.createSourceFile('MyWines.tsx', readFileSync('src/pages/MyWines.tsx', 'utf8'), ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
@@ -30,7 +30,7 @@ async function exercise(options: Options = {}) {
       ...(options.mismatch ? { image_url: 'https://images.example.test/wrong.png' } : {}) } }; } };
   const supabase = { from(table: string) { assert.equal(table, 'user_wines'); return { update(value: Record<string, unknown>) { events.update = value; return query; } }; } };
   const context = vm.createContext({
-    identitySignature, brought200, counted200, keptOut200, onRequest200, ONREQUEST200, clearlyOther200, COLOUR200, canRetryScanProfile, cellarScore198: () => null, settled200, localAccount198: () => options.current === false ? 'someone-else' : 'qa-owner', notSaved200(_action: unknown, _wine: string, message: string) { events.away = message; }, loadCellarProfile() {}, readOwnWinePhoto133: async () => options.own ? 'data:image/jpeg;base64,/9j/' : null,
+    identitySignature, brought200, counted200, keptOut200, onRequest200, ONREQUEST200, clearlyOther200, COLOUR200, colour200, canRetryScanProfile, cellarScore198: () => null, settled200, localAccount198: () => options.current === false ? 'someone-else' : 'qa-owner', notSaved200(_action: unknown, _wine: string, message: string) { events.away = message; }, loadCellarProfile() {}, readOwnWinePhoto133: async () => options.own ? 'data:image/jpeg;base64,/9j/' : null,
     // 200: what is written goes through one place, on the row as it is (services/teach200, checked in check-matchrim-teach200).
     saveOnRow200: async (_owner: string, row: typeof wine, make: (row: typeof wine) => Record<string, unknown>, columns: string) => { const patch = make(row); return { ...await supabase.from('user_wines').update(patch).select(columns).single(), patch, row }; },
     AbortController, isNative: native, Capacitor: { isNativePlatform: () => native },

@@ -39,6 +39,9 @@ export function restoreNativeScan99(file, source) {
   const routeGuard = '  if (modeParam && !activeMode) {\n    return <Navigate to="/escanear" replace />;\n  }\n\n';
   // 137: the saved toast names the native list ("Por probar"); the web text is the historical one.
   source = source.replaceAll("${isNative ? 'Por probar' : 'Quiero Probar'}", 'Quiero Probar');
+  // 201: on the iPhone the rest of a shelf goes on being saved when the person leaves the screen; the web stops, as before.
+  source = once(source, "import { localAccount198 } from '@/utils/matchrimLocalOwner';\n", '');
+  source = once(source, 'const isCurrent = () => isNative ? context.isCurrent() && localAccount198() === user?.id : saveLifetime.current.active', 'const isCurrent = () => saveLifetime.current.active');
   source = once(source, importAnchor + scanImport, importAnchor);
   source = once(source, routeGuard + scanBranch, routeGuard);
   assert.equal(digest(source), beforeHash,
