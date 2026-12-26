@@ -329,6 +329,7 @@ const MyWinesForOwner = () => {
   const disk198 = useRef<{ at: number; total: number } | null>(null), seenAt198 = useRef<number | null>(null);
   const wineLoadController = useRef<AbortController | null>(null);
   const said201 = useRef(0); // what has been saved on this screen: a list asked for before it does not bring the old one back
+  const reading201 = useRef<AbortController | null>(null), again201 = useRef(false); // saved elsewhere while the list is on its way: it arrives first, and is read once more
   const countLoadController = useRef<AbortController | null>(null);
   const learningLoadController = useRef<AbortController | null>(null);
   const ownerLifetime = useRef({ active: false, generation: 0 });
@@ -369,7 +370,7 @@ const MyWinesForOwner = () => {
     window.addEventListener(UNDONE198, undone); return () => { window.removeEventListener(UNDONE198, undone); window.clearTimeout(timer); }; }, [isNative]); // eslint-disable-line react-hooks/exhaustive-deps -- refs
   const profileAgain200 = useRef<() => void>(() => undefined);
   // 200: what was being saved when they left has ended, and they are back: the list may have been read before it.
-  useEffect(() => { if (!isNative) return; const late = () => reload198.current();
+  useEffect(() => { if (!isNative) return; const late = () => { if (reading201.current) again201.current = true; else reload198.current(); };
     window.addEventListener(LATE200, late); return () => window.removeEventListener(LATE200, late); }, [isNative]);
   useEffect(() => { if (!isNative) return; // 200: a rating found the wine's flavour in Winerim while its sheet was open
     const taught = (event: Event) => { const { id, patch } = (event as CustomEvent<{ id: string; patch: Taught200 }>).detail;
@@ -667,7 +668,7 @@ const MyWinesForOwner = () => {
       // Counts belong to the latest list refresh, even while that list is pending.
       countLoadController.current?.abort();
       const controller = new AbortController();
-      wineLoadController.current = controller;
+      wineLoadController.current = controller; again201.current = false;
       let timedOut = false; const before201 = said201.current;
       const deadline = window.setTimeout(() => { timedOut = true; controller.abort(); }, attempt === 0 ? 10000 : 20000);
       const isCurrent = () => ownerLifetime.current.active && ownerLifetime.current.generation === generation
@@ -687,6 +688,7 @@ const MyWinesForOwner = () => {
       // 141: on iOS the section counts waited for the whole list to arrive before being asked for; they are
       // an independent read, so both now travel together (the list aborted the previous count just above).
       if (isNative) void loadSectionCounts();
+      reading201.current = controller;
 	    try {
       const section199 = () => {
 	      let query = supabase.from("user_wines").select("*").eq("user_id", ownerId);
@@ -716,7 +718,8 @@ const MyWinesForOwner = () => {
       const whole199 = !(isNative && fresh174.length === 1000), same199 = loadedSection134.current === `${ownerId}:${section200}`;
       setWines(now => whole199 || !same199 || now.length <= 1000 ? fresh174 : now); disk198.current = null;
       // 199: the server answers a thousand lines at most. The first ones are on screen already; now, all of them.
-      if (!whole199) { loadedSection134.current = `${ownerId}:${section200}`; fresh174 = (await allRows199<UserWine>((from, to) => section199().order('created_at', { ascending: false }).order('id').range(from, to).abortSignal(controller.signal))).map(normalizeUserWine); if (!isCurrent()) return; setWines(fresh174); }
+      if (!whole199) { loadedSection134.current = `${ownerId}:${section200}`; fresh174 = (await allRows199<UserWine>((from, to) => section199().order('created_at', { ascending: false }).order('id').range(from, to).abortSignal(controller.signal))).map(normalizeUserWine); if (!isCurrent()) return;
+        if (said201.current !== before201) { window.clearTimeout(deadline); void loadWines(attempt); return; } setWines(fresh174); }
       if (isNative) seenAt198.current = Date.now();
       if (isNative) { lastSeenWines174.set(sectionKey174, fresh174); if (lastSeenWines174.size > 12) lastSeenWines174.delete(lastSeenWines174.keys().next().value as string); }
       loadedSection134.current = `${ownerId}:${section200}`;
@@ -729,6 +732,7 @@ const MyWinesForOwner = () => {
     } finally {
         window.clearTimeout(deadline);
 	      if (isCurrent()) setLoading(false);
+        if (reading201.current === controller) { reading201.current = null; if (again201.current && isCurrent()) void loadWines(); }
 	    }
 	  };
 
@@ -1052,8 +1056,8 @@ const MyWinesForOwner = () => {
     return {
       ownerId,
       isCurrent,
-      finish: () => {
-        said201.current += 1;
+      finish: (listed201 = false) => { // listed201: the list was asked for after saving, and already brings the change
+        if (!listed201) said201.current += 1;
         if (!hold) return;
         pendingWineActions.current.delete(wineId);
         if (isCurrent()) setSavingWineActions(new Set(pendingWineActions.current));
@@ -1394,7 +1398,7 @@ const MyWinesForOwner = () => {
   const here201 = () => { const from = window.location.pathname, sheet = document.querySelector('[role=dialog]');
     return () => { const now = document.querySelector('[role=dialog]'); return window.location.pathname === from && (!now || now === sheet); }; };
   const handleRating = async (wineId: string, rating: 'love' | 'ok' | 'not_for_me' | null) => {
-    const action = beginWineAction(wineId);
+    const action = beginWineAction(wineId); let listed201 = false;
     if (!action) return;
     try {
       const onScreen = wines.find(w => w.id === wineId), at = new Date().toISOString(), still201 = here201();
@@ -1498,7 +1502,7 @@ const MyWinesForOwner = () => {
           }
         });
 
-	      await loadWines();
+	      listed201 = true; await loadWines();
 	      if (!action.isCurrent()) return;
 	      await loadLearningWines();
     } catch (error) {
@@ -1507,7 +1511,7 @@ const MyWinesForOwner = () => {
       if (gone201(error, action.isCurrent())) return;
       notSaved200(action, wineId, "No se pudo confirmar la valoración", rating ? `No se pudo confirmar «${RATED200[rating]}»` : undefined);
     } finally {
-      action.finish();
+      action.finish(listed201);
     }
   };
 

@@ -127,7 +127,7 @@ import { openCamera133, openGallery168 } from '@/utils/nativeCamera133';
 import { dropFiles198, keepFiles198, readFiles198 } from '@/utils/keptFiles198';
 import { beforeSaving198, namesIn198, savedSaid198, type Mine198, type Place198 } from '@/utils/beforeSaving198';
 import { offline198 } from '@/utils/keptSession198';
-import { inLine201, tellLate201 } from '@/utils/turn201';
+import { ends201, inLine201, tellLate201, wineLine201 } from '@/utils/turn201';
 import { supabase } from '@/integrations/supabase/client';
 import { readingAge198 } from '@/utils/lastReading198';
 import { LastReadingCard198 } from '@/components/LastReading198';
@@ -1219,7 +1219,8 @@ const MultiWineLabelScannerSession = ({ onExtractComplete }: MultiWineLabelScann
     if (turn) batches201.set(turn, new Promise<void>(done => { ended201 = () => { batches201.delete(turn); done(); }; }));
     const left201 = (sent: boolean) => { const names = batch.wines.filter((_, index) => batch.results[index]?.status !== 'saved').map(wine => wine.nombre), one = names.length === 1;
       return `${sent ? `Puede que no se ${one ? 'haya' : 'hayan'} guardado` : 'No hemos podido guardar'}: ${names.join(', ')}. ${sent ? '' : 'Comprueba la conexión y '}${sent ? 'Míralo' : 'míralo'} en Mis vinos.`; };
-    const send201 = async () => {
+    const ends = (wine: { nombre: string }) => turn ? ends201(wineLine201(turn, wine.nombre)) : 0;
+    const send201 = async () => { const before201 = batch.wines.map(ends);
     if (isNative && user && !isMatchrimFixtureQaEnabled) {
       const stop = new AbortController(), timer = window.setTimeout(() => stop.abort(), 10_000), names = batch.wines.filter((_, index) => batch.results[index]?.status !== 'saved').map(wine => wine.nombre);
       const mine = offline198() ? null : await supabase.from('user_wines').select('id,name,producer,vintage,status,rating').eq('user_id', user.id).filter('name', 'in', namesIn198(names)).limit(500).abortSignal(stop.signal)
@@ -1233,7 +1234,7 @@ const MultiWineLabelScannerSession = ({ onExtractComplete }: MultiWineLabelScann
     }
     // With the screen left, a bottle may have been saved meanwhile from its own sheet: each one is looked for before adding it.
     const one201: LabelSaveCallback = async (wine, context) => { const index = batch.wines.indexOf(wine as typeof batch.wines[number]);
-      if (turn && !isCurrent() && !isMatchrimFixtureQaEnabled) { const taken = new Set(batch.results.flatMap(result => result?.status === 'saved' ? [result.rowId] : []));
+      if (turn && (!isCurrent() || ends(wine) !== before201[index]) && !isMatchrimFixtureQaEnabled) { const taken = new Set(batch.results.flatMap(result => result?.status === 'saved' ? [result.rowId] : []));
         const stop = new AbortController(), timer = window.setTimeout(() => stop.abort(), 10_000);
         const seen = await supabase.from('user_wines').select('id,name,producer,vintage,status,rating').eq('user_id', turn).eq('name', wine.nombre).limit(200).abortSignal(stop.signal)
           .then(({ data, error }) => error ? null : data as Mine198[], () => null); window.clearTimeout(timer);
