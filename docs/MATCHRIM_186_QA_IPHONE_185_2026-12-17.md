@@ -765,7 +765,7 @@ la 200 sin tipo ni uvas conocidas todavía se puede tomar por el de otro color q
 si al juntar dos entradas la red se corta más de un segundo justo al sumar las botellas, quedan las dos y hay que mirarlas, como dice el aviso; con la ficha maestra solo del tinto, la cámara puede enlazar el blanco
 con ella (como en la 199).
 
-### La 201 (26/12): preparada y sin subir hasta que Goiko vea la 200
+### La 201 (subida a TestFlight el 26/12, 21:06)
 
 - **172. Un vino se guarda una sola vez.** Reintentar tras perder la respuesta, tocar dos veces, volver a una carta, un plato o una foto de varias botellas, o salir mientras se
   guarda dejaba el vino repetido. El formulario usa un identificador propio (`pendingSave160.ts`), y todos los sitios que guardan pasan por una misma fila por vino y persona
@@ -782,7 +782,7 @@ Para otra versión: el reloj atrasado con la app dormida y una renovación a med
 el primer guardado colgado más de doce segundos que llega tarde (lo que lo quitaría: repetir siempre con el mismo identificador de fila); añadir a mano un vino que ya se tiene (decide Goiko).
 **Estado:** compilada y firmada desde 72fc225 (`candidate201-r1`, `compile201-r1`, `archive201-r1`), con las cuatro pasadas nativas (r445–r448) bien. En las baterías dentro de la app, en
 el simulador, solo falla `aprende-max`, igual que en la 200, porque la prueba fuerza la letra; con la letra máxima real no se sale nada. No se ha visto en un iPhone.
-Los casos nuevos (red cortada, lotes, reloj) se probaron con la app montada sin pantalla. La subida espera a que Goiko vea la 200.
+Los casos nuevos (red cortada, lotes, reloj) se probaron con la app montada sin pantalla. Subida con la regla del 10/12 (`qa-artifacts/testflight201-20261226`); la espera a que se viera la 200 fue una recomendación de la Torre de control, que ella retiró.
 Pruebas fijas: `check-matchrim-guardar201` y `check-matchrim-lista201`. Bancos en `~/ClaudeCode/matchrim-build201/arreglo` (`repite4.sh` y `ronda4.sh`).
 
 **Funciones del servidor: las publicadas son las de `main`, no las de esta rama.** **Trampa**: `supabase/functions/_shared/matchrim-master194.ts`
