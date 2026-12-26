@@ -124,3 +124,10 @@
 [data-sonner-toast] [data-close-button] {
   pointer-events: auto;
 }
+
+/* On a phone the whole notice would cover the X of the dialog; with room, a press on it must not fall through */
+@media (min-width: 640px) {
+  [data-sonner-toast] {
+    pointer-events: auto;
+  }
+}

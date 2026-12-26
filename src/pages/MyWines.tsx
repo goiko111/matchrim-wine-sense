@@ -304,6 +304,7 @@ const MyWines = () => {
 
   const closePurchaseDialog = () => {
     saveAttempt.current += 1;
+    setSaving(false);
     setShowPurchaseDialog(false);
     resetForm();
     if (isAddWineRoute) navigate(routeForWineSection(statusFilter), { replace: true });
@@ -340,6 +341,7 @@ const MyWines = () => {
   useEffect(() => {
     if (!isAddWineRoute && (wasAddRoute.current || navigationType === 'POP')) {
       saveAttempt.current += 1;
+      setSaving(false);
       setShowAddDialog(false);
       setShowPurchaseDialog(false);
       resetForm();
@@ -379,6 +381,18 @@ const MyWines = () => {
     loadLearningWines();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [authLoading, user]);
+
+  // Coming back to the tab: another device may have changed the list meanwhile.
+  useEffect(() => {
+    const refresh = () => {
+      if (document.visibilityState === 'hidden' || performance.now() - lastLoadAt.current < 2000) return;
+      loadWines({ quiet: true });
+      loadLearningWines();
+    };
+    document.addEventListener('visibilitychange', refresh);
+    return () => document.removeEventListener('visibilitychange', refresh);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user]);
 
   useEffect(() => {
     if (!loadFailed) return;
@@ -722,6 +736,15 @@ const MyWines = () => {
 
       // 23505: an earlier try did save it and only its answer was lost.
       if (error && error.code !== '23505') throw error;
+      if (error) {
+        // The place or the price may have been corrected before trying again.
+        const { error: updateError } = await supabase
+          .from("user_wines")
+          .update(wineData)
+          .eq("id", wineId)
+          .eq("user_id", user.id);
+        if (updateError) throw updateError;
+      }
 
       // Calculate affinity in background
       if ((saveStatus === 'collection' || saveStatus === 'tasted') && !extractedData?.matchrim_affinity) {
@@ -775,8 +798,11 @@ const MyWines = () => {
 	    } catch (error) {
       console.error("Error saving wine:", error);
       if (stillOpen()) savingNow.current = false;
+      if (isNetworkError(error) && !stillOpen()) loadWines({ quiet: true });
       toast.error(isNetworkError(error)
-        ? "No hemos podido confirmar que se haya guardado. Comprueba la red y vuelve a intentarlo: no se duplicará"
+        ? stillOpen()
+          ? "No hemos podido confirmar que se haya guardado. Comprueba la red y vuelve a intentarlo: no se duplicará"
+          : "No hemos podido confirmar que se haya guardado. Mira en tu lista antes de volver a añadirlo"
         : saveErrorText(error, "Error al guardar el vino"));
     } finally {
       if (stillOpen()) setSaving(false);

@@ -32,6 +32,9 @@ export class NothingSavedError extends Error {
   }
 }
 
+/** Told to this page only: closing it through the library would sign out the other tabs too. */
+export const SESSION_ENDED_EVENT = 'matchrim:session-ended';
+
 /** The library keeps the last failure in this field; without it, the next call asks the server again. */
 const forgetFailedRenewal = () => {
   const auth = supabase.auth as unknown as { lastRefreshFailure?: unknown };
@@ -82,7 +85,7 @@ export const requireSession = async (onSlow?: () => void) => {
 
   if (state === 'ended') {
     // The page still believes there is somebody (another tab signed out, or the site data was cleared).
-    await supabase.auth.signOut({ scope: 'local' });
+    window.dispatchEvent(new Event(SESSION_ENDED_EVENT));
     throw new SessionEndedError();
   }
   if (state === 'unreachable') throw new SessionNotReadyError();

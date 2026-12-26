@@ -5,7 +5,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { toast } from '@/hooks/use-toast';
 import { buildPasswordResetRedirect, buildSignupRedirect } from '@/utils/authRedirect';
 import { authMessage } from '@/utils/authMessage';
-import { requireSession, sessionState } from '@/lib/sessionReady';
+import { SESSION_ENDED_EVENT, requireSession, sessionState } from '@/lib/sessionReady';
 import { useI18n } from '@/i18n';
 
 interface AuthContextType {
@@ -63,11 +63,18 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       if (signedIn.current) requireSession().catch(() => {});
       else void sessionState();
     };
+    const ended = () => {
+      signedIn.current = false;
+      setSession(null);
+      setUser(null);
+    };
+    window.addEventListener(SESSION_ENDED_EVENT, ended);
     window.addEventListener('online', recover);
     document.addEventListener('visibilitychange', recover);
 
     return () => {
       subscription.unsubscribe();
+      window.removeEventListener(SESSION_ENDED_EVENT, ended);
       window.removeEventListener('online', recover);
       document.removeEventListener('visibilitychange', recover);
     };
