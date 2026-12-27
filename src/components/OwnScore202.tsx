@@ -40,12 +40,22 @@ export const OwnFigure202 = ({ own, calculated }: { own: Opinion202; calculated:
     <p className="mt-2 text-lg font-semibold leading-6 text-stone-950"><span aria-hidden="true">Tu nota</span><span className="sr-only">{WORDS202[own.state]}</span></p>
     {beside && <p className="mt-1 text-xs leading-5 text-stone-600" data-testid="own-beside202">{beside}</p>}</div>; };
 
+/** In the middle of the stretch of a state, where the bar waits. */
+const middle202 = (state: State202 | null): number | null => { const known = STATES202.find(item => item.state === state); return known ? Math.round((known.from + known.to) / 2) : null; };
+/** Where a finger is on the bar, from 0 to 100. */
+const reach202 = (event: Pointer<HTMLDivElement>): number | null => { const { left, width } = event.currentTarget.getBoundingClientRect(); return width > 28 ? cleanScore202((event.clientX - left - 14) / (width - 28) * 100) : null; };
+/** The bar as it is drawn: the four stretches and the knob. */
+const Bar202 = ({ value, rest = 50 }: { value: number | null; rest?: number }) => <>
+  <span className="absolute inset-x-[14px] top-1/2 flex h-2 -translate-y-1/2 overflow-hidden rounded-full" aria-hidden="true">
+    {STATES202.map(item => <span key={item.state} className={`h-full ${item.state === 'love' ? 'bg-emerald-600' : item.state === 'liked' ? 'bg-emerald-300' : item.state === 'ok' ? 'bg-amber-300' : 'bg-stone-300'}`} style={{ width: `${item.to === 100 ? 15 : item.to + 1 - item.from}%` }} />)}</span>
+  <span className={`absolute top-1/2 h-7 w-7 -translate-y-1/2 rounded-full border-2 bg-white shadow-md ${value === null ? 'border-stone-400' : 'border-red-900'}`} style={{ left: `calc((100% - 28px) * ${(value ?? rest) / 100})` }} aria-hidden="true" /></>;
+
 /** The number: written, with − and +, or sliding a finger. A finger anywhere on the bar takes it there; up and down still moves the page. */
-const Number202 = ({ own, sending, failed, onSave, onDrop, onClose }: { own: Opinion202; sending: boolean; failed: boolean; onSave: (score: number) => void; onDrop?: () => void; onClose: () => void }) => {
-  const known = STATES202.find(item => item.state === own.state), [text, setText] = useState(String(own.score?.value ?? (known ? Math.round((known.from + known.to) / 2) : '')));
+const Number202 = ({ own, start, sending, failed, onSave, onDrop, onClose }: { own: Opinion202; start: number | null; sending: boolean; failed: boolean; onSave: (score: number) => void; onDrop?: () => void; onClose: () => void }) => {
+  const [text, setText] = useState(String(own.score?.value ?? start ?? middle202(own.state) ?? ''));
   const value = text === '' ? null : Number(text), state = value === null ? null : stateOfScore202(value), field = useRef<HTMLInputElement>(null), box = useRef<HTMLDivElement>(null), dragging = useRef<string | null>(null);
   const set = (next: number) => setText(String(cleanScore202(next))), step = (by: number) => set(value === null ? 75 : value + by);
-  const at = (event: Pointer<HTMLDivElement>) => { const { left, width } = event.currentTarget.getBoundingClientRect(); if (width > 28) set((event.clientX - left - 14) / (width - 28) * 100); };
+  const at = (event: Pointer<HTMLDivElement>) => { const next = reach202(event); if (next !== null) set(next); };
   // With the keyboard up, what they write and its button stay in sight.
   useEffect(() => { const reveal = () => { if (document.activeElement === field.current) box.current?.scrollIntoView({ block: 'center' }); };
     window.addEventListener('resize', reveal); return () => window.removeEventListener('resize', reveal); }, []);
@@ -67,9 +77,7 @@ const Number202 = ({ own, sending, failed, onSave, onDrop, onClose }: { own: Opi
       onPointerDown={event => { if (event.button > 0) return; dragging.current = text; event.currentTarget.setPointerCapture?.(event.pointerId); field.current?.blur(); at(event); }}
       onPointerMove={event => { if (dragging.current !== null) at(event); }} onPointerUp={() => { dragging.current = null; }}
       onPointerCancel={() => { if (dragging.current !== null) setText(dragging.current); dragging.current = null; /* they were moving the page */ }}>
-      <span className="absolute inset-x-[14px] top-1/2 flex h-2 -translate-y-1/2 overflow-hidden rounded-full" aria-hidden="true">
-        {STATES202.map(item => <span key={item.state} className={`h-full ${item.state === 'love' ? 'bg-emerald-600' : item.state === 'liked' ? 'bg-emerald-300' : item.state === 'ok' ? 'bg-amber-300' : 'bg-stone-300'}`} style={{ width: `${item.to === 100 ? 15 : item.to + 1 - item.from}%` }} />)}</span>
-      <span className={`absolute top-1/2 h-7 w-7 -translate-y-1/2 rounded-full border-2 bg-white shadow-md ${value === null ? 'border-stone-400' : 'border-red-900'}`} style={{ left: `calc((100% - 28px) * ${(value ?? 50) / 100})` }} aria-hidden="true" />
+      <Bar202 value={value} />
       <input type="range" min={0} max={100} step={1} value={value ?? 50} aria-label="Desliza para poner tu nota" aria-valuetext={value === null ? 'Sin nota' : `${value} de 100, ${label202(state!)}`} onChange={event => set(Number(event.target.value))}
         className="peer pointer-events-none absolute inset-0 h-full w-full opacity-0" />
       <span className="pointer-events-none absolute inset-0 rounded-lg peer-focus-visible:ring-2 peer-focus-visible:ring-red-900/50" aria-hidden="true" />
@@ -85,22 +93,29 @@ const Number202 = ({ own, sending, failed, onSave, onDrop, onClose }: { own: Opi
 /** Saying what a wine was like: the four states and, under them, their own number. `dark` when it sits on the wine-red block.
  *  The number written stays there until it is saved, also if saving it fails. */
 export const RateOwn202 = ({ own, busy = false, failed = false, dark = false, onSay }: { own: Opinion202; busy?: boolean; failed?: boolean; dark?: boolean; onSay: (said: Said202) => void }) => {
-  const [open, setOpen] = useState(false), sent = useRef<number | null | undefined>(undefined), [missed, setMissed] = useState(false), estimate = useContext(Estimate202), number = own.score?.value ?? null, wasBusy = useRef(busy), opener = useRef<HTMLButtonElement>(null), wasOpen = useRef(false);
+  const [open, setOpen] = useState(false), [touched, setTouched] = useState<number | null>(null), sent = useRef<number | null | undefined>(undefined), [missed, setMissed] = useState(false), estimate = useContext(Estimate202), number = own.score?.value ?? null, wasBusy = useRef(busy), opener = useRef<HTMLButtonElement>(null), wasOpen = useRef(false);
   useEffect(() => { if (wasOpen.current && !open) opener.current?.focus({ preventScroll: true }); wasOpen.current = open; }, [open]);
-  useEffect(() => { if (sent.current !== undefined && sent.current === number) { sent.current = undefined; setMissed(false); setOpen(false); } }, [number]);
+  useEffect(() => { if (sent.current !== undefined && sent.current === number) { sent.current = undefined; setMissed(false); setTouched(null); setOpen(false); } }, [number]);
   // The list may say it has finished a moment before it shows the new number: only what has not arrived by then was not saved.
   useEffect(() => { const ended = wasBusy.current && !busy && sent.current !== undefined; wasBusy.current = busy; if (!ended) return;
     const wait = window.setTimeout(() => { if (sent.current !== undefined) setMissed(true); }, 400); return () => window.clearTimeout(wait); }, [busy]);
+  const reach = (event: Pointer<HTMLDivElement>) => { const next = reach202(event); if (next !== null) setTouched(next); };
   const save = (score: number) => { if (score === number) { setOpen(false); return; } setMissed(false); sent.current = score;
     onSay(own.score ? { score } : { score, estimate: cleanScore202(estimate) }); }; // what was calculated before they gave their first number is what stays noted
   return <div className="min-w-0" data-testid="rate-own202">
     <div role="group" aria-label="Qué te pareció" className="grid grid-cols-4 gap-1.5 [html.matchrim-accessibility-text_&]:grid-cols-1 [html.matchrim-accessibility-text_&]:gap-[8px]">{BEST202.map(({ state, label }) => { const { Icon, round } = FACES202[state], on = own.state === state;
-      return <button key={state} type="button" disabled={busy} aria-pressed={on} onClick={() => { sent.current = undefined; setMissed(false); setOpen(false); onSay(state); }} data-testid={`rate-${state}202`}
+      return <button key={state} type="button" disabled={busy} aria-pressed={on} onClick={() => { sent.current = undefined; setMissed(false); setTouched(null); setOpen(false); onSay(state); }} data-testid={`rate-${state}202`}
         className={`flex min-h-[5.25rem] min-w-0 flex-col items-center justify-start gap-1.5 rounded-xl border px-0.5 pb-1.5 pt-2 text-center text-xs font-semibold leading-4 disabled:opacity-60 [html.matchrim-accessibility-text_&]:min-h-14 [html.matchrim-accessibility-text_&]:flex-row [html.matchrim-accessibility-text_&]:gap-[12px] [html.matchrim-accessibility-text_&]:px-[12px] [html.matchrim-accessibility-text_&]:py-[10px] [html.matchrim-accessibility-text_&]:text-left ${on ? 'border-red-900 bg-red-50 text-red-950 ring-1 ring-red-900' : 'border-stone-200 bg-white text-stone-950 active:bg-stone-100'}`}>
         <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full [html.matchrim-accessibility-text_&]:h-[40px] [html.matchrim-accessibility-text_&]:w-[40px] ${round}`}><Icon className="h-6 w-6 [html.matchrim-accessibility-text_&]:h-[24px] [html.matchrim-accessibility-text_&]:w-[24px]" aria-hidden="true" /></span><span className="min-w-0 break-words">{label}</span></button>; })}</div>
-    {open ? <Number202 own={own} sending={busy} failed={failed || missed} onSave={save} onDrop={own.score ? () => { sent.current = null; setMissed(false); onSay({ score: null }); } : undefined} onClose={() => { sent.current = undefined; setMissed(false); setOpen(false); }} />
+    {open ? <Number202 own={own} start={touched} sending={busy} failed={failed || missed} onSave={save} onDrop={own.score ? () => { sent.current = null; setMissed(false); onSay({ score: null }); } : undefined} onClose={() => { sent.current = undefined; setMissed(false); setTouched(null); setOpen(false); }} />
       : <>{failed && <div role="alert" className="mt-2 rounded-lg bg-white px-3 py-2 text-sm text-red-800">No se ha podido guardar. Comprueba la conexión e inténtalo de nuevo.</div>}
-      <button ref={opener} type="button" disabled={busy} onClick={() => setOpen(true)} data-testid="own-open202" className={`mt-2 flex min-h-12 w-full items-center justify-between gap-3 rounded-xl border px-3 py-2 text-left text-sm font-semibold disabled:opacity-60 [html.matchrim-accessibility-text_&]:flex-col [html.matchrim-accessibility-text_&]:items-start [html.matchrim-accessibility-text_&]:gap-[4px] ${dark ? 'border-white/40 text-white active:bg-white/10' : 'border-stone-300 bg-white text-stone-950 active:bg-stone-50'}`}>
-        <span className="min-w-0">{own.score ? `Para mí es un ${own.score.value}` : 'Para mí es un…'}</span>
-        <span className={`flex shrink-0 items-center gap-1 text-xs font-medium ${dark ? 'text-white/85' : 'text-red-900'}`}>{own.score ? 'Cambiar' : 'Poner mi número'}<ChevronDown className="h-4 w-4 shrink-0" aria-hidden="true" /></span></button></>}
+      {/* The bar is here already: a finger on it opens the number where it was left, so a 95 is one touch and «Guardar». For whoever listens to the screen, the button does it. */}
+      <div className={`mt-2 rounded-xl border ${dark ? 'border-white/40' : 'border-stone-300 bg-white'}`}>
+        <button ref={opener} type="button" disabled={busy} onClick={() => { setTouched(null); setOpen(true); }} data-testid="own-open202" className={`flex min-h-12 w-full items-center justify-between gap-3 rounded-xl px-3 py-2 text-left text-sm font-semibold disabled:opacity-60 [html.matchrim-accessibility-text_&]:flex-col [html.matchrim-accessibility-text_&]:items-start [html.matchrim-accessibility-text_&]:gap-[4px] ${dark ? 'text-white active:bg-white/10' : 'text-stone-950 active:bg-stone-50'}`}>
+          <span className="min-w-0">{own.score ? `Para mí es un ${own.score.value}` : touched !== null ? `Para mí es un ${touched}` : 'Para mí es un…'}</span>
+          <span className={`flex shrink-0 items-center gap-1 text-xs font-medium ${dark ? 'text-white/85' : 'text-red-900'}`}>{own.score ? 'Cambiar' : 'Poner mi número'}<ChevronDown className="h-4 w-4 shrink-0" aria-hidden="true" /></span></button>
+        {!own.score && !busy && <div data-vaul-no-drag aria-hidden="true" className="relative mx-3 -mt-1 mb-1 h-11 cursor-pointer select-none" style={{ touchAction: 'pan-y', WebkitUserSelect: 'none' }} data-testid="own-bar202"
+          onPointerDown={event => { if (event.button > 0) return; event.currentTarget.setPointerCapture?.(event.pointerId); reach(event); }} onPointerMove={event => { if (touched !== null) reach(event); }}
+          onPointerUp={() => { if (touched !== null) setOpen(true); }} onPointerCancel={() => setTouched(null) /* they were moving the page */}><Bar202 value={touched} rest={middle202(own.state) ?? 50} /></div>}
+      </div></>}
   </div>; };

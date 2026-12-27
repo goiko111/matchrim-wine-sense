@@ -15,6 +15,9 @@ import { saidLine202, saidVerdict202, sortSaid202 } from '../src/utils/ownMenu20
 import { buildWineComparisonDecision, comparedScore202 } from '../src/utils/wineComparison';
 import { mineLine199, type Found199 } from '../src/utils/mineSearch199';
 import { ownLine197, ownWineLine197, ownWinesText197, saidOfNamed202, type OwnWine197 } from '../src/utils/ownWines197';
+import * as React from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { OwnChip202, OwnFigure202, RateOwn202 } from '../src/components/OwnScore202';
 import { pickOwn202 } from '../src/utils/airimPicks172';
 import { isHighCellarAffinity110 } from '../src/utils/cellarReferenceStyle110';
 
@@ -236,5 +239,15 @@ same('la nota de un vino suelto', [ownScore202(loved95), ownScore202({ rating: '
   // Lo que se dice al guardar.
   same('al guardar, corto', [savedLine202({ score: 95 }, 'love', null), savedLine202('liked', 'liked', 95), savedLine202({ score: null }, 'love', 95), savedLine202(null, null, null)], ['Guardado: tu nota es 95.', 'Guardado: «Me gustó». Hemos quitado tu 95.', 'Hemos quitado tu número. Se queda en «Me encantó».', 'Valoración quitada.']);
   const taste = { potente: 3, acidez: 3, dulce: 1, tanico: 3, afrutado: 3 }; same('del perfil se cuenta solo lo que se ha movido', [moved202(taste, taste), moved202(taste, { ...taste, afrutado: 3.05 }), moved202(taste, { ...taste, afrutado: 3.4 }), moved202(taste, { ...taste, potente: 2.6, afrutado: 3.4, dulce: 1.1 }), moved202(null, taste)], [null, null, 'Tu perfil se ha movido hacia vinos más afrutados.', 'Tu perfil se ha movido hacia vinos más ligeros y más afrutados.', null]); }
+
+// Las piezas de la pantalla, pintadas.
+Object.assign(globalThis, { React }); const { createElement } = React; // tsx draws with the classic React
+{ const paint = (props: Parameters<typeof RateOwn202>[0]) => renderToStaticMarkup(createElement(RateOwn202, props)), nothing = { state: null, score: null }, say = () => undefined;
+  const empty = paint({ own: nothing, onSay: say }), liked = paint({ own: { state: 'liked', score: null }, onSay: say }), mine = paint({ own: { state: 'love', score: { value: 95, at: AT, estimate: 61 } }, onSay: say });
+  same('cuatro estados, del mejor al peor, y el que se dijo, marcado', [[...empty.matchAll(/data-testid="rate-(love|liked|ok|not_for_me)202"/g)].map(item => item[1]), [...liked.matchAll(/aria-pressed="(\w+)"/g)].map(item => item[1])], [['love', 'liked', 'ok', 'not_for_me'], ['false', 'true', 'false', 'false']]);
+  same('sin número: la barra a la vista, y no suena en VoiceOver', [/Para mí es un…/.test(empty), /aria-hidden="true"[^>]*data-testid="own-bar202"/.test(empty)], [true, true]); same('con número: se dice y se cambia', [/Para mí es un 95/.test(mine), /Cambiar/.test(mine), /own-bar202/.test(mine)], [true, true, false]);
+  same('mientras se guarda no se toca nada', (paint({ own: nothing, busy: true, onSay: say }).match(/<button[^>]* disabled=""/g) ?? []).length, 5); ok('y si falla, se dice', /role="alert"[^>]*>No se ha podido guardar/.test(paint({ own: nothing, failed: true, onSay: say })));
+  const figure = renderToStaticMarkup(createElement(OwnFigure202, { own: { state: 'love', score: { value: 95, at: AT, estimate: 61 } }, calculated: 70 })), chip = renderToStaticMarkup(createElement(OwnChip202, { own: { state: 'liked', score: null } }));
+  ok('en grande, su 95 con «Tu nota» y lo que calculaba', figure.includes('aria-label="Tu nota: 95 de 100"') && figure.includes('Matchrim calculaba 61')); ok('y en pequeño, «Te gustó»', chip.includes('Te gustó')); }
 
 console.log(JSON.stringify({ result: 'PASS', checks: count, perfilesIdenticos: PROFILES, jarrarte: told, error: Object.fromEntries(Object.entries(errors).map(([mode, list]) => [mode, list.map(value => Number(value.toFixed(3)))])) }, null, 1));
