@@ -109,7 +109,7 @@ export const NativeAiRimChat99 = (props: Props) => {
   <div ref={messageBody} onScroll={event => {
     const body = event.currentTarget;
     followsLatest.current = body.scrollHeight - body.scrollTop - body.clientHeight < 64;
-  }} className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-[16px] pb-4 pt-4" data-testid="native-airim-messages99">
+  }} className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-[16px] pb-4 pt-4 [overflow-anchor:none]" data-testid="native-airim-messages99">
     {/* 139: on a real phone nothing said this was a place to ask; the title and the framed box below do. */}
     {/* 148: the same visual language as the wine sheet and the profile: a soft header card, round bubbles with the aiRIM mark, and the examples as cards. */}
     {props.messages.every(message => message.id === 'welcome') && <h2 className="-mb-2 rounded-t-2xl bg-red-950 px-5 pb-2 pt-4 text-[22px] font-bold leading-7 text-white" data-testid="airim-title139" data-hero153>Pregúntame lo que quieras sobre vino</h2>}
