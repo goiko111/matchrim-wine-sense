@@ -116,7 +116,7 @@ function mount(file: string, source: string, native: boolean) {
       const old = slots[i] as unknown[] | undefined;
       if (!old || old.length !== next.length || old.some((v, n) => !Object.is(v, next[n]))) { slots[i] = next; effects.push(effect); } },
     // 148: Home keeps what it last showed on the phone; nothing is kept in this render, so the fresh list is what shows.
-    useMemo: (make: () => unknown) => make(), diskGet145: () => null, diskSet145: () => {},
+    useMemo: (make: () => unknown) => make(), diskGet145: () => null, diskSet145: () => {}, readHome192: () => null,
     Capacitor: { isNativePlatform: () => native }, useNavigate: () => () => {}, useLocation: () => ({ state: null }), rememberPicks172: () => {}, leaning172: () => ({ weight: 0, hint: null }), orderByLeaning172: (wines: unknown[]) => wines, useAuth: () => ({ user: owner ? { id: owner } : null }),
     getScanHistory: () => [], SCAN_HISTORY_UPDATED_EVENT: 'history', heroWine: 'hero.jpg',
     buildAuthRedirectPath: (v: string) => v, buildNativeRecommendation95, buildAffinityInsights, createNativeWineDraft98,
@@ -238,7 +238,7 @@ function chooseHomeWine(tree: unknown, score: number | null = 93) {
   assert(!String(choose.props['aria-label']).includes('%'));
   (choose.props.onClick as () => void)();
 }
-check('actual NativeHome98 selection opens internal detail and owner/profile changes clear it', () => {
+check('actual NativeHome98 selection opens internal detail, an owner change clears it and a fresh profile is read in place', () => {
   const m = mount(files[1], readFileSync(new URL(files[1], root), 'utf8'), true);
   const props = { hasQuizResults: true, matchrimCode: 'test', recommendations: [boundWine], activeProfile: profile };
   m.render(props); m.flush(); let tree = m.render(props);
@@ -258,7 +258,10 @@ check('actual NativeHome98 selection opens internal detail and owner/profile cha
   chooseHomeWine(tree); tree = m.render(props); assert.equal(homeDetailDialog(tree).props.open, true);
   const changed = { ...props, activeProfile: opposite };
   m.render(changed); m.flush(); tree = m.render(changed);
-  assert.equal(homeDetailDialog(tree).props.open, false);
+  // 202: the profile of the last time is on screen first and the fresh one arrives a moment later. That closed the open
+  // sheet by itself; now it stays, and its answer is the one of the fresh profile.
+  assert.equal(homeDetailDialog(tree).props.open, true); assertNativeCard(homeDetailDialog(tree), boundWine, opposite);
+  (homeDetailDialog(tree).props.onOpenChange as (open: boolean) => void)(false); tree = m.render(changed); assert.equal(homeDetailDialog(tree).props.open, false);
   chooseHomeWine(tree, null); tree = m.render(changed);
   assert.equal(homeDetailDialog(tree).props.open, true); assertNativeCard(homeDetailDialog(tree), boundWine, opposite);
   (homeDetailDialog(tree).props.onOpenChange as (open: boolean) => void)(false);
@@ -268,15 +271,18 @@ check('actual NativeHome98 selection opens internal detail and owner/profile cha
   assert.equal(homeDetailDialog(tree).props.open, false, 'logout hides the selected owner wine before effects');
   assert.equal(flatten(homeDetailDialog(tree)).filter(n => n.type === 'NativeAffinitySummary').length, 0); m.flush();
 });
-check('actual NativeHome98 replacement recommendations cannot retain an old bound selection', () => {
+check('actual NativeHome98 fresh recommendations keep the open sheet, with the fresh row of its wine', () => {
   const m = mount(files[1], readFileSync(new URL(files[1], root), 'utf8'), true);
   const props = { hasQuizResults: true, matchrimCode: 'test', recommendations: [boundWine], activeProfile: profile };
   m.render(props); m.flush(); chooseHomeWine(m.render(props));
   assert.equal(homeDetailDialog(m.render(props)).props.open, true);
-  const replacement = { ...props, recommendations: [{ ...boundWine }] };
-  let tree = m.render(replacement);
-  assert.equal(homeDetailDialog(tree).props.open, false, 'matching IDs do not replace the selected raw object'); m.flush();
-  tree = m.render(props); assert.equal(homeDetailDialog(tree).props.open, false); m.flush();
+  // 202: until the 201 a new list closed the sheet. The row that is shown is never a mix: the whole fresh one, or the one that was tapped when the wine is no longer there.
+  const freshWine = { ...boundWine, photo: 'https://example.invalid/fresh-bottle.jpg', region: 'Jerez' }, replacement = { ...props, recommendations: [freshWine] };
+  m.render(replacement); m.flush(); let tree = m.render(replacement);
+  assert.equal(homeDetailDialog(tree).props.open, true); assertNativeCard(homeDetailDialog(tree), freshWine);
+  const without = { ...props, recommendations: [{ ...boundWine, id: 999, name: 'Otro vino' }] }; m.render(without); m.flush(); tree = m.render(without);
+  assert.equal(homeDetailDialog(tree).props.open, true); assertNativeCard(homeDetailDialog(tree), boundWine);
+  (homeDetailDialog(tree).props.onOpenChange as (open: boolean) => void)(false); tree = m.render(props); assert.equal(homeDetailDialog(tree).props.open, false, 'a closed sheet does not come back with a new list'); m.flush();
 });
 const indexSource = readFileSync(new URL('src/pages/Index.tsx', root), 'utf8');
 const indexAst = ts.createSourceFile('Index.tsx', indexSource, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);

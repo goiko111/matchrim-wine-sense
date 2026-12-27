@@ -143,7 +143,7 @@ export const NativeStoreSearch139 = ({ onSelect, onManualEntry, onAsk, query, on
       {named198.map(row198)}
     </ul>}
     {/* 202: under the wines, so that when it goes no wine changes place. */}
-    {current?.phase === 'more' && <p role="status" data-testid="search-more202" className="flex min-h-11 items-center gap-2 text-sm text-stone-600"><Loader2 aria-hidden="true" className="h-5 w-5 shrink-0 animate-spin" />Buscando más vinos…</p>}
+    {current?.phase === 'more' && !waiting198 && <p role="status" data-testid="search-more202" className="flex min-h-11 items-center gap-2 text-sm text-stone-600"><Loader2 aria-hidden="true" className="h-5 w-5 shrink-0 animate-spin" />Buscando más vinos…</p>}
     {onManualEntry && (current?.phase === 'ready' || current?.phase === 'error') && current.query.length >= 2 && <button type="button" className="flex min-h-11 w-full items-center justify-center rounded-md border border-stone-300 bg-white px-3 py-2 text-sm font-medium text-stone-800" onClick={() => onManualEntry(current.query)}>
       {current.wines.length === 0 ? `Añadir «${current.query}» a mano` : '¿No está en la lista? Añadirlo a mano'}
     </button>}
