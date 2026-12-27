@@ -1332,9 +1332,11 @@ const WineMenuScannerSession = ({
       if (nativeRun && scanTiles.length) { setScanPhase('refinement'); nativeRun.phase('refinement'); }
       attemptedTileCount += scanTiles.length;
       if (nativeRun && scanTiles.length && fullResponse) parts202.push({ tile: fullTile, response: fullResponse, settled: true });
-      const refining202 = scanTiles.map(tile => part202(tile, async () => invokeScan(tile, await cropImageRegion(base64File, tile.box, 0, 1800, controller.signal))));
-      if (refining202.length) showSoFar202();
-      const settledTiles = await Promise.allSettled(refining202);
+      const settledTiles = await Promise.allSettled(scanTiles.map((tile, at) => {
+        const reading = part202(tile, async () => invokeScan(tile, await cropImageRegion(base64File, tile.box, 0, 1800, controller.signal)));
+        if (at === scanTiles.length - 1) showSoFar202(); // the whole page is already read: it is shown while its parts are looked at closer
+        return reading;
+      }));
       if (controller.signal.aborted) throw new DOMException('Aborted', 'AbortError');
       successfulTiles.push(...settledTiles.flatMap((result) => result.status === 'fulfilled' ? [result.value] : []));
       settledTiles.forEach((result, index) => { if (result.status === 'rejected') failedTiles.push(scanTiles[index]); });
@@ -2607,7 +2609,7 @@ const WineMenuScannerSession = ({
       </section>}
 
       {/* Scanner Section */}
-      <section aria-labelledby="wine-menu-upload-title" hidden={savedOnScreen197 || live202}>
+      <section aria-labelledby="wine-menu-upload-title" hidden={savedOnScreen197} {...(live202 ? { hidden: true } : {})}>
           <div className={trayOpen141 ? "min-w-0 rounded-lg border border-slate-200 bg-white p-4 shadow-sm"
             // 141: the wait is the screen, not a small dark box: it takes the height there is, with the card in the middle.
             : isNative && (loading || convertingPdf) ? "flex min-h-[calc(100dvh-16rem)] min-w-0 flex-col justify-center"
@@ -3251,7 +3253,7 @@ const WineMenuScannerSession = ({
 		                <h3 className="font-semibold text-slate-950">Lista de la carta</h3>
 		                <span role="status" aria-live="polite" aria-atomic="true" className="text-xs text-slate-500">{visibleScannedWines.length} {visibleScannedWines.length === 1 ? 'resultado' : 'resultados'}</span>
 		              </div>}
-		              <SteadyRows202 native={isNative} live={live202 || late202} used={() => finger202.current.used}>
+		              <SteadyRows202 native={isNative} live={live202 || late202 || (isNative && (scannedWines as LiveWine202[]).some(wine => wine.pendiente202))} used={() => finger202.current.used}>
 	                        {listRows202.map(({ wine, index }, at162) => isNative ? (() => {
                         // 139: one tappable row per wine: name, price and the answer to «¿me gustará?».
                         // 140: three short lines. An exact or likely wine shows its Winerim name and bottle, with the
