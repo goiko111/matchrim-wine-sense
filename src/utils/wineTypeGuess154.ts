@@ -28,7 +28,12 @@ export const guessWineType154 = (name?: string | null, grapes?: readonly string[
 const KEY = 'matchrim.wine_types154';
 const load = (): Record<string, string> => { try { const value = JSON.parse(localStorage.getItem(KEY) ?? '{}'); return value && typeof value === 'object' ? value as Record<string, string> : {}; } catch { return {}; } };
 /** What the store called this wine the last time it answered (kept on the phone, 300 wines at most). */
-export const rememberedWineType154 = (identityKey: string): string | null => load()[identityKey] ?? null;
+// 202: the list was decoded again for every saved wine; it is decoded once and again only when what is on the phone changes.
+let read202: { raw: string | null; types: Record<string, string> } | null = null;
+export const rememberedWineType154 = (identityKey: string): string | null => {
+  let raw: string | null; try { raw = localStorage.getItem(KEY); } catch { return null; }
+  if (!read202 || read202.raw !== raw) read202 = { raw, types: load() };
+  return read202.types[identityKey] ?? null; };
 export const rememberWineType154 = (identityKey: string, type?: string | null) => {
   if (!type) return;
   try { const all = load(); if (all[identityKey] === type) return; delete all[identityKey]; all[identityKey] = type.slice(0, 40);

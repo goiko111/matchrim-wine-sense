@@ -1,7 +1,7 @@
 import { ocrNear166 } from './ocrNear166';
 import { commaReadings191, ofWinery191, rowHasGrape191 } from './listGrapes191';
 import type { PublicGlobalRow103 } from './nativeGlobalCatalogue103';
-import { diskGet145, diskSet145 } from './storeDiskCache145';
+import { diskGet145, diskSet145, diskSetMany202 } from './storeDiskCache145';
 import { buildConsumerAffinity, type ConsumerAffinityResult } from './consumerAffinity95';
 import { calculateLocalMatchrimAffinity } from './wineAffinityExplanation';
 import type { MatchrimProfileLike } from './matchrimPassport';
@@ -246,7 +246,7 @@ export type BatchHint165 = { grape?: string; type?: 'tinto' | 'blanco' | 'rosado
 const hintOf165 = (hint?: BatchHint165 | null): BatchHint165 | null => { const grape = hint?.grape?.trim().slice(0, 60) || undefined, type = hint?.type;
   return grape || type ? { ...(grape ? { grape } : {}), ...(type ? { type } : {}) } : null; };
 type Waiting160 = { id: string; text: string; hint: BatchHint165 | null; resolve: (rows: readonly StoreRow140[] | null) => void };
-let queue160: Waiting160[] = [], timer160: ReturnType<typeof setTimeout> | null = null;
+const queue160: Waiting160[] = []; let timer160: ReturnType<typeof setTimeout> | null = null;
 const batchCache160 = new Map<string, Promise<readonly StoreRow140[] | null>>();
 const flush160 = async () => {
   timer160 = null;
@@ -267,7 +267,8 @@ const flush160 = async () => {
     if (!response.ok) { if (response.status === 429) pauseBatch160(60_000, false); else if ([404, 405, 501].includes(response.status)) pauseBatch160(30 * 60_000, true); fail(); return; }
     const groups = parseBatch160(await response.json(), sent.length);
     if (!groups) { pauseBatch160(30 * 60_000, true); fail(); return; }
-    sent.forEach((item, index) => { diskSet145(BATCH_DISK160, item.id, groups[index], 40); item.resolve(groups[index]); });
+    diskSetMany202(BATCH_DISK160, sent.map((item, index) => [item.id, groups[index]] as const), 40); // 202: 25 answers, one write
+    sent.forEach((item, index) => item.resolve(groups[index]));
   } catch { fail(); } finally { clearTimeout(timer); }
 };
 /** Up to five store wines for a text through the batch search; null when the batch cannot be used (then search one by one). */
