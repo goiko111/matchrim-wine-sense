@@ -14,6 +14,8 @@ interface Props {
   input: string;
   messages: Message[];
   loading: boolean;
+  /** 202: the sentences already written of the answer on its way. */
+  soFar?: string;
   canSend: boolean;
   memoryLabel: string;
   notice: string;
@@ -68,15 +70,34 @@ const rich169 = (text: string) => richParts169(text).map((part, index) => part.b
 export const NativeAiRimChat99 = (props: Props) => {
   const messageBody = useRef<HTMLDivElement>(null);
   const followsLatest = useRef(true);
+  // 202: an answer that arrives by sentences is read from its beginning and nothing moves under the eyes. With its first sentence the
+  // question goes to the top once (room is kept below, so that it can); from there on, and when the answer is complete, nobody scrolls.
+  const room202 = useRef<HTMLDivElement>(null), growing202 = useRef<string | null>(null);
+  const question202 = props.messages.filter(message => message.role === 'user').at(-1)?.id ?? null;
+  const lastQuestion = (body: HTMLElement) => [...body.querySelectorAll<HTMLElement>('[data-airim-role="user"]')].at(-1);
+  const keepRoom202 = () => {
+    const body = messageBody.current, room = room202.current; if (!body || !room) return;
+    const asked = growing202.current !== null && growing202.current === question202 ? lastQuestion(body) : undefined, waiting = body.querySelector('[data-airim-wait202]');
+    const leaves = waiting ? waiting.getBoundingClientRect().bottom - (waiting.previousElementSibling ?? waiting).getBoundingClientRect().bottom : 0; // that line goes when the answer is complete
+    room.style.height = asked ? `${Math.max(0, Math.ceil(body.clientHeight - (room.getBoundingClientRect().top - leaves - asked.getBoundingClientRect().top)))}px` : '0px';
+  };
   useEffect(() => {
     const body = messageBody.current;
-    if (body && props.messages.length > 1 && (followsLatest.current || props.messages.at(-1)?.role === 'user')) {
+    const first = Boolean(props.soFar) && growing202.current !== question202; if (first) growing202.current = question202;
+    const growing = growing202.current !== null && growing202.current === question202;
+    keepRoom202();
+    if (growing && !first) return;
+    if (body && props.messages.length > 1 && (followsLatest.current || (!growing && props.messages.at(-1)?.role === 'user'))) {
       // 172: a long answer arrived with its end on screen and its beginning above (seen on the owner's phone: the
       // reply opened at «…de acidez marcada y cuerpo ligero»). With an answer last, the question stays at the top.
-      const asked = props.messages.at(-1)?.role === 'user' ? null : [...body.querySelectorAll<HTMLElement>('[data-airim-role="user"]')].at(-1);
+      const asked = props.messages.at(-1)?.role === 'user' && !growing ? null : lastQuestion(body);
       body.scrollTop = asked ? Math.min(body.scrollHeight, Math.max(0, body.scrollTop + asked.getBoundingClientRect().top - body.getBoundingClientRect().top - 8)) : body.scrollHeight;
     }
-  }, [props.messages, props.loading]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [props.messages, props.loading, props.soFar]);
+  // The words and the wines of the answer arrive below it, some later: they take the place of the room.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useEffect(keepRoom202, [props.words?.length, props.picks?.length, props.picksLoading]);
   return <section
   className="fixed inset-0 flex min-h-0 flex-col bg-[#f3efe9] pb-[var(--matchrim-bottom-nav-height,88px)] text-stone-950"
   data-testid="native-airim-chat99">
@@ -93,9 +114,11 @@ export const NativeAiRimChat99 = (props: Props) => {
     {/* 148: the same visual language as the wine sheet and the profile: a soft header card, round bubbles with the aiRIM mark, and the examples as cards. */}
     {props.messages.every(message => message.id === 'welcome') && <h2 className="-mb-2 rounded-t-2xl bg-red-950 px-5 pb-2 pt-4 text-[22px] font-bold leading-7 text-white" data-testid="airim-title139" data-hero153>Pregúntame lo que quieras sobre vino</h2>}
     <section className="space-y-4" aria-label="Conversación con aiRIM" aria-live="polite">
-      {props.messages.map(message => message.id === 'welcome'
+      {/* 202: the sentences of the answer on its way look like the answer they will be, and are hidden from VoiceOver: it hears the
+          answer once, when it is complete, as before. */}
+      {(props.loading && props.soFar ? [...props.messages, { id: 'so-far202', role: 'assistant' as const, text: props.soFar }] : props.messages).map(message => message.id === 'welcome'
         ? <p key={message.id} className={props.messages.every(item => item.id === 'welcome') ? 'rounded-b-2xl bg-red-950 px-5 pb-4 pt-2 text-base leading-6 text-white/85 shadow-[0_10px_22px_-12px_rgba(69,10,10,.7)]' : 'rounded-2xl bg-white px-5 py-4 text-base leading-7 text-stone-700'}>{message.text}</p>
-        : <div key={message.id} data-airim-role={message.role} className={`flex items-end gap-2 ${message.role === 'user' ? 'justify-end' : 'justify-start'}`}>
+        : <div key={message.id} data-airim-role={message.role} aria-hidden={message.id === 'so-far202' || undefined} className={`flex items-end gap-2 ${message.role === 'user' ? 'justify-end' : 'justify-start'}`}>
           {message.role !== 'user' && <span className="mb-1 flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-white shadow-sm ring-1 ring-stone-200 [html.matchrim-accessibility-text_&]:hidden" aria-hidden="true"><AiRimMark className="h-[16px] w-[16px]" iconClassName="h-[16px] w-[16px]" /></span>}
           {/* 194: at the largest text the mark and the margins left the answer a narrow column cut on the right. */}<p className={`min-w-0 max-w-[86%] whitespace-pre-wrap break-words px-4 py-3 text-[15px] leading-6 [html.matchrim-accessibility-text_&]:max-w-full [html.matchrim-accessibility-text_&]:px-[14px] ${message.role === 'user' ? 'rounded-2xl rounded-br-md bg-red-900 text-white' : 'rounded-2xl rounded-bl-md border border-stone-200 bg-white text-stone-900'}`}>{message.role === 'user' ? message.text : rich169(message.text)}</p>
         </div>)}
@@ -112,8 +135,8 @@ export const NativeAiRimChat99 = (props: Props) => {
         <p className="mt-1 text-xs leading-5 text-stone-500">{props.picksNote ?? 'Son los que más encajan con tus gustos. No sabemos su precio ni si los tiene el sitio donde estás.'}</p>
       </div>}
       {!props.loading && props.picksLoading && <p role="status" className="ml-9 flex items-center gap-2 text-sm leading-6 text-stone-600 [html.matchrim-accessibility-text_&]:ml-0" data-testid="airim-picks-loading197"><LoaderCircle className="h-[16px] w-[16px] shrink-0 animate-spin" aria-hidden="true" />Buscando vinos así en Winerim…</p>}
-      {props.loading && <div className="flex flex-wrap items-center gap-2 text-sm text-stone-600">
-        <span role="status" className="flex items-center gap-2 rounded-2xl rounded-bl-md border border-stone-200 bg-white px-4 py-3"><LoaderCircle className="h-[16px] w-[16px] shrink-0 animate-spin" aria-hidden="true" />Pensando la respuesta…</span>
+      {props.loading && <div data-airim-wait202="" className="flex flex-wrap items-center gap-2 text-sm text-stone-600">
+        <span role="status" className="flex items-center gap-2 rounded-2xl rounded-bl-md border border-stone-200 bg-white px-4 py-3"><LoaderCircle className="h-[16px] w-[16px] shrink-0 animate-spin" aria-hidden="true" />{props.soFar ? 'Escribiendo la respuesta…' : 'Pensando la respuesta…'}</span>
         <Button type="button" variant="ghost" className="min-h-11" onClick={props.onCancel}>Cancelar consulta</Button>
       </div>}
     </section>
@@ -150,6 +173,7 @@ export const NativeAiRimChat99 = (props: Props) => {
       <p className="mt-2 leading-6">Si me preguntas por tus vinos, miro tu lista de Mis vinos: nombre, añada, botellas y valoración. Tus notas, no.</p>
       <Button type="button" variant="ghost" className="mt-2 min-h-11" onClick={props.onScan}>Escanear etiqueta o carta</Button>
     </details>
+    <div ref={room202} aria-hidden="true" />
   </div>
   <div className="shrink-0 border-t border-stone-200 bg-white px-[16px] py-[8px]">
     <label htmlFor="airim-question" className="sr-only">Pregunta para aiRIM</label>
