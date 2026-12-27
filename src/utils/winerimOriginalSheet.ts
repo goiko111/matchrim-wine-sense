@@ -175,6 +175,74 @@ export const catalogWineFromVerifiedSheet = (input: WinerimOriginalIdentity, she
   };
 };
 
+const bounded202 = (signal: AbortSignal) => <T,>(work: Promise<T>): Promise<T> => new Promise((resolve, reject) => {
+  const stop = () => reject(new DOMException('Aborted', 'AbortError'));
+  if (signal.aborted) { void work.catch(() => undefined); stop(); return; }
+  signal.addEventListener('abort', stop, { once: true });
+  work.then(resolve, reject).finally(() => signal.removeEventListener('abort', stop));
+});
+const readLibrary202 = async (path: string, signal: AbortSignal, fetcher: typeof fetch): Promise<unknown> => {
+  const bounded = bounded202(signal);
+  if (signal.aborted) throw new DOMException('Aborted', 'AbortError');
+  const pending = fetcher(`https://app.winerim.com/api/v1/${path}`, {
+    method: 'GET', headers: { Accept: 'application/json', 'Accept-Language': 'es-ES,es;q=0.9' }, credentials: 'omit',
+    redirect: 'error', referrerPolicy: 'no-referrer', signal,
+  });
+  void pending.then(response => { if (signal.aborted) void response.body?.cancel().catch(() => undefined); }, () => undefined);
+  const response = await bounded(pending);
+  if (!response.ok || !response.headers.get('content-type')?.includes('application/json') || !response.body) {
+    void response.body?.cancel().catch(() => undefined);
+    throw new Error('Unavailable Library');
+  }
+  const reader = response.body.getReader();
+  const cancel = () => { void reader.cancel().catch(() => undefined); };
+  signal.addEventListener('abort', cancel, { once: true });
+  const decoder = new TextDecoder();
+  let text = '', size = 0;
+  try {
+    while (true) {
+      const { done, value } = await bounded(reader.read());
+      if (signal.aborted) throw new DOMException('Aborted', 'AbortError');
+      if (done) break;
+      size += value.byteLength;
+      if (size > 262144) { await reader.cancel(); throw new Error('Library response too large'); }
+      text += decoder.decode(value, { stream: true });
+    }
+  } finally { signal.removeEventListener('abort', cancel); reader.releaseLock(); }
+  return JSON.parse(text + decoder.decode());
+};
+const readLibraryId202 = async (signal: AbortSignal, fetcher: typeof fetch): Promise<string | null> => {
+  const uuid = record(await readLibrary202('whoami/slugname?s=the-library', signal, fetcher))?.restaurant;
+  return typeof uuid === 'string' && /^[a-f0-9]{8}(-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(uuid) ? uuid : null;
+};
+// 202: every line of a wine list asked again who the public Library is, before asking for its wine: one round trip
+// per wine for an answer that is always the same. It is asked once and kept in memory, shared by the lookups that
+// start together. It belongs to no lookup in particular (one that is cancelled does not cancel it for the others); a
+// failure is not kept, and it is forgotten when a search made with it fails. A fetcher given by the caller asks anew.
+// Only a good answer is shared: when that request fails, or is not back in a second and a half, each lookup asks for
+// itself as it always did, and the first good answer of the two serves. One bad request left most of a list without sheets.
+type Library202 = { fetcher: typeof fetch; at: number; uuid: string | null; id: Promise<string | null> };
+const PATIENCE202 = 1500;
+let library202: Library202 | null = null;
+const askLibrary202 = (fetcher: typeof fetch): Library202 => {
+  const controller = new AbortController(), timer = setTimeout(() => controller.abort(), 12000);
+  const asking: Library202 = { fetcher, at: performance.now(), uuid: null, id: Promise.resolve(null) };
+  asking.id = readLibraryId202(controller.signal, fetcher).catch(() => null)
+    .then(id => { clearTimeout(timer); asking.uuid = id; if (!id && library202 === asking) library202 = null; return id; });
+  return asking;
+};
+const libraryId202 = async (signal: AbortSignal, fetcher: typeof fetch): Promise<string | null> => {
+  const shared = library202?.fetcher === fetcher ? library202 : library202 = askLibrary202(fetcher);
+  if (shared.uuid) return shared.uuid;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const late = new Promise<null>(resolve => { timer = setTimeout(() => resolve(null), Math.max(0, shared.at + PATIENCE202 - performance.now())); });
+  const first = await Promise.race([shared.id, late]); clearTimeout(timer);
+  if (first || signal.aborted) return first;
+  const own = readLibraryId202(signal, fetcher).catch(() => null)
+    .then(id => { if (id) library202 = { fetcher, at: performance.now(), uuid: id, id: Promise.resolve(id) }; return id; });
+  return new Promise(resolve => { let left = 2; [shared.id, own].forEach(answer => void answer.then(id => { left -= 1; if (id || !left) resolve(id); })); });
+};
+
 // Observed in the public Library client (chunk-RBZVLNIE.js / chunk-KCMF6UK6.js),
 // 2026-10-15: slug resolver -> text search -> ID/slug detail. Recommendation IDs
 // and local search UUIDs are never substituted for this independently read binding.
@@ -187,45 +255,13 @@ export const lookupWinerimOriginalSheet = async (
   const abort = () => controller.abort();
   signal?.addEventListener('abort', abort, { once: true });
   const timeout = setTimeout(abort, 12000);
-  const bounded = <T,>(work: Promise<T>): Promise<T> => new Promise((resolve, reject) => {
-    const stop = () => reject(new DOMException('Aborted', 'AbortError'));
-    if (controller.signal.aborted) { void work.catch(() => undefined); stop(); return; }
-    controller.signal.addEventListener('abort', stop, { once: true });
-    work.then(resolve, reject).finally(() => controller.signal.removeEventListener('abort', stop));
-  });
-  const read = async (path: string): Promise<unknown> => {
-    if (controller.signal.aborted) throw new DOMException('Aborted', 'AbortError');
-    const pending = fetcher(`https://app.winerim.com/api/v1/${path}`, {
-      method: 'GET', headers: { Accept: 'application/json', 'Accept-Language': 'es-ES,es;q=0.9' }, credentials: 'omit',
-      redirect: 'error', referrerPolicy: 'no-referrer', signal: controller.signal,
-    });
-    void pending.then(response => { if (controller.signal.aborted) void response.body?.cancel().catch(() => undefined); }, () => undefined);
-    const response = await bounded(pending);
-    if (!response.ok || !response.headers.get('content-type')?.includes('application/json') || !response.body) {
-      void response.body?.cancel().catch(() => undefined);
-      throw new Error('Unavailable Library');
-    }
-    const reader = response.body.getReader();
-    const cancel = () => { void reader.cancel().catch(() => undefined); };
-    controller.signal.addEventListener('abort', cancel, { once: true });
-    const decoder = new TextDecoder();
-    let text = '', size = 0;
-    try {
-      while (true) {
-        const { done, value } = await bounded(reader.read());
-        if (controller.signal.aborted) throw new DOMException('Aborted', 'AbortError');
-        if (done) break;
-        size += value.byteLength;
-        if (size > 262144) { await reader.cancel(); throw new Error('Library response too large'); }
-        text += decoder.decode(value, { stream: true });
-      }
-    } finally { controller.signal.removeEventListener('abort', cancel); reader.releaseLock(); }
-    return JSON.parse(text + decoder.decode());
-  };
+  const read = (path: string) => readLibrary202(path, controller.signal, fetcher);
+  let asked: string | null = null;
   try {
-    const resolved = record(await read('whoami/slugname?s=the-library'));
-    const uuid = resolved?.restaurant;
-    if (typeof uuid !== 'string' || !/^[a-f0-9]{8}(-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(uuid)) return { status: 'unavailable' };
+    const kept = fetcher === globalThis.fetch;
+    const uuid = await (kept ? bounded202(controller.signal)(libraryId202(controller.signal, fetcher)) : readLibraryId202(controller.signal, fetcher));
+    if (!uuid) return { status: 'unavailable' };
+    asked = kept ? uuid : null;
     const root = `restaurant/${uuid}/wines`;
     const query = input.vintage ? input.name.trim().replace(new RegExp(`\\s+\\(?${input.vintage}\\)?$`), '').trim() : input.name.trim();
     const page = record(await read(`${root}?${new URLSearchParams({ page: '1', text: query })}`));
@@ -257,6 +293,7 @@ export const lookupWinerimOriginalSheet = async (
       : { status: 'unavailable' };
   } catch {
     if (signal?.aborted) throw new DOMException('Aborted', 'AbortError');
+    if (asked && library202?.uuid === asked) library202 = null;
     return { status: 'unavailable' };
   } finally {
     clearTimeout(timeout);

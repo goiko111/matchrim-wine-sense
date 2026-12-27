@@ -556,6 +556,10 @@ const isOverlapDuplicate = (left: MenuScanWine, right: MenuScanWine, preserveNum
   return sameSource || samePosition || samePhysicalRow || sameServiceRow || nearbyPartialIdentity || sameCanonicalRow;
 };
 
+/** 202: whether two readings are the same printed row, by the rule that joins the parts of a photo. */
+export const sameMenuRow202 = (left: MenuScanWine, right: MenuScanWine, options: MenuMergeOptions95 = {}): boolean =>
+  isOverlapDuplicate(left, right, options.preserveNumericReferences, options.preserveServingFormats);
+
 type NativeMenuMoneyConflicts95 = Record<'precio' | 'moneda' | 'copa' | 'botella' | 'llevar', boolean>;
 
 const richerWine = (left: MenuScanWine, right: MenuScanWine, preserveServingFormats = false,
