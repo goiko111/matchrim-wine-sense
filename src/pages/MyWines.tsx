@@ -310,7 +310,10 @@ const MyWinesForOwner = () => {
   const { section } = useParams<{ section?: string }>();
   const isAddWineRoute = location.pathname === '/my-wines/add';
   const initialSection = sectionFromRoute(section);
-  const [wines, setWines] = useState<UserWine[]>([]);
+  // 202 (iOS): what this phone has of the section is there from the first paint, not after a wheel; loadWines then asks for the fresh list.
+  const [start202] = useState(() => { if (!isNative || !user) return null; const key = `${user.id}:${initialSection}`, seen = lastSeenWines174.get(key); if (seen) return { key, rows: seen, disk: null };
+    const kept = readCellar198<UserWine>(user.id, initialSection); return kept && { key, rows: kept.rows, disk: { at: kept.at, total: kept.total } }; });
+  const [wines, setWines] = useState<UserWine[]>(start202?.rows ?? []);
   // 197: the wine an answer of aiRIM named; only the first time its card is drawn.
   const openOwn197 = useRef((location.state as { openOwn197?: string } | null)?.openOwn197 ?? null);
   const [learningWines, setLearningWines] = useState<LearningWine[]>([]);
@@ -318,7 +321,7 @@ const MyWinesForOwner = () => {
   const cellarProfileController = useRef<AbortController | null>(null);
   // 134: reloads after rating/favourite/save keep the list and the previous profile on screen.
   const cellarProfileOwner = useRef<string | null>(null);
-  const loadedSection134 = useRef<string | null>(null);
+  const loadedSection134 = useRef<string | null>(start202?.key ?? null);
   const [filterType, setFilterType] = useState<'all' | 'favorites' | 'high_affinity'>('all');
   // 202: worked out as it is drawn. Kept in a state of its own, every change drew the whole list twice, the first time with the old one.
   const scoring202 = isNative && filterType === 'high_affinity' ? cellarProfile : null;
@@ -335,7 +338,7 @@ const MyWinesForOwner = () => {
   const [loading, setLoading] = useState(true);
   const [wineLoadFailed, setWineLoadFailed] = useState(false);
   // 198: the list on screen comes from this phone (nothing can be changed on it) until the server answers.
-  const disk198 = useRef<{ at: number; total: number } | null>(null), seenAt198 = useRef<number | null>(null);
+  const disk198 = useRef<{ at: number; total: number } | null>(start202?.disk ?? null), seenAt198 = useRef<number | null>(start202?.disk?.at ?? null);
   const wineLoadController = useRef<AbortController | null>(null);
   const said201 = useRef(0); // what has been saved on this screen: a list asked for before it does not bring the old one back
   const reading201 = useRef<AbortController | null>(null), again201 = useRef(false); // saved elsewhere while the list is on its way: it arrives first, and is read once more
@@ -436,7 +439,8 @@ const MyWinesForOwner = () => {
   // 199: the wine they looked for is not in its list any more (another phone, a bottle drunk): it is said, instead of nothing.
   useEffect(() => { const asked = openOwn197.current; if (!isNative || !asked || loading || wineLoadFailed || disk198.current || routeForWineSection(statusFilter) !== location.pathname || loadedSection134.current !== `${user?.id}:${statusFilter}` || wines.some(wine => wine.id === asked)) return;
     openOwn197.current = null; if (location.state) navigate(location.pathname, { replace: true, state: null }); toast.info('Ese vino ya no está en esta lista.'); }, [loading, wineLoadFailed, wines, statusFilter, user?.id, navigate, location.pathname, location.state]); // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => { setShown199(STEP199); }, [statusFilter, filterType, user?.id]);
+  const listed202 = useRef(false); // not on arriving: the wine they looked for may be further down, and is already open
+  useEffect(() => { if (listed202.current) setShown199(STEP199); listed202.current = true; }, [statusFilter, filterType, user?.id]);
   const [menusOpen163, setMenusOpen163] = useState(false);
   const [menusTurn197, setMenusTurn197] = useState(0);
   const menus163 = useMemo(() => listSavedMenus162(user?.id ?? null).length, [user?.id, menusOpen163, menusTurn197]); // eslint-disable-line react-hooks/exhaustive-deps -- counted again on opening the lists and on removing one
