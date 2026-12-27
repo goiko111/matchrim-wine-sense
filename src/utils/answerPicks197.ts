@@ -38,7 +38,7 @@ const nearness = (row: PublicGlobalRow103, answer: string, country: string | nul
   return zone.length >= 4 && ` ${answer} `.includes(` ${zone} `) ? 2 : country && row.country === country ? 1 : 0; };
 export type GrapeAsk197 = { colour: string | null; answer?: string; country?: string | null; sweet?: boolean; /** 202: the wines they have rated */ rated?: Parameters<typeof pickOwn202>[1] };
 const ORANGE = /\b(?:orange|brisad[oa]s?|skin ?contact|naranja)\b/;
-const pickOf = (row: PublicGlobalRow103, score: number): AnswerPick197 => ({ id: String(row.id), name: wineTitle193(row), winery: row.winery ?? '', type: row.type ? formatWineType(row.type) : '', region: row.region ?? '', score, row });
+const pickOf = (row: PublicGlobalRow103, score: number): AnswerPick197 => ({ id: String(row.id), name: wineTitle193(row), winery: row.winery ?? '', type: row.type ? formatWineType(row.type) : '', region: row.region ?? '', vintage: row.vintage, score, row });
 /** The wines for a grape: of the colour spoken of, with the taste known, best for the person first. */
 export const winesOfGrape197 = (rows: readonly PublicGlobalRow103[], grape: readonly string[], ask: GrapeAsk197, profile: MatchrimProfileLike): AnswerPick197[] => { const { colour, country = null, sweet = false } = ask, answer = words(ask.answer ?? ''), houses = new Set<string>(); return (
   grapeOrder194(groupStoreRows139(rows, grape[0]), grape[0]).flatMap((row, index) => { const taste = usableStoreSensory138(row), score = taste ? storeScore139(profile, taste) : null;

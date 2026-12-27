@@ -2,7 +2,7 @@ import type { Json } from '@/integrations/supabase/types';
 import { identitySignature, isVerifiedCellarTrainingWine, makeCellarCatalogEvidence, readCellarSensoryEvidence, type CellarAffinityWine } from '@/utils/bodegaAffinity';
 import { makeCellarMasterReference260 } from '@/utils/cellarMasterReference260';
 import type { WineCandidate } from '@/utils/multiWineScan';
-import { after202, LIKED202, opinion202, OWN_SCORE202, ratingAfter202, withOpinion202, type Rating202, type Said202 } from '@/utils/ownScore202';
+import { after202, LIKED202, opinion202, OWN_SCORE202, ratingAfter202, SAIDDAY202, withOpinion202, written202, type Rating202, type Said202 } from '@/utils/ownScore202';
 import { ONREQUEST200, REJECTED198, rejectWinerim198, teachesAgain198, UNTAUGHT198, winerimRejected198 } from '@/utils/rejectedSheet198';
 import { kindOf195 } from '@/utils/typeLeaning195';
 import { guessWineType154 } from '@/utils/wineTypeGuess154';
@@ -57,18 +57,21 @@ export const candidate200 = (wine: Rated200): WineCandidate => ({ id: wine.id, n
 export const settled200 = (wine: Ratable200, first = false): Record<string, unknown> => { const { matchrim_training_policy: policy, [ONREQUEST200]: _asked, ...rest } = details(wine);
   return policy === undefined || (policy === 'excluded' && !keptOut200(wine, first)) ? rest : { ...rest, matchrim_training_policy: policy }; };
 /** The day of the rating, which says how much it weighs: the one noted, now if it has just been given here, or the day the entry says. */
-export const day200 = (wine: Rated200, why: Why200): { matchrim_rating_at?: string } => { const now = Date.now(), said = Date.parse(why === 'first' ? '' : wine.consumption_date ?? wine.created_at ?? '');
-  return typeof details(wine).matchrim_rating_at === 'string' ? {} : { matchrim_rating_at: new Date(Math.min(now, Number.isFinite(said) ? said : now)).toISOString() }; };
+export const day200 = (wine: Rated200, why: Why200): { matchrim_rating_at?: string; [SAIDDAY202]?: string } => { if (typeof details(wine).matchrim_rating_at === 'string') return {};
+  const now = Date.now(), said = Date.parse(why === 'first' ? '' : wine.consumption_date ?? wine.created_at ?? ''), day = new Date(Math.min(now, Number.isFinite(said) ? said : now)).toISOString();
+  return { matchrim_rating_at: day, ...(Object.keys(written202(opinion202(wine))).length ? { [SAIDDAY202]: day } : {}) }; };
 /** What a rating given here writes besides itself: its day, and whether it counts from now on. It is the person's own, whoever gave the
  *  one before; what they had kept out of their profile stays out. 202: with it go «Me gustó» and the person's number, or what is left of
  *  them after saying something else. */
 export const rated200 = (wine: Rated200, said: Said202, at = new Date().toISOString()): { use_for_profile_training: boolean; place_details: Json } => {
-  const now = after202(opinion202(wine), said, at), rating = now.state;
-  const { [ONREQUEST200]: _asked, [UNTAUGHT198]: _off, ...own } = withOpinion202(details(wine), now), out = !wine.use_for_profile_training && (own.matchrim_training_policy === 'excluded' || (keptOut200(wine) && !unsaid200(wine)));
+  const now = after202(opinion202(wine), said, at), rating = now.state, before = details(wine), day = rating === null ? null : takenAway202(said) && typeof before.matchrim_rating_at === 'string' ? moment202(before.matchrim_rating_at) : at;
+  const { [ONREQUEST200]: _asked, [UNTAUGHT198]: _off, ...own } = withOpinion202({ ...before, matchrim_rating_at: day }, now), out = !wine.use_for_profile_training && (own.matchrim_training_policy === 'excluded' || (keptOut200(wine) && !unsaid200(wine)));
   if (!out && own.matchrim_training_policy === 'excluded') { delete own.matchrim_training_policy; delete own[KEPTOUT200]; }
-  return { use_for_profile_training: rating !== null && flavour200(wine) && !out, place_details: { ...own, matchrim_rating_at: rating === null ? null : takenAway202(said) && typeof own.matchrim_rating_at === 'string' ? own.matchrim_rating_at : at, ...(out ? { matchrim_training_policy: 'excluded' } : rating === null ? {} : claimed200(wine)) } as Json }; };
-/** Taking the number away is not tasting it again: the rating keeps its day. */
+  return { use_for_profile_training: rating !== null && flavour200(wine) && !out, place_details: { ...own, ...(out ? { matchrim_training_policy: 'excluded' } : rating === null ? {} : claimed200(wine)) } as Json }; };
+/** Taking the number away is not tasting it again: the rating keeps its day, a thousandth of a second later. An older version with this wine
+ *  open only looks at that day before writing what it holds: with the same one it put the number back. */
 const takenAway202 = (said: Said202) => typeof said === 'object' && said !== null && said.score === null;
+const moment202 = (day: string) => Number.isFinite(Date.parse(day)) ? new Date(Date.parse(day) + 1).toISOString() : day;
 /** 202: all that is written of what the person has just said of a saved wine: one of the four states, their number, or that it goes. */
 export const rated202 = (wine: Rated200, said: Said202, at = new Date().toISOString()): { rating: Rating202 | null } & ReturnType<typeof rated200> =>
   ({ rating: ratingAfter202(wine, said), ...rated200(wine, said, at) });

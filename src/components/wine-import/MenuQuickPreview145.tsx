@@ -41,13 +41,13 @@ export const MenuQuickPreview145 = ({ file, profile }: { file: File | null | und
     return scores.length ? [Math.min(...scores), Math.max(...scores)] : null;
   };
   const rated202 = useRatedWines157(); // 202: a wine they have rated carries what they said, also here
-  const own202 = (match: ListingMatch139 | null | undefined) => match?.kind === 'exact' ? ownOpinion202(rated202, { name: wineTitle193(match.estimate.row), producer: match.estimate.row.winery, type: match.estimate.row.type }) : null;
+  const own202 = (index: number) => { const match = matches[index]; return match?.kind === 'exact' ? ownOpinion202(rated202, { name: wineTitle193(match.estimate.row), producer: match.estimate.row.winery, vintage: match.estimate.row.vintage, type: match.estimate.row.type }) : null; };
   if (!lines.length) return null;
   // 162 (owner: «se debería ir completando y reordenando»): the best answers climb as they arrive; lines still
   // being looked up keep their place on the list below them.
   const rank162 = (index: number) => { const match = matches[index];
     const result = match?.kind === 'exact' && profile ? storeAffinity139(profile, match.estimate.attributes) : null;
-    const own = own202(match); if (own?.state && own.state !== 'ok' || own?.score) return own.state === 'not_for_me' ? -0.5 : order202(own, result?.state === 'ready' ? result.score : null);
+    const own = own202(index); if (own?.state && own.state !== 'ok' || own?.score) return own.state === 'not_for_me' ? -0.5 : order202(own, result?.state === 'ready' ? result.score : null);
     return result?.state === 'ready' ? result.score : range(match)?.[1] != null ? range(match)![1] - 0.5 : match === undefined ? -1 : -2; };
   const order162 = lines.map((_, index) => index).sort((a, b) => rank162(b) - rank162(a) || a - b);
   return <section className="min-w-0 rounded-2xl border border-stone-200 bg-white px-4 py-3 text-left" aria-label="Vista rápida de la carta" data-testid="menu-quick-preview145">
@@ -56,7 +56,7 @@ export const MenuQuickPreview145 = ({ file, profile }: { file: File | null | und
       : 'Sin el test de paladar no llevan nota. La lista completa tarda alrededor de medio minuto.'}</p>
     <ul className="mt-2 divide-y divide-stone-100" data-testid="menu-quick-list162">{order162.map(index => { const line = lines[index], match = matches[index];
       const result = match?.kind === 'exact' && profile ? storeAffinity139(profile, match.estimate.attributes) : null;
-      const own = own202(match), mine = own?.score?.value ?? null, score = mine ?? (result?.state === 'ready' ? result.score : null);
+      const own = own202(index), mine = own?.score?.value ?? null, score = mine ?? (result?.state === 'ready' ? result.score : null);
       return <li key={`${index}-${line.text}`} className="flex min-h-11 items-center gap-3 py-2">
         <span className="min-w-0 flex-1"><span className="block text-sm font-medium leading-5 text-stone-950 [overflow-wrap:anywhere]">{line.text}</span>
           {line.price !== null && <span className="block text-xs text-stone-500">{line.price.toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} €</span>}</span>

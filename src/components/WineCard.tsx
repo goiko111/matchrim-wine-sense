@@ -35,7 +35,7 @@ interface WineCardProps {
 const WineCard: React.FC<WineCardProps> = ({ wine, index, isHighlighted = false, setWineRef, profile, compact = false, seen201 }) => {
   const rated202 = useRatedWines157(Capacitor.isNativePlatform());
   if (Capacitor.isNativePlatform()) {
-    const own202 = ownOpinion202(rated202, { name: wine.name, producer: wine.winery, type: wine.type });
+    const own202 = ownOpinion202(rated202, { name: wine.name, producer: wine.winery, vintage: wine.vintage, type: wine.type });
     const evidence = buildNativeRecommendation95(wine, profile);
     const ready = evidence.result.state === 'ready' ? evidence.result : null;
     // 147: a recommended wine was a screen-long block (bottle, verdict, lists, Winerim data) and three of them made

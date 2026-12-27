@@ -51,7 +51,7 @@ import { supabase } from "@/integrations/supabase/client";
 import type { Json } from "@/integrations/supabase/types";
 import { useAuth } from "@/contexts/AuthContext";
 import { useRatedWines157 } from "@/hooks/useRatedWines157";
-import { ownOpinion202, ownText202, ownTone202 } from "@/utils/ownShow202";
+import { ofYear202, ownOpinion202, ownText202, ownTitle202, ownTone202 } from "@/utils/ownShow202";
 import { saidLine202, saidRank202, saidVerdict202, sortSaid202, type SaidVerdict202 } from "@/utils/ownMenu202";
 import { OwnFigure202 } from "@/components/OwnScore202";
 import { ratingOfState202 } from "@/utils/ownScore202";
@@ -751,7 +751,7 @@ const WineMenuScannerSession = ({
   const verdicts139 = useMemo(() => isNative ? scannedWines.map(verdict139) : [], [isNative, scannedWines, estimates139, picked139, rejected178, profile139, estimatesOn139]);
   // 202: with what the person said of each wine, by its name in Winerim or as the list prints it; «said202» is what is shown and ordered.
   const ownOf202 = (wine: ScannedWine, verdict: MenuVerdict139) => { const row = verdict.kind === 'estimate' || verdict.kind === 'likely' ? verdict.estimate.row : null, listed = menuName197(wine), named = menuRowName140(listed, verdict).name, producer = wine.productor || row?.winery || null, type = wine.tipo || row?.type || null;
-    return ownOpinion202(rated184, { name: named, producer, type }) ?? (named === listed ? null : ownOpinion202(rated184, { name: listed, producer, type })); };
+    return ownOpinion202(rated184, { name: named, producer, vintage: wine.anada, type }) ?? (named === listed ? null : ownOpinion202(rated184, { name: listed, producer, vintage: wine.anada, type })); };
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const said202 = useMemo(() => verdicts139.map((verdict, index) => saidVerdict202(verdict, ownOf202(scannedWines[index], verdict))), [verdicts139, scannedWines, rated184]);
   const pendingEstimates139 = verdicts139.filter(verdict => verdict.kind === 'loading').length;
@@ -2890,7 +2890,7 @@ const WineMenuScannerSession = ({
                         <span className="min-w-0 [html.matchrim-accessibility-text_&]:basis-full"><span className="block text-xs text-stone-500">{option.label}</span>{shownName140(option.entry.wine, option.entry.verdict).name}
                           {(kind191(option.entry.wine, option.entry.verdict) || rowPrice191(option.entry.wine, option.entry.index)) && <span className="block text-sm font-normal text-stone-600" data-testid="native-menu-other-kind191">{[kind191(option.entry.wine, option.entry.verdict), rowPrice191(option.entry.wine, option.entry.index)].filter(Boolean).join(' · ')}</span>}</span>
                         <span className="shrink-0 text-right text-red-900">{option.entry.verdict?.kind === 'range' && option.entry.verdict.low !== option.entry.verdict.high
-                          ? `${option.entry.verdict.low}–${option.entry.verdict.high}` : `${option.entry.verdict?.own202?.score ? '' : '≈'}${option.entry.score}`}/100{option.entry.verdict?.own202?.score ? <span className="block text-xs font-normal text-stone-500">tu nota</span> : option.entry.verdict && option.entry.verdict.kind !== 'verified' && <span className="block text-xs font-normal text-stone-500">estimación</span>}</span>
+                          ? `${option.entry.verdict.low}–${option.entry.verdict.high}` : `${option.entry.verdict?.own202?.score ? '' : '≈'}${option.entry.score}`}/100{option.entry.verdict?.own202?.score ? <span className="block text-xs font-normal text-stone-500">tu nota{ofYear202(option.entry.verdict.own202)}</span> : option.entry.verdict && option.entry.verdict.kind !== 'verified' && <span className="block text-xs font-normal text-stone-500">estimación</span>}</span>
                       </Button>
                       {/* 190: the other options say why, as the best one does; «Empiezo» also gets how to ask for them. */}
                       {reason190(option.entry) && <p className="text-sm leading-6 text-stone-700" data-testid="native-menu-other-reason190">{reason190(option.entry)}</p>}
@@ -3166,7 +3166,7 @@ const WineMenuScannerSession = ({
                               : verdict.kind === 'pending' ? isLiteralWineStyle95(wine) ? 'Estilo de la carta \u00b7 botella sin identificar'
                                 : profile139 ? 'Sin ficha de Winerim todavía' : scanProfile?.status === 'missing' ? '' : 'Sin nota: no hemos podido cargar tu perfil'
                                 : menuVerdictText139(verdict);
-                        const spoken = own?.score ? `Tu nota: ${own.score.value} de 100. ${saidLine}` : verdict.kind === 'pending' ? answer : verdict.kind === 'verified' ? `${menuVerdictText139(verdict)} · Con ficha de Winerim` : menuVerdictText139(verdict);
+                        const spoken = own?.score ? `${ownTitle202(own)}. ${saidLine}` : verdict.kind === 'pending' ? answer : verdict.kind === 'verified' ? `${menuVerdictText139(verdict)} · Con ficha de Winerim` : menuVerdictText139(verdict);
                         const choices = verdict.kind === 'likely' || verdict.kind === 'range' || verdict.kind === 'mismatch' ? verdict.options : [];
                         const lineKey = menuLineKey139(wine), choosing = choices.length > 0 && openChoices140.has(lineKey);
                         const score = menuVerdictCertain140(verdict) && <ScorePill150 score={verdict.score} estimate={!own?.score} />;

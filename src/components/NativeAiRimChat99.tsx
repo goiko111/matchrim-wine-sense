@@ -4,7 +4,7 @@ import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import AiRimMark from '@/components/AiRimMark';
 import { ScorePill150 } from '@/components/Relief150';
-import { matchrimLine202, ownText202, ownTitle202 } from '@/utils/ownShow202';
+import { matchrimLine202, ownText202, ownTitle202, yours202 } from '@/utils/ownShow202';
 import type { AiRimPick172 } from '@/utils/airimPicks172';
 import { WordChips193 } from '@/components/WineWords191';
 import type { WineWord191 } from '@/utils/wineWords191';
@@ -108,7 +108,7 @@ export const NativeAiRimChat99 = (props: Props) => {
             {pick.score !== null && <ScorePill150 score={pick.own?.score?.value ?? pick.score} />}
             <span className="block min-w-0 flex-1 break-words [html.matchrim-accessibility-text_&]:w-full [html.matchrim-accessibility-text_&]:flex-none"><span className="block text-[15px] font-semibold leading-5 text-stone-950">{pick.name}</span>
               <span className="block text-xs leading-5 text-stone-600">{pick.line ?? [pick.winery, pick.type, pick.region].filter(Boolean).join(' · ')}</span>
-              {pick.own?.state && <span className="block text-xs font-semibold leading-5 text-stone-800" data-testid="airim-own202">{pick.own.score ? ['Tu nota', matchrimLine202(pick.own, pick.score)].filter(Boolean).join(' · ') : ownText202(pick.own).replace(/^y/, 'Y')}</span>}</span>
+              {pick.own?.state && <span className="block text-xs font-semibold leading-5 text-stone-800" data-testid="airim-own202">{pick.own.score ? [yours202(pick.own), matchrimLine202(pick.own, pick.score)].filter(Boolean).join(' · ') : ownText202(pick.own).replace(/^y/, 'Y')}</span>}</span>
             <ChevronRight className="h-4 w-4 shrink-0 text-stone-400" aria-hidden="true" />
           </button></li>)}</ul>
         <p className="mt-1 text-xs leading-5 text-stone-500">{props.picksNote ?? 'Son los que más encajan con tus gustos. No sabemos su precio ni si los tiene el sitio donde estás.'}</p>

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { Capacitor } from '@capacitor/core';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
 import type { RatedWine157 } from '@/utils/history157';
@@ -23,7 +24,8 @@ export const useRatedWines157 = (enabled = true) => {
     if (cache?.owner === owner && Date.now() - cache.at < 60_000) { setRows(cache.rows); return; }
     let live = true;
     void (async () => { try {
-      const { data, error } = await supabase.from('user_wines').select('id,region,grape_varieties,rating,name,producer,place_details').eq('user_id', owner).not('rating', 'is', null).order('created_at', { ascending: false }).limit(1000); // 199: the latest thousand, in a big cellar
+      const { data, error } = await supabase.from('user_wines').select((Capacitor.isNativePlatform() ? 'id,region,grape_varieties,rating,name,producer,place_details,vintage,created_at,consumption_date' // 202: which of two entries holds
+        : 'id,region,grape_varieties,rating,name,producer,place_details') as 'id,region,grape_varieties,rating,name,producer,place_details').eq('user_id', owner).not('rating', 'is', null).order('created_at', { ascending: false }).limit(1000); // 199: the latest thousand, in a big cellar
       if (error || !live) return;
       const rated = (data ?? []).filter(row => row.rating) as RatedWine157[];
       cache = { owner, at: Date.now(), rows: rated }; setRows(rated);

@@ -62,6 +62,8 @@ export interface MatchrimLearningOptions {
   driftThreshold?: number;
   calibrateAffinity?: boolean;
   affinityPrior?: number;
+  /** 202: the day the ages are counted from, when it is later than the newest rating. Two histories that differ in one wine are compared at the same age. */
+  reference?: number;
 }
 
 const ATTRS = [
@@ -228,7 +230,7 @@ export const calculateLearnedMatchrimProfile = (
     ? detectMatchrimPreferenceShift(baseProfile, validWines, options.driftThreshold ?? 0.9)
     : { detected: false, magnitude: 0, recentSamples: 0, olderSamples: 0 };
   const timestamps = validWines.map(evidenceTimestamp).filter((value): value is number => value !== null);
-  const newestTimestamp = timestamps.length ? Math.max(...timestamps) : null;
+  const newestTimestamp = timestamps.length ? Math.max(...timestamps, ...(options.reference === undefined ? [] : [options.reference])) : null;
   const signatures = new Set<string>();
   let totalWeight = 0;
   let samples = 0;

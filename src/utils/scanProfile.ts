@@ -10,6 +10,10 @@ export interface ScanProfileSnapshot {
   status: 'ready' | 'missing' | 'invalid' | 'base-error' | 'base-timeout' | 'training-error' | 'training-timeout';
 }
 
+// 202: what a profile was learnt from, to tell what one rating moved (movedBy202). It is not part of the snapshot: it is neither kept nor sent.
+const learnt202 = new WeakMap<ScanProfileSnapshot, { base: MatchrimProfileLike; training: readonly TrainableWine[] }>();
+export const learntFrom202 = (snapshot: ScanProfileSnapshot | null) => snapshot?.status === 'ready' ? learnt202.get(snapshot) ?? null : null;
+
 export class ScanProfileReadFailure extends Error {
   constructor(readonly kind: 'failed' | 'timeout') {
     super('Profile read unavailable');
@@ -60,11 +64,13 @@ export const resolveScanProfile = async (
   }
   checkAbort();
   const learned = calculateLearnedMatchrimProfile(base, training);
-  return {
+  const snapshot: ScanProfileSnapshot = {
     profile: { ...learned.profile }, source: learned.samples > 0 ? 'learned' : 'quiz', samples: learned.samples,
     confidence: learned.samples > 0 ? learned.confidence : null, status: 'ready',
     note: learned.samples > 0
       ? `Perfil ajustado con ${learned.samples} ${learned.samples === 1 ? 'valoración' : 'valoraciones'} para este análisis.${learned.calibration.conflicting ? ' Hay señales contradictorias; la recomendación es provisional.' : ''}`
       : 'Afinidad basada en tu test; todavía no hay valoraciones utilizables.',
   };
+  learnt202.set(snapshot, { base: { ...base }, training });
+  return snapshot;
 };

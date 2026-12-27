@@ -4,7 +4,7 @@ import * as Dialog from '@radix-ui/react-dialog';
 import { ChevronDown, MapPin, X } from 'lucide-react';
 import { Estimate202, OwnChip202, OwnFigure202, QuickRate202 } from '@/components/OwnScore202';
 import { opinion202, type Opinion202, type Said202 } from '@/utils/ownScore202';
-import { WORDS202 } from '@/utils/ownShow202';
+import { ownTitle202, WORDS202 } from '@/utils/ownShow202';
 import { readCellarPublicReference107 } from '@/utils/cellarPublicReference107';
 import { cellarReferenceStyleView110 } from '@/utils/cellarReferenceStyle110';
 import { NativeWinePhoto98 } from '@/components/NativeWinePhoto98';
@@ -124,7 +124,7 @@ export const NativeCellarItem98 = ({ native, wine: saved198, snapshot, resolveIm
   // 202: what the person said of it (one of the four states, or their own number) and what Matchrim calculates, which goes small beside theirs.
   const said202 = opinion202(wine), own202 = said202.state ? said202 : elsewhere202 ?? said202, rated = own202.state, calculated202 = fit156 ?? displayScore ?? estimate;
   // 141: no verdict text at all when there is nothing to say ("Afinidad por calcular" told the person nothing).
-  const verdict = (own202.score ? `Tu nota: ${own202.score.value} de 100` : rated && WORDS202[rated]) || (view?.current != null ? `≈${displayScore ?? view.current}/100 para ti` : style?.current != null ? `≈${style.current}/100 por estilo` : estimate !== null ? `≈${estimate}/100 estimado` : null);
+  const verdict = (own202.score ? ownTitle202(own202) : rated && WORDS202[rated]) || (view?.current != null ? `≈${displayScore ?? view.current}/100 para ti` : style?.current != null ? `≈${style.current}/100 por estilo` : estimate !== null ? `≈${estimate}/100 estimado` : null);
   const score = displayScore ?? estimate;
   const stock = wine.status === 'collection' && wine.quantity != null ? `${wine.quantity} ${wine.quantity === 1 ? 'botella' : 'botellas'}` : null;
   // 134: the label used to be only "Ver <name>", so VoiceOver skipped vintage, verdict and stock.

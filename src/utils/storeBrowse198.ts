@@ -77,7 +77,7 @@ export const chooseBrowse198 = (rows: readonly PublicGlobalRow103[], ask: Browse
   const wines = groupStoreRows139(wanted), count = new Map<string, number>(); for (const { type } of wines) if (type) count.set(type, (count.get(type) ?? 0) + 1);
   // «Rioja» opened with a sparkling wine and a white two points ahead of the reds: what a zone or a grape is known for goes first at a similar note.
   const usual = !ask.types && (ask.regions || ask.grapes) ? [...count].filter(([, times]) => times > wines.length / 2)[0]?.[0] ?? null : null;
-  const scored = wines.map((row, index) => { const taste = usableStoreSensory138(row), score = profile && taste ? storeScore139(profile, taste) : null; const own = rated.length ? ownOpinion202(rated, { name: wineTitle193(row), producer: row.winery, type: row.type }) : null; // 202: what they loved goes first, what they did not like last
+  const scored = wines.map((row, index) => { const taste = usableStoreSensory138(row), score = profile && taste ? storeScore139(profile, taste) : null; const own = rated.length ? ownOpinion202(rated, { name: wineTitle193(row), producer: row.winery, vintage: row.vintage, type: row.type }) : null; // 202: what they loved goes first, what they did not like last
     if (own?.state) return { row, index, score: order202(own, score) };
     return { row, index, score: score === null ? null : score + (usual && row.type === usual ? 6 : 0) }; });
   if (profile) scored.sort((a, b) => (b.score ?? -1) - (a.score ?? -1) || a.index - b.index);

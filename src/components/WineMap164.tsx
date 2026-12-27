@@ -26,7 +26,7 @@ export const WineOrigin164 = ({ region, country }: { region?: string | null; cou
 };
 
 // 164: «Tu mapa del vino» on the profile — the zones of the wines you have rated and where to look next.
-export const TastedMap164 = ({ wines }: { wines: Array<{ region?: string | null; country?: string | null; rating?: string | null }> }) => {
+export const TastedMap164 = ({ wines }: { wines: Array<{ region?: string | null; country?: string | null; rating?: string | null; place_details?: unknown }> }) => {
   const regions = useRegions();
   const { tasted, favourite, next } = tastedMap164(regions, wines);
   if (!tasted.length) return null;
@@ -35,9 +35,9 @@ export const TastedMap164 = ({ wines }: { wines: Array<{ region?: string | null;
     <p className="mt-1 text-sm leading-5 text-stone-600">Has probado vinos de {tasted.length} zona{tasted.length !== 1 ? 's' : ''}. Toca una para verla en el mapa de Winerim.</p>
     <ul className="mt-3 divide-y divide-stone-100 rounded-2xl bg-white shadow-[0_1px_2px_rgba(41,37,36,.08)]">
       {tasted.slice(0, 8).map(zone => <li key={zone.region.deeplink}><a href={mapUrl164(zone.region)} target="_blank" rel="noreferrer" onClick={event => openMap168(event, mapUrl164(zone.region))} className="flex min-h-14 items-center gap-3 px-4 py-3">
-        <span className={`h-3 w-3 shrink-0 rounded-full ${zone.loved > zone.disliked ? 'bg-emerald-600' : zone.disliked > zone.loved ? 'bg-stone-400' : 'bg-amber-500'}`} aria-hidden="true" />
+        <span className={`h-3 w-3 shrink-0 rounded-full ${zone.loved + (zone.liked ?? 0) > zone.disliked ? 'bg-emerald-600' : zone.disliked > zone.loved + (zone.liked ?? 0) ? 'bg-stone-400' : 'bg-amber-500'}`} aria-hidden="true" />
         <span className="min-w-0 flex-1"><span className="block text-base font-semibold text-stone-950 [overflow-wrap:anywhere]">{zone.region.name}</span>
-          <span className="block text-sm leading-5 text-stone-600">{zone.wines} vino{zone.wines !== 1 ? 's' : ''}{zone.loved ? ` · ${zone.loved} te ${zone.loved !== 1 ? 'encantaron' : 'encantó'}` : ''}{zone.disliked ? ` · ${zone.disliked} no ${zone.disliked !== 1 ? 'fueron' : 'fue'} para ti` : ''}</span></span>
+          <span className="block text-sm leading-5 text-stone-600">{zone.wines} vino{zone.wines !== 1 ? 's' : ''}{zone.loved ? ` · ${zone.loved} te ${zone.loved !== 1 ? 'encantaron' : 'encantó'}` : ''}{zone.liked ? ` · ${zone.liked} te ${zone.liked !== 1 ? 'gustaron' : 'gustó'}` : ''}{zone.disliked ? ` · ${zone.disliked} no ${zone.disliked !== 1 ? 'fueron' : 'fue'} para ti` : ''}</span></span>
         <ChevronRight className="h-5 w-5 shrink-0 text-stone-400" aria-hidden="true" /></a></li>)}
     </ul>
     {tasted.length > 8 && <p className="mt-2 text-xs leading-5 text-stone-500">Y {tasted.length - 8} zona{tasted.length - 8 !== 1 ? 's' : ''} más.</p>}

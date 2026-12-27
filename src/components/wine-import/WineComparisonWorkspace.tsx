@@ -2,7 +2,7 @@ import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { Capacitor } from '@capacitor/core';
 import { Coins, BriefcaseBusiness, Scale, ShieldCheck, UserRound } from 'lucide-react';
 import { formatScanPrice, singlePriceCurrency } from '@/utils/scanMoney';
-import { matchrimLine202, ownTitle202 } from '@/utils/ownShow202';
+import { matchrimLine202, ownTitle202, yours202 } from '@/utils/ownShow202';
 import { personalVerdictTitle159 } from '@/utils/nativeRescanVerdict159';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
@@ -61,7 +61,7 @@ export const WineComparisonWorkspace = ({ wines }: WineComparisonWorkspaceProps)
   const nativeScrollStyle = isNative ? { scrollMarginTop: 'calc(var(--matchrim-safe-top) + 144px)' } : undefined;
   // 202: their number is the figure of the wine, with what Matchrim calculated in the line under it.
   const figure202 = (wine: ComparableWine) => comparedScore202(wine);
-  const title202 = (wine: ComparableWine) => wine.personal202?.score ? ['Tu nota', matchrimLine202(wine.personal202, wine.affinity ?? null)].filter(Boolean).join(' · ') : ownTitle202(wine.personal202 ?? null) ?? (wine.personalRating ? personalVerdictTitle159(wine.personalRating) : null);
+  const title202 = (wine: ComparableWine) => wine.personal202?.score ? [yours202(wine.personal202), matchrimLine202(wine.personal202, wine.affinity ?? null)].filter(Boolean).join(' · ') : ownTitle202(wine.personal202 ?? null) ?? (wine.personalRating ? personalVerdictTitle159(wine.personalRating) : null);
   const formatAffinity = (score: number) => `${Math.round(score)}${isNative ? '/100' : '%'}`;
   const comparisonId = useId();
   const [selectedIds, setSelectedIds] = useState<string[]>(() => wines.slice(0, 3).map((wine) => wine.id));

@@ -6,7 +6,7 @@ import type { PublicGlobalRow103 } from '@/utils/nativeGlobalCatalogue103';
 import type { MatchrimProfileLike } from '@/utils/matchrimPassport';
 import { usableStoreSensory138 } from '@/utils/storeEstimate138';
 import { storeScore139 } from '@/utils/storeListing139';
-import { matchrimLine202, ownOpinion202, ownText202 } from '@/utils/ownShow202';
+import { matchrimLine202, ofYear202, ownOpinion202, ownText202 } from '@/utils/ownShow202';
 import { useRatedWines157 } from '@/hooks/useRatedWines157';
 import { better191, comparedTraits191, difference191 } from '@/utils/compareWines191';
 
@@ -19,11 +19,11 @@ export const CompareWines191 = ({ row, profile }: { row: PublicGlobalRow103; pro
   const rated202 = useRatedWines157(open);
   const mine = usableStoreSensory138(row), theirs = other ? usableStoreSensory138(other) : null; if (!mine) return null;
   if (!open) return <button type="button" className="mt-3 flex min-h-[44px] w-full items-center justify-center gap-2 rounded-full border border-stone-300 bg-white px-4 text-sm font-semibold text-stone-900" onClick={() => setOpen(true)} data-testid="compare-open191"><Scale aria-hidden="true" className="shrink-0" style={{ width: 18, height: 18 }} />Comparar con otro vino</button>;
-  const a = nameOf(row), b = other ? nameOf(other) : '', scoreA = profile ? storeScore139(profile, mine) : null, scoreB = profile && theirs ? storeScore139(profile, theirs) : null, ownA = ownOpinion202(rated202, { name: a, producer: row.winery, type: row.type }), ownB = other && ownOpinion202(rated202, { name: b, producer: other.winery, type: other.type });
+  const a = nameOf(row), b = other ? nameOf(other) : '', scoreA = profile ? storeScore139(profile, mine) : null, scoreB = profile && theirs ? storeScore139(profile, theirs) : null, ownA = ownOpinion202(rated202, { name: a, producer: row.winery, vintage: row.vintage, type: row.type }), ownB = other && ownOpinion202(rated202, { name: b, producer: other.winery, vintage: other.vintage, type: other.type });
   // 202: what they have said of either of them goes first: their number is its figure, and it is also what is compared.
   const shownA = ownA?.score?.value ?? scoreA, shownB = ownB?.score?.value ?? scoreB, numbers = [{ name: a, own: ownA, shown: shownA, calculated: scoreA }, { name: b, own: ownB, shown: shownB, calculated: scoreB }];
   const verdict = better191(a, b, shownA, shownB), said202 = numbers.flatMap(({ name, own }) => own?.state && !own.score ? [`${name}: ${ownText202(own)}.`] : []).join(' ');
-  const figure202 = ({ own, shown }: typeof numbers[number]) => `${own?.score ? '' : '≈'}${shown}/100`, under202 = ({ own, calculated }: typeof numbers[number]) => own?.score ? ['tu nota', matchrimLine202(own, calculated)].filter(Boolean).join(' · ') : null;
+  const figure202 = ({ own, shown }: typeof numbers[number]) => `${own?.score ? '' : '≈'}${shown}/100`, under202 = ({ own, calculated }: typeof numbers[number]) => own?.score ? [`tu nota${ofYear202(own)}`, matchrimLine202(own, calculated)].filter(Boolean).join(' · ') : null;
   return <section className="mt-3 min-w-0 rounded-2xl border border-stone-200 bg-white p-4 [html.matchrim-accessibility-text_&]:p-[12px]" aria-label="Comparar dos vinos" data-testid="compare191">
     <div className="flex items-center justify-between gap-3"><h4 className="text-base font-semibold text-stone-950">{theirs ? 'Los dos, uno al lado del otro' : '¿Con qué vino lo comparas?'}</h4>
       <button type="button" className="min-h-[44px] min-w-[52px] shrink-0 text-right text-sm font-semibold text-red-900" onClick={() => { setOpen(false); setOther(null); setQuery(''); setEmpty(false); }}>Cerrar</button></div>

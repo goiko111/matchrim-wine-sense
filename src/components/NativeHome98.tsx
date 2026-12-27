@@ -22,11 +22,11 @@ import { plain146, plainSubtitle146 } from '@/components/NativeScanHub99';
 import type { PublicGlobalRow103 } from '@/utils/nativeGlobalCatalogue103';
 import { getScannedWines139, markScannedSaved144, SCANNED_WINES_EVENT139, type ScannedWine139 } from '@/utils/scannedWines139';
 import { searchStore139 } from '@/utils/storeListing139';
-import { saveStoreWine196 } from '@/components/NativeSaveChoice142';
+import { saveStoreWine196, type SaveResult196 } from '@/components/NativeSaveChoice142';
 import { useRatedWines157 } from '@/hooks/useRatedWines157';
 import { OwnChip202, QuickRate202 } from '@/components/OwnScore202';
 import { tellMove202 } from '@/services/profileMove202';
-import { matchrimLine202, ownOpinion202, ownTitle202 } from '@/utils/ownShow202';
+import { matchrimLine202, ofYear202, ownOpinion202, ownTitle202, yours202 } from '@/utils/ownShow202';
 import { formatWineType } from '@/utils/wineFormatters';
 import { NativeSearchWine138 } from '@/components/NativeSearchWine138';
 import { buildNativeRecommendation95 } from '@/utils/nativeRecommendation95';
@@ -89,7 +89,7 @@ export const NativeHome98 = ({ ownerId, hasProfile, loading, unavailable, exhaus
   const recommendations = useMemo(() => rated168.length === 0 ? given172 : orderByLeaning172(given172,
     wine => { const { result } = buildNativeRecommendation95(wine, profile); return result.state === 'ready' ? result.score : null; },
     wine => leaning172(rated168, wine).weight), [given172, rated168, profile]);
-  const ownScan202 = (wine: ScannedWine139) => ownOpinion202(rated168, { name: wine.name, producer: wine.winery }); // 202: what the person said of it, with their number
+  const ownScan202 = (wine: ScannedWine139) => ownOpinion202(rated168, { name: wine.name, producer: wine.winery, vintage: wine.vintage }); // 202: what the person said of it, with their number
   const already168 = scanned.length ? ownScan202(scanned[0]) : null;
   const scanKey = (wine: ScannedWine139) => `${wine.name}|${wine.winery}|${wine.vintage}|${wine.at}`;
   const fold = (value: string) => value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
@@ -118,7 +118,7 @@ export const NativeHome98 = ({ ownerId, hasProfile, loading, unavailable, exhaus
       out.set(String(wine.id), fresh.length ? fresh.map(said189).join(' ') : result.allMatches.length >= 2 ? 'Encaja contigo en lo mismo que los de arriba.' : ''); });
     return out; }, [recommendations, profile, level189]); // eslint-disable-line react-hooks/exhaustive-deps -- said189 only depends on level189
   const renderWine = (wine: WinerimWineWithMatch, fromList = false) => {
-    const own202 = ownOpinion202(rated168, { name: cleanName192(wine).name, producer: wine.winery, type: wine.type });
+    const own202 = ownOpinion202(rated168, { name: cleanName192(wine).name, producer: wine.winery, vintage: wine.vintage, type: wine.type });
     const { result } = buildNativeRecommendation95(wine, profile);
     const own182 = fromList ? undefined : reasons182.get(String(wine.id));
     return <button key={String(wine.id)} type="button" className={`grid w-full min-w-0 grid-cols-[5.5rem_minmax(0,1fr)] items-center gap-4 p-3 text-left active:bg-stone-50 [html.matchrim-accessibility-text_&]:grid-cols-1 [html.matchrim-accessibility-text_&]:p-[14px] ${card150}`} onClick={event => { if (fromList) setAllOpen(false); onSelect(wine, fromList ? allButton.current ?? undefined : event?.currentTarget); }}
@@ -178,15 +178,15 @@ export const NativeHome98 = ({ ownerId, hasProfile, loading, unavailable, exhaus
           <span className="min-w-0 flex-1 [html.matchrim-accessibility-text_&]:basis-full"><span className="block text-[11px] font-bold uppercase tracking-wider text-red-900">Tu último escaneo</span>
             <span className="mt-0.5 block break-words text-base font-semibold leading-6">{scanned[0].name}</span>
             <span className="block break-words text-xs text-stone-500">{[scanned[0].winery, scanned[0].vintage].filter(Boolean).join(' · ')}</span></span>
-          {already168?.score ? <span className="flex shrink-0 flex-col items-center gap-1"><ScorePill150 score={already168.score.value} large /><span className="text-xs font-semibold text-stone-700"><span className="sr-only">{already168.score.value} de 100, </span>tu nota</span></span> : scanned[0].score !== null && <ScorePill150 score={scanned[0].score} large />}
+          {already168?.score ? <span className="flex shrink-0 flex-col items-center gap-1"><ScorePill150 score={already168.score.value} large /><span className="text-xs font-semibold text-stone-700"><span className="sr-only">{already168.score.value} de 100, </span>tu nota{ofYear202(already168)}</span></span> : scanned[0].score !== null && <ScorePill150 score={scanned[0].score} large />}
           <ChevronRight className="h-5 w-5 shrink-0 text-stone-400" aria-hidden="true" />
         </button>
         {ownerId && <div className="flex min-h-14 items-center justify-between gap-3 border-t border-stone-100 bg-stone-50 px-4 py-2 [html.matchrim-accessibility-text_&]:flex-wrap [html.matchrim-accessibility-text_&]:gap-[8px] [html.matchrim-accessibility-text_&]:px-[12px]" data-testid="native-home-liked143">
-          {already168 && liked?.key !== scanKey(scanned[0]) ? <p className="text-sm font-semibold text-emerald-900" data-testid="native-home-rated168">{already168.score ? [`Tu nota es ${already168.score.value}`, matchrimLine202(already168, scanned[0].score)].filter(Boolean).join('. ') : `Ya lo valoraste: ${already168.state === 'love' ? 'te encantó' : already168.state === 'liked' ? 'te gustó' : already168.state === 'ok' ? 'correcto' : 'no te gustó'}`}</p>
+          {already168 && liked?.key !== scanKey(scanned[0]) ? <p className="text-sm font-semibold text-emerald-900" data-testid="native-home-rated168">{already168.score ? [`${yours202(already168)} es ${already168.score.value}`, matchrimLine202(already168, scanned[0].score)].filter(Boolean).join('. ') : `Ya lo valoraste: ${already168.state === 'love' ? 'te encantó' : already168.state === 'liked' ? 'te gustó' : already168.state === 'ok' ? 'correcto' : 'no te gustó'}`}</p>
             : scanned[0].saved || (liked?.ok && liked.key === scanKey(scanned[0])) ? <p role="status" className="text-sm font-semibold text-emerald-900">Guardado en Probados</p>
             : <>{liked?.key === scanKey(scanned[0]) ? <span role="alert" className="min-w-0 text-sm text-red-800" data-testid="home-liked-failed198">No se ha podido guardar. Toca otra vez.</span> : <span className="text-sm text-stone-700">¿Lo has probado?</span>}
               {/* 202: «Me gustó» was kept here as «Me encantó». Now the four faces, as in Mis vinos. */}
-              <QuickRate202 onSay={state => { const wine = scanned[0], told = tellMove202(ownerId); void saveStoreWine196(ownerId, { name: wine.name, producer: wine.winery, vintage: wine.vintage }, 'tasted', state).catch(() => ({ ok: false, id: undefined })).then(({ ok, id }) => { void told(ok ? id : null);
+              <QuickRate202 onSay={state => { const wine = scanned[0], told = tellMove202(ownerId); void saveStoreWine196(ownerId, { name: wine.name, producer: wine.winery, vintage: wine.vintage }, 'tasted', state).catch((): SaveResult196 => ({ ok: false })).then(({ ok, id, was }) => { void told(ok ? id : null, was);
                 if (!ok && !here201.current && localAccount198() === ownerId) toast.error(`No sabemos si se ha guardado «${wine.name}». Míralo en Mis vinos.`); setLiked({ key: scanKey(wine), ok }); if (ok) markScannedSaved144(ownerId, wine); }); }} /></>}
         </div>}
       </div>}

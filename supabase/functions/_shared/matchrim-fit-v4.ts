@@ -21,11 +21,16 @@ const FIT_SCALE = [92.5, 17] as const;
 const FIT_OWN_GAIN = 2;
 const FIT_OWN_MOST = 1;
 const FIT_OWN_MIDDLE = 0.4;
-// 202: and nobody scores by our scale. Who gives seven points more to everything was being pulled too close to all of it: what their
-// numbers have in common over the calculated ones is their way of scoring, not their taste. It takes several to say so (it is held
-// back as if FIT_OWN_HABIT of them had none), and it is ten points at most.
+// 202: that pull on top is for a history that is alive. With ratings of a year or two ago, which weigh a fifth, a single 95 took one in
+// five of the wines they loved under 70: it goes down with what the others weigh on average, from what half a year of them does.
+const FIT_OWN_ALIVE = 0.65;
+// 202: and nobody scores by our scale. Who gives seven points more to everything was being pulled too close to all of it, and who gives
+// ten less was being taken away from everything they like: what their numbers have in common over or under the calculated ones is their
+// way of scoring, not their taste. It takes several to say so (it is held back as if FIT_OWN_HABIT of them had none), and it is ten
+// points at most. Under ours, the first FIT_OWN_HABIT_FREE (not one point) says nothing: who scores as we do keeps what they learn.
 const FIT_OWN_HABIT = 3;
 const FIT_OWN_HABIT_MOST = 0.6;
+const FIT_OWN_HABIT_FREE = 0.05;
 const FIT_CENTER = [3.5, 3.5, 1, 2, 3.5];
 const FIT_NEGATIVE_ONLY = 3;
 const FIT_NEGATIVE_PER_POSITIVE = 2;
@@ -35,18 +40,22 @@ const clamp = (value: number, min = 0, max = 5) => Math.max(min, Math.min(max, v
 // the web and older versions change the rating without touching it.
 export const OWN_SCORE202 = 'matchrim_own_score202';
 export const LIKED202 = 'matchrim_liked202';
+/** The day of the rating they were said with. The web and older versions rate without touching these marks: «No va» and then «Me encanta» brought
+ *  back the 95 of another day. With another day in the rating, they are of an opinion that is no longer there. */
+export const SAIDDAY202 = 'matchrim_said_day202';
 export type OwnScore202 = { value: number; at: string | null; estimate: number | null };
 const record202 = (value: unknown): Record<string, unknown> => value !== null && typeof value === 'object' && !Array.isArray(value) ? value as Record<string, unknown> : {};
 const score202 = (value: unknown): value is number => typeof value === 'number' && Number.isInteger(value) && value >= 0 && value <= 100;
 export const ratingOfScore202 = (score: number): 'love' | 'ok' | 'not_for_me' => score >= 85 ? 'love' : score >= 50 ? 'ok' : 'not_for_me';
+const ofThisRating202 = (details: unknown): boolean => { const own = record202(details), day = own[SAIDDAY202]; return typeof day !== 'string' || day === own.matchrim_rating_at; };
 export const readOwnScore202 = (details: unknown, rating: unknown): OwnScore202 | null => {
   const { value, at, estimate } = record202(record202(details)[OWN_SCORE202]);
-  return score202(value) && ratingOfScore202(value) === rating
+  return ofThisRating202(details) && score202(value) && ratingOfScore202(value) === rating
     ? { value, at: typeof at === 'string' && Number.isFinite(Date.parse(at)) ? at : null, estimate: score202(estimate) ? estimate : null } : null;
 };
 export const readLiked202 = (details: unknown, rating: unknown): boolean => {
   const own = readOwnScore202(details, rating);
-  return rating === 'ok' && (own ? own.value >= 70 : record202(details)[LIKED202] === true);
+  return rating === 'ok' && (own ? own.value >= 70 : ofThisRating202(details) && record202(details)[LIKED202] === true);
 };
 /** What a saved row adds to its evidence: nothing when the person only gave one of the three ratings. */
 export const ownEvidence202 = (details: unknown, rating: unknown): { score?: number; liked?: boolean } => {
@@ -54,13 +63,17 @@ export const ownEvidence202 = (details: unknown, rating: unknown): { score?: num
   return own ? { score: own.value } : readLiked202(details, rating) ? { liked: true } : {};
 };
 const ownTarget202 = (score: number) => Math.max(0, (FIT_SCALE[0] - score) / FIT_SCALE[1]);
-const ownPull202 = (left: number, middle: boolean) => (middle ? FIT_OWN_MIDDLE : 1) * (left > 0 ? left + Math.min(FIT_OWN_MOST, FIT_OWN_GAIN * left) : left);
+const ownPull202 = (left: number, middle: boolean, alive: number) => (middle ? FIT_OWN_MIDDLE : 1) * (left > 0 ? left + alive * Math.min(FIT_OWN_MOST, FIT_OWN_GAIN * left) : left);
+/** How alive the rest of the history is, from 0 to 1: the average weight of the ratings without the heaviest. With only one, nothing holds it back. */
+const alive202 = (evidence: readonly MatchrimFitEvidence[]) => { const weights = evidence.map(({ weight }) => weight);
+  return weights.length < 2 ? 1 : Math.min(1, (weights.reduce((sum, weight) => sum + weight, 0) - Math.max(...weights)) / (weights.length - 1) / FIT_OWN_ALIVE); };
 const ownHabit202 = (point: readonly number[], noted: readonly MatchrimFitEvidence[]) => {
   let over = 0, weights = FIT_OWN_HABIT;
   noted.forEach(({ values, weight, score }) => {
     over += weight * (Math.sqrt(point.reduce((sum, value, index) => sum + (value - values[index]) ** 2, 0) / 5) - ownTarget202(score!)); weights += weight;
   });
-  return clamp(over / weights, 0, FIT_OWN_HABIT_MOST);
+  const habit = over / weights;
+  return habit >= 0 ? Math.min(habit, FIT_OWN_HABIT_MOST) : Math.max(-FIT_OWN_HABIT_MOST, Math.min(0, habit + FIT_OWN_HABIT_FREE));
 };
 
 // base and the result are [potente, acidez, dulce, tanico, afrutado] on 0-5.
@@ -78,7 +91,7 @@ export const fitMatchrimProfileToRatings = (base: readonly number[], evidence: r
   const votes = FIT_PRIOR + evidence.reduce((sum, { rating, weight, score }) => sum + weight * (rating === 'not_for_me' ? negativeScale
     : score === undefined ? 1 : (1 + FIT_OWN_GAIN) * (rating === 'love' ? 1 : FIT_OWN_MIDDLE)), 0);
   const rate = Math.min(0.6 / (1 + evidence.length * 0.05 + FIT_PRIOR * 0.1), 1 / (0.4 * votes));
-  const noted = evidence.filter(({ rating, score }) => score !== undefined && rating !== 'not_for_me');
+  const noted = evidence.filter(({ rating, score }) => score !== undefined && rating !== 'not_for_me'), alive = noted.length ? alive202(evidence) : 1;
   for (let iteration = 0; iteration < 1200; iteration += 1) {
     const habit = noted.length ? ownHabit202(point, noted) : 0;
     const gradient = point.map((value, index) => 2 * FIT_PRIOR * (value - base[index]) / 5);
@@ -93,7 +106,7 @@ export const fitMatchrimProfileToRatings = (base: readonly number[], evidence: r
       }
       const distance = Math.sqrt(diff.reduce((sum, value) => sum + value * value, 0) / 5) || 1e-6;
       const band = liked ? [FIT_LIKED_BAND[0] + habit, FIT_LIKED_BAND[1] + habit] : FIT_OK_BAND;
-      const residual = score !== undefined && rating !== 'not_for_me' ? ownPull202(distance - ownTarget202(score) - habit, rating !== 'love')
+      const residual = score !== undefined && rating !== 'not_for_me' ? ownPull202(distance - Math.max(0, ownTarget202(score) + habit), rating !== 'love', alive)
         : rating === 'love' ? distance - FIT_LOVE
         : rating === 'ok' ? (distance < band[0] ? distance - band[0] : distance > band[1] ? distance - band[1] : 0)
           : distance < FIT_NOT_FOR_ME ? distance - FIT_NOT_FOR_ME : 0;

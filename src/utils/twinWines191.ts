@@ -1,6 +1,6 @@
 import { identitySignature } from '@/utils/bodegaAffinity';
 import { REJECTED198, UNTAUGHT198, winerimRejected198, wineSignature198 } from '@/utils/rejectedSheet198';
-import { joined202, LIKED202, opinion202, OWN_SCORE202, withOpinion202 } from '@/utils/ownScore202';
+import { joined202, LIKED202, opinion202, OWN_SCORE202, SAIDDAY202, withOpinion202 } from '@/utils/ownScore202';
 import { clearlyOther200, colour200, COLOUR200, day200, flavour200, keptOut200, KEPTOUT200, LEFT200, onRequest200, ONREQUEST200, resigned200, type Rated200 } from '@/utils/teach200';
 
 // 191 (owner's iPhone, 22-dec-2026): «PSI 2023» was twice in Mis vinos, one «Te encantó» and the other «Te pareció
@@ -30,7 +30,7 @@ export const twinLine191 = (wine: Twin191): string => { const count = bottles(wi
 /** What says which wine it is and how it moved in the glass; the rest (a menu's price, its evidence) belongs to one entry. */
 const OWN = new Set(['source', 'store_id', 'store_slug', 'wine_type', 'winerim_public_catalogue', 'matchrim_evolution164']);
 /** What belongs to the rating of an entry, and says nothing of its flavour. */
-const OPINION = new Set(['matchrim_rating_at', OWN_SCORE202, LIKED202]);
+const OPINION = new Set(['matchrim_rating_at', OWN_SCORE202, LIKED202, SAIDDAY202]);
 /** The noted facts of an entry, without the empty ones. */
 const details = (value: unknown): Record<string, unknown> => value && typeof value === 'object' && !Array.isArray(value) ? Object.fromEntries(Object.entries(value).filter(([, item]) => item !== null && item !== undefined)) : {};
 /** Without what an entry whose year was corrected still remembers of the other year (200): it says nothing of this one. */

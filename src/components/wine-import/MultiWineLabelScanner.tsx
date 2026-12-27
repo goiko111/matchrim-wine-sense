@@ -388,7 +388,7 @@ const MultiWineLabelScannerSession = ({ onExtractComplete }: MultiWineLabelScann
   // 202: what the person said of each bottle: of that very reference and, if that is not certain, of the wine of that name and winery, as everywhere else.
   const rated202 = useRatedWines157(isNative);
   const said202 = (candidate: WineCandidate | null, rows: typeof rated202 | NativeVerdicts159['rows']): Opinion202 | null => !isNative || !candidate || isPendingLocalIdentity109(candidate) ? null
-    : resolveNativeRescanOpinion202(user?.id ?? null, nativeVerdicts, candidate) ?? ownOpinion202(rows, { name: candidate.name, producer: candidate.producer, type: sheetType200(candidate) });
+    : resolveNativeRescanOpinion202(user?.id ?? null, nativeVerdicts, candidate) ?? ownOpinion202(rows, { name: candidate.name, producer: candidate.producer, vintage: candidate.vintage, type: sheetType200(candidate) });
   const own202 = (candidate: WineCandidate | null) => said202(candidate, rated202), selectedOwn202 = own202(selectedCandidate), selectedPersonalVerdict = ratingOfState202(selectedOwn202?.state ?? null);
   const selectedEvolutionAdvice164 = isNative && selectedPersonalVerdict ? evolutionAdvice164(resolveNativeRescanEvolution164(user?.id ?? null, nativeVerdicts, selectedCandidate)) : null;
   const nativeReviewTarget = isNative ? nextNativeWineReview(regions) : null;

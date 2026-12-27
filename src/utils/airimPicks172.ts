@@ -4,10 +4,10 @@
 // under its answer. Nothing is sent anywhere and nothing is stored.
 import type { Opinion202 } from './ownScore202';
 import { order202, ownOpinion202 } from './ownShow202';
-export interface AiRimPick172 { id: string; name: string; winery: string; type: string; region: string; score: number;
+export interface AiRimPick172 { id: string; name: string; winery: string; type: string; region: string; score: number; vintage?: string | number | null;
   /** 202: what the person has said of it. `score` is still what is calculated. */ own?: Opinion202 | null }
 /** 202: these wines with what the person has said of them. What they did not like is never proposed. */
-export const pickOwn202 = <T extends AiRimPick172>(picks: readonly T[], rated: Parameters<typeof ownOpinion202>[0]): T[] => picks.flatMap(pick => { const own = ownOpinion202(rated, { name: pick.name, producer: pick.winery, type: pick.type }); return own?.state === 'not_for_me' ? [] : [own?.state ? { ...pick, own } : pick]; });
+export const pickOwn202 = <T extends AiRimPick172>(picks: readonly T[], rated: Parameters<typeof ownOpinion202>[0]): T[] => picks.flatMap(pick => { const own = ownOpinion202(rated, { name: pick.name, producer: pick.winery, vintage: pick.vintage, type: pick.type }); return own?.state === 'not_for_me' ? [] : [own?.state ? { ...pick, own } : pick]; });
 export const pickOrder202 = (pick: AiRimPick172): number => order202(pick.own ?? null, pick.score);
 let kept: { ownerId: string | null; picks: AiRimPick172[] } | null = null;
 export const rememberPicks172 = (ownerId: string | null, picks: AiRimPick172[]) => { kept = { ownerId, picks }; };

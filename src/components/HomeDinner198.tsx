@@ -17,7 +17,7 @@ import { addDish198, buyQuestion198, DISHES198, dinnerChanged198, dinnerNow198, 
 import { invokeEdgeFunction } from '@/utils/invokeEdgeFunction';
 import { offline198 } from '@/utils/keptSession198';
 import { opinion202, type Opinion202 } from '@/utils/ownScore202';
-import { order202, ownOpinion202, ownText202 } from '@/utils/ownShow202';
+import { entryOpinion202, order202, ownText202 } from '@/utils/ownShow202';
 import { useOwnWinePhoto133 } from '@/utils/ownWinePhoto133';
 import { winerimRejected198 } from '@/utils/rejectedSheet198';
 import { pairReason182 } from '@/utils/restaurantDisplay182';
@@ -66,7 +66,7 @@ export const HomeDinner198 = () => {
 
   const now = useMemo(() => dinnerNow198(dinner, rows ?? []), [dinner, rows]), changed = rows ? dinnerChanged198(dinner, rows) : null, rated = useRatedWines157();
   // 202: with their own number, if they have given one.
-  const ownOf = (home: HomeRow198): Opinion202 | null => ownOpinion202(rated, home.wine) ?? (home.wine.rating ? opinion202(home.wine) : null);
+  const ownOf = (home: HomeRow198): Opinion202 | null => entryOpinion202(rated, home.wine);
   // The person's own note of each wine shown: the same number as in «Mis vinos».
   const [notes, setNotes] = useState<{ profile: 'known' | 'missing' | 'unread' | null; scores: Record<string, number | null>; photos: Record<string, string | null> }>({ profile: null, scores: {}, photos: {} });
   const shownKey = [...new Set(now.flatMap(item => item.wines.map(wine => wine.home.key)))].join('\n'), [turn, setTurn] = useState(0);

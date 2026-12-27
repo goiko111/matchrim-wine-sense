@@ -140,8 +140,8 @@ export const WinerimRich142 = ({ row, profile, vintage, own = false, onRelated }
       <p className="text-xs font-semibold uppercase tracking-wide text-amber-900">¿Sabías que…?</p><p className="mt-1 text-sm leading-6 text-stone-800">{data.curiosity}</p></aside>}
     {data && onRelated && otherWines193(row, data.related).length > 0 && <section aria-labelledby={`rel142-${row.id}`}>
       <h4 id={`rel142-${row.id}`} className={heading}>Vinos parecidos</h4>
-      <div className="-mx-4 mt-3 flex gap-3 overflow-x-auto px-4 pb-2" data-testid="winerim-related142">{otherWines193(row, data.related).map(wine => { const sensory = usableStoreSensory138(wine); const score = sensory ? storeScore139(profile, sensory) : null, own = ownOpinion202(rated202, { name: cleanName192(wine).name, producer: wine.winery, type: wine.type });
-        return <button key={wine.id} type="button" className="w-36 shrink-0 text-left" onClick={() => onRelated(wine)}>
+      <div className="-mx-4 mt-3 flex gap-3 overflow-x-auto px-4 pb-2" data-testid="winerim-related142">{otherWines193(row, data.related).map(wine => { const sensory = usableStoreSensory138(wine); const score = sensory ? storeScore139(profile, sensory) : null, own = ownOpinion202(rated202, { name: cleanName192(wine).name, producer: wine.winery, vintage: wine.vintage, type: wine.type });
+        return <button key={wine.id} type="button" className="w-36 [html.matchrim-accessibility-text_&]:w-[208px] shrink-0 text-left" onClick={() => onRelated(wine)}>
           <NativeWinePhoto98 src={wine.photo} name={wine.name} type={wine.type} className="h-44 w-36 rounded-2xl bg-stone-100" />
           <span className="mt-2 block text-xs text-stone-600 [overflow-wrap:anywhere]">{wine.winery}</span>
           <span className="block text-sm font-semibold leading-5 text-stone-950 [overflow-wrap:anywhere]">{cleanName192(wine).name}</span>
@@ -198,7 +198,7 @@ export const WineSheet142 = ({ row, profile, photo, vintage, actions, onRelated,
   const kind195 = kindLine195(rated184, row.type), history = [...(kind195 ? [kind195] : []), ...historyLines157(rated184, { region: row.region, grapes: grapeNames(row) })];
   // 184: a wine the person has already rated says so under the verdict; the estimate stays, as what we would have guessed.
   // 202: and if they gave it a number, theirs is the figure of the wine and what we calculated goes under it.
-  const own184 = ownOpinion202(rated184, { name, producer: row.winery, type: row.type }) ?? ownOpinion202(rated184, { name: [row.name, row.subname].filter(Boolean).join(' '), producer: row.winery, type: row.type });
+  const own184 = ownOpinion202(rated184, { name, producer: row.winery, vintage: row.vintage, type: row.type }) ?? ownOpinion202(rated184, { name: [row.name, row.subname].filter(Boolean).join(' '), producer: row.winery, vintage: row.vintage, type: row.type });
   return <article className="pb-4 text-stone-950" data-testid="wine-sheet142">
     <header className="-mx-4 grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] items-center gap-2 bg-gradient-to-b from-stone-200 to-stone-50 px-4 pb-4 pt-6 [html.matchrim-accessibility-text_&]:grid-cols-1">
       <NativeWinePhoto98 src={photo || row.photo} ownedCapture={Boolean(photo)} name={name} type={row.type} className="mx-auto h-[260px] w-[130px] !bg-transparent [html.matchrim-accessibility-text_&]:h-[180px] [html.matchrim-accessibility-text_&]:w-[90px]" />

@@ -43,7 +43,7 @@ export const NativeStoreEstimate139 = ({ identity, profile, own = null, onScore 
   const score = result?.state === 'ready' ? result.score : null;
   useEffect(() => { if (score !== null) onScore?.(score); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [score, key]);
   const saveSlot153 = useVerdictSlot153(score !== null);
-  const own202 = own?.state ? own : estimate && ownOpinion202(rated202, { name: identity.name, producer: identity.producer || estimate.row.winery, type: estimate.row.type });
+  const own202 = own?.state ? own : estimate && ownOpinion202(rated202, { name: identity.name, producer: identity.producer || estimate.row.winery, vintage: identity.vintage, type: estimate.row.type });
   if (found?.key === key && rejected178 === key) return <p className="rounded-2xl border border-stone-200 bg-white px-4 py-3 text-sm leading-5 text-stone-700" data-testid="store-rejected178" role="status">
     Hemos quitado la nota: no era el mismo vino. Puedes guardarlo y valorarlo tú cuando lo pruebes.
     <button type="button" className="mt-1 block min-h-[44px] text-left font-semibold text-[#7b1e1e] underline" onClick={() => setRejected178(null)}>Sí era este vino. Volver a mostrar la nota</button></p>;

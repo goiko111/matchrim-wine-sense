@@ -1,7 +1,7 @@
 // 199: whoever comes from Vivino, from CellarTracker or from a spreadsheet had to add their wines one by one. The file is
 // read on the phone; nothing is saved until the person has seen what was understood.
 import type { Json } from '@/integrations/supabase/types';
-import { joined202, ratingOfState202, stateOfScore202, written202, type Opinion202 } from './ownScore202';
+import { joined202, ratingOfState202, stateOfScore202, written202, type Opinion202, type State202 } from './ownScore202';
 import { sameWinery191 } from './storeListing139';
 import { kindOf195, type WineKind195 } from './typeLeaning195';
 import { COUNTRY_NAMES } from './wineFormatters';
@@ -61,7 +61,8 @@ const NAMES: Record<Field199, string[]> = {
   where: ['donde esta', 'estado', 'status'],
   favorite: ['favorito', 'favourite', 'favorite'],
   wished: ['wishlisted date', 'wishlist date', 'wishlisted'],
-  // 202: this app's own file only (SCORE202): the scores of the others are read on their scale and give one of the three ratings.
+  // 202: this app's own file only (SCORE202): the scores of the others are read on their scale and give one of the four states. Their number
+  // is not kept as the person's: an 88 is a good wine on the scale of the guides and a loved one here.
   own: ['mi puntuacion 0 100'],
 };
 const KNOWN = new Set(Object.values(NAMES).flat());
@@ -82,13 +83,14 @@ export const columns199 = (table: Table199): Columns199 => { const heads = heads
 /** Five stars, ten, twenty or a hundred: the highest of the column says which. */
 export const scale199 = (table: Table199, columns: Columns199): 5 | 10 | 20 | 100 => { const index = columns.rating?.[0]; if (index === undefined) return 5; if (/^(?:your rating|estrellas|stars)$/.test(fold(table.headers[index]))) return 5;
   const most = table.rows.reduce((high, row) => Math.max(high, scoreOf(row[index]) ?? 0), 0); return most <= 5 ? 5 : most <= 10 ? 10 : most <= 20 ? 20 : 100; };
-const ratingOf = (value: string | undefined, scale: 5 | 10 | 20 | 100): Rating199 | null => { const text = fold(value); if (!text) return null;
-  if (/^(?:me encanto|love|loved)$/.test(text)) return 'love'; if (/^(?:correcto|ok|me gusto)$/.test(text)) return 'ok'; if (/^(?:no me gusto|not for me|no)$/.test(text)) return 'not_for_me';
-  const number = scoreOf(value); if (!number || number > scale) return null; const stars = scale === 100 ? (number - 50) / 10 : number / (scale / 5); return stars >= 4 ? 'love' : stars >= 3 ? 'ok' : 'not_for_me'; };
+/** 202: the upper half of what used to be «Correcto» (three stars and a half, a 7, a 14, an 85) is «Me gustó». */
+const stateOf = (value: string | undefined, scale: 5 | 10 | 20 | 100): State202 | null => { const text = fold(value); if (!text) return null;
+  if (/^(?:me encanto|love|loved)$/.test(text)) return 'love'; if (text === 'me gusto') return 'liked'; if (/^(?:correcto|ok)$/.test(text)) return 'ok'; if (/^(?:no me gusto|not for me|no)$/.test(text)) return 'not_for_me';
+  const number = scoreOf(value); if (!number || number > scale) return null; const stars = scale === 100 ? (number - 50) / 10 : number / (scale / 5); return stars >= 4 ? 'love' : stars >= 3.5 ? 'liked' : stars >= 3 ? 'ok' : 'not_for_me'; };
 // 202: the number says the state too: if the file was touched by hand and they disagree, the number holds.
-const ownOf = (score: string | undefined, rating: string | undefined): Opinion202 | null => { const value = numeric(score);
+const ownOf = (score: string | undefined, state: State202 | null): Opinion202 | null => { const value = numeric(score);
   if (value !== null && value <= 100) return { state: stateOfScore202(Math.round(value)), score: { value: Math.round(value), at: null, estimate: null } };
-  return fold(rating) === 'me gusto' ? { state: 'liked', score: null } : null; };
+  return state === 'liked' ? { state, score: null } : null; };
 const yearOf = (value: string | undefined, now: number): number | null => { const year = Number(/(?:^|\D)((?:19|20)\d{2})(?!\d)/.exec((value ?? '').trim().slice(0, 24))?.[1] ?? 0); return year >= 1900 && year <= now ? year : null; };
 const real = (year: number, month: number, day: number) => { const at = new Date(Date.UTC(year, month - 1, day)); return year >= 1900 && at.getUTCMonth() === month - 1 && at.getUTCDate() === day && at.getTime() < Date.now() + 86_400_000 ? at.toISOString() : null; };
 const MONTHS = [['ene', 'jan'], ['feb'], ['mar'], ['abr', 'apr'], ['may'], ['jun'], ['jul'], ['ago', 'aug'], ['sep', 'set'], ['oct'], ['nov'], ['dic', 'dec']];
@@ -118,7 +120,7 @@ export const drafts199 = (table: Table199, columns: Columns199 = columns199(tabl
   const drunk = columns.date !== undefined && /consum|tasting|cata/.test(heads[columns.date[0]]), notes = heads.some(head => /^(?:i note|tasting notes?|tasting date)$/.test(head)), single = heads.includes('i wine') && !columns.quantity && !drunk && !notes;
   return table.rows.flatMap(row => { const at = (field: Field199) => { const index = columns[field]?.[0]; return index === undefined ? undefined : row[index]; }, text = (field: Field199, max: number) => blank(plain(at(field), max).replace(/\n+/g, ' ')) || null;
     const name = text('name', 200) ?? text('producer', 200); if (!name || (SUM.test(fold(name)) && !at('vintage')?.trim() && (!text('name', 200) || !text('producer', 160)))) return [];
-    const note = [...new Set((columns.note ?? []).map(index => plain(row[index], 1000)).filter(Boolean))].join('\n').slice(0, 1000) || null, own = ownOf(at('own'), at('rating')), rating = own ? ratingOfState202(own.state) : ratingOf(at('rating'), scale), count = single ? 1 : numeric(at('quantity'));
+    const note = [...new Set((columns.note ?? []).map(index => plain(row[index], 1000)).filter(Boolean))].join('\n').slice(0, 1000) || null, state = stateOf(at('rating'), scale), own = ownOf(at('own'), state), rating = ratingOfState202(own ? own.state : state), count = single ? 1 : numeric(at('quantity'));
     const quantity = count !== null && count > 0 ? Math.min(999, Math.round(count)) || 1 : null, price = currency >= 0 && !/^(?:eur|€)$/i.test((row[currency] ?? '').trim()) ? null : numeric(at('price')), grapes = text('grapes', 200);
     const past = drunk && Boolean(at('date')?.trim()), where = WHERE[fold(at('where'))] ?? (quantity && !past ? 'collection' : past || rating || note ? 'tasted' : columns.wished && at('wished')?.trim() ? 'wishlist' : null);
     return [{ name, producer: text('name', 200) ? text('producer', 160) : null, vintage: yearOf(at('vintage'), now), rating, note, quantity: where === 'collection' ? quantity ?? 1 : null, region: text('region', 120), country: countryOf(at('country')),
