@@ -48,8 +48,15 @@ export const selectUnseenWineRecommendations = <T extends WineIdentityLike>(
   savedWines: WineIdentityLike[],
   limit = 3,
 ): UnseenRecommendationSelection<T> => {
+  // 202: two wines are only the same when they have the same name, so each candidate is compared with the saved wines of
+  // that name and not with the whole cellar (1,200 wines: the same names were put in plain letters 24,000 times).
+  const byName = new Map<string, WineIdentityLike[]>();
+  for (const savedWine of savedWines) {
+    const name = normalizeIdentityPart(savedWine.name), sameName = byName.get(name);
+    if (sameName) sameName.push(savedWine); else byName.set(name, [savedWine]);
+  }
   const unseen = candidates.reduce<T[]>((selection, candidate) => {
-    const isSaved = savedWines.some((savedWine) => isSameWineIdentity(candidate, savedWine));
+    const isSaved = (byName.get(normalizeIdentityPart(candidate.name)) ?? []).some((savedWine) => isSameWineIdentity(candidate, savedWine));
     const isDuplicate = selection.some((selected) => isSameWineIdentity(candidate, selected));
     if (!isSaved && !isDuplicate) selection.push(candidate);
     return selection;
