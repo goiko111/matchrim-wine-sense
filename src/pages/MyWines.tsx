@@ -11,7 +11,7 @@ import { CellarOpenSoon191 } from '@/components/CellarOpenSoon191';
 import { ExportWines191 } from '@/components/ExportWines191';
 import { ImportLink199, ImportWines199, openImport199 } from '@/components/ImportWines199';
 import { mineRoute199, type Found199 } from '@/utils/mineSearch199';
-import { MoreWines199, STEP199 } from '@/components/MoreWines199';
+import { MORE202, MoreWines199, STEP199 } from '@/components/MoreWines199';
 import { allRows199 } from '@/utils/allRows199';
 import { CellarTwin191 } from '@/components/CellarTwin191';
 import { apart191, mergePatch191, sameName202, twinLine191, twinOf191, type Twin191 } from '@/utils/twinWines191';
@@ -328,7 +328,7 @@ const MyWinesForOwner = () => {
     return [...wines].sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime());
   }, [wines, filterType, isNative, scoring202]);
   // 199: only so many cards are drawn at first; the wine to open is always among them.
-  const [opened199, setOpened199] = useState<{ id: string; turn: number } | null>(null), [shown199, setShown199] = useState(STEP199), more199 = useCallback(() => setShown199(count => count + STEP199 * 2), []), asked199 = openOwn197.current ? filteredWines.findIndex(wine => wine.id === openOwn197.current) + 1 : 0;
+  const [opened199, setOpened199] = useState<{ id: string; turn: number } | null>(null), [shown199, setShown199] = useState(STEP199), more199 = useCallback(() => setShown199(count => count + MORE202), []), asked199 = openOwn197.current ? filteredWines.findIndex(wine => wine.id === openOwn197.current) + 1 : 0;
   // The cards are drawn from here: only once its card is on screen, already open, is the errand done.
   useEffect(() => { if (openOwn197.current && filteredWines.some(wine => wine.id === openOwn197.current)) { const at199 = filteredWines.findIndex(wine => wine.id === openOwn197.current) + 1; setShown199(count => Math.max(count, at199)); openOwn197.current = null; if (location.state) navigate(location.pathname, { replace: true, state: null }); } }, [filteredWines, navigate, location.pathname, location.state, opened199]);
   const [loading, setLoading] = useState(true);

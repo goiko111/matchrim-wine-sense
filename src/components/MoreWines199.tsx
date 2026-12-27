@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 
-export const STEP199 = 80;
+/** 202: what is drawn on opening, some four screens; the rest, by the eighty, once they start going down. */
+export const STEP199 = 24, MORE202 = 80;
 /** 199: a cellar of a thousand wines was drawn whole before showing the first one. The next ones come before the person
     reaches the end; the button is there for whoever moves with VoiceOver. */
 export const MoreWines199 = ({ left, onMore }: { left: number; onMore: () => void }) => { const mark = useRef<HTMLButtonElement>(null);
