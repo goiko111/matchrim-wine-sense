@@ -42,7 +42,7 @@ import { isSettling202, pendingLine196, savedLine201, settlePendingSave160 } fro
 import { savePending160 } from '@/components/NativeSaveChoice142';
 import { safeWineImageUrl98 } from '@/utils/wineImage98';
 import { cellarAffinityView, identitySignature, makeCellarCatalogEvidence, readCellarInitialAffinity, readCellarSensoryEvidence, withCellarInitialAffinity, type CellarAffinityWine } from '@/utils/bodegaAffinity';
-import { highCellarAffinity202 } from '@/utils/cellarReferenceStyle110';
+import { cellarDisplayAffinity110, isHighCellarAffinity110 } from '@/utils/cellarReferenceStyle110';
 import { readCellarPublicReference107 } from '@/utils/cellarPublicReference107';
 import { loadMatchrimScanProfile } from '@/services/matchrimScanProfile';
 import { canRetryScanProfile, type ScanProfileSnapshot } from '@/utils/scanProfile';
@@ -327,7 +327,7 @@ const MyWinesForOwner = () => {
   const scoring202 = isNative && filterType === 'high_affinity' ? cellarProfile : null;
   const filteredWines = useMemo(() => {
     if (filterType === 'favorites') return wines.filter(w => w.is_favorite);
-    if (filterType === 'high_affinity') return isNative ? highCellarAffinity202(wines, scoring202)
+    if (filterType === 'high_affinity') return isNative ? wines.filter(w => isHighCellarAffinity110(w, scoring202)).sort((a, b) => (cellarDisplayAffinity110(b, scoring202) ?? 0) - (cellarDisplayAffinity110(a, scoring202) ?? 0))
       : wines.filter(w => w.matchrim_affinity !== null && w.matchrim_affinity >= 70).sort((a, b) => (b.matchrim_affinity ?? 0) - (a.matchrim_affinity ?? 0));
     return [...wines].sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime());
   }, [wines, filterType, isNative, scoring202]);
@@ -2901,6 +2901,9 @@ const MyWinesForOwner = () => {
 // A new account gets a fresh view and lifetime, including an A -> B -> A return.
 // 174: the last list each account saw in each section, kept in memory for this session only (see loadWines).
 const lastSeenWines174 = new Map<string, UserWine[]>();
+const RATED200 = { love: 'Me encantó', ok: 'Correcto', not_for_me: 'No me gustó' } as const;
+const UNDONE198 = 'matchrim:cellar-undone198';
+let lastUndo198 = 0; // each notice has its own id: one being closed must not take the next with it
 /** 202: «En bodega» read before anybody asks for it, only when there is nothing of it on this phone (WarmCellar202). It is the question of
  *  loadWines letter by letter, so whoever comes in meanwhile, or within half a minute, does not ask twice (readCache174). It is left as
  *  the list kept on the phone, with its time: the screen shows it as such, and asks the server again like any other day. */
@@ -2913,9 +2916,6 @@ export const warmCellar202 = async (owner: string): Promise<void> => {
     if (error || !data || changed || known()) return; // something was saved meanwhile, or they are already in
     if (data.length) keepCellar198(owner, 'collection', (data as unknown as UserWine[]).map(normalizeUserWine)); else noteEmptyCellar202(owner);
   } finally { window.removeEventListener(WRITTEN199, written); } };
-const RATED200 = { love: 'Me encantó', ok: 'Correcto', not_for_me: 'No me gustó' } as const;
-const UNDONE198 = 'matchrim:cellar-undone198';
-let lastUndo198 = 0; // each notice has its own id: one being closed must not take the next with it
 
 const MyWines = () => {
   const { user } = useAuth();
