@@ -78,7 +78,7 @@ export const NativeAiRimChat99 = (props: Props) => {
   const keepRoom202 = () => {
     const body = messageBody.current, room = room202.current; if (!body || !room) return;
     const asked = growing202.current !== null && growing202.current === question202 ? lastQuestion(body) : undefined, waiting = body.querySelector('[data-airim-wait202]');
-    const leaves = waiting ? waiting.getBoundingClientRect().bottom - (waiting.previousElementSibling ?? waiting).getBoundingClientRect().bottom : 0; // that line goes when the answer is complete
+    const leaves = waiting ? waiting.parentElement!.getBoundingClientRect().bottom - (waiting.previousElementSibling ?? waiting).getBoundingClientRect().bottom : 0; // that line goes when the answer is complete; measured by its section, since it may be held at the bottom
     room.style.height = asked ? `${Math.max(0, Math.ceil(body.clientHeight - (room.getBoundingClientRect().top - leaves - asked.getBoundingClientRect().top)))}px` : '0px';
   };
   useEffect(() => {
@@ -135,9 +135,12 @@ export const NativeAiRimChat99 = (props: Props) => {
         <p className="mt-1 text-xs leading-5 text-stone-500">{props.picksNote ?? 'Son los que más encajan con tus gustos. No sabemos su precio ni si los tiene el sitio donde estás.'}</p>
       </div>}
       {!props.loading && props.picksLoading && <p role="status" className="ml-9 flex items-center gap-2 text-sm leading-6 text-stone-600 [html.matchrim-accessibility-text_&]:ml-0" data-testid="airim-picks-loading197"><LoaderCircle className="h-[16px] w-[16px] shrink-0 animate-spin" aria-hidden="true" />Buscando vinos así en Winerim…</p>}
-      {props.loading && <div data-airim-wait202="" className="flex flex-wrap items-center gap-2 text-sm text-stone-600">
-        <span role="status" className="flex items-center gap-2 rounded-2xl rounded-bl-md border border-stone-200 bg-white px-4 py-3"><LoaderCircle className="h-[16px] w-[16px] shrink-0 animate-spin" aria-hidden="true" />{props.soFar ? 'Escribiendo la respuesta…' : 'Pensando la respuesta…'}</span>
-        <Button type="button" variant="ghost" className="min-h-11" onClick={props.onCancel}>Cancelar consulta</Button>
+      {/* 202: under an answer that grows, this line went off the screen: half an answer looked like all of it, and the box was off with no
+          reason in sight. From the first sentence it is a strip held at the bottom of the list; at the largest text it keeps to 18 px, so that
+          the answer has room. */}
+      {props.loading && <div data-airim-wait202="" className={`flex flex-wrap items-center gap-2 text-sm text-stone-600 ${props.soFar ? 'sticky -bottom-4 z-[1] -mx-[16px] !mt-2 justify-between bg-[#f3efe9] px-[16px] py-1 [html.matchrim-accessibility-text_&]:gap-0 [html.matchrim-accessibility-text_&]:text-[18px] [html.matchrim-accessibility-text_&]:[-webkit-text-size-adjust:100%]' : ''}`}>
+        <span role="status" className={`flex items-center gap-2 ${props.soFar ? '' : 'rounded-2xl rounded-bl-md border border-stone-200 bg-white px-4 py-3'}`}><LoaderCircle className="h-[16px] w-[16px] shrink-0 animate-spin" aria-hidden="true" />{props.soFar ? 'Escribiendo la respuesta…' : 'Pensando la respuesta…'}</span>
+        <Button type="button" variant="ghost" className={`min-h-11 ${props.soFar ? 'px-2 [html.matchrim-accessibility-text_&]:min-h-[44px] [html.matchrim-accessibility-text_&]:px-0 [html.matchrim-accessibility-text_&]:py-0 [html.matchrim-accessibility-text_&]:text-[18px]' : ''}`} onClick={props.onCancel}>Cancelar consulta</Button>
       </div>}
     </section>
     {/* 179 (the 178 on the owner's iPhone): after the first question the examples, the restaurant, «Encontrar vino» and the

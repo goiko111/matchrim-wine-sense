@@ -210,6 +210,7 @@ const AiRimConversation = ({ onBack, initialQuestion = '', onSelectFunction }: A
     const controller = new AbortController();
     requestController.current = controller;
     if (isNative) { setNativeRequestContext(requestContext); pendingNativeMessage.current = userMessage; }
+    let begun202 = false; // 202: some sentence of this answer was already on screen
 
     try {
       // 197: a question about the person's own wines goes with their list (also «¿y si fuera pescado?» right after one).
@@ -240,7 +241,7 @@ const AiRimConversation = ({ onBack, initialQuestion = '', onSelectFunction }: A
         },
       });
       const mine202 = () => requestController.current === controller && !controller.signal.aborted && (!isNative || currentOwner.current === ownerId);
-      const data = isNative && !error && mine202() ? await wholeAnswer202(received, text => { if (mine202()) setSoFar202(text); }, controller.signal) : received;
+      const data = isNative && !error && mine202() ? await wholeAnswer202(received, text => { if (mine202()) { begun202 = true; setSoFar202(text); } }, controller.signal) : received;
       if (controller.signal.aborted) throw new DOMException('Consulta cancelada', 'AbortError');
       if (requestController.current !== controller) return;
       if (isNative && currentOwner.current !== ownerId) return;
@@ -267,8 +268,10 @@ const AiRimConversation = ({ onBack, initialQuestion = '', onSelectFunction }: A
       setInput(question);
       if (controller.signal.aborted) return;
       console.error('Error asking aiRIM:', error);
-      toast.error('aiRIM no está disponible ahora. Tu pregunta no se ha perdido.');
-      setProblem186(typeof navigator !== 'undefined' && navigator.onLine === false
+      // 202: «no ha contestado» was not true for who had already read half of the answer.
+      const cut202 = begun202 && navigator.onLine !== false;
+      toast.error(cut202 ? 'La respuesta se ha cortado. Tu pregunta no se ha perdido.' : 'aiRIM no está disponible ahora. Tu pregunta no se ha perdido.');
+      setProblem186(cut202 ? 'La respuesta se ha cortado. Tu pregunta sigue escrita: prueba a enviarla otra vez.' : typeof navigator !== 'undefined' && navigator.onLine === false
         ? 'Sin conexión. Tu pregunta sigue escrita: envíala cuando vuelvas a tener red.'
         : 'aiRIM no ha contestado. Tu pregunta sigue escrita: prueba a enviarla otra vez.');
     } finally {

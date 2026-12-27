@@ -5,7 +5,10 @@ import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';
+import React, { createElement } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
 import ts from 'typescript';
+import { NativeAiRimChat99 } from '../src/components/NativeAiRimChat99';
 import { AIRIM_UNVERIFIABLE_FALLBACK182, answerSoFar202, assertAiRimConsumerAnswer95, safeAiRimAnswer182, wholeAnswer202 } from '../src/utils/aiRimConsumer95';
 
 const CHAT = 'supabase/functions/ai-wine-chat/index.ts', BEFORE = '9505a6f'; // the function of the 201
@@ -147,12 +150,34 @@ const main = async () => {
   await check('the app: asked only on the iPhone, kept apart from the conversation, cleared whenever the question ends', () => {
     const page = read('src/components/AiRimConversation.tsx'), view = read('src/components/NativeAiRimChat99.tsx');
     assert.match(page, /\.\.\.\(isNative \? \{ answer_parts: true \} : \{\}\)/); assert.equal(page.split('answer_parts').length, 2);
-    assert.match(page, /const data = isNative && !error && mine202\(\) \? await wholeAnswer202\(received, text => \{ if \(mine202\(\)\) setSoFar202\(text\); \}, controller\.signal\) : received;/);
+    assert.match(page, /const data = isNative && !error && mine202\(\) \? await wholeAnswer202\(received, text => \{ if \(mine202\(\)\) \{ begun202 = true; setSoFar202\(text\); \} \}, controller\.signal\) : received;/);
     assert.match(page, /answer = safeAiRimAnswer182\(answer\);/); assert.equal(page.split("setSoFar202('')").length - 1, 3, 'cancelled, answered or failed, and another account');
     assert.match(page, /soFar=\{isLoading \? soFar202 : ''\}/); assert.doesNotMatch(page, /sessionStorage[^\n]*soFar202/);
     // VoiceOver: what is being written is hidden from it; the live region receives the answer once, complete.
     assert.match(view, /aria-hidden=\{message\.id === 'so-far202' \|\| undefined\}/); assert.match(view, /<section className="space-y-4" aria-label="Conversación con aiRIM" aria-live="polite">/);
     assert.match(view, /if \(growing && !first\) return;/);
+  });
+  await check('while the answer grows, that it is still being written and how to cancel stay on screen', () => {
+    Object.assign(globalThis, { React }); // tsx compiles the component the classic way
+    const nothing = () => {}, draw = (loading: boolean, soFar: string) => renderToStaticMarkup(createElement(NativeAiRimChat99, { input: '', messages: [{ id: 'welcome', role: 'assistant', text: 'Hola' }, { id: 'user-1', role: 'user', text: '¿Qué pido?' }],
+      loading, soFar, canSend: true, memoryLabel: '', notice: '', contextSent: false, onInput: nothing, onSend: nothing, onCancel: nothing, onBack: nothing, onProfile: nothing, onScan: nothing, onRestaurant: nothing }));
+    const line = (html: string) => html.match(/<div data-airim-wait202="" class="([^"]*)">.*?Cancelar consulta<\/button><\/div>(<\/section>)?/s);
+    const writing = line(draw(true, 'Pide un mencía.'))!, thinking = line(draw(true, ''))!;
+    assert.match(writing[0], /role="status".*Escribiendo la respuesta…/s); assert.ok(writing[2], 'the last thing of the conversation: the room below is measured with it');
+    // Held at the bottom edge of the list (whose padding is pb-4), over the text it covers, and at the largest text no bigger than 18 px.
+    for (const name of ['sticky', '-bottom-4', 'z-[1]', 'bg-[#f3efe9]', '[html.matchrim-accessibility-text_&amp;]:text-[18px]', '[html.matchrim-accessibility-text_&amp;]:[-webkit-text-size-adjust:100%]']) assert.ok(writing[1].split(' ').includes(name), name);
+    assert.match(draw(true, 'Pide un mencía.'), /class="[^"]*overflow-y-auto[^"]* pb-4 [^"]*" data-testid="native-airim-messages99"/);
+    assert.match(thinking[0], /Pensando la respuesta…/); assert.doesNotMatch(thinking[0], /sticky/); assert.equal(line(draw(false, '')), null);
+    assert.match(read('src/components/NativeAiRimChat99.tsx'), /const leaves = waiting \? waiting\.parentElement!\.getBoundingClientRect\(\)\.bottom - /);
+  });
+  await check('an answer cut after some of it was read says so; only when nothing was seen, «no ha contestado»', () => {
+    const page = read('src/components/AiRimConversation.tsx'), from = page.indexOf('const cut202 = '), code = page.slice(from, page.indexOf('} finally {', from));
+    const says = (begun202: boolean, onLine: boolean) => { const said: string[] = [], keep = (text: string) => { said.push(text); };
+      vm.runInNewContext(code, { begun202, navigator: { onLine }, toast: { error: keep }, setProblem186: keep }); return said; };
+    const before = ['aiRIM no está disponible ahora. Tu pregunta no se ha perdido.', 'aiRIM no ha contestado. Tu pregunta sigue escrita: prueba a enviarla otra vez.'], offline = [before[0], 'Sin conexión. Tu pregunta sigue escrita: envíala cuando vuelvas a tener red.'];
+    assert.deepEqual(says(false, true), before); assert.deepEqual(says(false, false), offline); assert.deepEqual(says(true, false), offline);
+    assert.deepEqual(says(true, true), ['La respuesta se ha cortado. Tu pregunta no se ha perdido.', 'La respuesta se ha cortado. Tu pregunta sigue escrita: prueba a enviarla otra vez.']);
+    assert.match(page, /let begun202 = false;/); assert.equal(page.split('begun202 = true').length, 2);
   });
   console.log(JSON.stringify({ groups, passed: true, remoteCalls: 0, scope: 'real function (201 and 202) and real reading in the app, stub provider and database; not a deployed server nor VoiceOver on a phone' }));
 };
