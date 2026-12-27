@@ -342,6 +342,7 @@ const MyWinesForOwner = () => {
   const wineLoadController = useRef<AbortController | null>(null);
   const said201 = useRef(0); // what has been saved on this screen: a list asked for before it does not bring the old one back
   const reading201 = useRef<AbortController | null>(null), again201 = useRef(false); // saved elsewhere while the list is on its way: it arrives first, and is read once more
+  const coming202 = useRef<WineSection | null>(null); // the tab they are on their way to
   const settling202 = useRef(false), held202 = useRef(false), settleTurn202 = useRef(0); // a wine chosen before is being saved; an empty list that waits for it
   const countLoadController = useRef<AbortController | null>(null);
   const learningLoadController = useRef<AbortController | null>(null);
@@ -525,10 +526,13 @@ const MyWinesForOwner = () => {
     }
 
     const nextSection = sectionFromRoute(section);
+    coming202.current = nextSection === statusFilter ? null : nextSection;
     setStatusFilter((current) => current === nextSection ? current : nextSection);
-  }, [isAddWineRoute, section, navigate]);
+  }, [isAddWineRoute, section, navigate]); // eslint-disable-line react-hooks/exhaustive-deps -- only where the address takes them
 
 	  useEffect(() => {
+	    // 202: the address is already of the next tab and this list still of the one before: it is not asked for again on the way out.
+	    if (isNative && coming202.current !== null) { if (coming202.current !== statusFilter) return; coming202.current = null; }
 	    if (authLoading) return;
 
 	    if (!user) {
