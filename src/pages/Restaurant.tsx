@@ -387,7 +387,9 @@ const RestaurantSession = ({ owner }: { owner: string }) => {
     void (async () => {
       const snapshot = await loadMatchrimScanProfile(user?.id ?? null, controller.signal).catch(() => null);
       if (!controller.signal.aborted) setTastes198(current => ({ ...current, unread: !snapshot?.profile && snapshot?.status !== 'missing' && snapshot?.status !== 'invalid' }));
-      for (const row of rows) {
+      // 202: four at a time; one after another, the twelfth wine waited for the eleven before it.
+      const queue = [...rows];
+      await Promise.all(Array.from({ length: 4 }, async () => { for (let row = queue.shift(); row; row = queue.shift()) {
         if (controller.signal.aborted) return;
         const found = await lookupWinerimOriginalSheet({ name: row.name, producer: row.producer, vintage: row.vintage }, controller.signal).catch(() => null);
         if (controller.signal.aborted) return;
@@ -398,8 +400,9 @@ const RestaurantSession = ({ owner }: { owner: string }) => {
           if (controller.signal.aborted) return;
           if (estimate) { estimated = true; result = storeAffinity139(snapshot?.profile ?? null, estimate.attributes); }
         }
-        setPersonal138(current => ({ ...current, [row.id]: { ...result, estimated } }));
-      }
+        const { id } = row, mine = { ...result, estimated };
+        setPersonal138(current => ({ ...current, [id]: mine }));
+      } }));
     })();
     return () => controller.abort();
   }, [pairedWineKey, user?.id, tastes198.turn]);
