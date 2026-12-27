@@ -13,6 +13,7 @@ import './App.css';
 import { I18nProvider } from '@/i18n';
 import { useSharedPhoto155 } from '@/utils/sharedPhoto155';
 import { SessionExpired198 } from '@/components/SessionExpired198';
+import { WarmCellar202 } from '@/components/WarmCellar202';
 
 const queryClient = new QueryClient();
 
@@ -146,6 +147,7 @@ function AppRoutes() {
         </Suspense>
         <AccountNotifications />
         {Capacitor.isNativePlatform() && <SessionExpired198 />}
+        {Capacitor.isNativePlatform() && <WarmCellar202 />}
       </div>
     </AppErrorBoundary>
   );

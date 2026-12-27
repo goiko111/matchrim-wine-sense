@@ -3,6 +3,7 @@ import { LATE200, tellLate201 } from '@/utils/turn201';
 import { labelInsertErrorResult } from '@/utils/labelScanSave';
 import { dayText199 } from '@/utils/day199';
 import { ratedWinesChanged168 } from '@/hooks/useRatedWines157';
+import { WRITTEN199 } from '@/utils/ratedEvent168';
 import { readSoon200, saveOnRow200, TAUGHT200, teachFromRating200, tellTaught200 } from '@/services/teach200';
 import { brought200, clearlyOther200, COLOUR200, colour200, counted200, flavour200, keptOut200, onRequest200, ONREQUEST200, rated200, rejected200, settled200, switched200, type Taught200 } from '@/utils/teach200';
 import { useCallback, useState, useEffect, useLayoutEffect, useMemo, useRef, type ReactNode } from "react";
@@ -25,7 +26,7 @@ import { winerimRejected198 } from '@/utils/rejectedSheet198';
 import { offline198 } from '@/utils/keptSession198';
 import { cellarScore198 } from '@/utils/cellarScore198';
 import { localAccount198 } from '@/utils/matchrimLocalOwner';
-import { dropCellar198, isNoteGone198, keepCellar198, noteGone198, readCellar198 } from '@/utils/privateDraft198';
+import { dropCellar198, isNoteGone198, keepCellar198, noteEmptyCellar202, noteGone198, readCellar198, wasEmptyCellar202 } from '@/utils/privateDraft198';
 import { readingAge198 } from '@/utils/lastReading198';
 import { CellarBottles198 } from '@/components/CellarBottles198';
 import { CellarVintage187 } from '@/components/CellarVintage187';
@@ -2892,6 +2893,18 @@ const MyWinesForOwner = () => {
 // A new account gets a fresh view and lifetime, including an A -> B -> A return.
 // 174: the last list each account saw in each section, kept in memory for this session only (see loadWines).
 const lastSeenWines174 = new Map<string, UserWine[]>();
+/** 202: «En bodega» read before anybody asks for it, only when there is nothing of it on this phone (WarmCellar202). It is the question of
+ *  loadWines letter by letter, so whoever comes in meanwhile, or within half a minute, does not ask twice (readCache174). It is left as
+ *  the list kept on the phone, with its time: the screen shows it as such, and asks the server again like any other day. */
+// eslint-disable-next-line react-refresh/only-export-components -- it needs the reading of a wine that this page does
+export const warmCellar202 = async (owner: string): Promise<void> => {
+  const known = () => localAccount198() !== owner || lastSeenWines174.has(`${owner}:collection`) || readCellar198(owner, 'collection') !== null;
+  if (!Capacitor.isNativePlatform() || offline198() || known() || wasEmptyCellar202(owner)) return;
+  let changed = false; const written = () => { changed = true; }; window.addEventListener(WRITTEN199, written);
+  try { const { data, error } = await supabase.from('user_wines').select('*').eq('user_id', owner).eq('status', 'collection').order('created_at', { ascending: false });
+    if (error || !data || changed || known()) return; // something was saved meanwhile, or they are already in
+    if (data.length) keepCellar198(owner, 'collection', (data as unknown as UserWine[]).map(normalizeUserWine)); else noteEmptyCellar202(owner);
+  } finally { window.removeEventListener(WRITTEN199, written); } };
 const RATED200 = { love: 'Me encantó', ok: 'Correcto', not_for_me: 'No me gustó' } as const;
 const UNDONE198 = 'matchrim:cellar-undone198';
 let lastUndo198 = 0; // each notice has its own id: one being closed must not take the next with it

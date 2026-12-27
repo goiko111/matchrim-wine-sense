@@ -45,5 +45,8 @@ export const keepCellar198 = (owner: string, section: string, rows: readonly unk
 export const readCellar198 = <T extends { id: string; name: string }>(owner: string, section: string, now = Date.now()): { at: number; total: number; rows: T[] } | null => {
   const kept = read<{ total: number; rows: T[] }>(KEY('cellar198', owner, section), 30, now);
   return kept && Array.isArray(kept.rows) && kept.rows.length > 0 && kept.rows.every(row => Boolean(row) && typeof row.id === 'string' && typeof row.name === 'string') ? kept : null; };
+/** 202: this account had no wine at home when it was asked: a week without asking for it at every start. */
+export const noteEmptyCellar202 = (owner: string, now = Date.now()) => put(KEY('cellar198', owner, 'empty202'), { at: now });
+export const wasEmptyCellar202 = (owner: string, now = Date.now()): boolean => read<object>(KEY('cellar198', owner, 'empty202'), 7, now) !== null;
 /** The wine changed and the copy with it, so that the next opening does not show the old one for a moment. */
 export const dropCellar198 = (owner: string) => { for (const section of ['collection', 'wishlist', 'tasted', 'favorites', 'rejected']) drop(KEY('cellar198', owner, section)); };
