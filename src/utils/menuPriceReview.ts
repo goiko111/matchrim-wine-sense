@@ -1,10 +1,10 @@
 import type { MenuScanWine, MenuManualPriceAssignment } from './wineMenuScan';
-import { formatScanPrice, normalizeScanCurrency, normalizeScanPrice } from './scanMoney';
+import { formatScanPrice, moneyFormat202, normalizeScanCurrency, normalizeScanPrice } from './scanMoney';
 
 export const isMenuCurrencyAmountValid = (amount: unknown, currency: unknown): boolean => {
   const code = normalizeScanCurrency(currency);
   if (!code || typeof amount !== 'number' || !Number.isFinite(amount) || amount < 0 || amount > 1_000_000_000) return false;
-  const digits = new Intl.NumberFormat('es-ES', { style: 'currency', currency: code }).resolvedOptions().maximumFractionDigits;
+  const { digits } = moneyFormat202(code);
   if (digits === 0) return Number.isInteger(amount);
   const scale = 10 ** digits;
   return Math.round(amount * scale) / scale === amount;
