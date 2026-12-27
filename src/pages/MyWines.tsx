@@ -14,7 +14,7 @@ import { mineRoute199, type Found199 } from '@/utils/mineSearch199';
 import { MoreWines199, STEP199 } from '@/components/MoreWines199';
 import { allRows199 } from '@/utils/allRows199';
 import { CellarTwin191 } from '@/components/CellarTwin191';
-import { apart191, mergePatch191, twinLine191, twinOf191, type Twin191 } from '@/utils/twinWines191';
+import { apart191, mergePatch191, sameName202, twinLine191, twinOf191, type Twin191 } from '@/utils/twinWines191';
 import { Capacitor } from '@capacitor/core';
 import { CellarWineAffinity } from '@/components/CellarWineAffinity';
 import { NativeCellarToolbar98 } from '@/components/NativeCellarToolbar98';
@@ -440,11 +440,16 @@ const MyWinesForOwner = () => {
   // 197: a wine kept twice was only told in the tab that holds both; the other one may be in «Por probar» or «Probados».
   const [all197, setAll197] = useState<{ owner: string; rows: Twin191[] } | null>(null);
   // What this tab shows is newer than that reading: a vintage just corrected is no longer the same wine.
-  const twin197 = (wine: Twin191): Twin191 | null => { const here = wines as unknown as Twin191[], shown = new Set(here.map(item => item.id)), all = all197?.owner === user?.id ? all197?.rows ?? [] : [];
+  // 202: both lists by name, made once for each list and only when a sheet asks for it.
+  const names202 = useMemo(() => { let made: { here: ReturnType<typeof sameName202<Twin191>>; rest: ReturnType<typeof sameName202<Twin191>>; read: Map<string, Twin191> } | null = null;
+    return () => { if (made) return made; const here = wines as unknown as Twin191[], shown = new Set(here.map(item => item.id)), all = all197?.owner === user?.id ? all197?.rows ?? [] : [], read = new Map<string, Twin191>();
+      for (const row of all) if (!read.has(row.id)) read.set(row.id, row);
+      return made = { here: sameName202(here), rest: sameName202(all.filter(item => !shown.has(item.id))), read }; }; }, [wines, all197, user?.id]);
+  const twin197 = (wine: Twin191): Twin191 | null => { const { here, rest, read } = names202();
     // 200: the list hides a flavour that nobody verified, and it may be what tells the red of a house from its white: joining them goes by it.
-    const whole = (item: Twin191) => ({ ...item, sensory_attributes: item.sensory_attributes ?? all.find(row => row.id === item.id)?.sensory_attributes });
+    const whole = (item: Twin191) => ({ ...item, sensory_attributes: item.sensory_attributes ?? read.get(item.id)?.sensory_attributes });
     const among = (rows: readonly Twin191[]) => { for (let left = rows; ;) { const twin = twinOf191<Twin191>(wine, left); if (!twin || !apart191(whole(wine), whole(twin))) return twin; left = left.filter(item => item !== twin); } };
-    return among(here) ?? among(all.filter(item => !shown.has(item.id))); };
+    return among(here(wine)) ?? among(rest(wine)); };
   // 186 (owner's iPhone, no connection): the tabs said «En bodega, 0 · Probados, 0» over the wines the list still
   // showed, until the read gave up. A count is shown once it has been read; until then the tabs carry no number.
   const [countsRead186, setCountsRead186] = useState(false);
