@@ -13,7 +13,7 @@ export const NativeFirstSteps158 = ({ ownerId, hasQuiz, hasScan, hasSaved, hasRa
   const navigate = useNavigate();
   const [off, setOff] = useState(() => hidden(ownerId));
   const steps = [
-    { done: hasQuiz, title: 'Haz el test de paladar', why: 'Dos minutos. Sin él no podemos darte tu nota.', to: '/matchrim' },
+    { done: hasQuiz, title: 'Haz el test de paladar', why: 'Dos minutos. Sin él no sabemos cuánto te gustará un vino.', to: '/matchrim' },
     { done: hasScan || hasSaved, ...firstScan159(readIntent159(ownerId).goal) },
     { done: hasSaved, title: 'Guarda un vino', why: 'Lo que quieres probar o lo que tienes en casa.', to: '/escanear/etiqueta' },
     { done: hasRated, title: 'Valora uno que hayas probado', why: 'Cada valoración afina tu perfil.', to: '/my-wines' },

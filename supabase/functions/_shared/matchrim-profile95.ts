@@ -1,4 +1,4 @@
-import { fitMatchrimProfileToRatings } from './matchrim-fit-v4.ts';
+import { fitMatchrimProfileToRatings, ownEvidence202 } from './matchrim-fit-v4.ts';
 
 export const MATCHRIM_PROFILE95_VERSION = 'matchrim-profile95-strict-0to5-v1';
 export const MATCHRIM_PROFILE95_TRAINING_COLUMNS = 'id, name, producer, vintage, region, country, place_details, rating, sensory_attributes, use_for_profile_training, created_at, updated_at';
@@ -12,7 +12,8 @@ export const readMatchrimLearningOptions96 = (model: unknown): MatchrimLearningO
 export type MatchrimProfile95 = { potente: number; acidez: number; dulce: number; tanico: number; afrutado: number };
 export type MatchrimLearnedProfile95 = { profile: MatchrimProfile95 | null; samples: number; confidence: number };
 type Record95 = Record<string, unknown>;
-type Training95 = { rating: 'love' | 'ok' | 'not_for_me'; attributes: MatchrimProfile95; timestamp: number | null; binding: string };
+type Training95 = { rating: 'love' | 'ok' | 'not_for_me'; attributes: MatchrimProfile95; timestamp: number | null; binding: string;
+  own: ReturnType<typeof ownEvidence202> };
 
 const axes = ['potente', 'acidez', 'dulce', 'tanico', 'afrutado'] as const;
 const record = (value: unknown): Record95 | null => value !== null && typeof value === 'object' && !Array.isArray(value)
@@ -64,7 +65,7 @@ const readTraining = (value: unknown, native = false): Training95 | null => {
   if (evidence.identity_signature !== JSON.stringify(identity) || evidence.attribute_signature !== attributeSignature) return null;
   const binding = JSON.stringify([identity, marked ? 2 : 1, attributeSignature]);
   if (legacy) for (const key of axes) attributes[key] = Math.max(1, Math.round(attributes[key]));
-  return { rating: wine.rating, attributes, timestamp: ratingTimestamp(wine), binding };
+  return { rating: wine.rating, attributes, timestamp: ratingTimestamp(wine), binding, own: ownEvidence202(details, wine.rating) };
 };
 
 // v2 is exact 0..5; explicitly bound v1 keeps native compatibility, never coercion.
@@ -118,7 +119,7 @@ export const calculateLearnedMatchrimProfile95 = (base: unknown, rows: readonly 
     const fitted = fitMatchrimProfileToRatings(axes.map(key => profile[key]), valid.map(row => {
       const age = row.timestamp !== null && newest !== null ? Math.max(0, (newest - row.timestamp) / 86_400_000) : 0;
       return { values: axes.map(key => row.attributes[key]), rating: row.rating,
-        weight: row.timestamp === null ? 1 : 0.2 + 0.8 * Math.pow(0.5, age / 120) };
+        weight: row.timestamp === null ? 1 : 0.2 + 0.8 * Math.pow(0.5, age / 120), ...row.own };
     }));
     axes.forEach((key, index) => { profile[key] = clamp(Math.round(fitted[index] * 10) / 10); });
     // 136: dislikes alone say what to avoid, not where the taste is.

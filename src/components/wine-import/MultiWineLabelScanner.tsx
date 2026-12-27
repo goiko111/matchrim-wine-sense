@@ -1,6 +1,6 @@
 import { localAccount198 } from '@/utils/matchrimLocalOwner';
 import { NativeStoreEstimate139 } from './NativeStoreEstimate139';
-import { RowEstimate156, RowPhoto163 } from './RowEstimate156';
+import { OwnRow202, RowEstimate156, RowPhoto163 } from './RowEstimate156';
 import { useNavigate } from 'react-router-dom';
 import { handMenuPhoto144, looksLikeWineList144 } from '@/utils/scanKind144';
 import { markScannedSaved144, recordScannedWine139, forgetScannedWine178 } from '@/utils/scannedWines139';
@@ -73,7 +73,10 @@ import { trackAppEvent } from '@/lib/analytics';
 import { findWinerimWineForLabel } from '@/services/winerimApi';
 import { loadMatchrimScanProfile } from '@/services/matchrimScanProfile';
 import { loadNativeScanContext159 } from '@/services/nativeScanContext159';
-import { personalVerdictTitle159, resolveNativeRescanVerdict159, resolveNativeRescanEvolution164, type NativeVerdicts159 } from '@/utils/nativeRescanVerdict159';
+import { resolveNativeRescanEvolution164, resolveNativeRescanOpinion202, type NativeVerdicts159 } from '@/utils/nativeRescanVerdict159';
+import { matchrimLine202, order202, ownOpinion202, ownTitle202 } from '@/utils/ownShow202';
+import { ratingOfState202, type Opinion202 } from '@/utils/ownScore202';
+import { useRatedWines157 } from '@/hooks/useRatedWines157';
 import { evolutionAdvice164 } from '@/utils/evolution164';
 import { NativeAffinitySummary } from '@/components/NativeAffinitySummary';
 import type { ScanProfileSnapshot } from '@/utils/scanProfile';
@@ -382,7 +385,11 @@ const MultiWineLabelScannerSession = ({ onExtractComplete }: MultiWineLabelScann
   // 147: once the wine is known the sheet shows its top (bottle and number); it kept the scroll of the candidate list.
   const linked147 = Boolean(nativeConsumer?.canExplainAffinity) ? selectedCandidate?.name ?? '' : '';
   useEffect(() => { if (isNative && linked147 && regionEditorBody.current) regionEditorBody.current.scrollTop = 0; }, [isNative, linked147]);
-  const selectedPersonalVerdict = isNative ? resolveNativeRescanVerdict159(user?.id ?? null, nativeVerdicts, selectedCandidate) : null;
+  // 202: what the person said of each bottle: of that very reference and, if that is not certain, of the wine of that name and winery, as everywhere else.
+  const rated202 = useRatedWines157(isNative);
+  const said202 = (candidate: WineCandidate | null, rows: typeof rated202 | NativeVerdicts159['rows']): Opinion202 | null => !isNative || !candidate || isPendingLocalIdentity109(candidate) ? null
+    : resolveNativeRescanOpinion202(user?.id ?? null, nativeVerdicts, candidate) ?? ownOpinion202(rows, { name: candidate.name, producer: candidate.producer, vintage: candidate.vintage, type: sheetType200(candidate) });
+  const own202 = (candidate: WineCandidate | null) => said202(candidate, rated202), selectedOwn202 = own202(selectedCandidate), selectedPersonalVerdict = ratingOfState202(selectedOwn202?.state ?? null);
   const selectedEvolutionAdvice164 = isNative && selectedPersonalVerdict ? evolutionAdvice164(resolveNativeRescanEvolution164(user?.id ?? null, nativeVerdicts, selectedCandidate)) : null;
   const nativeReviewTarget = isNative ? nextNativeWineReview(regions) : null;
   // 137: the photo with a number on it answered nothing. One bottle opens its verdict; several open the list with each affinity.
@@ -446,9 +453,12 @@ const MultiWineLabelScannerSession = ({ onExtractComplete }: MultiWineLabelScann
     const aRecognized = a.regionIds.some((id) => regions.some((region) => region.id === id && region.status === 'recognized'));
     const bRecognized = b.regionIds.some((id) => regions.some((region) => region.id === id && region.status === 'recognized'));
     if (aRecognized !== bRecognized) return bRecognized ? 1 : -1;
-    return (b.candidate.affinity ?? -1) - (a.candidate.affinity ?? -1)
+    // 202: ordered with what they had said when the photo was taken; saving one now does not move the others.
+    const fit202 = ({ candidate }: typeof a) => { const own = isNative ? said202(candidate, nativeVerdicts?.rows ?? []) : null; return own?.state ? order202(own, candidate.affinity ?? null) : candidate.affinity ?? -1; };
+    return fit202(b) - fit202(a)
       || b.candidate.confidence - a.candidate.confidence;
-  }), [duplicateGroups, regions]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }), [duplicateGroups, regions, nativeVerdicts]);
   const loading = phase === 'quality' || phase === 'profile' || phase === 'detecting' || phase === 'analyzing';
   const regionActionsLocked = batchLocked || loading;
   // 139: the AI mode searches Winerim while it reads each label; the local mode searches afterwards, inside the sheet.
@@ -1347,7 +1357,7 @@ const MultiWineLabelScannerSession = ({ onExtractComplete }: MultiWineLabelScann
   const affinityExplanation = selectedCandidate && (isNative ? <NativeAffinitySummary
     profile={scanProfile?.profile ?? null} score={selectedCandidate.affinity}
     attributes={selectedCandidate.sensoryAttributes} sensorySource={selectedCandidate.sensorySource ?? 'inference'}
-    catalogIdentityLinked={Boolean(nativeConsumer?.catalogIdentityLinked)} personalRating={selectedPersonalVerdict} evolutionAdvice={selectedEvolutionAdvice164}
+    catalogIdentityLinked={Boolean(nativeConsumer?.catalogIdentityLinked)} personalRating={selectedPersonalVerdict} own={selectedOwn202} evolutionAdvice={selectedEvolutionAdvice164}
     personalHistoryUnavailable={Boolean(user && nativeVerdicts?.status === 'unavailable')}
   /> : <AffinityExplanation
     profile={scanProfile?.profile ?? null}
@@ -1689,7 +1699,7 @@ const MultiWineLabelScannerSession = ({ onExtractComplete }: MultiWineLabelScann
                   name: group.candidate.name,
                   producer: group.candidate.producer,
                   region: group.candidate.region,
-                  personalRating: isNative ? resolveNativeRescanVerdict159(user?.id ?? null, nativeVerdicts, group.candidate) : undefined,
+                  personalRating: isNative ? ratingOfState202(own202(group.candidate)?.state ?? null) : undefined, ...(isNative ? { personal202: own202(group.candidate) } : {}),
                   affinity: isNative && !consumer?.canExplainAffinity ? null : group.candidate.affinity,
                   confidence: group.candidate.confidence,
                   identityReviewedByUser: group.candidate.source === 'manual',
@@ -1721,7 +1731,7 @@ const MultiWineLabelScannerSession = ({ onExtractComplete }: MultiWineLabelScann
                     regions.some((region) => region.id === id && region.status === 'recognized')
                   ));
                   const consumer = isNative ? nativeWineConsumerResult(group.candidate, scanProfile?.profile ?? null) : null;
-                  const personalVerdict = isNative ? resolveNativeRescanVerdict159(user?.id ?? null, nativeVerdicts, group.candidate) : null;
+                  const personalVerdict = own202(group.candidate), mine202 = personalVerdict?.score ? personalVerdict : null, beside202 = matchrimLine202(mine202, group.candidate.affinity ?? null);
                   const pendingRow163 = isNative && isPendingLocalIdentity109(group.candidate);
                   return (
                   <button
@@ -1736,8 +1746,8 @@ const MultiWineLabelScannerSession = ({ onExtractComplete }: MultiWineLabelScann
                     aria-label={isNative ? [
                       `Abrir detalle de ${group.candidate.name}`, group.candidate.producer,
                       group.candidate.vintage ? `Añada indicada: ${group.candidate.vintage}` : null,
-                      consumer?.identityLabel, ...(rowSpoken172[group.key] ? [rowSpoken172[group.key]] : [`${consumer?.affinityLabel}: ${consumer?.affinityValue}`,
-                      consumer?.pending?.summary]), personalVerdict ? personalVerdictTitle159(personalVerdict) : null,
+                      consumer?.identityLabel, ...(rowSpoken172[group.key] ? [rowSpoken172[group.key]] : mine202 ? [ownTitle202(mine202), beside202] : [`${consumer?.affinityLabel}: ${consumer?.affinityValue}`,
+                      consumer?.pending?.summary]), personalVerdict && !mine202 ? ownTitle202(personalVerdict) : null,
                     ].filter(Boolean).join('. ') : `Abrir detalle de ${group.candidate.name}`}
                   >
                     <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-red-950 text-sm font-bold text-white">{index + 1}</span>
@@ -1769,9 +1779,9 @@ const MultiWineLabelScannerSession = ({ onExtractComplete }: MultiWineLabelScann
                       <span data-testid="scan-affinity-value" className="block font-bold text-red-900">{isNative ? consumer?.affinityValue : group.candidate.affinity == null ? '-' : `${identityConfirmed ? '' : '≈'}${Math.round(group.candidate.affinity)}%`}</span>
                       <span className="block text-[11px] text-slate-500">{isNative ? consumer?.affinityLabel : group.candidate.affinity == null ? 'Sin datos' : identityConfirmed ? 'Afinidad' : 'Estimación'}</span>
                       {isNative && consumer?.pending && <span className="mt-1 block text-xs leading-5 text-stone-700" data-testid="native-affinity-gap-summary">{consumer.pending.summary}</span>}</>;
-                        return isNative && consumer?.pending && !isPendingLocalIdentity109(group.candidate)
-                          ? <RowEstimate156 identity={group.candidate} profile={scanProfile?.profile ?? null} onSpoken172={spoken => setRowSpoken172(current => current[group.key] === (spoken ?? undefined) ? current : { ...current, [group.key]: spoken ?? undefined })}>{words}</RowEstimate156> : words; })()}
-                      {personalVerdict && <span className="mt-1 block font-semibold text-stone-900" data-testid="native-rescan-personal-verdict">{personalVerdictTitle159(personalVerdict)}</span>}
+                        return mine202 && !consumer?.pending ? <OwnRow202 own={mine202} calculated={group.candidate.affinity ?? null} /> : isNative && consumer?.pending && !isPendingLocalIdentity109(group.candidate)
+                          ? <RowEstimate156 own={personalVerdict} identity={group.candidate} profile={scanProfile?.profile ?? null} onSpoken172={spoken => setRowSpoken172(current => current[group.key] === (spoken ?? undefined) ? current : { ...current, [group.key]: spoken ?? undefined })}>{words}</RowEstimate156> : words; })()}
+                      {personalVerdict && !mine202 && <span className="mt-1 block font-semibold text-stone-900" data-testid="native-rescan-personal-verdict">{ownTitle202(personalVerdict)}</span>}
                       {personalVerdict && evolutionAdvice164(resolveNativeRescanEvolution164(user?.id ?? null, nativeVerdicts, group.candidate)) && <span className="mt-1 block text-stone-700" data-testid="native-rescan-evolution164">{evolutionAdvice164(resolveNativeRescanEvolution164(user?.id ?? null, nativeVerdicts, group.candidate))}</span>}
                     </span>
                   </button>
@@ -1868,8 +1878,8 @@ const MultiWineLabelScannerSession = ({ onExtractComplete }: MultiWineLabelScann
                     Análisis del lote en curso. Las identidades aún pueden cambiar.
                   </p>
                 )}
-                {isNative && selectedPersonalVerdict && !nativeConsumer?.canExplainAffinity && <section className="min-w-0 border-y border-stone-200 py-3" aria-label="Tu valoración guardada">
-                  <h4 className="font-semibold text-slate-950">{personalVerdictTitle159(selectedPersonalVerdict)}</h4>
+                {isNative && selectedPersonalVerdict && !nativeConsumer?.canExplainAffinity && (!selectedOwn202?.score || selectedEvolutionAdvice164) && <section className="min-w-0 border-y border-stone-200 py-3" aria-label="Tu valoración guardada">
+                  <h4 className="font-semibold text-slate-950">{ownTitle202(selectedOwn202)}</h4>
                   {selectedEvolutionAdvice164 && <p className="mt-1 text-sm font-semibold leading-6 text-stone-900" data-testid="native-evolution164">{selectedEvolutionAdvice164}</p>}
                   <p className="mt-1 text-sm leading-6 text-stone-600">Es tu valoración guardada de esta referencia. No sustituye la ficha sensorial ni verifica una añada desconocida.</p>
                 </section>}
@@ -1883,7 +1893,7 @@ const MultiWineLabelScannerSession = ({ onExtractComplete }: MultiWineLabelScann
                   photo={facts140 && <NativeWinerimFacts140 identity={facts140} part="photo" />}
                   facts={facts140 && <NativeWinerimFacts140 identity={facts140} part="facts" profile={scanProfile?.profile ?? null} />}
                   estimate={!isPendingLocalIdentity109(selectedCandidate) && selectedCandidate.name
-                    ? <NativeStoreEstimate139 identity={selectedCandidate} profile={scanProfile?.profile ?? null}
+                    ? <NativeStoreEstimate139 own={selectedOwn202} identity={selectedCandidate} profile={scanProfile?.profile ?? null}
                       onScore={score => recordScannedWine139(user?.id ?? null, { name: selectedCandidate.name, winery: selectedCandidate.producer, vintage: selectedCandidate.vintage, score })} /> : null}
                   catalogueReference={nativeMasterLink259(selectedCandidate)
                     ? <NativeMasterReference259 candidate={selectedCandidate} />

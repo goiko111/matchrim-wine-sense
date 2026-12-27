@@ -255,7 +255,7 @@ const Profile = () => {
   const [styleDetails, setStyleDetails] = useState<WineStyle[]>([]);
   const [isLoadingStyles, setIsLoadingStyles] = useState(true);
   const [evolutionNote164, setEvolutionNote164] = useState<string | null>(null);
-  const [ratedZones164, setRatedZones164] = useState<Array<{ region: string | null; country: string | null; rating: string | null }>>([]);
+  const [ratedZones164, setRatedZones164] = useState<Array<{ region: string | null; country: string | null; rating: string | null; place_details?: unknown }>>([]);
   const [trainingWines, setTrainingWines] = useState<TrainableWine[]>([]);
   const [taught200, setTaught200] = useState(0), shown200 = useRef(0);
   // 200: a wine rated just before opening Perfil gets its flavour while the person is here. (The ones asked for here are told by their card.)

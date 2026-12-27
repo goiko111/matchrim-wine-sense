@@ -5,7 +5,11 @@ import { dayText199 } from '@/utils/day199';
 import { ratedWinesChanged168 } from '@/hooks/useRatedWines157';
 import { WRITTEN199 } from '@/utils/ratedEvent168';
 import { readSoon200, saveOnRow200, TAUGHT200, teachFromRating200, tellTaught200 } from '@/services/teach200';
-import { brought200, clearlyOther200, COLOUR200, colour200, counted200, flavour200, keptOut200, onRequest200, ONREQUEST200, rated200, rejected200, settled200, switched200, type Taught200 } from '@/utils/teach200';
+import { brought200, clearlyOther200, COLOUR200, colour200, counted200, flavour200, keptOut200, onRequest200, ONREQUEST200, rated202, rejected200, settled200, switched200, type Taught200 } from '@/utils/teach200';
+import { lostScore202, marks202, opinion202, ownScore202, ratingAfter202, saidText202, undone202, webRated202, type Said202 } from '@/utils/ownScore202';
+import { RateOwn202, type Unsaved202 } from '@/components/OwnScore202';
+import { movedBy202 } from '@/utils/movedBy202';
+import { ownOpinion202, savedLine202 } from '@/utils/ownShow202';
 import { useCallback, useState, useEffect, useLayoutEffect, useMemo, useRef, type ReactNode } from "react";
 import { confirm135 } from '@/utils/nativeConfirm135';
 import { CellarOpenSoon191 } from '@/components/CellarOpenSoon191';
@@ -21,12 +25,12 @@ import { CellarWineAffinity } from '@/components/CellarWineAffinity';
 import { NativeCellarToolbar98 } from '@/components/NativeCellarToolbar98';
 import { NativeCellarSearch187 } from '@/components/NativeCellarSearch187';
 import { CellarIdentity198 } from '@/components/CellarIdentity198';
-import { checkOwn198, ownDraft198, ownUpdate198 } from '@/utils/ownIdentity198';
+import { checkOwn198, ownDraft198, ownUpdate198, savedType198 } from '@/utils/ownIdentity198';
 import { winerimRejected198 } from '@/utils/rejectedSheet198';
 import { offline198 } from '@/utils/keptSession198';
 import { cellarScore198 } from '@/utils/cellarScore198';
 import { localAccount198 } from '@/utils/matchrimLocalOwner';
-import { dropCellar198, isNoteGone198, keepCellar198, noteEmptyCellar202, noteGone198, readCellar198, wasEmptyCellar202 } from '@/utils/privateDraft198';
+import { dropCellar198, dropScore202, isNoteGone198, keepCellar198, noteEmptyCellar202, noteGone198, readCellar198, wasEmptyCellar202 } from '@/utils/privateDraft198';
 import { readingAge198 } from '@/utils/lastReading198';
 import { CellarBottles198 } from '@/components/CellarBottles198';
 import { CellarVintage187 } from '@/components/CellarVintage187';
@@ -201,7 +205,7 @@ interface WineSectionCountRow {
 }
 
 // 200: with what tells a red from the white of the same house and name (twin197).
-const COUNTED200 = 'id, status, rating, is_favorite, name, producer, vintage, quantity, grape_varieties, sensory_attributes, kind:place_details->>wine_type, sheet:place_details->>matchrim_taste_colour200';
+const COUNTED200 = 'id, status, rating, is_favorite, name, producer, vintage, quantity, created_at, consumption_date, grape_varieties, sensory_attributes, kind:place_details->>wine_type, sheet:place_details->>matchrim_taste_colour200, liked:place_details->>matchrim_liked202, score:place_details->matchrim_own_score202, said:place_details->>matchrim_said_day202, day:place_details->>matchrim_rating_at'; // 202: joining two of a wine keeps the number of either
 
 const validWineSections: WineSection[] = ['collection', 'wishlist', 'tasted', 'favorites', 'rejected'];
 const emptySectionCounts: SectionCounts = {
@@ -466,6 +470,9 @@ const MyWinesForOwner = () => {
     const whole = (item: Twin191) => ({ ...item, sensory_attributes: item.sensory_attributes ?? read.get(item.id)?.sensory_attributes });
     const among = (rows: readonly Twin191[]) => { for (let left = rows; ;) { const twin = twinOf191<Twin191>(wine, left); if (!twin || !apart191(whole(wine), whole(twin))) return twin; left = left.filter(item => item !== twin); } };
     return among(here(wine)) ?? among(rest(wine)); };
+  // 202: one opinion for each wine: a bottle that is not rated shows what they said of the same wine in another of its entries, as the search and the camera do.
+  const ratedRows202 = useMemo(() => { const shown = new Set(wines.map(item => item.id)); return isNative ? [...wines, ...(all197?.owner === user?.id ? all197?.rows ?? [] : []).filter(item => !shown.has(item.id))].filter(item => item.rating) : []; }, [wines, all197, user?.id, isNative]);
+  const elsewhere202 = (wine: UserWine) => wine.rating || !isNative ? null : ownOpinion202(ratedRows202, { name: wine.name, producer: wine.producer, vintage: wine.vintage, type: savedType198(wine.place_details) });
   // 186 (owner's iPhone, no connection): the tabs said «En bodega, 0 · Probados, 0» over the wines the list still
   // showed, until the read gave up. A count is shown once it has been read; until then the tabs carry no number.
   const [countsRead186, setCountsRead186] = useState(false);
@@ -656,7 +663,7 @@ const MyWinesForOwner = () => {
         rejected: rows.filter((wine) => wine.rating === 'not_for_me').length,
       });
       setCountsRead186(true);
-      if (isNative) setAll197({ owner: user.id, rows: (rows as unknown as Array<Twin191 & { kind?: string | null; sheet?: string | null }>).map(({ kind, sheet, ...row }) => ({ ...row, place_details: { wine_type: kind, [COLOUR200]: sheet } })) });
+      if (isNative) setAll197({ owner: user.id, rows: (rows as unknown as Array<Twin191 & { kind?: string | null; sheet?: string | null } & Parameters<typeof marks202>[0]>).map(({ kind, sheet, liked, score, said, day, ...row }) => ({ ...row, place_details: { wine_type: kind, [COLOUR200]: sheet, ...marks202({ liked, score, said, day }) } })) });
     } catch (error) {
       if (!isCurrent()) return;
       console.error("Error loading wine section counts:", error);
@@ -1058,7 +1065,7 @@ const MyWinesForOwner = () => {
     const isCurrent = () => ownerLifetime.current.active && ownerLifetime.current.generation === generation
       && currentOwner.current === ownerId;
     if (hold) {
-      if (isNative) toast.dismiss(`undo198-${lastUndo198}`); // what the notice would undo is no longer the last thing done
+      if (isNative) { told202.current = null; toast.dismiss(`undo198-${lastUndo198}`); } // what the notice would undo is no longer the last thing done
       pendingWineActions.current.add(wineId);
       setSavingWineActions(new Set(pendingWineActions.current));
     }
@@ -1194,7 +1201,7 @@ const MyWinesForOwner = () => {
       toast.error('No se ha podido deshacer. Comprueba la conexión.', undo198(ownerId, before, still, back)); }
   })(); } } });
   const deleteAsk198 = (wine: UserWine | undefined) => { if (!wine) return '¿Eliminar este vino?';
-    const lost = [wine.rating && 'tu valoración', wine.personal_note && 'tu nota', wine.status === 'collection' && (wine.quantity ?? 0) > 0 && 'tus botellas', (wine.consumption_place || wine.price) && 'el sitio y el precio'].filter(Boolean) as string[];
+    const own = ownScore202(wine), lost = [wine.rating && (own === null ? 'tu valoración' : `tu nota de ${own}`), wine.personal_note && 'tus apuntes', wine.status === 'collection' && (wine.quantity ?? 0) > 0 && 'tus botellas', (wine.consumption_place || wine.price) && 'el sitio y el precio'].filter(Boolean) as string[];
     return `¿Eliminar «${[wine.name, wine.vintage].filter(Boolean).join(' ')}»?${lost.length ? ` ${lost.length > 1 || /^(tus|el sitio)/.test(lost[0]) ? 'Se borran' : 'Se borra'} también ${lost.length > 1 ? `${lost.slice(0, -1).join(', ')} y ${lost.at(-1)}` : lost[0]}.` : ''} No se puede deshacer.`; };
 
   // 134: on iOS a bottle in "En bodega" could never be used up; it stayed "N botellas" forever.
@@ -1295,7 +1302,7 @@ const MyWinesForOwner = () => {
         const mine = rows?.find(row => row.id === wine.id) as Twin191 | undefined, other = rows?.find(row => row.id === twin.id) as Twin191 | undefined;
         if (unread || !mine || !other) throw unread ?? new Error('Merge rows not read');
         const patch = mergePatch191(mine, other), total = patch.quantity ?? 0;
-        return { mine, other, patch, asked: `Se queda esta: ${twinLine191({ ...mine, rating: patch.rating ?? mine.rating })}. Se borra la otra: ${twinLine191(other)}.${total > (mine.quantity ?? 0) ? ` Pasarás a tener ${total} ${total === 1 ? 'botella' : 'botellas'}.` : ''} No se puede deshacer.` }; };
+        return { mine, other, patch, asked: `Se queda esta: ${twinLine191({ ...mine, rating: patch.rating ?? mine.rating, place_details: patch.place_details ?? mine.place_details })}. Se borra la otra: ${twinLine191(other)}.${total > (mine.quantity ?? 0) ? ` Pasarás a tener ${total} ${total === 1 ? 'botella' : 'botellas'}.` : ''} No se puede deshacer.` }; };
       const seen = await read();
       // 197: read again just before joining them: if one was corrected meanwhile (here or on another phone) they are two wines.
       if (!twinOf191(seen.mine, [seen.other])) { toast.info('Ya no son el mismo vino: no hemos tocado nada.'); ratedWinesChanged168(); void loadWines(); return; }
@@ -1406,12 +1413,23 @@ const MyWinesForOwner = () => {
   // 201: whether they are still where they answered: the list, or that same sheet. A slow answer took them out of the one they had opened since.
   const here201 = () => { const from = window.location.pathname, sheet = document.querySelector('[role=dialog]');
     return () => { const now = document.querySelector('[role=dialog]'); return window.location.pathname === from && (!now || now === sheet); }; };
-  const handleRating = async (wineId: string, rating: 'love' | 'ok' | 'not_for_me' | null) => {
+  // 202: the notice of a rating waits a while in case the tastes move with it: at once if the wine's flavour was known, or when Winerim says it.
+  const told202 = useRef<{ from: typeof cellarProfile; until: number; of: Parameters<typeof movedBy202> extends [unknown, ...infer Rest] ? Rest : never; say: (moved: string) => void } | null>(null), rate202 = useRef<(...rate: Parameters<typeof handleRating>) => unknown>(() => undefined);
+  const watch202 = (line: string, ...of: NonNullable<typeof told202.current>['of']) => (options: { id?: string; duration?: number; action?: { label: string; onClick: () => void } }) => { const { action } = options;
+    const whole = { id: `undo198-${++lastUndo198}`, ...options, ...(action ? { action: { ...action, onClick: () => { told202.current = null; action.onClick(); } } } : {}) };
+    // With the largest text those two sentences and «Deshacer» covered the whole screen: the change that can be undone is told on its own.
+    if (action && document.documentElement.classList.contains('matchrim-accessibility-text')) { told202.current = null; return whole; }
+    told202.current = { from: cellarProfile, until: Date.now() + 25_000, of, say: moved => { toast.success(`${line} ${moved}`, { duration: 9000, ...whole }); } }; return whole; };
+  useEffect(() => { const waiting = told202.current; if (!waiting || cellarProfile === waiting.from || cellarProfile?.status !== 'ready') return;
+    const moved = Date.now() < waiting.until ? movedBy202(cellarProfile, ...waiting.of) : null; if (moved) { told202.current = null; waiting.say(moved); } }, [cellarProfile]);
+  // 202: one of the states, the person's own number, or null to take it all away.
+  const handleRating = async (wineId: string, said: Said202, unsaved: Unsaved202 | null = null, day202?: string) => {
     const action = beginWineAction(wineId); let listed201 = false;
     if (!action) return;
     try {
-      const onScreen = wines.find(w => w.id === wineId), at = new Date().toISOString(), still201 = here201();
+      const onScreen = wines.find(w => w.id === wineId), at = day202 ?? new Date().toISOString(), still201 = here201(); // 202: «Deshacer» brings back its day too
       if (!onScreen) throw new Error('Wine unavailable for rating');
+      let rating = ratingAfter202(onScreen, said);
       const known = (wine: UserWine) => isNative ? flavour200(wine) : Boolean(normalizeSensoryAttributesTo5(wine.sensory_attributes));
       const update = (wine: UserWine) => {
         const updateData: {
@@ -1421,7 +1439,7 @@ const MyWinesForOwner = () => {
           consumption_date?: string;
           quantity?: number;
           place_details?: Json;
-        } = { rating, ...(isNative ? rated200(wine, rating, at) : { use_for_profile_training: rating !== null && (!readMenuPrice(wine.place_details, wine.price) || known(wine)) }) };
+        } = { rating, ...(isNative ? rated202(wine, said, at) : { use_for_profile_training: rating !== null && (!readMenuPrice(wine.place_details, wine.price) || known(wine)), ...(webRated202(wine, rating) ? { place_details: webRated202(wine, rating) as Json } : {}) }) };
 
         if (rating && wine.status === 'wishlist') {
           updateData.status = 'tasted';
@@ -1441,6 +1459,7 @@ const MyWinesForOwner = () => {
 
       const { data, error, patch: updateData, row: wine } = await saveOnRow200(action.ownerId, onScreen, update,
         'id, rating, use_for_profile_training, status, quantity, consumption_date, place_details', normalizeUserWine);
+      if (isNative) rating = updateData.rating; // 202: taking their number away from a wine that another phone has rated since leaves what that one said
       const { place_details: ratingDetails, ...scalarUpdate } = updateData, hasSensoryAttributes = known(wine);
       // 200: here it was in «Por probar». The row may have left it already: this same rating arrived and its answer did not (then the notice
       // undoes it all), or it was moved somewhere else (then only the rating is new).
@@ -1450,7 +1469,7 @@ const MyWinesForOwner = () => {
         && (!ratingDetails || (data?.place_details as Record<string, Json> | null)?.matchrim_rating_at === (ratingDetails as Record<string, Json>).matchrim_rating_at);
       // 200: what follows belongs to the rating, not to this screen: whoever has already left still has the wine's flavour asked for.
       if (isNative && saved) {
-        ratedWinesChanged168();
+        ratedWinesChanged168(); dropScore202(action.ownerId, wineId); // 202: a number left unsaved before this is no longer waiting
         if (rating && !hasSensoryAttributes) void teachFromRating200(action.ownerId, wineId, 'first');
         else if (!action.isCurrent()) tellTaught200(wineId, { sensory_attributes: wine.sensory_attributes, use_for_profile_training: updateData.use_for_profile_training, place_details: ratingDetails ?? null }, 'first');
       }
@@ -1471,13 +1490,18 @@ const MyWinesForOwner = () => {
           ? (isNative ? 'Vino movido a Probados' : 'Vino movido a Ya Probados')
           : "Valoración guardada";
       
+      // 202: it says what was understood and, if their number went with it, that too. If their tastes move because of this, the same notice says so (told202).
+      const lost202 = isNative && !repeated ? lostScore202(wine, said) : null, line202 = isNative ? savedLine202(said, opinion202({ rating, place_details: ratingDetails }).state, lost202,
+        home ? 'Este vino est\u00e1 en tu bodega.' : repeated || (rating && wine.status === 'wishlist') ? 'Vino movido a Probados.' : null, unsaved?.score) : null;
+      const notice202 = line202 && (rating || lost202 !== null) ? watch202(line202, wineId, before, String((ratingDetails as Record<string, Json> | undefined)?.matchrim_rating_at)) : undefined, back202 = opinion202(wine).score, day = (wine.place_details as Record<string, Json> | null)?.matchrim_rating_at;
       toast.success(rating && !hasSensoryAttributes && !isNative
         ? `${message}. Faltan atributos sensoriales para afinar tu perfil.`
-        : message, isNative && (updateData.status === 'tasted' || repeated) ? undo198(action.ownerId, before, row => row.status === 'tasted' && row.rating === rating, row => {
+        : line202 ?? message, notice202?.(isNative && (updateData.status === 'tasted' || repeated) ? undo198(action.ownerId, before, row => row.status === 'tasted' && row.rating === rating, row => {
           const { matchrim_rating_at: _now, matchrim_training_policy: _policy, ...details } = (row.place_details && typeof row.place_details === 'object' && !Array.isArray(row.place_details) ? row.place_details : {}) as Record<string, Json>;
           const { matchrim_rating_at: day, matchrim_training_policy: policy } = (before.place_details ?? {}) as Record<string, Json | undefined>;
           return { rating: before.rating, status: before.status, use_for_profile_training: before.use_for_profile_training, // the day it was drunk is not the rating's here: one noted meanwhile stays
-            place_details: { ...details, ...(day !== undefined ? { matchrim_rating_at: day } : {}), ...(policy !== undefined ? { matchrim_training_policy: policy } : {}) } }; }) : undefined);
+            place_details: undone202({ ...details, ...(day !== undefined ? { matchrim_rating_at: day } : {}), ...(policy !== undefined ? { matchrim_training_policy: policy } : {}) }, before) as Json }; }) : lost202 !== null && back202 ? { duration: 9000, action: { label: 'Deshacer', onClick: () => { void rate202.current(wineId, { score: back202.value, estimate: back202.estimate }, null, typeof day === 'string' ? day : undefined); } } }
+        : unsaved ? { duration: 9000, action: { label: `Guardar ${unsaved.score}`, onClick: () => { void rate202.current(wineId, unsaved); } } } : {}));
       trackAppEvent("wine_rating_added", {
         userId: action.ownerId,
         metadata: {
@@ -1518,11 +1542,13 @@ const MyWinesForOwner = () => {
       if (!isNative && !action.isCurrent()) return;
       console.error("Error rating wine:", error);
       if (gone201(error, action.isCurrent())) return;
-      notSaved200(action, wineId, "No se pudo confirmar la valoración", rating ? `No se pudo confirmar «${RATED200[rating]}»` : undefined);
+      notSaved200(action, wineId, "No se pudo confirmar la valoración", saidText202(said) ? `No se pudo confirmar «${saidText202(said)}»` : undefined);
     } finally {
       action.finish(listed201);
     }
   };
+
+  rate202.current = handleRating;
 
   const handleDeleteWine = async (id: string) => {
     const action = beginWineAction(id);
@@ -1793,14 +1819,16 @@ const MyWinesForOwner = () => {
 
   // 141: the three rating buttons are the same element on the web card and in the iOS sheet, which now places
   // them right under the verdict; one definition keeps the writes (handleRating) identical in both.
-  const ratingControls141 = (wine: UserWine) => <>
+  // 202 (iOS): the four states and the person's own number, in a piece of their own (OwnScore202); the web keeps its three.
+  const ratingControls141 = (wine: UserWine) => isNative ? <>
+                          {!wine.rating && <p className="pb-3 text-sm font-semibold text-slate-900">{elsewhere202(wine)?.state ? 'Ya valoraste este vino en otra botella' : '¿Lo has probado? Dinos qué te pareció'}<span className="mt-1 block text-xs font-normal leading-5 text-slate-600">{elsewhere202(wine)?.state ? 'Si esta te ha parecido distinta, dilo aquí.' : 'Cada valoración afina lo que te recomendamos.'}</span></p>}
+                          {(wine.status === 'tasted' || wine.status === 'collection' || wine.status === 'wishlist') && <RateOwn202 own={opinion202(wine)} busy={savingWineActions.has(wine.id)} dark={!wine.rating} draft={{ owner: user?.id ?? null, id: wine.id }} onSay={(said, unsaved) => { void handleRating(wine.id, said, unsaved); }} />}
+                          {wine.rating && <Button variant="ghost" className="min-h-11 px-0 text-slate-600" disabled={savingWineActions.has(wine.id)} aria-busy={savingWineActions.has(wine.id)} onClick={() => handleRating(wine.id, null)}>Quitar valoración</Button>}
+  </> : <>
                           {wine.rating && (
                             <Button variant="ghost" className="min-h-11 text-slate-600" disabled={savingWineActions.has(wine.id)} aria-busy={savingWineActions.has(wine.id)} onClick={() => handleRating(wine.id, null)}>
                               Quitar valoración
                             </Button>
-                          )}
-                          {isNative && !wine.rating && (wine.status === 'tasted' || wine.status === 'collection' || wine.status === 'wishlist') && (
-                            <p className="pt-2 text-sm font-semibold text-slate-900">¿Lo has probado? Dinos qué te pareció<span className="mt-1 block text-xs font-normal leading-5 text-slate-600">Cada valoración afina lo que te recomendamos.</span></p>
                           )}
                           {(wine.status === 'tasted' || wine.status === 'collection' || wine.status === 'wishlist') && (
                             <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,6.5rem),1fr))] gap-2 pt-2">
@@ -1813,8 +1841,8 @@ const MyWinesForOwner = () => {
                                 disabled={savingWineActions.has(wine.id)}
                                 aria-busy={savingWineActions.has(wine.id)}
                               >
-                                <ThumbsUp className={`mr-1 shrink-0 ${isNative ? `h-5 w-5 ${wine.rating === 'love' ? '' : 'text-emerald-700'}` : 'h-3.5 w-3.5'}`} />
-                                {isNative ? 'Me encantó' : 'Me encanta'}
+                                <ThumbsUp className="mr-1 shrink-0 h-3.5 w-3.5" />
+                                Me encanta
                               </Button>
                               <Button
                                 variant={wine.rating === 'ok' ? 'default' : 'outline'}
@@ -1825,7 +1853,7 @@ const MyWinesForOwner = () => {
                                 disabled={savingWineActions.has(wine.id)}
                                 aria-busy={savingWineActions.has(wine.id)}
                               >
-                                <Meh className={`mr-1 shrink-0 ${isNative ? `h-5 w-5 ${wine.rating === 'ok' ? '' : 'text-amber-600'}` : 'h-3.5 w-3.5'}`} />
+                                <Meh className="mr-1 shrink-0 h-3.5 w-3.5" />
                                 Correcto
                               </Button>
                               <Button
@@ -1837,8 +1865,8 @@ const MyWinesForOwner = () => {
                                 disabled={savingWineActions.has(wine.id)}
                                 aria-busy={savingWineActions.has(wine.id)}
                               >
-                                <ThumbsDown className={`mr-1 shrink-0 ${isNative ? `h-5 w-5 ${wine.rating === 'not_for_me' ? '' : 'text-stone-500'}` : 'h-3.5 w-3.5'}`} />
-                                {isNative ? 'No me gustó' : 'No va'}
+                                <ThumbsDown className="mr-1 shrink-0 h-3.5 w-3.5" />
+                                No va
                               </Button>
                             </div>
                           )}
@@ -2356,7 +2384,7 @@ const MyWinesForOwner = () => {
                   <div className={isNative ? 'grid grid-cols-1 gap-3' : 'grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6'}
                     style={isNative ? { gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 20rem), 1fr))' } : undefined}>
                     {(isNative ? filteredWines.slice(0, Math.max(shown199, asked199)) : filteredWines).map((wine, index) => (
-                      <NativeCellarItem98 key={opened199?.id === wine.id ? `${wine.id}-${opened199.turn}` : wine.id} native={isNative} wine={wine} snapshot={cellarProfile} resolveImage={index < 4} sheet={isNative ? () => { sheet202.current = wine.id; return nativeSheet141(wine); } : undefined} startOpen197={isNative && wine.id === openOwn197.current}
+                      <NativeCellarItem98 key={opened199?.id === wine.id ? `${wine.id}-${opened199.turn}` : wine.id} native={isNative} wine={wine} elsewhere202={elsewhere202(wine)} snapshot={cellarProfile} resolveImage={index < 4} sheet={isNative ? () => { sheet202.current = wine.id; return nativeSheet141(wine); } : undefined} startOpen197={isNative && wine.id === openOwn197.current}
                         onRate={isNative ? rating => { void handleRating(wine.id, rating); } : undefined} rateBusy={savingWineActions.has(wine.id)} onNote196={note => { said201.current += 1; setWines(current => current.map(item => item.id === wine.id ? { ...item, personal_note: note } : item)); }}>
                       {/* 141: this card is the web view. On iOS NativeCellarItem98 shows its own sheet built from `sheet`
                           and does not render it, so the isNative branches left inside are no longer reached (202: nor is it built there). */}
@@ -2828,7 +2856,7 @@ const MyWinesForOwner = () => {
                 </MoreWineFields178>
 
                 <div>
-                  <Label htmlFor="personal">{isNative ? "Mi nota" : "Nota Personal"}</Label>
+                  <Label htmlFor="personal">{isNative ? "Mis apuntes" : "Nota Personal"}</Label>
                   <Textarea
                     id="personal"
                     value={formData.personal_note}
@@ -2904,7 +2932,6 @@ const MyWinesForOwner = () => {
 // A new account gets a fresh view and lifetime, including an A -> B -> A return.
 // 174: the last list each account saw in each section, kept in memory for this session only (see loadWines).
 const lastSeenWines174 = new Map<string, UserWine[]>();
-const RATED200 = { love: 'Me encantó', ok: 'Correcto', not_for_me: 'No me gustó' } as const;
 const UNDONE198 = 'matchrim:cellar-undone198';
 let lastUndo198 = 0; // each notice has its own id: one being closed must not take the next with it
 /** 202: «En bodega» read before anybody asks for it, only when there is nothing of it on this phone (WarmCellar202). It is the question of

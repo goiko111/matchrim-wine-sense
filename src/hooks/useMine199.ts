@@ -12,7 +12,7 @@ const fromPhone = (owner: string): Found199[] => { const all = new Map<string, F
 export const useFoundMine199 = (owner: string | null, query: string): Found199[] => { const [held, setHeld] = useState(() => cache?.owner === owner ? cache : null), [turn, setTurn] = useState(0), typing = query.trim().length >= 2;
   useEffect(() => { const again = () => setTurn(value => value + 1); window.addEventListener(WRITTEN199, again); return () => window.removeEventListener(WRITTEN199, again); }, []);
   useEffect(() => { if (!owner || !typing) return; let live = true;
-    void import('@/integrations/supabase/client').then(({ supabase }) => allRows199<Found199>((from, to) => supabase.from('user_wines').select('id,name,producer,vintage,region,grape_varieties,rating,status,quantity,kind:place_details->>wine_type' as 'id').eq('user_id', owner).order('id').range(from, to)))
+    void import('@/integrations/supabase/client').then(({ supabase }) => allRows199<Found199>((from, to) => supabase.from('user_wines').select('id,name,producer,vintage,region,grape_varieties,rating,status,quantity,kind:place_details->>wine_type,liked:place_details->>matchrim_liked202,score:place_details->matchrim_own_score202,said:place_details->>matchrim_said_day202,day:place_details->>matchrim_rating_at' as 'id').eq('user_id', owner).order('id').range(from, to)))
       .then(wines => { const now = { owner, wines }; cache = now; if (live) setHeld(now); }, () => { if (live) setHeld(before => before?.owner === owner ? before : { owner, wines: fromPhone(owner) }); });
     return () => { live = false; }; }, [owner, typing, turn]);
   return useMemo(() => held && held.owner === owner ? findMine199(held.wines, query) : [], [held, owner, query]); };

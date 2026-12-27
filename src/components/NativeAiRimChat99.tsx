@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import AiRimMark from '@/components/AiRimMark';
 import { ScorePill150 } from '@/components/Relief150';
+import { matchrimLine202, ownText202, ownTitle202, yours202 } from '@/utils/ownShow202';
 import type { AiRimPick172 } from '@/utils/airimPicks172';
 import { WordChips193 } from '@/components/WineWords191';
 import type { WineWord191 } from '@/utils/wineWords191';
@@ -126,10 +127,11 @@ export const NativeAiRimChat99 = (props: Props) => {
       {!props.loading && props.picks && props.picks.length > 0 && <div className="ml-9 rounded-2xl border border-stone-200 bg-white px-4 py-3 [html.matchrim-accessibility-text_&]:ml-0 [html.matchrim-accessibility-text_&]:px-[14px]" data-testid="airim-picks172">
         <h3 className="text-[15px] font-semibold leading-6 text-stone-950">{props.picksTitle ?? 'Del catálogo de Winerim, para tu paladar'}</h3>
         <ul className="mt-1 divide-y divide-stone-100">{props.picks.map(pick => <li key={pick.id}>
-          <button type="button" onClick={() => props.onPick?.(pick.id)} aria-label={pick.score === null ? `Ver ${pick.name}${pick.line ? `. ${pick.line}` : ''}` : `Ver ${pick.name}. Afinidad orientativa ${pick.score} de 100`} className="matchrim-pressable flex min-h-14 w-full min-w-0 items-center gap-3 py-2 text-left [html.matchrim-accessibility-text_&]:flex-col [html.matchrim-accessibility-text_&]:items-start [html.matchrim-accessibility-text_&]:gap-[8px] [html.matchrim-accessibility-text_&]:[&>svg]:hidden">
-            {pick.score !== null && <ScorePill150 score={pick.score} />}
+          <button type="button" onClick={() => props.onPick?.(pick.id)} aria-label={pick.score === null ? `Ver ${pick.name}${pick.line ? `. ${pick.line}` : ''}` : pick.own?.state ? `Ver ${pick.name}. ${ownTitle202(pick.own)}` : `Ver ${pick.name}. Afinidad orientativa ${pick.score} de 100`} className="matchrim-pressable flex min-h-14 w-full min-w-0 items-center gap-3 py-2 text-left [html.matchrim-accessibility-text_&]:flex-col [html.matchrim-accessibility-text_&]:items-start [html.matchrim-accessibility-text_&]:gap-[8px] [html.matchrim-accessibility-text_&]:[&>svg]:hidden">
+            {pick.score !== null && <ScorePill150 score={pick.own?.score?.value ?? pick.score} />}
             <span className="block min-w-0 flex-1 break-words [html.matchrim-accessibility-text_&]:w-full [html.matchrim-accessibility-text_&]:flex-none"><span className="block text-[15px] font-semibold leading-5 text-stone-950">{pick.name}</span>
-              <span className="block text-xs leading-5 text-stone-600">{pick.line ?? [pick.winery, pick.type, pick.region].filter(Boolean).join(' · ')}</span></span>
+              <span className="block text-xs leading-5 text-stone-600">{pick.line ?? [pick.winery, pick.type, pick.region].filter(Boolean).join(' · ')}</span>
+              {pick.own?.state && <span className="block text-xs font-semibold leading-5 text-stone-800" data-testid="airim-own202">{pick.own.score ? [yours202(pick.own), matchrimLine202(pick.own, pick.score)].filter(Boolean).join(' · ') : ownText202(pick.own).replace(/^y/, 'Y')}</span>}</span>
             <ChevronRight className="h-4 w-4 shrink-0 text-stone-400" aria-hidden="true" />
           </button></li>)}</ul>
         <p className="mt-1 text-xs leading-5 text-stone-500">{props.picksNote ?? 'Son los que más encajan con tus gustos. No sabemos su precio ni si los tiene el sitio donde estás.'}</p>

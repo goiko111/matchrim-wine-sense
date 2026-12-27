@@ -9,6 +9,8 @@ import { isSafeCanonicalLabelMatch } from './winerimLabelIdentity';
 import { nativeMasterLink259 } from './nativeMasterLink259';
 import { readCellarMasterReference260 } from './cellarMasterReference260';
 import { readEvolution164, type Evolution164 } from './evolution164';
+import { oneOpinion202 } from './ownShow202';
+import type { Opinion202 } from './ownScore202';
 import { winerimRejected198 } from './rejectedSheet198';
 import { clearlyOther200, COLOUR200, colour200 } from './teach200';
 
@@ -43,6 +45,8 @@ export const resolveNativeRescanVerdict159 = (
   const ratings = new Set(matches.map(row => row.rating));
   return ratings.size === 1 ? matches[0].rating : null;
 };
+/** 202: the same rows with their number and «Me gustó»; null when it is not certain that it is that wine. */
+export const resolveNativeRescanOpinion202 = (ownerId: string | null, snapshot: NativeVerdicts159 | null, candidate: WineCandidate | null): Opinion202 | null => oneOpinion202(rescanMatches164(ownerId, snapshot, candidate));
 // 164: the same saved rows also say whether the wine changed in the glass; shown only when they agree.
 export const resolveNativeRescanEvolution164 = (
   ownerId: string | null, snapshot: NativeVerdicts159 | null, candidate: WineCandidate | null,

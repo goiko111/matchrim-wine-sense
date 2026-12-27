@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { winerimRejected198 } from './rejectedSheet198';
+import { ownScore202 } from './ownScore202';
 import type { Json } from '@/integrations/supabase/types';
 import { cellarAffinityView, type CellarAffinityWine } from './bodegaAffinity';
 import type { MatchrimProfileLike } from './matchrimPassport';
@@ -137,4 +138,4 @@ export const confirmsCellarReferenceStyle110 = (data: unknown, expected: CellarA
 export const cellarDisplayAffinity110 = (wine: CellarAffinityWine, snapshot: ScanProfileSnapshot | null) => winerimRejected198(wine) ? null :
   cellarAffinityView(wine, snapshot, true).current ?? cellarReferenceStyleView110(wine, snapshot)?.current ?? null;
 export const isHighCellarAffinity110 = (wine: CellarAffinityWine & { rating?: string | null }, snapshot: ScanProfileSnapshot | null) =>
-  wine.rating !== 'not_for_me' && (cellarDisplayAffinity110(wine, snapshot) ?? -1) >= 70;
+  wine.rating !== 'not_for_me' && (ownScore202(wine) ?? cellarDisplayAffinity110(wine, snapshot) ?? -1) >= 70; // 202: their number, if they gave one

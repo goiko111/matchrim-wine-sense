@@ -2,6 +2,7 @@
 // moves on by itself; rating from the list; the label photo kept with every saved scan; the flavours a tasting note
 // names as pictures; and what the person already rated from the same zone and grape.
 // Offline. Run: npx tsx scripts/check-matchrim-ux157.ts
+import { STATES202 } from '../src/utils/ownScore202';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { flavours157 } from '../src/utils/flavours157';
@@ -30,9 +31,11 @@ test('Twenty photographs and their credits', () => {
 
 test('A wine can be rated from the list with the page\'s own handler', () => {
   const item = read('src/components/NativeCellarItem98.tsx'), page = read('src/pages/MyWines.tsx');
-  assert.match(item, /\{!wine\.rating && onRate && <div [^>]*data-testid="native-cellar-quick157">/);
-  for (const label of ['Me encantó', 'Correcto', 'No me gustó']) assert(item.includes(`'${label}'`), label);
-  assert.match(item, /className=\{`flex h-11 w-11 items-center justify-center rounded-full/, '44 pt targets');
+  assert.match(item, /\{!wine\.rating && !rated && onRate && <div [^>]*data-testid="native-cellar-quick157">/);
+  // 202: the four faces of OwnScore202, the same as in the sheet and on saving.
+  const faces = read('src/components/OwnScore202.tsx'); assert.match(item, /<QuickRate202 [^>]*onSay=\{onRate\}/); assert.match(faces, /aria-label=\{label\}/);
+  assert.deepEqual(STATES202.map(item => item.label), ['No me gustó', 'Correcto', 'Me gustó', 'Me encantó']);
+  assert.match(faces, /className=\{`flex h-11 w-11 items-center justify-center rounded-full/, '44 pt targets');
   assert.match(page, /onRate=\{isNative \? rating => \{ void handleRating\(wine\.id, rating\); \} : undefined\} rateBusy=\{savingWineActions\.has\(wine\.id\)\}/);
   assert(!/<button[^>]*data-testid="native-cellar-item98"[^>]*>[\s\S]{0,2200}<button/.test(item.split('native-cellar-quick157')[0]), 'no button inside the row button');
 });

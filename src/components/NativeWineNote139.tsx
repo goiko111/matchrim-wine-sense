@@ -29,7 +29,7 @@ export const NativeWineNote139 = ({ wineId, initial, onSaved }: { wineId: string
     onSaved?.(whole || null); return whole; } catch { return null; } }); pending.current = run; return run; };
   // 200: only to whoever wrote it, and not if it has been saved since from the sheet opened again (its draft is gone).
   const live = useRef(true), held = useRef(waiting198 !== null), mine = () => !isNoteGone198(wineId) && localAccount198() === owner;
-  const lost = () => { if (mine() && !(held.current && readNote198(owner, wineId, base.current) === null)) toast.error(`Tu nota no se ha podido guardar.${held.current ? ' La tienes escrita en la ficha del vino.' : ''}`); };
+  const lost = () => { if (mine() && !(held.current && readNote198(owner, wineId, base.current) === null)) toast.error(`Tus apuntes no se han podido guardar.${held.current ? ' Los tienes escritos en la ficha del vino.' : ''}`); };
   const save = async () => {
     const value = text.trim(); sending.current = value; setState('saving');
     const whole = await write(value); if (whole === null) { setState('error'); if (!live.current && latest.current.trim() === value) lost(); return; } // what was written after it is saved, and told, on leaving
@@ -42,18 +42,19 @@ export const NativeWineNote139 = ({ wineId, initial, onSaved }: { wineId: string
   // saved on leaving; if that fails it waits in the sheet.
   const sending = useRef<string | null>(null), leave198 = useRef<(() => void) | null>(null); sending.current = state === 'saving' ? sending.current : null;
   leave198.current = text.trim() === saved.trim() || text === waiting198 || text.trim() === sending.current ? null : () => { if (isNoteGone198(wineId)) return; const value = text.trim();
-    void write(value).then(done => { if (done === null) lost(); else if (mine()) toast.success('Nota guardada'); }); };
+    void write(value).then(done => { if (done === null) lost(); else if (mine()) toast.success('Apuntes guardados'); }); };
   useEffect(() => { live.current = true; return () => { live.current = false; leave198.current?.(); }; }, []);
   return <section className="border-b border-stone-200 px-4 py-3" aria-labelledby={`note139-${wineId}`} data-testid="native-wine-note139">
-    <h3 id={`note139-${wineId}`} className="text-sm font-semibold">Mi nota</h3>
+    {/* 202: «tu nota» is now their number for the wine; their words are «mis apuntes». */}
+    <h3 id={`note139-${wineId}`} className="text-sm font-semibold">Mis apuntes</h3>
     <textarea value={text} maxLength={1000} rows={Math.min(8, Math.max(2, text.split('\n').length))} placeholder="Lo que quieras recordar de este vino" aria-labelledby={`note139-${wineId}`}
       onChange={event => change(event.target.value)}
       className="mt-2 w-full min-w-0 resize-none rounded-md border border-stone-300 bg-white px-3 py-2 text-base text-stone-950 outline-none focus:border-red-900" />
     {/* 191: «Sé bastante» can write it by parts; it is the same note, with the headings already there. */}
-    {expert && !parts191 && <button type="button" className="mt-1 min-h-[44px] text-sm font-semibold text-red-900" data-testid="note-parts191" onClick={() => change(noteWithParts191(text))}>Escribirla por apartados</button>}
+    {expert && !parts191 && <button type="button" className="mt-1 min-h-[44px] text-sm font-semibold text-red-900" data-testid="note-parts191" onClick={() => change(noteWithParts191(text))}>Escribirlos por apartados</button>}
     <div className="mt-1 flex min-h-11 items-center justify-between gap-3">
-      <p role="status" className={`text-xs ${state === 'error' ? 'text-red-800' : 'text-stone-500'}`}>{state === 'done' ? 'Nota guardada.' : state === 'error' ? 'No se pudo guardar. Inténtalo de nuevo.' : waiting198 !== null && text === waiting198 ? 'La dejaste sin guardar.' : ''}</p>
-      {text.trim() !== saved.trim() && <button type="button" disabled={state === 'saving'} className="min-h-11 rounded-md bg-red-900 px-4 text-sm font-semibold text-white disabled:opacity-60" onClick={() => void save()}>{state === 'saving' ? 'Guardando…' : 'Guardar nota'}</button>}
+      <p role="status" className={`text-xs ${state === 'error' ? 'text-red-800' : 'text-stone-500'}`}>{state === 'done' ? 'Apuntes guardados.' : state === 'error' ? 'No se pudo guardar. Inténtalo de nuevo.' : waiting198 !== null && text === waiting198 ? 'Los dejaste sin guardar.' : ''}</p>
+      {text.trim() !== saved.trim() && <button type="button" disabled={state === 'saving'} className="min-h-11 rounded-md bg-red-900 px-4 text-sm font-semibold text-white disabled:opacity-60" onClick={() => void save()}>{state === 'saving' ? 'Guardando…' : 'Guardar apuntes'}</button>}
     </div>
   </section>;
 };

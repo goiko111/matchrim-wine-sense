@@ -1,3 +1,4 @@
+import { opinion202 } from './ownScore202';
 import { Capacitor, registerPlugin } from '@capacitor/core';
 // 164 (owner: «¿se te ocurre hacer algo con nuestro mapa?»). The Winerim map (map.winerim.wine, on Mapbox) draws every
 // wine region and opens on one with ?region=<deeplink>. The app carries a compact index of its primary labels
@@ -61,20 +62,20 @@ export const nearby164 = (regions: Region164[], from: Region164, known: Readonly
     .map(region => ({ region, distance: km(from, region) })).filter(item => item.distance <= 250)
     .sort((a, b) => a.distance - b.distance).slice(0, limit).map(item => item.region);
 
-export type TastedZone164 = { region: Region164; wines: number; loved: number; disliked: number };
+export type TastedZone164 = { region: Region164; wines: number; loved: number; disliked: number; /** 202: «Me gustó», if any. */ liked?: number };
 /** «Tu mapa del vino»: the zones of the wines a person has rated, most tasted first, and where to look next. */
-export const tastedMap164 = (regions: Region164[], wines: Array<{ region?: string | null; country?: string | null; rating?: string | null }>) => {
+export const tastedMap164 = (regions: Region164[], wines: Array<{ region?: string | null; country?: string | null; rating?: string | null; place_details?: unknown }>) => {
   const zones = new Map<string, TastedZone164>();
   for (const wine of wines) {
     if (!wine.rating) continue;
     const region = matchRegion164(regions, wine.region, wine.country);
     if (!region) continue;
     const zone = zones.get(region.deeplink) ?? { region, wines: 0, loved: 0, disliked: 0 };
-    zone.wines += 1; if (wine.rating === 'love') zone.loved += 1; if (wine.rating === 'not_for_me') zone.disliked += 1;
+    zone.wines += 1; if (wine.rating === 'love') zone.loved += 1; if (opinion202(wine).state === 'liked') zone.liked = (zone.liked ?? 0) + 1; if (wine.rating === 'not_for_me') zone.disliked += 1;
     zones.set(region.deeplink, zone);
   }
-  const tasted = [...zones.values()].sort((a, b) => b.wines - a.wines || b.loved - a.loved || a.region.name.localeCompare(b.region.name, 'es'));
-  const favourite = [...tasted].filter(zone => zone.loved > 0).sort((a, b) => b.loved - a.loved || b.wines - a.wines)[0] ?? null;
+  const tasted = [...zones.values()].sort((a, b) => b.wines - a.wines || b.loved - a.loved || (b.liked ?? 0) - (a.liked ?? 0) || a.region.name.localeCompare(b.region.name, 'es'));
+  const favourite = [...tasted].filter(zone => zone.loved > 0 || zone.liked).sort((a, b) => b.loved - a.loved || (b.liked ?? 0) - (a.liked ?? 0) || b.wines - a.wines)[0] ?? null;
   const next = favourite ? nearby164(regions, favourite.region, new Set(zones.keys())) : [];
   return { tasted, favourite, next };
 };

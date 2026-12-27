@@ -23,8 +23,12 @@ export const evolutionPattern164 = (wines: Array<{ place_details?: unknown }>) =
 // 166: the advice was only shown when the same label was scanned again. The moment it helps is when choosing: on the
 // sheet of a wine of the list or of the search. A wine is the same one by its name and winery (the year may differ:
 // what the person noticed is how that wine behaves in the glass). Shown only when every saved note agrees.
-const fold166 = (text: string | null | undefined) => (text ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
+const clean166 = (text: string) => text.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
   .replace(/\b(?:19|20)\d{2}\b/g, ' ').replace(/[^a-z0-9]+/g, ' ').trim();
+// 202: a list of forty lines beside a cellar of a thousand wines cleaned the same names forty times over.
+const cleaned202 = new Map<string, string>();
+const fold166 = (text: string | null | undefined) => { const raw = text ?? ''; let clean = cleaned202.get(raw);
+  if (clean === undefined) { if (cleaned202.size > 6000) cleaned202.clear(); cleaned202.set(raw, clean = clean166(raw)); } return clean; };
 const brand166 = (text: string | null | undefined) => fold166(text).replace(/^(?:bodegas?|vinedos|vinos|pago de|pagos de|dominio de|adega|celler|cellers) /, '');
 export const evolutionFor166 = (rows: ReadonlyArray<{ rating?: string | null; name?: string | null; producer?: string | null; place_details?: unknown }>,
   wine: { name?: string | null; producer?: string | null }): Evolution164 | null => {
@@ -42,7 +46,13 @@ export const evolutionFor166 = (rows: ReadonlyArray<{ rating?: string | null; na
 // 168 (owner's iPhone): Home asked «¿Lo has probado? ¿Te gustó?» about the last scan although that very wine had been
 // rated from the search. The same wine, by the same rule as above (name and winery; the year may differ).
 export const ratingFor168 = (rows: ReadonlyArray<{ rating?: string | null; name?: string | null; producer?: string | null }>,
-  wine: { name?: string | null; producer?: string | null }): 'love' | 'ok' | 'not_for_me' | null => {
+  wine: { name?: string | null; producer?: string | null }): 'love' | 'ok' | 'not_for_me' | null => (ratedRow202(rows, wine)?.rating ?? null) as 'love' | 'ok' | 'not_for_me' | null;
+/** 202: under which names the rule below can find a saved wine (`own`), and under which it looks for the one asked for (`asked`). */
+export const nameKeys202 = (wine: { name?: string | null; producer?: string | null }) => { const name = fold166(wine.name), house = brand166(wine.producer), both = house ? [name, `${house} ${name}`] : [name];
+  return { own: both, asked: both }; };
+/** 202: the row it comes from, to read the person's own number from the same one. */
+export const ratedRow202 = <R extends { rating?: string | null; name?: string | null; producer?: string | null }>(rows: readonly R[],
+  wine: { name?: string | null; producer?: string | null }): R | null => {
   const name = fold166(wine.name), producer = brand166(wine.producer);
   if (name.length < 3) return null;
   for (const row of rows) {
@@ -50,7 +60,7 @@ export const ratingFor168 = (rows: ReadonlyArray<{ rating?: string | null; name?
     const own = fold166(row.name), maker = brand166(row.producer);
     const sameName = own === name || (maker && `${maker} ${own}` === name) || (producer && `${producer} ${name}` === own);
     const sameMaker = !producer || !maker || producer === maker || producer.includes(maker) || maker.includes(producer);
-    if (sameName && sameMaker) return row.rating;
+    if (sameName && sameMaker) return row;
   }
   return null;
 };

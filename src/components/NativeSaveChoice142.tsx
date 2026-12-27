@@ -3,9 +3,16 @@ import { newId201 } from '@/utils/newId201';
 import { rememberKind195 } from '@/utils/typeLeaning195';
 import { readOwnWinePhoto133, saveOwnWinePhoto133 } from '@/utils/ownWinePhoto133';
 import { sameSaved196, yearOf196 } from '@/utils/sameSaved196';
-import { ratedWinesChanged168 } from '@/hooks/useRatedWines157';
+import { ratedWinesChanged168, useRatedWines157 } from '@/hooks/useRatedWines157';
+import { RateOwn202, type Unsaved202 } from '@/components/OwnScore202';
+import { ownOpinion202, ownText202, unsavedText202 } from '@/utils/ownShow202';
+import { dropScore202, readScore202 } from '@/utils/privateDraft198';
+import type { Was202 } from '@/utils/movedBy202';
+import type { RatedWine157 } from '@/utils/history157';
+import { tellMove202 } from '@/services/profileMove202';
 import { readSoon200, saveOnRow200, teachFromRating200, tellTaught200 } from '@/services/teach200';
 import { flavour200, rated200, type Rated200 } from '@/utils/teach200';
+import { after202, lostScore202, opinion202, ratingAfter202, ratingOf202, withOpinion202, type Opinion202, type Said202 } from '@/utils/ownScore202';
 import { apart191 } from '@/utils/twinWines191';
 import { useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
@@ -13,7 +20,7 @@ import { localAccount198 } from '@/utils/matchrimLocalOwner';
 import { NativeWineNote139 } from '@/components/NativeWineNote139';
 import { useNavigate } from 'react-router-dom';
 import { Capacitor } from '@capacitor/core';
-import { Bookmark, Check, Home, Loader2, ThumbsDown, ThumbsUp, Smile } from 'lucide-react';
+import { Bookmark, Check, Home, Loader2 } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
 import { buildAuthRedirectPath } from '@/utils/navigation';
@@ -32,13 +39,18 @@ const saved: Record<Place, string> = { wishlist: 'Guardado en Por probar', taste
 const already196 = ({ status, quantity }: { status: Place; quantity: number | null }) => status === 'collection'
   ? `Ya lo tenías en casa${quantity && quantity > 1 ? `: ${quantity} botellas` : ''}` : status === 'tasted' ? 'Ya lo tenías en Probados' : 'Ya lo tenías en Por probar';
 /** What happened when saving: the row, and whether the wine was already there and stayed as it was. */
-export type SaveResult196 = { ok: boolean; id?: string; already?: { status: Place; quantity: number | null } };
+/** 202: `own`, what that row says now, and `was`, what it said before: the row may be another harvest than the one whose number was on the screen. */
+export type SaveResult196 = { ok: boolean; id?: string; already?: { status: Place; quantity: number | null }; own?: Opinion202; was?: Was202 };
 /** Saves a wine known from Winerim's store to the person's wines. Stores no flavour data by itself: a rating asks for it afterwards (200).
+ *  202: `said` is one of the states or the person's own number.
  *  `rowId`: the entry just saved from the same sheet, when the person changes the answer. */
-export const saveStoreWine196 = (userId: string, wine: QuickSaveWine141, place: Place, rating: 'love' | 'ok' | 'not_for_me' | null = null, rowId?: string, newId?: string): Promise<SaveResult196> => {
-  if (!Capacitor.isNativePlatform()) return saveNow201(userId, wine, place, rating, rowId);
-  return inLine201(userId, wine.name, () => saveNow201(userId, wine, place, rating, rowId, newId)); };
-const saveNow201 = async (userId: string, wine: QuickSaveWine141, place: Place, rating: 'love' | 'ok' | 'not_for_me' | null = null, rowId?: string, newId?: string): Promise<SaveResult196> => {
+export const saveStoreWine196 = (userId: string, wine: QuickSaveWine141, place: Place, said: Said202 = null, rowId?: string, newId?: string): Promise<SaveResult196> => {
+  if (!Capacitor.isNativePlatform()) return saveNow201(userId, wine, place, said, rowId);
+  return inLine201(userId, wine.name, () => saveNow201(userId, wine, place, said, rowId, newId)); };
+const saveNow201 = async (userId: string, wine: QuickSaveWine141, place: Place, said: Said202 = null, rowId?: string, newId?: string): Promise<SaveResult196> => {
+  // 202: what a row says once this is said of it: nothing new if nothing was said, which here is not taking its rating away.
+  const day202 = new Date().toISOString(), now202 = (row: { rating?: string | null; place_details?: unknown }) => after202(opinion202(row), said, day202);
+  const rates = (row: { rating?: string | null; place_details?: unknown }) => said === null ? null : ratingAfter202(row, said), rating = ratingOf202(said);
   rememberKind195(wine, wine.type);
   const vintage = yearOf196(wine.vintage);
   // 145: the same wine was saved twice (once «Por probar» from the scan, again «Probado» from Home's thumb). A wine
@@ -53,28 +65,28 @@ const saveNow201 = async (userId: string, wine: QuickSaveWine141, place: Place, 
   const keepPhoto = (id: string) => { if (wine.labelPhoto && !wine.photo) void readOwnWinePhoto133(id).then(own => own ? false : saveOwnWinePhoto133(id, wine.labelPhoto)); };
   // 201: the same sheet, corrected after an answer that was lost.
   const said201 = { name: wine.name.slice(0, 200), producer: wine.producer?.slice(0, 160) || null, vintage };
-  if (native && newId && had?.id === newId && (had.vintage ?? null) !== vintage) { const { error } = await supabase.from('user_wines').update({ ...said201, status: place, quantity: place === 'collection' ? 1 : null, ...(rating ? { rating } : {}) }).eq('id', newId).eq('user_id', userId); return { ok: !error, id: newId }; }
+  if (native && newId && had?.id === newId && (had.vintage ?? null) !== vintage) { const { error } = await supabase.from('user_wines').update({ ...said201, status: place, quantity: place === 'collection' ? 1 : null, ...(rating ? { rating, place_details: withOpinion202({ ...(had.place_details as object | null), matchrim_rating_at: day202 }, now202(had)) as Json } : {}) }).eq('id', newId).eq('user_id', userId); return { ok: !error, id: newId, was: had, own: rating ? now202(had) : undefined }; }
   if (had) {
     // 146 (owner's decision): a wine can be tasted and at home at once. «Probados» is every wine with a rating and
     // «En bodega» every wine kept at home, so a bottle at home that is rated keeps its place and takes the rating;
     // a rated wine brought home goes to the cellar and keeps its rating. «Por probar» never takes a wine back.
     // 196: a wine already at home keeps its bottles («Lo tengo en casa» turned six into one).
     // 200: on the row as it is when it is written: if it was brought home meanwhile, it stays there with its bottles.
-    const moved = (row: { status?: string | null; quantity?: number | null }) => place === 'wishlist' ? null
+    const moved = (row: { status?: string | null; quantity?: number | null; rating?: string | null; place_details?: unknown }) => { const rating = rates(row); return place === 'wishlist' ? null
       : place === 'tasted' ? row.status === 'collection' ? (rating ? { rating } : null) : { status: 'tasted' as const, ...(rating ? { rating } : {}) }
-        : row.status === 'collection' && (row.quantity ?? 0) > 0 ? null : { status: 'collection' as const, quantity: 1 };
+        : row.status === 'collection' && (row.quantity ?? 0) > 0 ? null : { status: 'collection' as const, quantity: 1 }; };
     const change = moved(had);
     const already = !change && (place === 'collection' || had.status !== place) ? { status: had.status as Place, quantity: had.quantity ?? null } : undefined;
     keepPhoto(had.id);
     if (!change) return { ok: true, id: had.id, already };
-    if (rating && Capacitor.isNativePlatform()) {
+    if (rates(had) && Capacitor.isNativePlatform()) {
       // 200: as when it is rated in «Mis vinos»: with its day, and counting if its flavour is known; if it is not, it is asked for.
-      const at = new Date().toISOString(), { data, error, patch, row } = await saveOnRow200<Rated200, ReturnType<typeof moved> & ReturnType<typeof rated200>>(userId, had, now => ({ ...moved(now), ...rated200(now, rating, at) }) as ReturnType<typeof moved> & ReturnType<typeof rated200>, 'id');
+      const at = new Date().toISOString(), { data, error, patch, row } = await saveOnRow200<Rated200, ReturnType<typeof moved> & ReturnType<typeof rated200>>(userId, had, now => ({ ...moved(now), ...rated200(now, said, at) }) as ReturnType<typeof moved> & ReturnType<typeof rated200>, 'id');
       if (error || !data) return { ok: false, id: had.id };
       ratedWinesChanged168();
       if (flavour200(row)) tellTaught200(had.id, { sensory_attributes: row.sensory_attributes as Json, use_for_profile_training: patch.use_for_profile_training, place_details: patch.place_details }, 'first');
       else void teachFromRating200(userId, had.id, 'first');
-      return { ok: true, id: had.id };
+      return { ok: true, id: had.id, was: row, own: opinion202(patch) };
     }
     const { error } = await supabase.from('user_wines').update(change).eq('id', had.id).eq('user_id', userId);
     if (!error && rating) ratedWinesChanged168();
@@ -86,14 +98,19 @@ const saveNow201 = async (userId: string, wine: QuickSaveWine141, place: Place, 
     matchrim_affinity: null, sensory_attributes: null, use_for_profile_training: false,
     ...(wine.seen201 && place === 'wishlist' ? { consumption_place: wine.seen201.place, consumption_place_type: 'restaurant', price: wine.seen201.price } : {}),
     place_details: { ...wine.seen201?.details, ...(wine.source === 'label' ? { source: 'label_only' } : { source: 'winerim_store', store_id: wine.storeId ?? null, store_slug: wine.storeSlug ?? null, ...(wine.type ? { wine_type: wine.type.slice(0, 40) } : {}) }),
-      ...(rating && Capacitor.isNativePlatform() ? { matchrim_rating_at: new Date().toISOString() } : {}) } as Json }]).select('id');
-  if (native && newId && error?.code === '23505') ({ data: added, error } = await supabase.from('user_wines').update({ ...said201, status: place, quantity: place === 'collection' ? 1 : null, rating }).eq('id', newId).eq('user_id', userId).select('id'));
+      ...(native ? withOpinion202(rating && Capacitor.isNativePlatform() ? { matchrim_rating_at: new Date().toISOString() } : {}, now202({})) : {}) } as Json }]).select('id');
+  // 202: it was there already, its answer lost. Without having read what it holds, their number could not be written on it, and it was told as saved.
+  if (native && newId && error?.code === '23505') { const { data: there, error: unseen } = await supabase.from('user_wines').select('place_details').eq('id', newId).eq('user_id', userId).limit(1); if (unseen || !there?.[0]) return { ok: false };
+    ({ data: added, error } = await supabase.from('user_wines').update({ ...said201, status: place, quantity: place === 'collection' ? 1 : null, rating,
+      place_details: withOpinion202({ ...(there[0].place_details as object | null), ...(rating ? { matchrim_rating_at: day202 } : {}) }, now202({})) as Json }).eq('id', newId).eq('user_id', userId).select('id')); }
   const id = added?.[0]?.id;
   if (!error && id) keepPhoto(id);
   if (!error && rating) { ratedWinesChanged168(); if (id) void teachFromRating200(userId, id, 'first'); }
-  return { ok: !error, id };
+  return { ok: !error, id, ...(native && rating ? { own: now202({}) } : {}) };
 };
-export const saveStoreWine142 = async (userId: string, wine: QuickSaveWine141, place: Place, rating: 'love' | 'ok' | 'not_for_me' | null = null) => (await saveStoreWine196(userId, wine, place, rating)).ok;
+/** 202: of the wines they have rated, the entry that saving this one would touch, by the rule of saving: not another harvest, nor one of another colour. */
+const touched202 = (rated: readonly RatedWine157[], wine: QuickSaveWine141) => sameSaved196(rated.filter(row => row.name === wine.name.slice(0, 200) && !apart191({ place_details: { wine_type: wine.type } }, row as Parameters<typeof apart191>[1])), wine);
+export const saveStoreWine142 = async (userId: string, wine: QuickSaveWine141, place: Place, said: Said202 = null) => (await saveStoreWine196(userId, wine, place, said)).ok;
 
 /** 192: the row just saved, to write a note on it from the same sheet. */
 export const savedWineId192 = async (userId: string, wine: QuickSaveWine141, rowId?: string): Promise<{ id: string; note: string | null } | null> => {
@@ -114,40 +131,54 @@ export const NativeSaveChoice142 = ({ wine, onWishlist, onSaved }: { wine: Quick
   onSaved?: (place: Place) => void }) => {
   const { user } = useAuth();
   const navigate = useNavigate();
-  const [state, setState] = useState<{ phase: 'idle' | 'rating' | 'saving' | 'error' } | { phase: 'saved'; place: Place; already?: SaveResult196['already'] }>({ phase: 'idle' });
+  // 202: whoever has already rated this wine finds here what they said, and saving it wrong does not lose the number they had written. What they
+  // said of the entry that saving would touch is what can be changed or taken away here; what they said of another harvest is told beside it.
+  const rated202 = useRatedWines157(Boolean(user) && Capacitor.isNativePlatform()), [said202, setSaid202] = useState<Opinion202 | null>(null);
+  const mine202 = touched202(rated202, wine), own202 = said202 ?? (mine202 ? opinion202(mine202) : { state: null, score: null }), other202 = own202.state ? null : ownOpinion202(rated202, wine);
+  const draft202 = { owner: user?.id ?? null, id: [wine.name, wine.producer ?? '', wine.vintage ?? ''].join('|').toLowerCase().slice(0, 300) };
+  const [state, setState] = useState<{ phase: 'idle' | 'rating' | 'saving' | 'error'; asking?: boolean; number?: number | true } | { phase: 'saved'; place: Place; already?: SaveResult196['already']; line?: string | null; unsaved?: Unsaved202 | null }>(
+    () => Capacitor.isNativePlatform() && readScore202(draft202.owner, draft202.id, '|') !== null ? { phase: 'rating' } : { phase: 'idle' }); // a number left unsaved is in sight when they come back
   // 144: the first choice was filled in wine red and read as already selected; the three are now equal, and the one tapped shows the wait.
   const [note192, setNote192] = useState<{ id: string; note: string | null } | 'loading' | 'error' | null>(null);
   const openNote192 = async () => { if (!user) return; setNote192('loading'); setNote192(await savedWineId192(user.id, wine, row196.current).catch(() => null) ?? 'error'); };
   const row196 = useRef<string | undefined>(undefined), new201 = useRef(wine.source === 'label' ? newId201() : undefined), here201 = useRef(true);
   useEffect(() => { here201.current = true; return () => { here201.current = false; }; }, []);
   const [busy144, setBusy144] = useState<Place | null>(null);
-  const save = async (place: Place, rating: 'love' | 'ok' | 'not_for_me' | null = null) => {
+  const asking202 = state.phase === 'rating' || (state.phase !== 'saved' && state.asking === true); // the question stays while it is saved, and if saving fails
+  const save = async (place: Place, rating: Said202 = null, unsaved: Unsaved202 | null = null) => {
     // 160: the choice (place and rating) waits for the session instead of being lost on the way to the old form.
     if (!user) { stashPendingSave160(wine, place, rating); navigate(buildAuthRedirectPath(place === 'collection' ? '/my-wines' : `/my-wines/${place}`)); return; }
-    setBusy144(place); setState({ phase: 'saving' });
-    const { ok, id, already } = await saveStoreWine196(user.id, wine, place, rating, row196.current, new201.current).catch((): SaveResult196 => ({ ok: false }));
+    const asking = place === 'tasted' && (asking202 || state.phase === 'saved'), number = typeof rating === 'object' && rating?.score != null ? rating.score : undefined, told = rating !== null && Capacitor.isNativePlatform() ? tellMove202(user.id) : null;
+    setBusy144(place); setState({ phase: 'saving', asking, number });
+    // Taking the number away is from the entry it is on, not from the one a new answer would go to.
+    const drops = typeof rating === 'object' && rating?.score === null, { ok, id, already, own, was } = await saveStoreWine196(user.id, wine, place, rating, row196.current ?? (drops ? mine202?.id : undefined), new201.current).catch((): SaveResult196 => ({ ok: false }));
     if (ok) row196.current = id;
+    void told?.(ok ? id : null, was); if (ok && rating !== null) { dropScore202(draft202.owner, draft202.id); setSaid202(own ?? after202(own202, rating, new Date().toISOString())); }
+    const lost = ok && was && rating !== null && !drops ? lostScore202(was, rating) : null, line = !ok ? null : drops ? 'Hemos quitado tu número.' : lost !== null ? `Hemos quitado tu ${lost}.` : null;
     if (!ok && !here201.current && Capacitor.isNativePlatform() && localAccount198() === user.id) { toast.error(`No sabemos si se ha guardado «${wine.name}». Míralo en Mis vinos.`); return; }
-    setState(ok ? { phase: 'saved', place, already } : { phase: 'error' });
+    setState(ok ? { phase: 'saved', place, already, line, unsaved } : { phase: 'error', asking, number });
     if (ok) onSaved?.(place);
   };
   if (state.phase === 'saved') return <div className="rounded-2xl bg-emerald-50 px-4 py-3" role="status" data-testid="save-done142">
-    <p className="flex items-center gap-2 text-sm font-semibold text-emerald-900"><Check className="h-5 w-5 shrink-0" aria-hidden="true" />{state.already ? already196(state.already) : saved[state.place]}</p>
+    <p className="flex items-center gap-2 text-sm font-semibold text-emerald-900"><Check className="h-5 w-5 shrink-0" aria-hidden="true" />{state.already ? already196(state.already) : saved[state.place]}{state.place === 'tasted' && said202?.score ? `. Tu nota es ${said202.score.value}` : ''}</p>
+    {(state.line || state.unsaved) && <p className="mt-1 text-sm leading-5 text-stone-800" data-testid="save-line202">{[state.line, unsavedText202(state.unsaved?.score)].filter(Boolean).join(' ')}</p>}
     <button type="button" className="min-h-11 text-sm font-semibold text-red-900 underline underline-offset-2" onClick={() => { const at = state.already?.status ?? state.place; navigate(at === 'collection' ? '/my-wines' : `/my-wines/${at}`); }}>Ver mis vinos</button>
     {/* 192: to change the answer or write something the person had to leave the sheet and find the wine again. */}
     {user && <span className="flex flex-wrap gap-x-5">
       {state.place === 'tasted' && <button type="button" className="min-h-[44px] text-sm font-semibold text-red-900 underline underline-offset-2" onClick={() => { setNote192(null); setState({ phase: 'rating' }); }} data-testid="save-rate-again192">Cambiar mi valoración</button>}
-      {(note192 === null || note192 === 'loading') && <button type="button" disabled={note192 === 'loading'} className="min-h-[44px] text-sm font-semibold text-red-900 underline underline-offset-2 disabled:opacity-60" onClick={() => void openNote192()} data-testid="save-note192">Apuntar una nota</button>}</span>}
-    {note192 === 'error' && <p className="text-xs leading-5 text-red-800">No hemos podido abrir la nota. La tienes en Mis vinos.</p>}
+      {/* 202: a face is an answer; the number, for whoever wants it, was only behind «Cambiar mi valoración». */}
+      {state.place === 'tasted' && said202?.state && !said202.score && Capacitor.isNativePlatform() && (state.unsaved
+        ? <button type="button" className="min-h-[44px] text-sm font-semibold text-red-900 underline underline-offset-2" onClick={() => void save('tasted', state.unsaved!)} data-testid="save-number202">Guardar {state.unsaved.score}</button>
+        : <button type="button" className="min-h-[44px] text-sm font-semibold text-red-900 underline underline-offset-2" onClick={() => { setNote192(null); setState({ phase: 'rating', number: true }); }} data-testid="save-number202">Ponerle mi número</button>)}
+      {(note192 === null || note192 === 'loading') && <button type="button" disabled={note192 === 'loading'} className="min-h-[44px] text-sm font-semibold text-red-900 underline underline-offset-2 disabled:opacity-60" onClick={() => void openNote192()} data-testid="save-note192">Escribir mis apuntes</button>}</span>}
+    {note192 === 'error' && <p className="text-xs leading-5 text-red-800">No hemos podido abrir tus apuntes. Los tienes en Mis vinos.</p>}
     {note192 && typeof note192 === 'object' && <div className="mt-2 rounded-xl bg-white"><NativeWineNote139 key={note192.id} wineId={note192.id} initial={note192.note} /></div>}
   </div>;
-  // 151: the three answers were three identical white boxes; each now carries its own colour (green, amber, grey).
-  if (state.phase === 'rating') return <div className={panel151} data-testid="save-rating142">
-    <p className="text-lg font-bold leading-6 text-white">¿Qué te pareció?</p>
-    <div className={grid156}>{([['love', ThumbsUp, 'Me encantó', 'bg-emerald-700 text-white'], ['ok', Smile, 'Correcto', 'bg-amber-100 text-amber-900'], ['not_for_me', ThumbsDown, 'No me gustó', 'bg-stone-200 text-stone-700']] as const).map(([rating, Icon, label, tone]) =>
-      <button key={rating} type="button" className="flex min-h-[5.25rem] flex-col items-center justify-center gap-1.5 rounded-xl bg-white px-1 text-xs font-semibold text-stone-950 active:bg-stone-100 [html.matchrim-accessibility-text_&]:min-h-14 [html.matchrim-accessibility-text_&]:px-2 [html.matchrim-accessibility-text_&]:py-3 [html.matchrim-accessibility-text_&]:[overflow-wrap:anywhere]" onClick={() => void save('tasted', rating)}>
-        <span className={`flex h-10 w-10 items-center justify-center rounded-full [html.matchrim-accessibility-text_&]:hidden ${tone}`}><Icon className="h-5 w-5" aria-hidden="true" /></span>{label}</button>)}</div>
-    <button type="button" className="mt-1 min-h-11 text-sm text-white/85 underline underline-offset-2" onClick={() => void save('tasted')}>Guardar sin valorar</button>
+  // 151: each answer carries its own colour. 202: four of them, and their own number, in the piece every place shares.
+  if (asking202) return <div className={panel151} data-testid="save-rating142">
+    <p className="mb-3 text-lg font-bold leading-6 text-white">¿Qué te pareció?{other202?.state && <span className="mt-1 block text-sm font-normal leading-5 text-white/85" data-testid="save-other202">{ownText202(other202).replace(/^./, first => first.toUpperCase())}. Si este te ha parecido distinto, dilo aquí.</span>}</p>
+    <RateOwn202 own={own202} start={typeof state.number === 'number' ? state.number : other202?.score?.value ?? null} again asked={state.number !== undefined} draft={draft202} busy={state.phase === 'saving'} failed={state.phase === 'error'} dark onSay={(said, unsaved) => void save('tasted', said, unsaved)} />
+    <button type="button" className="mt-1 min-h-11 text-sm text-white/85 underline underline-offset-2" disabled={state.phase === 'saving'} onClick={() => void save('tasted')}>Guardar sin valorar</button>
   </div>;
   // 151: «el siguiente paso me pasa desapercibido: todo es del mismo color y no veo los botones» (13-nov). The three
   // choices were white boxes on a white sheet. They now sit in the one dark block of the sheet, under a title that

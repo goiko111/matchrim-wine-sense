@@ -16,7 +16,8 @@ import { cellarScore198, scoreWords198 } from '@/utils/cellarScore198';
 import { addDish198, buyQuestion198, DISHES198, dinnerChanged198, dinnerNow198, dinnerOver198, dinnerWith198, dishesToAsk198, dishRows198, HOME_LIMIT198, homeRows198, keepDinner198, NO_DINNER198, pendingDishes198, readDinner198, type Dinner198, type HomeRow198 } from '@/utils/homeWines198';
 import { invokeEdgeFunction } from '@/utils/invokeEdgeFunction';
 import { offline198 } from '@/utils/keptSession198';
-import { ownRating184, ownRatingText184, type OwnRating184 } from '@/utils/ownRating184';
+import { opinion202, type Opinion202 } from '@/utils/ownScore202';
+import { entryOpinion202, order202, ownText202 } from '@/utils/ownShow202';
 import { useOwnWinePhoto133 } from '@/utils/ownWinePhoto133';
 import { winerimRejected198 } from '@/utils/rejectedSheet198';
 import { pairReason182 } from '@/utils/restaurantDisplay182';
@@ -33,7 +34,7 @@ const said = (failure: unknown) => { const { message = '', errorCode = '' } = (f
       : /rate_limited|429/i.test(text) ? 'Has hecho muchas consultas seguidas. Espera un poco y vuelve a intentarlo.'
         : /timeout|tiempo/i.test(text) ? 'Ha tardado demasiado. Vuelve a intentarlo.' : 'Ahora mismo no podemos elegir. Vuelve a intentarlo en un momento.'; };
 const bottles = (count: number) => count === 1 ? 'Tienes 1 botella' : `Tienes ${count} botellas`;
-const mood = (own: OwnRating184 | null, score: number | null | undefined) => own === 'love' || (!own && typeof score === 'number' && score >= 65) ? 'bg-emerald-50 text-emerald-900' : own === 'not_for_me' ? 'bg-amber-50 text-amber-900' : 'bg-stone-100 text-stone-700';
+const mood = (own: Opinion202 | null, score: number | null | undefined) => own?.state === 'love' || own?.state === 'liked' || (!own && typeof score === 'number' && score >= 65) ? 'bg-emerald-50 text-emerald-900' : own?.state === 'not_for_me' ? 'bg-amber-50 text-amber-900' : 'bg-stone-100 text-stone-700';
 
 const Bottle = ({ home, photo }: { home: HomeRow198; photo?: string | null }) => { const own = useOwnWinePhoto133(home.wine.id, !home.wine.image_url);
   return <NativeWinePhoto98 src={home.wine.image_url || own || photo} ownedCapture name={home.wine.name} type={savedType198(home.wine.place_details) ?? guessWineType154(home.wine.name, home.wine.grape_varieties)} className="h-[104px] w-[72px] !rounded-xl !bg-stone-100" />; };
@@ -64,7 +65,8 @@ export const HomeDinner198 = () => {
     finally { if (request.current === controller) { request.current = null; setBusy(false); } } };
 
   const now = useMemo(() => dinnerNow198(dinner, rows ?? []), [dinner, rows]), changed = rows ? dinnerChanged198(dinner, rows) : null, rated = useRatedWines157();
-  const ownOf = (home: HomeRow198) => (home.wine.rating as OwnRating184 | null | undefined) || ownRating184(rated, home.wine);
+  // 202: with their own number, if they have given one.
+  const ownOf = (home: HomeRow198): Opinion202 | null => entryOpinion202(rated, home.wine);
   // The person's own note of each wine shown: the same number as in «Mis vinos».
   const [notes, setNotes] = useState<{ profile: 'known' | 'missing' | 'unread' | null; scores: Record<string, number | null>; photos: Record<string, string | null> }>({ profile: null, scores: {}, photos: {} });
   const shownKey = [...new Set(now.flatMap(item => item.wines.map(wine => wine.home.key)))].join('\n'), [turn, setTurn] = useState(0);
@@ -75,7 +77,7 @@ export const HomeDinner198 = () => {
           if (match?.kind === 'exact') { score ??= storeScore139(snapshot.profile, match.estimate.attributes); photo = safeWineImageUrl98(match.estimate.row.photo); } }
         if (signal.aborted) return; const value = score; setNotes(current => ({ ...current, scores: { ...current.scores, [key]: value }, photos: { ...current.photos, [key]: photo } })); } })();
     return () => controller.abort(); }, [owner, shownKey, rows, turn]);
-  const rank = { strong: 0, possible: 1, uncertain: 2 }, liking = (home: HomeRow198) => { const own = ownOf(home); return own === 'love' ? 101 : own === 'not_for_me' ? -2 : notes.scores[home.key] ?? -1; };
+  const rank = { strong: 0, possible: 1, uncertain: 2 }, liking = (home: HomeRow198) => order202(ownOf(home), notes.scores[home.key] ?? null);
 
   const full = dinner.dishes.length >= DISHES198;
   if (!owner) return <section className={`p-4 ${card150}`}><p className="text-sm leading-6 text-stone-700">Entra con tu cuenta para elegir entre los vinos que tienes en casa.</p>
@@ -116,7 +118,7 @@ export const HomeDinner198 = () => {
               <div className="flex min-w-0 items-start gap-3"><Bottle home={home} photo={notes.photos[home.key]} /><div className="min-w-0 flex-1"><p className={`inline-block rounded-full px-2.5 py-1 text-xs font-semibold ${BANDS[pair.band][1]}`}>{index + 1} · {BANDS[pair.band][0]}</p>
                 <h4 className="mt-2 break-words text-lg font-semibold leading-6 text-stone-950">{home.wine.name}{home.wine.vintage && !home.wine.name.includes(String(home.wine.vintage)) ? ` · ${home.wine.vintage}` : ''}</h4>
                 <p className="mt-1 break-words text-sm text-stone-600">{[home.wine.producer, bottles(home.quantity)].filter(Boolean).join(' · ')}</p></div></div>
-              {(own || typeof score === 'number') && <p className={`mt-3 rounded-xl px-3 py-2 text-sm font-semibold ${mood(own, score)}`} data-testid="dinner-note198">Para ti: {own ? ownRatingText184(own) : `≈${score}/100, ${scoreWords198(score as number).toLowerCase()}`}.</p>}
+              {(own || typeof score === 'number') && <p className={`mt-3 rounded-xl px-3 py-2 text-sm font-semibold ${mood(own, score)}`} data-testid="dinner-note198">Para ti: {own ? ownText202(own, score ?? null) : `≈${score}/100, ${scoreWords198(score as number).toLowerCase()}`}.</p>}
               {pair.positives.length > 0 && <ul className="mt-3 list-disc space-y-1 pl-5 text-sm leading-6 text-stone-700" aria-label="Por qué van bien juntos">{pair.positives.map((reason, i) => <li key={i}>{pairReason182(reason, about, home.wine.name)}</li>)}</ul>}
               {pair.frictions.length > 0 && <p className="mt-2 text-sm leading-6 text-stone-700"><span className="font-semibold">A tener en cuenta:</span> {pair.frictions.join(' ')}</p>}
               {pair.missing.length > 0 && <p className="mt-2 text-sm leading-6 text-amber-800">{pair.missing.join(' ')}</p>}

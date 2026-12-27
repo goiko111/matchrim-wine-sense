@@ -26,7 +26,7 @@ interface Props {
   passport: ReactNode;
   profileName: string;
   evolutionNote?: string | null;
-  ratedZones?: Array<{ region?: string | null; country?: string | null; rating?: string | null }>;
+  ratedZones?: Array<{ region?: string | null; country?: string | null; rating?: string | null; place_details?: unknown }>;
   onStyle: (name: string) => void;
   onAllStyles: () => void;
   onRetake: () => void;

@@ -5,18 +5,21 @@ import { useVerdictSlot153 } from '@/components/verdictSlot153';
 import { useAuth } from '@/contexts/AuthContext';
 import { useWineLevel188 } from '@/utils/wineLevel188';
 import { traitTitle190 } from '@/utils/levelWords190';
+import { Estimate202, OwnFigure202 } from '@/components/OwnScore202';
+import { ownTitle202 } from '@/utils/ownShow202';
+import type { Opinion202 } from '@/utils/ownScore202';
 import { buildConsumerAffinity, type ConsumerAffinityInput, type ConsumerAffinityResult } from '@/utils/consumerAffinity95';
 
 // 139: the same five words as the profile (the detail said Potencia/Acidez/Tanino, the profile Cuerpo/Frescura/Taninos).
 const traitNames139: Record<string, string> = { potente: 'Cuerpo', acidez: 'Frescura', dulce: 'Dulzor', tanico: 'Taninos', afrutado: 'Fruta' };
-export const NativeAffinitySummary = (input: ConsumerAffinityInput & { result?: ConsumerAffinityResult; personalRating?: string | null; personalHistoryUnavailable?: boolean; evolutionAdvice?: string | null }) => {
+export const NativeAffinitySummary = (input: ConsumerAffinityInput & { result?: ConsumerAffinityResult; personalRating?: string | null; /** 202: what they said, with their number and «Me gustó», which the rating alone does not tell. */ own?: Opinion202 | null; personalHistoryUnavailable?: boolean; evolutionAdvice?: string | null }) => {
   const result = input.result ?? buildConsumerAffinity(input);
   const { user: user190 } = useAuth(); const level190 = useWineLevel188(user190?.id);
   const traitName190 = (key: string, label: string) => traitTitle190(key, level190) || traitNames139[key] || label; // 190: the detail follows the level
   const saveSlot153 = useVerdictSlot153(result.state !== 'pending');
-  const personalTitle = input.personalRating === 'not_for_me' ? 'Tu valoración: no es para ti'
+  const personalTitle = ownTitle202(input.own ?? null) ?? (input.personalRating === 'not_for_me' ? 'Tu valoración: no es para ti'
     : input.personalRating === 'love' ? 'Tu valoración: te encanta'
-      : input.personalRating === 'ok' ? 'Tu valoración: correcto' : null;
+      : input.personalRating === 'ok' ? 'Tu valoración: correcto' : null);
   if (result.state === 'pending') return (
     <section className="min-w-0 border-y border-stone-200 py-4 text-sm" aria-label="Estado de tu afinidad" data-testid="native-affinity-pending">
       {personalTitle && <p className="mb-3 text-base font-semibold text-slate-950">{personalTitle}</p>}
@@ -32,18 +35,18 @@ export const NativeAffinitySummary = (input: ConsumerAffinityInput & { result?: 
     <section className="min-w-0 space-y-4 border-y border-stone-200 py-4" aria-label="Cuánto encaja contigo" data-testid="native-affinity-summary">
       {/* 144: the catalogue verdict looks like every other wine sheet: the number, the answer, and why in two short lists. */}
       <div className="rounded-2xl bg-gradient-to-b from-stone-200 to-stone-50 px-4 py-5 text-center [html.matchrim-accessibility-text_&]:px-[12px]">
-        {!personalTitle && <p className={`text-5xl font-bold tabular-nums leading-none ${result.score >= 65 ? 'text-emerald-800' : 'text-stone-800'}`} aria-label={`Afinidad orientativa: ${result.score} de 100`}>
+        {input.own?.score ? <OwnFigure202 own={input.own} calculated={result.score} /> : <>{!personalTitle && <p className={`text-5xl font-bold tabular-nums leading-none ${result.score >= 65 ? 'text-emerald-800' : 'text-stone-800'}`} aria-label={`Afinidad orientativa: ${result.score} de 100`}>
           <span aria-hidden="true">{result.score}<span className="text-lg font-semibold text-stone-500">/100</span></span></p>}
         <h4 className="mt-2 text-lg font-semibold leading-6 text-slate-950">{personalTitle ?? (input.personalHistoryUnavailable ? 'Comparación de estilo provisional' : result.title)}</h4>
-        <p className="mt-1 text-xs text-stone-600">{personalTitle ? 'Tu experiencia con este vino' : 'Para tu paladar'}</p>
+        <p className="mt-1 text-xs text-stone-600">{personalTitle ? 'Tu experiencia con este vino' : 'Para tu paladar'}</p></>}
       </div>
-      {saveSlot153 && <div data-testid="verdict-slot153">{saveSlot153}</div>}
+      {saveSlot153 && <div data-testid="verdict-slot153"><Estimate202.Provider value={result.score}>{saveSlot153}</Estimate202.Provider></div>}
       <div className="space-y-2 text-sm leading-6 text-stone-700">
         {personalTitle && <p>Tu valoración tiene prioridad sobre la comparación de estilo.</p>}
         {personalTitle && input.evolutionAdvice && <p className="font-semibold text-stone-900" data-testid="native-evolution164">{input.evolutionAdvice}</p>}
         {input.personalHistoryUnavailable && !personalTitle && <p role="status">No se pudieron consultar tus valoraciones guardadas. Tu experiencia previa puede cambiar esta recomendación.</p>}
         {!personalTitle && <div className="rounded-2xl border border-stone-200 bg-white px-4 py-2 [html.matchrim-accessibility-text_&]:px-[12px]">
-          <WhyLines144 dimensions={result.dimensions} note="Compara el estilo con tus gustos. No es una garantía ni una nota de calidad." /></div>}
+          <WhyLines144 dimensions={result.dimensions} own={input.own} note="Compara el estilo con tus gustos. No es una garantía ni una nota de calidad." /></div>}
       </div>
       <details className="min-w-0 border-t border-stone-200 pt-3 text-sm" data-testid="native-affinity-details">
         <summary aria-label="Ver el detalle de afinidad" className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 font-medium text-stone-800"><span aria-hidden="true">Ver el detalle de afinidad</span><ChevronDown className="h-4 w-4 shrink-0" aria-hidden="true" /></summary>

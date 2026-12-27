@@ -3,6 +3,8 @@ import { grapeGroups140 } from './listGrapes191';
 import { phoneCountry193 } from './homeWines193';
 import { diskGet145, diskSet145 } from './storeDiskCache145';
 import { readBrowse198, storeScore139, type StoreRow140 } from './storeListing139';
+import { order202, ownOpinion202 } from './ownShow202';
+import { wineTitle193 } from './storeName192';
 import { usableStoreSensory138 } from './storeEstimate138';
 import { isNonWineIdentity } from './wineCategory';
 import { COUNTRY_NAMES } from './wineFormatters';
@@ -70,12 +72,14 @@ export const browseAsk198 = (query: string): BrowseAsk198 | null => {
 
 const BIG = /\b(?:magnum|jeroboam|1[.,]5 ?l|3 ?l|caja|estuche|pack|0[.,]0|sin alcohol)\b/i;
 /** The wines of that kind: with the taste known the ones that suit the person first, one of each winery and then the rest. */
-export const chooseBrowse198 = (rows: readonly PublicGlobalRow103[], ask: BrowseAsk198, profile: MatchrimProfileLike | null, max = 20): PublicGlobalRow103[] => {
+export const chooseBrowse198 = (rows: readonly PublicGlobalRow103[], ask: BrowseAsk198, profile: MatchrimProfileLike | null, rated: Parameters<typeof ownOpinion202>[0] = [], max = 20): PublicGlobalRow103[] => {
   const wanted = rows.filter(row => !BIG.test(`${row.name} ${row.subname ?? ''}`) && !isNonWineIdentity(row.name, row.type) && fits198(row, ask));
   const wines = groupStoreRows139(wanted), count = new Map<string, number>(); for (const { type } of wines) if (type) count.set(type, (count.get(type) ?? 0) + 1);
   // «Rioja» opened with a sparkling wine and a white two points ahead of the reds: what a zone or a grape is known for goes first at a similar note.
   const usual = !ask.types && (ask.regions || ask.grapes) ? [...count].filter(([, times]) => times > wines.length / 2)[0]?.[0] ?? null : null;
-  const scored = wines.map((row, index) => { const taste = usableStoreSensory138(row), score = profile && taste ? storeScore139(profile, taste) : null; return { row, index, score: score === null ? null : score + (usual && row.type === usual ? 6 : 0) }; });
+  const scored = wines.map((row, index) => { const taste = usableStoreSensory138(row), score = profile && taste ? storeScore139(profile, taste) : null; const own = rated.length ? ownOpinion202(rated, { name: wineTitle193(row), producer: row.winery, vintage: row.vintage, type: row.type }) : null; // 202: what they loved goes first, what they did not like last
+    if (own?.state) return { row, index, score: order202(own, score) };
+    return { row, index, score: score === null ? null : score + (usual && row.type === usual ? 6 : 0) }; });
   if (profile) scored.sort((a, b) => (b.score ?? -1) - (a.score ?? -1) || a.index - b.index);
   const houses = new Set<string>(), first: PublicGlobalRow103[] = [], more: PublicGlobalRow103[] = [];
   for (const { row } of scored) { const house = fold(row.winery ?? ''); if (house && houses.has(house)) more.push(row); else { houses.add(house); first.push(row); } }

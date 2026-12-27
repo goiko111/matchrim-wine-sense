@@ -8,7 +8,7 @@ export const ExportWines191 = ({ ownerId }: { ownerId: string }) => {
   const [wines, setWines] = useState<ExportWine191[] | null>(null), [state, setState] = useState<'idle' | 'loading' | 'error' | 'empty' | 'shared' | 'unavailable'>('idle');
   const prepare = async () => { setState('loading'); try {
     const all: ExportWine191[] = [];
-    for (let from = 0; from < 5000; from += 500) { const { data, error } = await supabase.from('user_wines').select('id,name,producer,vintage,region,country,grape_varieties,status,quantity,rating,personal_note,consumption_place,consumption_date,price,is_favorite')
+    for (let from = 0; from < 5000; from += 500) { const { data, error } = await supabase.from('user_wines').select('id,name,producer,vintage,region,country,grape_varieties,status,quantity,rating,personal_note,consumption_place,consumption_date,price,is_favorite,place_details')
       .eq('user_id', ownerId).order('name').order('id').range(from, from + 499); if (error) throw error; all.push(...(data ?? []) as ExportWine191[]); if ((data ?? []).length < 500) break; }
     if (!all.length) { setState('empty'); return; } setWines(all); setState('idle');
   } catch { setState('error'); } };

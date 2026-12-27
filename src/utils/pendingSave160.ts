@@ -3,9 +3,11 @@
 // rating was lost. The choice now waits here (this tab only, 30 minutes), the sign-in screen says why an account is
 // needed, and once there is a session the wine is saved where the person said, with the rating.
 import type { QuickSaveWine141 } from '@/components/NativeQuickSave141';
+import { latest202, savedSaid202, type Said202 } from '@/utils/ownScore202';
 
 export type PendingPlace160 = 'wishlist' | 'tasted' | 'collection';
-export type PendingRating160 = 'love' | 'ok' | 'not_for_me' | null;
+/** 202: or one of the four states, or the person's own number. */
+export type PendingRating160 = Said202;
 export type PendingSave160 = { wine: QuickSaveWine141; place: PendingPlace160; rating: PendingRating160; at: number;
   /** 196: whose it is, once a first try to save it failed. */
   owner?: string;
@@ -18,10 +20,10 @@ const which = ({ wine, owner }: PendingSave160) => [wine.name, wine.producer ?? 
 const same = (a: PendingSave160, b: PendingSave160) => which(a) === which(b);
 const maybeSame = (a: PendingSave160, b: PendingSave160) => (!a.wine.type || !b.wine.type) && which({ ...a, wine: { ...a.wine, type: null } }) === which({ ...b, wine: { ...b.wine, type: null } });
 // The same wine said twice is one: the last answer, without losing the rating of the first; «Por probar» never takes a wine back.
-const joined = (old: PendingSave160, now: PendingSave160): PendingSave160 => ({ ...now, place: now.place === 'wishlist' ? old.place : now.place, rating: now.rating ?? old.rating });
+const joined = (old: PendingSave160, now: PendingSave160): PendingSave160 => ({ ...now, place: now.place === 'wishlist' ? old.place : now.place, rating: latest202(old.rating, now.rating) });
 let memory160: PendingSave160[] = [];
 // The one of the 160 and the 196 was a single wine: it is read as a list of one.
-const read = (store: Storage | undefined, key: string): PendingSave160[] => { try { const raw = JSON.parse(store?.getItem(key) ?? '[]') as PendingSave160 | PendingSave160[]; return ([] as PendingSave160[]).concat(raw).flatMap(item => fresh(item) ?? []); } catch { return []; } };
+const read = (store: Storage | undefined, key: string): PendingSave160[] => { try { const raw = JSON.parse(store?.getItem(key) ?? '[]') as PendingSave160 | PendingSave160[]; return ([] as PendingSave160[]).concat(raw).flatMap(item => fresh(item) ? [{ ...item, rating: savedSaid202(item.rating) }] : []); } catch { return []; } };
 const all = () => [...memory160.flatMap(item => fresh(item) ?? []), ...read(globalThis.sessionStorage, KEY160), ...read(globalThis.localStorage, KEY196)].filter((item, index, list) => list.findIndex(other => same(other, item)) === index);
 const write = (list: PendingSave160[]) => { memory160 = list; const bare = (items: PendingSave160[]) => JSON.stringify(items.map(item => ({ ...item, wine: { ...item.wine, labelPhoto: null } })));
   for (const [store, key, items] of [[globalThis.sessionStorage, KEY160, list.filter(item => !item.owner)], [globalThis.localStorage, KEY196, list.filter(item => item.owner)]] as const) try { if (items.length) store.setItem(key, bare(items)); else store.removeItem(key); } catch { /* memory is enough */ } };

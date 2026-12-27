@@ -20,7 +20,7 @@ ok('wine sheet and profile draw with it', sheet.includes('<ScaleMarks156 wine={a
 const cellar = read('components/NativeCellarItem98.tsx'), scanner = read('components/wine-import/MultiWineLabelScanner.tsx');
 ok('a rated wine still shows how it fitted on paper', cellar.includes('data-testid="native-cellar-fit156"') && cellar.includes('const fit156 = wine.rating ?') && cellar.includes('Por tus gustos encajaba'));
 ok('the scan switch names the wine list; the two reading modes stay pressed buttons', scanner.includes('data-testid="scan-list156"') && scanner.includes("navigate('/escanear/carta-vinos')") && scanner.includes("[['local-single', Smartphone, 'Una etiqueta'], ['cloud', ScanLine, 'Varias botellas']]") && scanner.includes('grid-cols-3'));
-ok('several bottles: each row asks the store; no «referencia» left on screen', scanner.includes('<RowEstimate156 identity={group.candidate}') && scanner.includes('Toca un vino para ver si te gustará y guardarlo.') && !scanner.includes('Revisar una referencia'));
+ok('several bottles: each row asks the store; no «referencia» left on screen', scanner.includes('<RowEstimate156 own={personalVerdict} identity={group.candidate}') && scanner.includes('Toca un vino para ver si te gustará y guardarlo.') && !scanner.includes('Revisar una referencia'));
 ok('restaurant: three numbered steps on iPhone', read('pages/Restaurant.tsx').includes('data-testid="restaurant-steps156"') && read('pages/Restaurant.tsx').includes('Fotografía la carta de platos'));
 if (failed) { console.error(`${failed} FAILED`); process.exit(1); }
 console.log('check-matchrim-ux156 OK');

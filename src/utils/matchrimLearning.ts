@@ -2,7 +2,7 @@ import type { MatchrimProfileLike } from './matchrimPassport';
 import { calibrateMatchrimAffinityScore } from './matchrimAffinityCalibration';
 import { optionalScanNumber } from '../../supabase/functions/_shared/matchrim-scan-values';
 import { selectMatchrimTrainingEvidence } from '../../supabase/functions/_shared/matchrim-training-evidence';
-import { fitMatchrimProfileToRatings } from '../../supabase/functions/_shared/matchrim-fit-v4';
+import { fitMatchrimProfileToRatings, ownEvidence202, type MatchrimFitEvidence } from '../../supabase/functions/_shared/matchrim-fit-v4';
 import { calculateLocalMatchrimAffinity } from './wineAffinityExplanation';
 
 export { calibrateMatchrimAffinityScore } from './matchrimAffinityCalibration';
@@ -17,6 +17,8 @@ export interface TrainableWine {
   sensory_attributes?: SensoryAttributes | null;
   updated_at?: string | null;
   created_at?: string | null;
+  /** 202: the person's own number and «Me gustó» are in here (matchrim-fit-v4). */
+  place_details?: unknown;
 }
 
 export interface LearnedMatchrimProfile {
@@ -60,6 +62,8 @@ export interface MatchrimLearningOptions {
   driftThreshold?: number;
   calibrateAffinity?: boolean;
   affinityPrior?: number;
+  /** 202: the day the ages are counted from, when it is later than the newest rating. Two histories that differ in one wine are compared at the same age. */
+  reference?: number;
 }
 
 const ATTRS = [
@@ -136,7 +140,7 @@ const surpriseRatingWeight = (rating: Rating, base: MatchrimProfileLike, attrs: 
 
 const fitProfileToRatings = (
   baseProfile: MatchrimProfileLike,
-  evidence: { values: number[]; rating: Rating; weight: number }[],
+  evidence: MatchrimFitEvidence[],
 ) => fitMatchrimProfileToRatings(ATTRS.map(([key]) => baseProfile[key]), evidence);
 
 const evidenceTimestamp = (wine: TrainableWine) => {
@@ -200,7 +204,7 @@ export const calculateLearnedMatchrimProfile = (
   const strengthAware = options.evidenceStrength === 'native-v2' || options.evidenceStrength === 'native-v3';
   const surpriseAware = options.evidenceStrength === 'native-v3';
   const fitAware = options.evidenceStrength === 'native-v4';
-  const fitEvidence: { values: number[]; rating: Rating; weight: number }[] = [];
+  const fitEvidence: MatchrimFitEvidence[] = [];
   const deltas: Record<keyof MatchrimProfileLike, number> = {
     potente: 0,
     acidez: 0,
@@ -226,7 +230,7 @@ export const calculateLearnedMatchrimProfile = (
     ? detectMatchrimPreferenceShift(baseProfile, validWines, options.driftThreshold ?? 0.9)
     : { detected: false, magnitude: 0, recentSamples: 0, olderSamples: 0 };
   const timestamps = validWines.map(evidenceTimestamp).filter((value): value is number => value !== null);
-  const newestTimestamp = timestamps.length ? Math.max(...timestamps) : null;
+  const newestTimestamp = timestamps.length ? Math.max(...timestamps, ...(options.reference === undefined ? [] : [options.reference])) : null;
   const signatures = new Set<string>();
   let totalWeight = 0;
   let samples = 0;
@@ -251,6 +255,7 @@ export const calculateLearnedMatchrimProfile = (
       values: ATTRS.map(([, sourceKey]) => normalizeSensoryValue(attrs[sourceKey], attrs.scale) as number),
       rating: wine.rating ?? null,
       weight: recencyWeight,
+      ...ownEvidence202(wine.place_details, wine.rating),
     });
 
     ATTRS.forEach(([targetKey, sourceKey]) => {

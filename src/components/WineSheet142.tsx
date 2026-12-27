@@ -5,7 +5,9 @@ import { useAuth } from '@/contexts/AuthContext';
 import { useWineLevel188 } from '@/utils/wineLevel188';
 import { historyLines157 } from '@/utils/history157';
 import { useRatedWines157 } from '@/hooks/useRatedWines157';
-import { ownRating184, ownRatingText184 } from '@/utils/ownRating184';
+import type { Opinion202 } from '@/utils/ownScore202';
+import { ownOpinion202, ownText202, ownTone202 } from '@/utils/ownShow202';
+import { Estimate202, OwnChip202, OwnFigure202 } from '@/components/OwnScore202';
 import { EvolutionAdvice166 } from '@/components/EvolutionAdvice166';
 import { FlavourCards157 } from '@/components/FlavourCards157';
 import { GuidedTasting185 } from '@/components/GuidedTasting185';
@@ -61,6 +63,7 @@ export const WinerimRich142 = ({ row, profile, vintage, own = false, onRelated }
     return () => { live = false; }; // eslint-disable-next-line react-hooks/exhaustive-deps -- the row is told by its id
   }, [row.id, row.slugname, asked192]);
   const data = detail?.id === row.id ? detail.data : null;
+  const rated202 = useRatedWines157(); // 202: a wine they have rated says so here too
   const attributes = usableStoreSensory138(row);
   const { user: user189 } = useAuth(); const level189 = useWineLevel188(user189?.id);
   const year = vintage ? String(vintage) : row.vintage ? String(row.vintage) : '';
@@ -137,22 +140,24 @@ export const WinerimRich142 = ({ row, profile, vintage, own = false, onRelated }
       <p className="text-xs font-semibold uppercase tracking-wide text-amber-900">¿Sabías que…?</p><p className="mt-1 text-sm leading-6 text-stone-800">{data.curiosity}</p></aside>}
     {data && onRelated && otherWines193(row, data.related).length > 0 && <section aria-labelledby={`rel142-${row.id}`}>
       <h4 id={`rel142-${row.id}`} className={heading}>Vinos parecidos</h4>
-      <div className="-mx-4 mt-3 flex gap-3 overflow-x-auto px-4 pb-2" data-testid="winerim-related142">{otherWines193(row, data.related).map(wine => { const sensory = usableStoreSensory138(wine); const score = sensory ? storeScore139(profile, sensory) : null;
-        return <button key={wine.id} type="button" className="w-36 shrink-0 text-left" onClick={() => onRelated(wine)}>
+      <div className="-mx-4 mt-3 flex gap-3 overflow-x-auto px-4 pb-2" data-testid="winerim-related142">{otherWines193(row, data.related).map(wine => { const sensory = usableStoreSensory138(wine); const score = sensory ? storeScore139(profile, sensory) : null, own = ownOpinion202(rated202, { name: cleanName192(wine).name, producer: wine.winery, vintage: wine.vintage, type: wine.type });
+        return <button key={wine.id} type="button" className="w-36 [html.matchrim-accessibility-text_&]:w-[208px] shrink-0 text-left" onClick={() => onRelated(wine)}>
           <NativeWinePhoto98 src={wine.photo} name={wine.name} type={wine.type} className="h-44 w-36 rounded-2xl bg-stone-100" />
           <span className="mt-2 block text-xs text-stone-600 [overflow-wrap:anywhere]">{wine.winery}</span>
           <span className="block text-sm font-semibold leading-5 text-stone-950 [overflow-wrap:anywhere]">{cleanName192(wine).name}</span>
-          {score !== null && <span className={`mt-1 inline-block rounded-full px-2 py-0.5 text-xs font-bold ${score >= 65 ? 'bg-emerald-50 text-emerald-900' : 'bg-stone-100 text-stone-800'}`}>{score}/100</span>}
+          {own?.state ? <span className="mt-1 block"><OwnChip202 own={own} /></span> : score !== null && <span className={`mt-1 inline-block rounded-full px-2 py-0.5 text-xs font-bold ${score >= 65 ? 'bg-emerald-50 text-emerald-900' : 'bg-stone-100 text-stone-800'}`}>{score}/100</span>}
         </button>; })}</div>
     </section>}
   </div>;
 };
 
+const FITS202 = 'En qué coincide con tus gustos';
 const faces = { good: [Smile, 'text-emerald-700'], fair: [Meh, 'text-amber-600'], far: [Frown, 'text-stone-500'] } as const;
 
 // 144: «Por qué encaja contigo» listed, under that one title, also what does not fit. Two short lists now: what
 // fits, and what the person may like less. Every wine sheet of the app (search, scan, saved wine) uses this block.
-export const WhyLines144 = ({ dimensions, note }: { dimensions: Parameters<typeof compatLines142>[0]; note: string }) => {
+// 202: once they have said what they thought of the wine, «Lo que podría gustarte menos» contradicted their 95: the same lines, as a comparison.
+export const WhyLines144 = ({ dimensions, note, own = null }: { dimensions: Parameters<typeof compatLines142>[0]; note: string; own?: Opinion202 | null }) => {
   const { user } = useAuth(); const level188 = useWineLevel188(user?.id);
   const lines = compatLines142(dimensions, level188), fits = lines.filter(line => line.face === 'good'), rest = lines.filter(line => line.face !== 'good');
   const group = (title: string, items: typeof lines) => items.length > 0 && <div>
@@ -164,9 +169,10 @@ export const WhyLines144 = ({ dimensions, note }: { dimensions: Parameters<typeo
   const soft178 = dimensions.some(item => item.key === 'tanico' && softTannin178(item.wineValue));
   const names = fits.map(line => line.key === 'tanico' && soft178 ? 'suavidad en boca' : traitNoun190(line.key, level188)).filter(Boolean);
   if (rest.length === 0 && names.length >= 3 && names.length === fits.length) { const [Face, tone] = faces.good;
-    return <><div data-testid="why-all172"><h4 className="pt-2 text-base font-semibold text-stone-950">Por qué encaja contigo</h4>
-      <p className="flex items-center gap-3 py-3 text-sm leading-5 text-stone-900 [html.matchrim-accessibility-text_&]:gap-[8px] [html.matchrim-accessibility-text_&]:leading-[1.3]"><Face className={`h-5 w-5 shrink-0 [html.matchrim-accessibility-text_&]:h-[24px] [html.matchrim-accessibility-text_&]:w-[24px] ${tone}`} aria-hidden="true" /><span>Es como te gusta en todo: {names.slice(0, -1).join(', ')} y {names[names.length - 1]}.</span></p></div>
+    return <><div data-testid="why-all172"><h4 className="pt-2 text-base font-semibold text-stone-950">{own?.state ? FITS202 : 'Por qué encaja contigo'}</h4>
+      <p className="flex items-center gap-3 py-3 text-sm leading-5 text-stone-900 [html.matchrim-accessibility-text_&]:gap-[8px] [html.matchrim-accessibility-text_&]:leading-[1.3]"><Face className={`h-5 w-5 shrink-0 [html.matchrim-accessibility-text_&]:h-[24px] [html.matchrim-accessibility-text_&]:w-[24px] ${tone}`} aria-hidden="true" /><span>{own?.state ? 'Coincide en todo: ' : 'Es como te gusta en todo: '}{names.slice(0, -1).join(', ')} y {names[names.length - 1]}.</span></p></div>
       <p className="pb-2 pt-1 text-xs leading-5 text-stone-500">{note}</p></>; }
+  if (own?.state) return <>{group(FITS202, fits)}{group('En qué se sale de tus gustos', rest)}<p className="pb-2 pt-1 text-xs leading-5 text-stone-500">{note}</p></>;
   return <>{group('Por qué encaja contigo', fits)}{group('Lo que podría gustarte menos', rest)}<p className="pb-2 pt-1 text-xs leading-5 text-stone-500">{note}</p></>;
 };
 
@@ -191,16 +197,17 @@ export const WineSheet142 = ({ row, profile, photo, vintage, actions, onRelated,
   const rated184 = useRatedWines157();
   const kind195 = kindLine195(rated184, row.type), history = [...(kind195 ? [kind195] : []), ...historyLines157(rated184, { region: row.region, grapes: grapeNames(row) })];
   // 184: a wine the person has already rated says so under the verdict; the estimate stays, as what we would have guessed.
-  const own184 = (ownRating184(rated184, { name, producer: row.winery }) ?? ownRating184(rated184, { name: [row.name, row.subname].filter(Boolean).join(' '), producer: row.winery }));
+  // 202: and if they gave it a number, theirs is the figure of the wine and what we calculated goes under it.
+  const own184 = ownOpinion202(rated184, { name, producer: row.winery, vintage: row.vintage, type: row.type }) ?? ownOpinion202(rated184, { name: [row.name, row.subname].filter(Boolean).join(' '), producer: row.winery, vintage: row.vintage, type: row.type });
   return <article className="pb-4 text-stone-950" data-testid="wine-sheet142">
     <header className="-mx-4 grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] items-center gap-2 bg-gradient-to-b from-stone-200 to-stone-50 px-4 pb-4 pt-6 [html.matchrim-accessibility-text_&]:grid-cols-1">
       <NativeWinePhoto98 src={photo || row.photo} ownedCapture={Boolean(photo)} name={name} type={row.type} className="mx-auto h-[260px] w-[130px] !bg-transparent [html.matchrim-accessibility-text_&]:h-[180px] [html.matchrim-accessibility-text_&]:w-[90px]" />
       <div className="min-w-0 text-center" data-testid="wine-verdict142">
-        {ready ? <><p className={`text-5xl font-bold tabular-nums leading-none ${ready.score >= 65 ? 'text-emerald-800' : 'text-stone-800'}`} aria-label={`Afinidad orientativa: ${ready.score} de 100`}>{ready.score}<span className="text-lg font-semibold text-stone-500">/100</span></p>
+        {own184?.score ? <OwnFigure202 own={own184} calculated={ready?.score ?? null} /> : ready ? <><p className={`text-5xl font-bold tabular-nums leading-none ${ready.score >= 65 ? 'text-emerald-800' : 'text-stone-800'}`} aria-label={`Afinidad orientativa: ${ready.score} de 100`}>{ready.score}<span className="text-lg font-semibold text-stone-500">/100</span></p>
           <p className="mt-2 text-lg font-semibold leading-6">{ready.title}</p><p className="mt-1 text-xs text-stone-600">para tu paladar</p></>
           : !profile ? <><p className="text-base font-semibold leading-6">¿Te gustará?</p><a href="/matchrim" className="mt-2 inline-flex min-h-11 items-center rounded-full bg-red-900 px-4 text-sm font-semibold text-white">Haz el test · 2 min</a></>
             : <p className="text-sm leading-6 text-stone-600">Aún no tenemos sus datos de sabor para decirte cuánto encaja contigo.</p>}
-        {own184 && <p className={`mx-auto mt-3 w-fit rounded-full px-3 py-1.5 text-sm font-semibold ${own184 === 'love' ? 'bg-emerald-100 text-emerald-900' : own184 === 'not_for_me' ? 'bg-amber-100 text-amber-900' : 'bg-stone-200 text-stone-800'}`} data-testid="sheet-own184">{ownRatingText184(own184).replace(/^ya/, 'Ya')}</p>}
+        {own184 && <p hidden={Boolean(own184.score)} className={`mx-auto mt-3 w-fit rounded-full px-3 py-1.5 text-sm font-semibold ${ownTone202(own184.state)}`} data-testid="sheet-own184">{ownText202(own184).replace(/^y/, 'Y')}</p>}
       </div>
     </header>
     <div className="pt-4">
@@ -212,9 +219,9 @@ export const WineSheet142 = ({ row, profile, photo, vintage, actions, onRelated,
       </p>
     </div>
     <EvolutionAdvice166 name={name} producer={row.winery} className="mt-4" />
-    {actions && <div className="mt-4">{actions}</div>}
+    {actions && <div className="mt-4"><Estimate202.Provider value={ready?.score ?? null}>{actions}</Estimate202.Provider></div>}
     {ready && <section className={`${card} mt-6 px-4 py-2`} aria-label="Por qué" data-testid="wine-why142">
-      <WhyLines144 dimensions={ready.dimensions} note="Estimación con los datos de Winerim. Compara el estilo del vino con tus gustos; no es una nota de calidad." />
+      <WhyLines144 dimensions={ready.dimensions} own={own184} note="Estimación con los datos de Winerim. Compara el estilo del vino con tus gustos; no es una nota de calidad." />
     </section>}
     {history.length > 0 && <section className={`${card} mt-4 px-4 py-2`} aria-labelledby={`history157-${row.id}`} data-testid="wine-history157">
       <h4 id={`history157-${row.id}`} className="pt-2 text-base font-semibold text-stone-950">Lo que ya has probado</h4>

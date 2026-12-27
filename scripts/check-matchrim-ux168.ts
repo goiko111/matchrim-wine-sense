@@ -65,7 +65,8 @@ await test('«Elegir de galería» opens the photos directly and falls back to t
   assert.match(src('components/wine-import/MultiWineLabelScanner.tsx'), /openGallery168\(fileInputRef\.current\)/);
 });
 await test('rating words are the same everywhere in the app', () => {
-  const mine = src('pages/MyWines.tsx'); assert.match(mine, /isNative \? 'Me encantó' : 'Me encanta'/); assert.match(mine, /isNative \? 'No me gustó' : 'No va'/);
+  const mine = src('pages/MyWines.tsx'); assert.match(mine, /<RateOwn202 own=\{opinion202\(wine\)\}/); // 202: the words are those of STATES202, in one place
+  for (const file of ['components/NativeSaveChoice142.tsx', 'components/NativeCellarItem98.tsx', 'components/NativeHome98.tsx']) assert.match(src(file), /<(?:RateOwn202|QuickRate202) /, file);
 });
 await test('second pass: the drawn bottle waits for the photo; largest-text and 44 pt rules are in place', () => {
   const photo = src('components/NativeWinePhoto98.tsx'); assert.match(photo, /loaded !== url\) && <Bottle150/); assert.match(photo, /naturalWidth < 8/);

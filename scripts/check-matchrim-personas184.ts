@@ -3,6 +3,7 @@
 //  · a wine the person rated came back as an estimate («probablemente te guste» for one they did not like);
 //  · the second and third Home cards said nothing, or only a caution under «Muy de tu estilo»;
 //  · without the taste test, every pairing card said «haz el test» and none led to it.
+import { order202 } from '../src/utils/ownShow202';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { ownRating184, ownRatingText184 } from '../src/utils/ownRating184';
@@ -34,10 +35,11 @@ assert.match(home, /fresh\.length \? fresh\.map\(said189\)\.join\(' '\) : result
 assert.match(home, /own182 \|\| \(result\.score < 80 \? said189\(result\.caution\) : ''\)/); ok('«Muy de tu estilo» is never followed by a caution alone');
 
 const restaurant = src('pages/Restaurant.tsx');
-assert.match(restaurant, /if \(own\) return <p[^>]+data-own184=\{own\}>Para ti: \{ownRatingText184\(own\)\}\.<\/p>/); ok('a pairing with a rated wine says what the person said, not an estimate');
-assert.match(restaurant, /if \(own === 'love'\) return 101; if \(own === 'not_for_me'\) return -2;/); ok('within a band, loved wines go first and disliked ones last');
+assert.match(restaurant, /if \(own\) return <p[^>]+data-own184=\{own\.state\}>Para ti: \{ownText202\(own, scoreOf202\(wine\.id\)\)\}\.<\/p>/); ok('a pairing with a rated wine says what the person said, not an estimate');
+assert.match(restaurant, /const personalScore138 = \(wineId: string\) => order202\(own184\(wineId\), scoreOf202\(wineId\)\);/); // 202: the same order as everywhere else, with their number
+assert(order202({ state: 'love', score: null }, 10) > 100 && order202({ state: 'not_for_me', score: null }, 99) < -1); ok('within a band, loved wines go first and disliked ones last');
 assert.match(restaurant, /data-testid="restaurant-test184"[\s\S]{0,400}<Link to="\/matchrim"[^>]*>Hacer el test · 2 min<\/Link>/); ok('without the taste test the pairings offer it once, with a button');
 assert.doesNotMatch(restaurant, /haz el test de gustos y te diremos/); ok('…and the cards no longer repeat an instruction with no way to follow it');
 assert.match(src('components/WineSheet142.tsx'), /own184 && <p[^>]+data-testid="sheet-own184"/); ok('the wine sheet says the person has already rated it');
-assert.match(src('components/wine-import/WineMenuScanner.tsx'), /ownRating184\(rated184, \{ name: shown\.name, producer: wine\.productor \}\)/); ok('…and so does its row on a wine list');
+assert.match(src('components/wine-import/WineMenuScanner.tsx'), /data-testid="native-menu-own184">\{saidLine\}/); ok('…and so does its row on a wine list');
 console.log(`\n${n} checks passed`);

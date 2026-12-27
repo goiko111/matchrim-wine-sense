@@ -5,6 +5,8 @@ import { Button } from '@/components/ui/button';
 import { Progress } from '@/components/ui/progress';
 import { NativeAffinitySummary } from './NativeAffinitySummary';
 import { cellarAffinityView, type CellarAffinityWine } from '@/utils/bodegaAffinity';
+import { opinion202 } from '@/utils/ownScore202';
+import { matchrimLine202 } from '@/utils/ownShow202';
 import { shownScore145 } from '@/utils/consumerAffinity95';
 import type { MatchrimProfileLike } from '@/utils/matchrimPassport';
 import { canRetryScanProfile, type ScanProfileSnapshot } from '@/utils/scanProfile';
@@ -28,10 +30,12 @@ export const CellarWineAffinity = ({ wine, snapshot, resolving, onResolve, onRet
   const first = saved.initial ? shownScore145(saved.initial.profile as MatchrimProfileLike, saved.attributes, saved.initial.score) ?? saved.initial.score : null;
   const view = { ...saved, current, initial: saved.initial && first !== null ? { ...saved.initial, score: first } : saved.initial, delta: current === null || first === null ? null : current - first };
   const referenceStyle = view.current === null ? cellarReferenceStyleView110(wine, snapshot) : null;
-  const rating = wine.rating === 'not_for_me'
+  // 202: also with their number, which is the figure of this wine, and with «Me gustó».
+  const own = opinion202(wine), said = own.state === 'liked' ? 'Me gustó' : 'Me encantó';
+  const rating = own.score ? { title: `Tu nota es ${own.score.value}`, note: [matchrimLine202(own, view.current), 'La tuya es la que cuenta en este vino'].filter(Boolean).join('. ') + '.', Icon: own.state === 'not_for_me' ? ThumbsDown : own.state === 'ok' ? Minus : ThumbsUp } : wine.rating === 'not_for_me'
     ? { title: 'Ya sabes que no te gusta', note: 'Lo marcaste como un vino que no quieres repetir.', Icon: ThumbsDown }
-    : wine.rating === 'love'
-      ? { title: 'Ya sabes que te gusta', note: 'Lo valoraste con "Me encanta".', Icon: ThumbsUp }
+    : own.state === 'love' || own.state === 'liked'
+      ? { title: 'Ya sabes que te gusta', note: `Lo valoraste con «${said}».`, Icon: ThumbsUp }
       : wine.rating === 'ok'
         ? { title: 'Te pareci\u00f3 correcto', note: 'Tu valoraci\u00f3n de esta botella est\u00e1 guardada.', Icon: Minus }
         : null;
@@ -67,7 +71,7 @@ export const CellarWineAffinity = ({ wine, snapshot, resolving, onResolve, onRet
         <CircleHelp className="mr-2 h-4 w-4" />{expanded ? 'Ocultar explicaci\u00f3n' : 'Por qu\u00e9 esta afinidad'}
       </Button>}
       {expanded && view.current !== null && <div className="[&>.matchrim-surface]:border-0 [&>.matchrim-surface]:bg-transparent [&>.matchrim-surface]:p-0 [&>.matchrim-surface]:shadow-none">
-        <NativeAffinitySummary personalRating={wine.rating} score={view.current}
+        <NativeAffinitySummary personalRating={wine.rating} own={own} score={view.current}
           attributes={view.attributes} sensorySource="catalog" profile={snapshot?.profile ?? null}
           catalogIdentityLinked={Boolean(view.attributes)} />
       </div>}

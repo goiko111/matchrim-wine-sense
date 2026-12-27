@@ -4,6 +4,7 @@ import { kindOf195, type WineKind195 } from './typeLeaning195';
 import { identitySignature } from './bodegaAffinity';
 import { REJECTED198, rejectWinerim198, teachesAgain198, UNTAUGHT198, winerimRejected198, wineSignature198 } from './rejectedSheet198';
 import { COLOUR200, keptOut200, KEPTOUT200, LEFT200, onRequest200, ONREQUEST200, otherColour200, unsaid200 } from './teach200';
+import { withoutEstimate202 } from './ownScore202';
 import type { PublicGlobalRow103 } from './nativeGlobalCatalogue103';
 
 // 198: what the label or the list said of a wine could only be corrected before saving it. In «Mis vinos» the name, the
@@ -74,9 +75,11 @@ export const ownUpdate198 = (saved: Saved198, identity: OwnIdentity198, type: Wi
   if (back) { details.bodega_sensory_evidence = { ...record(back.trace), identity_signature: signed }; if (back.colour) details[COLOUR200] = back.colour; if (back.refused) details[REJECTED198] = wineSignature198(identity); }
   if (store) { details.store_id = store.id; details.store_slug = store.slug; }
   if (type !== kind) { if (type) details.wine_type = type; else delete details.wine_type; }
+  // 202: the person's number stays; what Matchrim calculated beside it was of the wrong wine.
+  const kept = other || recoloured ? withoutEstimate202(details) : details;
   // The taste data were of the wrong wine: without them the rating waits, and teaches again with the right sheet (not with one rejected).
   const refused = winerimRejected198({ ...identity, place_details: details });
-  return { ...identity, place_details: details as Json, ...(flavour || back ? { matchrim_affinity: (back?.affinity ?? null) as number | null, sensory_attributes: (back?.taste ?? null) as Json } : {}),
+  return { ...identity, place_details: kept as Json, ...(flavour || back ? { matchrim_affinity: (back?.affinity ?? null) as number | null, sensory_attributes: (back?.taste ?? null) as Json } : {}),
     ...(flavour ? { use_for_profile_training: again && !refused } : idle && !saved.sensory_attributes && !refused ? { use_for_profile_training: true }
       : (year || back) && refused && saved.use_for_profile_training ? { use_for_profile_training: false } : {}),
     ...(sheet && isWinerimPhoto198(saved.image_url) ? { image_url: null } : {}) }; };

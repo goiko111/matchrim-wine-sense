@@ -1,7 +1,7 @@
 // 198: what a person has half written, or was looking at, stays on this phone for their account until it is finished:
 // a note, the taste test, the last list of «Mis vinos». Everything goes when the account changes (matchrimLocalOwner).
-export const DRAFT_PREFIXES198 = ['matchrim.note_draft198.', 'matchrim.quiz_progress198.', 'matchrim.cellar198.', 'matchrim.last_reading198.', 'matchrim.import199.', 'matchrim.taste_missed200.'] as const;
-type Kind198 = 'note_draft198' | 'quiz_progress198' | 'cellar198';
+export const DRAFT_PREFIXES198 = ['matchrim.note_draft198.', 'matchrim.quiz_progress198.', 'matchrim.cellar198.', 'matchrim.last_reading198.', 'matchrim.import199.', 'matchrim.taste_missed200.', 'matchrim.score_draft202.'] as const;
+type Kind198 = 'note_draft198' | 'quiz_progress198' | 'cellar198' | 'score_draft202';
 const KEY = (kind: Kind198, owner: string | null, id = '') => `matchrim.${kind}.${owner ?? 'anon'}${id ? `.${id}` : ''}`;
 const put = (key: string, value: unknown) => { try { globalThis.localStorage?.setItem(key, JSON.stringify(value)); return true; } catch { return false; } };
 const drop = (key: string) => { try { globalThis.localStorage?.removeItem(key); } catch { /* it expires on its own */ } };
@@ -21,6 +21,12 @@ export const readNote198 = (owner: string | null, wineId: string, saved: string,
 const gone198 = new Set<string>();
 export const noteGone198 = (owner: string | null, wineId: string) => { gone198.add(wineId); dropNote198(owner, wineId); };
 export const isNoteGone198 = (wineId: string) => gone198.has(wineId);
+
+/** 202: a number put on a wine and not saved. `base` is what was said of it when it was put: once something else has been said, it no longer counts. */
+export const keepScore202 = (owner: string | null, wineId: string, value: number, base: string, now = Date.now()) => put(KEY('score_draft202', owner, wineId), { at: now, value, base });
+export const dropScore202 = (owner: string | null, wineId: string) => drop(KEY('score_draft202', owner, wineId));
+export const readScore202 = (owner: string | null, wineId: string, base: string, now = Date.now()): number | null => { const kept = read<{ value: number; base: string }>(KEY('score_draft202', owner, wineId), 30, now);
+  return kept && kept.base === base && Number.isInteger(kept.value) && kept.value >= 0 && kept.value <= 100 ? kept.value : null; };
 
 /** The taste test half done (or done and not saved): a week. */
 export type QuizProgress198 = { index: number; answers: Record<number, string> };

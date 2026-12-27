@@ -2,6 +2,7 @@ import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { Capacitor } from '@capacitor/core';
 import { Coins, BriefcaseBusiness, Scale, ShieldCheck, UserRound } from 'lucide-react';
 import { formatScanPrice, singlePriceCurrency } from '@/utils/scanMoney';
+import { matchrimLine202, ownTitle202, yours202 } from '@/utils/ownShow202';
 import { personalVerdictTitle159 } from '@/utils/nativeRescanVerdict159';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
@@ -9,6 +10,7 @@ import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import {
   buildWineComparisonDecision,
+  comparedScore202,
   wineComparisonPrice,
   wineComparisonPriceFormat,
   type ComparableWine,
@@ -57,6 +59,9 @@ const AttributeValue = ({ value }: { value: number | null | undefined }) => {
 export const WineComparisonWorkspace = ({ wines }: WineComparisonWorkspaceProps) => {
   const isNative = Capacitor.isNativePlatform();
   const nativeScrollStyle = isNative ? { scrollMarginTop: 'calc(var(--matchrim-safe-top) + 144px)' } : undefined;
+  // 202: their number is the figure of the wine, with what Matchrim calculated in the line under it.
+  const figure202 = (wine: ComparableWine) => comparedScore202(wine);
+  const title202 = (wine: ComparableWine) => wine.personal202?.score ? [yours202(wine.personal202), matchrimLine202(wine.personal202, wine.affinity ?? null)].filter(Boolean).join(' · ') : ownTitle202(wine.personal202 ?? null) ?? (wine.personalRating ? personalVerdictTitle159(wine.personalRating) : null);
   const formatAffinity = (score: number) => `${Math.round(score)}${isNative ? '/100' : '%'}`;
   const comparisonId = useId();
   const [selectedIds, setSelectedIds] = useState<string[]>(() => wines.slice(0, 3).map((wine) => wine.id));
@@ -68,7 +73,7 @@ export const WineComparisonWorkspace = ({ wines }: WineComparisonWorkspaceProps)
   const hasPrices = wines.some((wine) => [wine.price, wine.prices?.glass, wine.prices?.bottle]
     .some((price) => typeof price === 'number' && Number.isFinite(price)));
   const hasServiceFormats = wines.some((wine) => wine.service);
-  const hasAffinities = wines.some((wine) => typeof wine.affinity === 'number' && Number.isFinite(wine.affinity));
+  const hasAffinities = wines.some((wine) => comparedScore202(wine) !== null);
 
   useEffect(() => {
     setSelectedIds((current) => {
@@ -143,10 +148,10 @@ export const WineComparisonWorkspace = ({ wines }: WineComparisonWorkspaceProps)
               <span className="min-w-0 flex-1">
                 <span className="block whitespace-normal break-words text-sm font-semibold text-slate-950">{wine.name}</span>
                 <span className="block whitespace-normal break-words text-xs text-slate-500">{wine.producer || wine.region || 'Identidad parcial'}</span>
-                {isNative && wine.personalRating && <span className="block whitespace-normal break-words text-xs font-semibold text-stone-900">{personalVerdictTitle159(wine.personalRating)}</span>}
+                {isNative && wine.personalRating && <span className="block whitespace-normal break-words text-xs font-semibold text-stone-900">{title202(wine)}</span>}
                 {wine.identityConfirmed === false && <span id={identityDescriptionId} className="block text-xs font-medium text-amber-800">Referencia por confirmar</span>}
               </span>
-              {wine.affinity != null && <span className="shrink-0 text-sm font-bold text-red-900">{formatAffinity(wine.affinity)}</span>}
+              {figure202(wine) != null && <span className="shrink-0 text-sm font-bold text-red-900">{formatAffinity(figure202(wine)!)}</span>}
             </label>
           );
         })}
@@ -252,8 +257,8 @@ export const WineComparisonWorkspace = ({ wines }: WineComparisonWorkspaceProps)
                 </tr>
               </thead>
               <tbody className="divide-y divide-stone-100">
-                <tr><th className="px-2 py-2 text-left font-medium">Afinidad</th>{decision.ordered.map(({ wine }) => <td key={wine.id} className="px-2 py-2">{wine.affinity == null ? '-' : formatAffinity(wine.affinity)}</td>)}</tr>
-                {isNative && wines.some(wine => wine.personalRating) && <tr><th className="px-2 py-2 text-left font-medium">Tu valoración</th>{decision.ordered.map(({ wine }) => <td key={wine.id} className="px-2 py-2">{wine.personalRating ? personalVerdictTitle159(wine.personalRating) : 'Sin valorar'}</td>)}</tr>}
+                <tr><th className="px-2 py-2 text-left font-medium">Afinidad</th>{decision.ordered.map(({ wine }) => <td key={wine.id} className="px-2 py-2">{figure202(wine) == null ? '-' : formatAffinity(figure202(wine)!)}</td>)}</tr>
+                {isNative && wines.some(wine => wine.personalRating) && <tr><th className="px-2 py-2 text-left font-medium">Tu valoración</th>{decision.ordered.map(({ wine }) => <td key={wine.id} className="px-2 py-2">{wine.personalRating ? title202(wine) : 'Sin valorar'}</td>)}</tr>}
                 <tr><th className="px-2 py-2 text-left font-medium">Confianza de identidad</th>{decision.ordered.map(({ wine }) => <td key={wine.id} className="px-2 py-2">{wine.identityReviewedByUser ? 'Revisada por ti' : wine.confidence == null ? '-' : `${Math.round((wine.confidence > 1 ? wine.confidence / 100 : wine.confidence) * 100)}%`}</td>)}</tr>
                 {hasPrices && <tr><th className="px-2 py-2 text-left font-medium">Precio</th>{decision.ordered.map(({ wine }) => <td key={wine.id} className="px-2 py-2">{formatPrice(wine)}</td>)}</tr>}
                 {hasServiceFormats && <tr><th className="px-2 py-2 text-left font-medium">Servicio</th>{decision.ordered.map(({ wine }) => <td key={wine.id} className="px-2 py-2">{formatService(wine.service)}</td>)}</tr>}
@@ -269,10 +274,10 @@ export const WineComparisonWorkspace = ({ wines }: WineComparisonWorkspaceProps)
               <div key={wine.id} className="py-3">
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0"><span className="mr-2 text-xs font-bold text-red-900">{index + 1}</span><span className="font-semibold text-slate-950">{wine.name}</span></div>
-                  {wine.affinity != null && <span className="shrink-0 font-bold text-red-900">{formatAffinity(wine.affinity)}</span>}
+                  {figure202(wine) != null && <span className="shrink-0 font-bold text-red-900">{formatAffinity(figure202(wine)!)}</span>}
                 </div>
                 <p className="mt-1 text-xs text-slate-500">{[hasPrices ? formatPrice(wine) : null, hasServiceFormats ? formatService(wine.service) : null].filter(Boolean).join(' · ')}</p>
-                {isNative && wine.personalRating && <p className="mt-1 text-sm font-semibold text-stone-900">{personalVerdictTitle159(wine.personalRating)}</p>}
+                {isNative && wine.personalRating && <p className="mt-1 text-sm font-semibold text-stone-900">{title202(wine)}</p>}
                 <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-xs text-slate-600">
                   {attributeLabels.flatMap(([key, label]) => wine.attributes?.[key] == null ? [] : [<span key={key}>{label} <AttributeValue value={wine.attributes[key]} /></span>])}
                 </div>
