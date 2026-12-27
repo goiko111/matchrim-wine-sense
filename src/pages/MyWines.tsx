@@ -2347,11 +2347,11 @@ const MyWinesForOwner = () => {
                   <div className={isNative ? 'grid grid-cols-1 gap-3' : 'grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6'}
                     style={isNative ? { gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 20rem), 1fr))' } : undefined}>
                     {(isNative ? filteredWines.slice(0, Math.max(shown199, asked199)) : filteredWines).map((wine, index) => (
-                      <NativeCellarItem98 key={opened199?.id === wine.id ? `${wine.id}-${opened199.turn}` : wine.id} native={isNative} wine={wine} snapshot={cellarProfile} resolveImage={index < 4} sheet={isNative ? nativeSheet141(wine) : undefined} startOpen197={isNative && wine.id === openOwn197.current}
+                      <NativeCellarItem98 key={opened199?.id === wine.id ? `${wine.id}-${opened199.turn}` : wine.id} native={isNative} wine={wine} snapshot={cellarProfile} resolveImage={index < 4} sheet={isNative ? () => nativeSheet141(wine) : undefined} startOpen197={isNative && wine.id === openOwn197.current}
                         onRate={isNative ? rating => { void handleRating(wine.id, rating); } : undefined} rateBusy={savingWineActions.has(wine.id)} onNote196={note => { said201.current += 1; setWines(current => current.map(item => item.id === wine.id ? { ...item, personal_note: note } : item)); }}>
                       {/* 141: this card is the web view. On iOS NativeCellarItem98 shows its own sheet built from `sheet`
-                          and does not render it, so the isNative branches left inside are no longer reached. */}
-                      <Card key={wine.id} className="relative group">
+                          and does not render it, so the isNative branches left inside are no longer reached (202: nor is it built there). */}
+                      {!isNative && <Card key={wine.id} className="relative group">
                         {/* Wine Image */}
                         {wine.image_url && (
                           <div className={isNative ? 'mx-auto mt-[12px] h-[144px] w-[88px] overflow-hidden bg-white' : 'w-full h-48 overflow-hidden rounded-t-lg bg-muted'}>
@@ -2577,7 +2577,7 @@ const MyWinesForOwner = () => {
 
                           {ratingControls141(wine)}
                         </CardContent>
-                      </Card>
+                      </Card>}
                       </NativeCellarItem98>
                     ))}
                   </div>
