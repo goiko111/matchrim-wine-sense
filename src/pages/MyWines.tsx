@@ -41,7 +41,7 @@ import { isSettling202, pendingLine196, savedLine201, settlePendingSave160 } fro
 import { savePending160 } from '@/components/NativeSaveChoice142';
 import { safeWineImageUrl98 } from '@/utils/wineImage98';
 import { cellarAffinityView, identitySignature, makeCellarCatalogEvidence, readCellarInitialAffinity, readCellarSensoryEvidence, withCellarInitialAffinity, type CellarAffinityWine } from '@/utils/bodegaAffinity';
-import { cellarDisplayAffinity110, isHighCellarAffinity110 } from '@/utils/cellarReferenceStyle110';
+import { highCellarAffinity202 } from '@/utils/cellarReferenceStyle110';
 import { readCellarPublicReference107 } from '@/utils/cellarPublicReference107';
 import { loadMatchrimScanProfile } from '@/services/matchrimScanProfile';
 import { canRetryScanProfile, type ScanProfileSnapshot } from '@/utils/scanProfile';
@@ -318,7 +318,15 @@ const MyWinesForOwner = () => {
   // 134: reloads after rating/favourite/save keep the list and the previous profile on screen.
   const cellarProfileOwner = useRef<string | null>(null);
   const loadedSection134 = useRef<string | null>(null);
-  const [filteredWines, setFilteredWines] = useState<UserWine[]>([]);
+  const [filterType, setFilterType] = useState<'all' | 'favorites' | 'high_affinity'>('all');
+  // 202: worked out as it is drawn. Kept in a state of its own, every change drew the whole list twice, the first time with the old one.
+  const scoring202 = isNative && filterType === 'high_affinity' ? cellarProfile : null;
+  const filteredWines = useMemo(() => {
+    if (filterType === 'favorites') return wines.filter(w => w.is_favorite);
+    if (filterType === 'high_affinity') return isNative ? highCellarAffinity202(wines, scoring202)
+      : wines.filter(w => w.matchrim_affinity !== null && w.matchrim_affinity >= 70).sort((a, b) => (b.matchrim_affinity ?? 0) - (a.matchrim_affinity ?? 0));
+    return [...wines].sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime());
+  }, [wines, filterType, isNative, scoring202]);
   // 199: only so many cards are drawn at first; the wine to open is always among them.
   const [opened199, setOpened199] = useState<{ id: string; turn: number } | null>(null), [shown199, setShown199] = useState(STEP199), more199 = useCallback(() => setShown199(count => count + STEP199 * 2), []), asked199 = openOwn197.current ? filteredWines.findIndex(wine => wine.id === openOwn197.current) + 1 : 0;
   // The cards are drawn from here: only once its card is on screen, already open, is the errand done.
@@ -422,7 +430,6 @@ const MyWinesForOwner = () => {
   const [extractedData, setExtractedData] = useState<ExtractedWineData | null>(null);
   const [extractedImageUrl, setExtractedImageUrl] = useState<string | null>(null);
   const [selectedWine, setSelectedWine] = useState<UserWine | null>(null);
-  const [filterType, setFilterType] = useState<'all' | 'favorites' | 'high_affinity'>('all');
   const [statusFilter, setStatusFilter] = useState<WineSection>(initialSection);
   const statusFilterRef198 = useRef(statusFilter); statusFilterRef198.current = statusFilter;
   // 199: the wine they looked for is not in its list any more (another phone, a bottle drunk): it is said, instead of nothing.
@@ -548,10 +555,6 @@ const MyWinesForOwner = () => {
   }, [isAddWineRoute, statusFilter]);
 
   useEffect(() => {
-    applyFilters();
-  }, [wines, filterType, cellarProfile]);
-
-  useEffect(() => {
     if (!showAddDialog) {
       setManualWineSuggestions([]);
       setManualWineLookupStatus('idle');
@@ -594,25 +597,6 @@ const MyWinesForOwner = () => {
       window.clearTimeout(timeout);
     };
   }, [formData.name, showAddDialog, isNative]);
-
-  const applyFilters = () => {
-    let filtered = [...wines];
-
-    switch (filterType) {
-      case 'favorites':
-        filtered = filtered.filter(w => w.is_favorite);
-        break;
-      case 'high_affinity':
-        filtered = filtered.filter(w => isNative ? isHighCellarAffinity110(w, cellarProfile) : w.matchrim_affinity !== null && w.matchrim_affinity >= 70);
-        filtered.sort((a, b) => ((isNative ? cellarDisplayAffinity110(b, cellarProfile) : b.matchrim_affinity) ?? 0)
-          - ((isNative ? cellarDisplayAffinity110(a, cellarProfile) : a.matchrim_affinity) ?? 0));
-        break;
-      default:
-        filtered.sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime());
-    }
-
-    setFilteredWines(filtered);
-  };
 
   const loadCellarProfile = async () => {
     const ownerId = user?.id;
@@ -2242,7 +2226,7 @@ const MyWinesForOwner = () => {
                 {/* Filters. 144 (iOS): the menu held one filter, «Alta afinidad», whose count ignored the wines whose verdict is a
                     store estimate (it said 0 beside a 93/100); the pills above already filter by place, so it is not shown there. */}
                 <div className={isNative ? 'hidden' : 'flex items-center gap-2'}>
-                  <DropdownMenu>
+                  {!isNative && <DropdownMenu>
                     <DropdownMenuTrigger asChild>
                       <Button variant="outline" size="sm" className="min-h-11 gap-2">
                         <Filter className="h-4 w-4" />
@@ -2255,10 +2239,10 @@ const MyWinesForOwner = () => {
                       </DropdownMenuItem>
                       <DropdownMenuItem onClick={() => setFilterType('high_affinity')}>
                         <Star className="h-4 w-4 mr-2" />
-                        Alta Afinidad ({wines.filter(w => isNative ? isHighCellarAffinity110(w, cellarProfile) : (w.matchrim_affinity ?? -1) >= 70).length})
+                        Alta Afinidad ({wines.filter(w => (w.matchrim_affinity ?? -1) >= 70).length})
                       </DropdownMenuItem>
                     </DropdownMenuContent>
-                  </DropdownMenu>
+                  </DropdownMenu>}
 
                   {filterType !== 'all' && (
                     <Badge variant="secondary">

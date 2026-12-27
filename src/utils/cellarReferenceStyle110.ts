@@ -138,3 +138,7 @@ export const cellarDisplayAffinity110 = (wine: CellarAffinityWine, snapshot: Sca
   cellarAffinityView(wine, snapshot, true).current ?? cellarReferenceStyleView110(wine, snapshot)?.current ?? null;
 export const isHighCellarAffinity110 = (wine: CellarAffinityWine & { rating?: string | null }, snapshot: ScanProfileSnapshot | null) =>
   wine.rating !== 'not_for_me' && (cellarDisplayAffinity110(wine, snapshot) ?? -1) >= 70;
+/** 202: the wines of high affinity, the highest first: each one is read once, not again in every comparison. */
+export const highCellarAffinity202 = <W extends CellarAffinityWine & { rating?: string | null }>(wines: readonly W[], snapshot: ScanProfileSnapshot | null): W[] => wines
+  .flatMap(wine => { const score = wine.rating === 'not_for_me' ? null : cellarDisplayAffinity110(wine, snapshot); return score !== null && score >= 70 ? [{ wine, score }] : []; })
+  .sort((a, b) => b.score - a.score).map(item => item.wine);
