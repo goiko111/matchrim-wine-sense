@@ -1,15 +1,19 @@
 import type { RatedWine157 } from '@/utils/history157';
-import { opinion202 } from '@/utils/ownScore202';
+import { opinion202, type State202 } from '@/utils/ownScore202';
 
 // 172 (walk of the 171 on the owner's iPhone): the twenty wines of «Para tu paladar» all said 93, so the note did not
 // help to choose between them. Wines with the same note are now ordered by what the person has already rated: a zone
 // or a grape they loved goes first, one they did not like goes last, and the card says why. The note is not touched.
 const fold = (text: string | null | undefined) => (text ?? '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
+// 202: what each wine says is read once for each list, not once more for every wine recommended.
+const said202 = new WeakMap<object, Array<State202 | null>>();
+const states202 = (rated: readonly RatedWine157[]) => { let known = said202.get(rated); if (!known) said202.set(rated, known = rated.map(item => opinion202(item).state)); return known; };
 export const leaning172 = (rated: readonly RatedWine157[], wine: { region?: string | null; grapes?: readonly string[] | null }): { weight: number; hint: string | null } => {
   const region = fold(wine.region), grapes = (wine.grapes ?? []).map(grape => ({ name: grape.trim(), key: fold(grape) })).filter(grape => grape.key);
   let weight = 0, hint: string | null = null, liked202: string | null = null; // 202: a «Me gustó» counts half of a «Me encantó», and is the reason only without one
-  for (const item of rated) {
-    const said = opinion202(item).state; if (said !== 'love' && said !== 'liked' && said !== 'not_for_me') continue;
+  const states = states202(rated);
+  for (const [at, item] of rated.entries()) {
+    const said = states[at]; if (said !== 'love' && said !== 'liked' && said !== 'not_for_me') continue;
     const sign = said === 'love' ? 1 : said === 'liked' ? 0.5 : -1;
     const sameRegion = Boolean(region) && fold(item.region) === region;
     const sameGrape = grapes.find(grape => (item.grape_varieties ?? []).some(value => fold(value) === grape.key));

@@ -147,7 +147,7 @@ export const NativeSaveChoice142 = ({ wine, onWishlist, onSaved }: { wine: Quick
   const asking202 = state.phase === 'rating' || (state.phase !== 'saved' && state.asking === true); // the question stays while it is saved, and if saving fails
   const save = async (place: Place, rating: Said202 = null, unsaved: Unsaved202 | null = null) => {
     // 160: the choice (place and rating) waits for the session instead of being lost on the way to the old form.
-    if (!user) { stashPendingSave160(wine, place, rating); navigate(buildAuthRedirectPath(place === 'collection' ? '/my-wines' : `/my-wines/${place}`)); return; }
+    if (!user) { stashPendingSave160(wine, place, rating); if (rating !== null) dropScore202(draft202.owner, draft202.id); navigate(buildAuthRedirectPath(place === 'collection' ? '/my-wines' : `/my-wines/${place}`)); return; }
     const asking = place === 'tasted' && (asking202 || state.phase === 'saved'), number = typeof rating === 'object' && rating?.score != null ? rating.score : undefined, told = rating !== null && Capacitor.isNativePlatform() ? tellMove202(user.id) : null;
     setBusy144(place); setState({ phase: 'saving', asking, number });
     // Taking the number away is from the entry it is on, not from the one a new answer would go to.

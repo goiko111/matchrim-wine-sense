@@ -1,6 +1,6 @@
-import { createContext, useContext, useEffect, useRef, useState, type PointerEvent as Pointer } from 'react';
+import { createContext, useContext, useEffect, useRef, useState, type PointerEvent as Pointer, type SVGProps } from 'react';
 import { toast } from 'sonner';
-import { ChevronDown, Frown, Laugh, Loader2, Meh, Minus, Plus, Smile, type LucideIcon } from 'lucide-react';
+import { ChevronDown, Loader2, Minus, Plus } from 'lucide-react';
 import { ScorePill150 } from '@/components/Relief150';
 import { localAccount198 } from '@/utils/matchrimLocalOwner';
 import { cleanScore202, STATES202, stateOfScore202, type Opinion202, type Said202, type State202 } from '@/utils/ownScore202';
@@ -10,12 +10,14 @@ import { dropScore202, keepScore202, readScore202 } from '@/utils/privateDraft19
 // 202: a wine somebody loved, a 95 for them, stayed at the 61 that was calculated: a state was missing between «Correcto» and «Me encantó», and
 // there was nowhere to write «para mí es un 95». These are the pieces for saying it and for showing it, the same ones wherever a wine is rated.
 
+/** lucide's faces, line by line, each in one stroke: in a list of hundreds of bottles their five pieces were half of what the phone had to draw. */
+const face202 = (mouth: string) => { const Face = (props: SVGProps<SVGSVGElement>) => <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" {...props}><path d={`M2 12a10 10 0 1 0 20 0a10 10 0 1 0-20 0M9 9h.01M15 9h.01${mouth}`} /></svg>; return Face; };
 /** The four states with their face: the same drawing in the list, in the sheet and on saving. */
-const FACES202: Record<State202, { Icon: LucideIcon; ink: string; round: string; chip: string }> = {
-  love: { Icon: Laugh, ink: 'text-emerald-700', round: 'bg-emerald-700 text-white', chip: 'bg-emerald-100 text-emerald-900' },
-  liked: { Icon: Smile, ink: 'text-emerald-600', round: 'bg-emerald-100 text-emerald-900', chip: 'bg-emerald-50 text-emerald-900' },
-  ok: { Icon: Meh, ink: 'text-amber-600', round: 'bg-amber-100 text-amber-900', chip: 'bg-stone-100 text-stone-800' },
-  not_for_me: { Icon: Frown, ink: 'text-stone-500', round: 'bg-stone-200 text-stone-700', chip: 'bg-stone-100 text-stone-700' } };
+const FACES202: Record<State202, { Icon: ReturnType<typeof face202>; ink: string; round: string; chip: string }> = {
+  love: { Icon: face202('M18 13a6 6 0 0 1-6 5 6 6 0 0 1-6-5h12Z'), ink: 'text-emerald-700', round: 'bg-emerald-700 text-white', chip: 'bg-emerald-100 text-emerald-900' },
+  liked: { Icon: face202('M8 14s1.5 2 4 2 4-2 4-2'), ink: 'text-emerald-600', round: 'bg-emerald-100 text-emerald-900', chip: 'bg-emerald-50 text-emerald-900' },
+  ok: { Icon: face202('M8 15h8'), ink: 'text-amber-600', round: 'bg-amber-100 text-amber-900', chip: 'bg-stone-100 text-stone-800' },
+  not_for_me: { Icon: face202('M16 16s-1.5-2-4-2-4 2-4 2'), ink: 'text-stone-500', round: 'bg-stone-200 text-stone-700', chip: 'bg-stone-100 text-stone-700' } };
 const BEST202 = [...STATES202].reverse();
 const label202 = (state: State202) => STATES202.find(item => item.state === state)!.label;
 
@@ -112,8 +114,9 @@ export const RateOwn202 = ({ own, busy = false, failed = false, dark = false, dr
   useEffect(() => { const kept = id === null || sent.current !== undefined ? null : readScore202(owner, id, base); if (kept === null) return; setText(String(kept)); setLeft(kept); setOpen(true); }, [owner, id, base]);
   const write = (next: string | null) => { setText(next); const value = next === null || next === '' ? null : Number(next); if (id === null) return; if (value === null || value === number) dropScore202(owner, id); else keepScore202(owner, id, value, base); };
   // Closing the sheet on it loses nothing, and is not done in silence.
-  const leave = useRef<(() => void) | null>(null); leave.current = put === null || put === left || id === null || (sent.current !== undefined && !failed && !missed) ? null
-    : () => { if (localAccount198() === owner && readScore202(owner, id, base) === put) toast.message(`${unsavedText202(put)} Lo tienes puesto en la ficha del vino.`, { duration: 7000 }); };
+  // What has been sent is looked at on leaving, not when this was painted: saving without an account leaves in the same touch, and said that it was not saved.
+  const leave = useRef<(() => void) | null>(null); leave.current = put === null || put === left || id === null ? null
+    : () => { if ((sent.current === undefined || failed || missed) && localAccount198() === owner && readScore202(owner, id, base) === put) toast.message(`${unsavedText202(put)} Lo tienes puesto en la ficha del vino.`, { duration: 7000 }); };
   useEffect(() => () => leave.current?.(), []);
   // The list may say it has finished a moment before it shows the new number: only what has not arrived by then was not saved.
   useEffect(() => { const ended = wasBusy.current && !busy && sent.current !== undefined; wasBusy.current = busy; if (!ended) return;

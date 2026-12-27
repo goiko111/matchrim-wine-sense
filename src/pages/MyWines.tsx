@@ -6,9 +6,10 @@ import { ratedWinesChanged168 } from '@/hooks/useRatedWines157';
 import { WRITTEN199 } from '@/utils/ratedEvent168';
 import { readSoon200, saveOnRow200, TAUGHT200, teachFromRating200, tellTaught200 } from '@/services/teach200';
 import { brought200, clearlyOther200, COLOUR200, colour200, counted200, flavour200, keptOut200, onRequest200, ONREQUEST200, rated202, rejected200, settled200, switched200, type Taught200 } from '@/utils/teach200';
-import { lostScore202, marks202, opinion202, ownScore202, ratingAfter202, saidText202, undone202, webRated202, type Said202 } from '@/utils/ownScore202';
+import { lostScore202, marks202, opinion202, ownScore202, ratingAfter202, saidText202, undone202, webRated202, type Opinion202, type Said202 } from '@/utils/ownScore202';
 import { RateOwn202, type Unsaved202 } from '@/components/OwnScore202';
 import { movedBy202 } from '@/utils/movedBy202';
+import { sayAgain202 } from '@/services/sayAgain202';
 import { ownOpinion202, savedLine202 } from '@/utils/ownShow202';
 import { useCallback, useState, useEffect, useLayoutEffect, useMemo, useRef, type ReactNode } from "react";
 import { confirm135 } from '@/utils/nativeConfirm135';
@@ -1414,20 +1415,26 @@ const MyWinesForOwner = () => {
   const here201 = () => { const from = window.location.pathname, sheet = document.querySelector('[role=dialog]');
     return () => { const now = document.querySelector('[role=dialog]'); return window.location.pathname === from && (!now || now === sheet); }; };
   // 202: the notice of a rating waits a while in case the tastes move with it: at once if the wine's flavour was known, or when Winerim says it.
-  const told202 = useRef<{ from: typeof cellarProfile; until: number; of: Parameters<typeof movedBy202> extends [unknown, ...infer Rest] ? Rest : never; say: (moved: string) => void } | null>(null), rate202 = useRef<(...rate: Parameters<typeof handleRating>) => unknown>(() => undefined);
+  const told202 = useRef<{ from: typeof cellarProfile; until: number; of: Parameters<typeof movedBy202> extends [unknown, ...infer Rest] ? Rest : never; say: (moved: string) => void } | null>(null);
   const watch202 = (line: string, ...of: NonNullable<typeof told202.current>['of']) => (options: { id?: string; duration?: number; action?: { label: string; onClick: () => void } }) => { const { action } = options;
-    const whole = { id: `undo198-${++lastUndo198}`, ...options, ...(action ? { action: { ...action, onClick: () => { told202.current = null; action.onClick(); } } } : {}) };
-    // With the largest text those two sentences and «Deshacer» covered the whole screen: the change that can be undone is told on its own.
-    if (action && document.documentElement.classList.contains('matchrim-accessibility-text')) { told202.current = null; return whole; }
+    const whole = { ...options, id: options.id ?? `undo198-${++lastUndo198}`, ...(action ? { action: { ...action, onClick: () => { told202.current = null; action.onClick(); } } } : {}) };
+    // With the largest text those two sentences covered the screen, with «Deshacer» or without it: what has been done is told on its own.
+    if (document.documentElement.classList.contains('matchrim-accessibility-text')) { told202.current = null; return whole; }
     told202.current = { from: cellarProfile, until: Date.now() + 25_000, of, say: moved => { toast.success(`${line} ${moved}`, { duration: 9000, ...whole }); } }; return whole; };
   useEffect(() => { const waiting = told202.current; if (!waiting || cellarProfile === waiting.from || cellarProfile?.status !== 'ready') return;
     const moved = Date.now() < waiting.until ? movedBy202(cellarProfile, ...waiting.of) : null; if (moved) { told202.current = null; waiting.say(moved); } }, [cellarProfile]);
+  // 202: a notice whose button is about their number, with the wine as that rating `left` it. It works from any tab and from any screen, as «Deshacer» does.
+  const number202 = (ownerId: string, wineId: string, label: string, said: Unsaved202, left: Opinion202, day?: string) => ({ id: `undo198-${++lastUndo198}`, duration: 9000, action: { label, onClick: () => { void sayAgain202(ownerId, wineId, said, left, day).then(done => {
+    if (!done) return;
+    if (done === 'since') { toast.info('Has cambiado este vino después: se queda como está.'); return; }
+    if (done === 'failed') { toast.error(`${label === 'Deshacer' ? 'No se ha podido deshacer' : `No se ha podido guardar tu ${said.score}`}. Comprueba la conexión.`, number202(ownerId, wineId, label, said, left, day)); return; }
+    const line = savedLine202(said, null, null); lastSeenWines174.clear(); toast.success(line, watch202(line, wineId, done.was, done.at)({})); tellLate201(); }); } } });
   // 202: one of the states, the person's own number, or null to take it all away.
-  const handleRating = async (wineId: string, said: Said202, unsaved: Unsaved202 | null = null, day202?: string) => {
+  const handleRating = async (wineId: string, said: Said202, unsaved: Unsaved202 | null = null) => {
     const action = beginWineAction(wineId); let listed201 = false;
     if (!action) return;
     try {
-      const onScreen = wines.find(w => w.id === wineId), at = day202 ?? new Date().toISOString(), still201 = here201(); // 202: «Deshacer» brings back its day too
+      const onScreen = wines.find(w => w.id === wineId), at = new Date().toISOString(), still201 = here201();
       if (!onScreen) throw new Error('Wine unavailable for rating');
       let rating = ratingAfter202(onScreen, said);
       const known = (wine: UserWine) => isNative ? flavour200(wine) : Boolean(normalizeSensoryAttributesTo5(wine.sensory_attributes));
@@ -1491,7 +1498,7 @@ const MyWinesForOwner = () => {
           : "Valoración guardada";
       
       // 202: it says what was understood and, if their number went with it, that too. If their tastes move because of this, the same notice says so (told202).
-      const lost202 = isNative && !repeated ? lostScore202(wine, said) : null, line202 = isNative ? savedLine202(said, opinion202({ rating, place_details: ratingDetails }).state, lost202,
+      const left202 = opinion202({ rating, place_details: ratingDetails }), lost202 = isNative && !repeated ? lostScore202(wine, said) : null, line202 = isNative ? savedLine202(said, left202.state, lost202,
         home ? 'Este vino est\u00e1 en tu bodega.' : repeated || (rating && wine.status === 'wishlist') ? 'Vino movido a Probados.' : null, unsaved?.score) : null;
       const notice202 = line202 && (rating || lost202 !== null) ? watch202(line202, wineId, before, String((ratingDetails as Record<string, Json> | undefined)?.matchrim_rating_at)) : undefined, back202 = opinion202(wine).score, day = (wine.place_details as Record<string, Json> | null)?.matchrim_rating_at;
       toast.success(rating && !hasSensoryAttributes && !isNative
@@ -1500,8 +1507,8 @@ const MyWinesForOwner = () => {
           const { matchrim_rating_at: _now, matchrim_training_policy: _policy, ...details } = (row.place_details && typeof row.place_details === 'object' && !Array.isArray(row.place_details) ? row.place_details : {}) as Record<string, Json>;
           const { matchrim_rating_at: day, matchrim_training_policy: policy } = (before.place_details ?? {}) as Record<string, Json | undefined>;
           return { rating: before.rating, status: before.status, use_for_profile_training: before.use_for_profile_training, // the day it was drunk is not the rating's here: one noted meanwhile stays
-            place_details: undone202({ ...details, ...(day !== undefined ? { matchrim_rating_at: day } : {}), ...(policy !== undefined ? { matchrim_training_policy: policy } : {}) }, before) as Json }; }) : lost202 !== null && back202 ? { duration: 9000, action: { label: 'Deshacer', onClick: () => { void rate202.current(wineId, { score: back202.value, estimate: back202.estimate }, null, typeof day === 'string' ? day : undefined); } } }
-        : unsaved ? { duration: 9000, action: { label: `Guardar ${unsaved.score}`, onClick: () => { void rate202.current(wineId, unsaved); } } } : {}));
+            place_details: undone202({ ...details, ...(day !== undefined ? { matchrim_rating_at: day } : {}), ...(policy !== undefined ? { matchrim_training_policy: policy } : {}) }, before) as Json }; }) : lost202 !== null && back202 ? number202(action.ownerId, wineId, 'Deshacer', { score: back202.value, estimate: back202.estimate }, left202, typeof day === 'string' ? day : undefined)
+        : unsaved ? number202(action.ownerId, wineId, `Guardar ${unsaved.score}`, unsaved, left202) : {}));
       trackAppEvent("wine_rating_added", {
         userId: action.ownerId,
         metadata: {
@@ -1547,8 +1554,6 @@ const MyWinesForOwner = () => {
       action.finish(listed201);
     }
   };
-
-  rate202.current = handleRating;
 
   const handleDeleteWine = async (id: string) => {
     const action = beginWineAction(id);
