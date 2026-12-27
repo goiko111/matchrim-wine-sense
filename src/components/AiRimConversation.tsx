@@ -14,7 +14,7 @@ import { airimLevelLine188, readLevel188 } from '@/utils/wineLevel188';
 import { AIRIM_EVIDENCE_GUARDRAILS, AIRIM_PLAIN_STYLE172, previousExchange178, plainContext178, historyTurns179 } from '@/utils/aiRimGrounding';
 import AiRimMark from '@/components/AiRimMark';
 import { answerPicks197, choosesWine197, recommendedGrapes197, type AnswerPicks197 } from '@/utils/answerPicks197';
-import { asksOwnWines197, namedWines197, ownAnswerOf197, ownWinesText197, rememberOwnAnswer197, ownLine197, ownWineRoute197, saidOfNamed202, sentence197, type OwnWine197 } from '@/utils/ownWines197';
+import { asksOwnWines197, namedWines197, ownAnswerOf197, ownWinesText197, rememberOwnAnswer197, ownLine197, ownWineRoute197, saidOfNamed202, sentence197, sentScores202, type OwnWine197 } from '@/utils/ownWines197';
 import { ownWines197 } from '@/utils/readOwnWines197';
 import { useRatedWines157 } from '@/hooks/useRatedWines157';
 import { takeAsk197 } from '@/utils/airimDraft194';
@@ -221,6 +221,9 @@ const AiRimConversation = ({ onBack, initialQuestion = '', onSelectFunction }: A
       if (controller.signal.aborted) throw new DOMException('Consulta cancelada', 'AbortError');
       const vintages192 = isNative ? await vintageFacts192(question, controller.signal) : ''; // 192: what Winerim says of the vintages asked about
       if (controller.signal.aborted) throw new DOMException('Consulta cancelada', 'AbortError');
+      // The server reads 8,000 characters: with many wines the list is what gives way.
+      const mine197 = own197 ? ownWinesText197(own197.wines, own197.advice, vintages192 ? 1800 : 2600) : isNative ? saidOfNamed202(rated202.current, question) : ''; // 202: and what they said of a wine it names
+      const scores202 = isNative ? sentScores202(mine197, ...messages.filter(message => message.role === 'assistant').map(message => message.text)) : []; // their own numbers, which the answer can say back
       const { data: received, error } = await supabase.functions.invoke('ai-wine-chat', {
         signal: controller.signal,
         body: {
@@ -233,8 +236,7 @@ const AiRimConversation = ({ onBack, initialQuestion = '', onSelectFunction }: A
             'aiRIM dentro de Matchrim. Responde con una recomendación accionable, breve y trazable.',
             isNative ? requestContext!.context : profileContext,
             vintages192,
-            // The server reads 8,000 characters: with many wines the list is what gives way.
-            own197 ? ownWinesText197(own197.wines, own197.advice, vintages192 ? 1800 : 2600) : isNative ? saidOfNamed202(rated202.current, question) : '', // 202: and what they said of a wine it names
+            mine197,
             AIRIM_EVIDENCE_GUARDRAILS,
             isNative ? AIRIM_PLAIN_STYLE172 : '',
             isNative ? airimLevelLine188(readLevel188(user?.id)) : '', // 188: how much the person says they know
@@ -243,7 +245,7 @@ const AiRimConversation = ({ onBack, initialQuestion = '', onSelectFunction }: A
         },
       });
       const mine202 = () => requestController.current === controller && !controller.signal.aborted && (!isNative || currentOwner.current === ownerId);
-      const data = isNative && !error && mine202() ? await wholeAnswer202(received, text => { if (mine202()) { begun202 = true; setSoFar202(text); } }, controller.signal) : received;
+      const data = isNative && !error && mine202() ? await wholeAnswer202(received, text => { if (mine202()) { begun202 = true; setSoFar202(text); } }, controller.signal, scores202) : received;
       if (controller.signal.aborted) throw new DOMException('Consulta cancelada', 'AbortError');
       if (requestController.current !== controller) return;
       if (isNative && currentOwner.current !== ownerId) return;
@@ -253,7 +255,7 @@ const AiRimConversation = ({ onBack, initialQuestion = '', onSelectFunction }: A
 
       let answer = String(data.response);
       if (isNative) {
-        answer = safeAiRimAnswer182(answer);
+        answer = safeAiRimAnswer182(answer, scores202);
         pendingNativeMessage.current = null;
       }
       const answerId = `assistant-${Date.now()}`;

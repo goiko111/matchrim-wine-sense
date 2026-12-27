@@ -100,10 +100,18 @@ const sentences182 = (text: string): string[] => {
 const personalPercent182 = (response: string) => sentences182(response).some(sentence => /\d\s*%/.test(sentence)
   && /\b(?:afinidad|encaj\w*|compatib\w*|coincid\w*|match\w*|probabil\w*|gust\w*|paladar|perfil|t[u\u00fa]|tus|ti|te|contigo)\b/i.test(sentence));
 
-export const assertAiRimConsumerAnswer95 = (response: string): string => {
+// 202: the numbers the person gave (`own`: the ones that went with the question) are theirs to hear back: «le pusiste un 95 sobre 100» lost its
+// sentence, and a short answer turned into «Escanea la etiqueta». Only those numbers, and never as an affinity.
+const withoutOwn202 = (response: string, own: readonly number[]): string => { if (!own.length) return response;
+  const theirs = (whole: string, before: string, score: string) => own.includes(Number(score)) ? `${before}tu nota` : whole;
+  return sentences182(response).map(sentence => /afinidad|matchrim|\bencaje\b|compatib/i.test(sentence) ? sentence
+    : sentence.replace(/(^|[^\d.,])(\d{1,3})\s*(?:\/|de|sobre)\s*100(?!\d|\s*%|[.,]\d)/gi, theirs).replace(/(puntuaci[o\u00f3]n[^\d\n.!?]{0,40})(\d{1,3})(?!\d|\s*[/%]|[.,]\d)/gi, theirs)).join(''); };
+
+export const assertAiRimConsumerAnswer95 = (response: string, own: readonly number[] = []): string => {
   // These entry points have no verified bottle attributes or local personal score.
-  if (personalPercent182(response)
-    || /\d\s*(?:\/\s*(?:5|10|100)\b|(?:de|sobre)\s*100\b)|(?:afinidad|matchrim|puntuaci[o\u00f3]n)[^\n.!?]{0,40}\d|\b(?:potencia|acidez|dulzor|taninos?|fruta)\s*[:=]\s*\d/i.test(response)
+  const said = withoutOwn202(response, own);
+  if (personalPercent182(said)
+    || /\d\s*(?:\/\s*(?:5|10|100)\b|(?:de|sobre)\s*100\b)|(?:afinidad|matchrim|puntuaci[o\u00f3]n)[^\n.!?]{0,40}\d|\b(?:potencia|acidez|dulzor|taninos?|fruta)\s*[:=]\s*\d/i.test(said)
     || /\b(?:encaja(?: mucho| perfectamente)? contigo|(?:perfect[oa]|ideal) para (?:ti|tu perfil)|he (?:catado|probado)|en mi experiencia|ficha (?:sensorial )?(?:verificada|original)|atributos verificados)\b/i.test(response)) {
     throw new Error('Unverifiable personal wine claim');
   }
@@ -113,10 +121,10 @@ export const assertAiRimConsumerAnswer95 = (response: string): string => {
 export const AIRIM_UNVERIFIABLE_FALLBACK182 = 'Sin una ficha sensorial contrastada no puedo afirmar una afinidad personal con ese vino. Podr\u00eda orientarte de forma general seg\u00fan el plato y la preparaci\u00f3n. Escanea la etiqueta o carta para contrastar la referencia.';
 // 182: one sentence that claims too much no longer costs the whole answer: only that sentence goes. If too little
 // is left to be an answer, the person reads the plain explanation as before.
-export const safeAiRimAnswer182 = (response: string): string => {
-  try { return assertAiRimConsumerAnswer95(response); } catch { /* keep what can be said */ }
-  const kept = sentences182(response).filter(sentence => { try { assertAiRimConsumerAnswer95(sentence); return true; } catch { return false; } }).join('').replace(/[ \t]+\n/g, '\n').trim();
-  try { if (kept.replace(/\s+/g, ' ').length >= 60) return assertAiRimConsumerAnswer95(kept); } catch { /* fall through */ }
+export const safeAiRimAnswer182 = (response: string, own: readonly number[] = []): string => {
+  try { return assertAiRimConsumerAnswer95(response, own); } catch { /* keep what can be said */ }
+  const kept = sentences182(response).filter(sentence => { try { assertAiRimConsumerAnswer95(sentence, own); return true; } catch { return false; } }).join('').replace(/[ \t]+\n/g, '\n').trim();
+  try { if (kept.replace(/\s+/g, ' ').length >= 60) return assertAiRimConsumerAnswer95(kept, own); } catch { /* fall through */ }
   return AIRIM_UNVERIFIABLE_FALLBACK182;
 };
 
@@ -124,18 +132,18 @@ export const safeAiRimAnswer182 = (response: string): string => {
 // shown: whole sentences only, each one past the same filter, and the same rule for an answer that loses one (nothing until
 // enough is left). Whenever the answer passes whole, this is a beginning of it. «1.», «D.» or «aprox.» do not end a sentence.
 const abbreviated202 = /(?:^|[\s(«])(?:\d{1,2}|\p{L}{1,2}|aprox|etc|máx|mín|núm)\.$/iu;
-export const answerSoFar202 = (text: string): string => {
+export const answerSoFar202 = (text: string, own: readonly number[] = []): string => {
   const parts = sentences182(text);
   if (!text.endsWith('\n')) parts.pop(); // still being written, or a full stop that may be the one in «12.5»
   while (parts.length && abbreviated202.test(parts[parts.length - 1])) parts.pop();
-  const passed = parts.filter(sentence => { try { assertAiRimConsumerAnswer95(sentence); return true; } catch { return false; } }), whole = passed.length === parts.length;
+  const passed = parts.filter(sentence => { try { assertAiRimConsumerAnswer95(sentence, own); return true; } catch { return false; } }), whole = passed.length === parts.length;
   const said = whole ? passed.join('').trimEnd() : passed.join('').replace(/[ \t]+\n/g, '\n').trim();
   if (!whole && said.replace(/\s+/g, ' ').length < 60) return '';
-  try { return assertAiRimConsumerAnswer95(said); } catch { return ''; }
+  try { return assertAiRimConsumerAnswer95(said, own); } catch { return ''; }
 };
 /** 202: a server that answers by parts is read to the end, and the last thing it says is the body of always; any other answer
  *  is that body already. Cut short, it is no answer: the same failure as before, never half a text left as if it were one. */
-export const wholeAnswer202 = async <T,>(received: T | Response, onSoFar: (text: string) => void, signal: AbortSignal): Promise<T> => {
+export const wholeAnswer202 = async <T,>(received: T | Response, onSoFar: (text: string) => void, signal: AbortSignal, own: readonly number[] = []): Promise<T> => {
   const body = (received as Response | null)?.body as ReadableStream<Uint8Array> | null | undefined;
   if (typeof body?.getReader !== 'function') return received as T;
   const reader = body.getReader(), decoder = new TextDecoder(), leave = () => { void reader.cancel().catch(() => {}); };
@@ -155,7 +163,7 @@ export const wholeAnswer202 = async <T,>(received: T | Response, onSoFar: (text:
         if (typeof said?.part === 'string') text += said.part;
       }
       if (done) throw new Error('Respuesta cortada');
-      const next = answerSoFar202(text);
+      const next = answerSoFar202(text, own);
       if (next.length > shown.length) { shown = next; onSoFar(shown); }
     }
   } finally { signal.removeEventListener('abort', leave); leave(); }

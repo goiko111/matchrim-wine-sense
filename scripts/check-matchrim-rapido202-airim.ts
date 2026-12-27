@@ -9,6 +9,7 @@ import React, { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import ts from 'typescript';
 import { NativeAiRimChat99 } from '../src/components/NativeAiRimChat99';
+import { sentScores202 } from '../src/utils/ownWines197';
 import { AIRIM_UNVERIFIABLE_FALLBACK182, answerSoFar202, assertAiRimConsumerAnswer95, safeAiRimAnswer182, wholeAnswer202 } from '../src/utils/aiRimConsumer95';
 
 const CHAT = 'supabase/functions/ai-wine-chat/index.ts', BEFORE = '9505a6f'; // the function of the 201
@@ -147,11 +148,22 @@ const main = async () => {
     }
     assert.ok(replaced > 20 && pieces > 3000);
   });
+  await check('the number the person gave a wine can be said back to them; any other number, or that one as an affinity, still cannot', async () => {
+    const own = sentScores202('- Jarrarte; Abel Mendoza; le encantó (su nota: 95 de 100)\n- Otro; le pareció correcto (su nota: 5 de 100)', 'Al Muga le diste 88 sobre 100.'); assert.deepEqual(own, [95, 5, 88]); assert.deepEqual(sentScores202('', 'Lleva 12.5 % vol. y cuesta 100 €; 1995 de 1000 botellas'), []);
+    const theirs = ['Te encantó: le pusiste un 95 sobre 100.', 'Abre el Jarrarte, al que le diste 95 de 100.', 'Sí, te encantó: le diste un 95/100.', 'Tu puntuación fue un 95.', 'Tu puntuación: 88 de 100, y encaja con el cordero.', 'Le diste 95/100 y al Muga 88/100.'];
+    for (const text of theirs) { assert.throws(() => assertAiRimConsumerAnswer95(text), text); assert.equal(assertAiRimConsumerAnswer95(text, own), text); assert.equal(safeAiRimAnswer182(text, own), text); assert.equal(answerSoFar202(`${text}\n`, own), text); }
+    for (const text of ['Le pusiste un 94 sobre 100.', 'Tu afinidad es de 95 sobre 100.', 'Matchrim le da 95 de 100.', 'Tiene un encaje de 95 de 100.', 'Una puntuación de 9 sobre 10.', 'Le diste 95/100 y Muga tiene 91/100.', 'Tu afinidad es del 95 %.', 'Acidez: 5.', 'Un 5/5 en acidez.', 'Le diste 95 de 100 y es ideal para ti.', 'Una puntuación de 95,5.', 'Sale 1.95 de 100.']) { assert.throws(() => assertAiRimConsumerAnswer95(text, own), text); assert.equal(safeAiRimAnswer182(text, own), AIRIM_UNVERIFIABLE_FALLBACK182, text); }
+    // By parts, what grows is always a beginning of the whole answer, also with one sentence that goes.
+    const answer = 'Abre el Jarrarte, al que le diste 95 de 100. Matchrim le da 98 de 100. Va muy bien con el cordero porque es jugoso y fresco y limpia la boca de la grasa. Sírvelo a unos 14 grados.', final = safeAiRimAnswer182(answer, own); assert.match(final, /95 de 100/); assert.doesNotMatch(final, /98/);
+    let shown = ''; for (let at = 1; at <= answer.length; at += 1) { const next = answerSoFar202(answer.slice(0, at), own); if (next.length <= shown.length) continue; assert.ok(next.startsWith(shown)); shown = next; } assert.ok(final.startsWith(shown) && /95 de 100/.test(shown));
+    const seen: string[] = [], events = [{ part: 'Le pusiste un 95 sobre 100. Es' }, { success: true, response: 'x' }].map(event => new TextEncoder().encode(`data: ${JSON.stringify(event)}\n\n`));
+    await wholeAnswer202(new Response(new ReadableStream<Uint8Array>({ pull(c) { const next = events.shift(); if (next) c.enqueue(next); else c.close(); } }, { highWaterMark: 0 })), text => seen.push(text), new AbortController().signal, own); assert.deepEqual(seen, ['Le pusiste un 95 sobre 100.']);
+  });
   await check('the app: asked only on the iPhone, kept apart from the conversation, cleared whenever the question ends', () => {
     const page = read('src/components/AiRimConversation.tsx'), view = read('src/components/NativeAiRimChat99.tsx');
     assert.match(page, /\.\.\.\(isNative \? \{ answer_parts: true \} : \{\}\)/); assert.equal(page.split('answer_parts').length, 2);
-    assert.match(page, /const data = isNative && !error && mine202\(\) \? await wholeAnswer202\(received, text => \{ if \(mine202\(\)\) \{ begun202 = true; setSoFar202\(text\); \} \}, controller\.signal\) : received;/);
-    assert.match(page, /answer = safeAiRimAnswer182\(answer\);/); assert.equal(page.split("setSoFar202('')").length - 1, 3, 'cancelled, answered or failed, and another account');
+    assert.match(page, /const data = isNative && !error && mine202\(\) \? await wholeAnswer202\(received, text => \{ if \(mine202\(\)\) \{ begun202 = true; setSoFar202\(text\); \} \}, controller\.signal, scores202\) : received;/);
+    assert.match(page, /answer = safeAiRimAnswer182\(answer, scores202\);/); assert.match(page, /const scores202 = isNative \? sentScores202\(mine197, \.\.\.messages\.filter\(message => message\.role === 'assistant'\)/); assert.equal(page.split("setSoFar202('')").length - 1, 3, 'cancelled, answered or failed, and another account');
     assert.match(page, /soFar=\{isLoading \? soFar202 : ''\}/); assert.doesNotMatch(page, /sessionStorage[^\n]*soFar202/);
     // VoiceOver: what is being written is hidden from it; the live region receives the answer once, complete.
     assert.match(view, /aria-hidden=\{message\.id === 'so-far202' \|\| undefined\}/); assert.match(view, /<section className="space-y-4" aria-label="Conversación con aiRIM" aria-live="polite">/);

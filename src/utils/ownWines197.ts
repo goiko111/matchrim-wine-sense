@@ -19,6 +19,8 @@ const OWN = [
 export const asksOwnWines197 = (question: string): boolean => { const text = fold(question); return OWN.some(rule => rule.test(text)); };
 const RATED = { love: 'le encantó', liked: 'le gustó', ok: 'le pareció correcto', not_for_me: 'no le gustó' } as const;
 const said202 = ({ state, score }: Opinion202): string => state ? `${RATED[state]}${score ? ` (su nota: ${score.value} de 100)` : ''}` : '', ratedText202 = (wine: OwnWine197): string => said202(opinion202(wine));
+/** The numbers over 100 of what goes with a question and of the answers before it, which are only the person's: an answer can say them back (aiRimConsumer95). */
+export const sentScores202 = (...texts: readonly string[]): number[] => [...new Set(texts.flatMap(text => [...text.matchAll(/(?:^|[^\d.,])(\d{1,3})\s*(?:\/|de|sobre)\s*100(?!\d)/g)].map(found => Number(found[1]))))];
 const clip = (value: string, max: number) => value.replace(/[\r\n«»"]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, max);
 export const ownBottles197 = (wine: OwnWine197) => wine.status === 'collection' ? wine.quantity ?? 1 : 0;
 export const ownWineLine197 = (wine: OwnWine197, advice?: string): string => { const count = ownBottles197(wine);
