@@ -35,22 +35,45 @@ const main = async () => {
 // 4. Lo que no se puede perder en la pantalla.
 { const page = file('pages/MyWines.tsx'), item = file('components/NativeCellarItem98.tsx'), more = file('components/MoreWines199.tsx'), warm = file('components/WarmCellar202.tsx'), app = file('App.tsx');
   const has = (text: string, part: string, why: string) => assert.ok(text.includes(part), why);
-  has(page, 'sheet={isNative ? () => nativeSheet141(wine) : undefined}', 'la ficha se pide, no se construye para cada fila'); has(page, '{!isNative && <Card key={wine.id}', 'la tarjeta de la web no se crea en iOS');
+  has(page, 'sheet={isNative ? () => { sheet202.current = wine.id; return nativeSheet141(wine); } : undefined}', 'la ficha se pide, no se construye para cada fila'); has(page, '{!isNative && <Card key={wine.id}', 'la tarjeta de la web no se crea en iOS');
   has(item, 'sheet = open ? build202?.() : undefined', 'solo con la ficha abierta'); has(item, '{open && <Dialog.Portal>', 'ni se prepara cerrada');
   assert.ok(!/setFilteredWines|applyFilters/.test(page), 'la lista se calcula al pintar'); has(page, '{!isNative && <DropdownMenu>', 'el filtro escondido no se calcula en iOS');
   has(page, "useState<'all' | 'favorites' | 'high_affinity'>('all');\n", 'la web sigue teniendo su filtro'); has(page, 'Alta Afinidad ({wines.filter(w => (w.matchrim_affinity ?? -1) >= 70).length})', 'y su recuento'); has(page, 'wines.filter(w => isHighCellarAffinity110(w, scoring202))', 'con la misma idea de afinidad alta que el resto de la app');
   assert.match(more, /STEP199 = 24, MORE202 = 80;/); has(page, 'count + MORE202', 'las siguientes, de 80 en 80'); has(page, 'Math.max(shown199, asked199)', 'el vino que se busca siempre está entre los que se pintan');
-  has(page, 'useState<UserWine[]>(start202?.rows ?? [])', 'lo que hay en el teléfono, desde el primer pintado'); has(page, 'start202?.disk ?? null)', 'y si es la lista guardada, se sabe que lo es'); has(page, 'if (listed202.current) setShown199(STEP199);', 'sin esconder al llegar el vino que buscaban');
+  has(page, 'useState<UserWine[]>(start202?.rows ?? [])', 'lo que hay en el teléfono, desde el primer pintado'); has(page, 'start202?.disk ?? null)', 'y si es la lista guardada, se sabe que lo es'); has(page, 'if (listed202.current) { setShown199(STEP199); sheet202.current = null; }', 'sin esconder al llegar el vino que buscaban');
   // La lista no espera al guardado pendiente, y una lista vacía sí: a quien estrena cuenta no se le dice que su bodega está vacía.
   const start = page.indexOf('if (isNative) { const turn = settleTurn202.current += 1;'), end = page.indexOf('} else void settlePendingSave160', start), flow = page.slice(start, end); assert.ok(start > 0 && end > start);
-  assert.ok(flow.indexOf('void loadWines();') < flow.indexOf('settlePendingSave160('), 'primero la lista'); has(flow, 'if (done || held202.current) void loadWines();', 'y otra vez si se guardó algo'); has(flow, 'if (turn !== settleTurn202.current) return;', 'un solo aviso aunque cambien de sección');
+  assert.ok(flow.indexOf('void loadWines();') < flow.indexOf('settlePendingSave160('), 'primero la lista'); assert.match(flow, /'waits202' \}\);\s+void loadWines\(\); \}\);/, 'y otra vez al acabar el guardado, también si falló: pudo guardarse y perderse solo la respuesta'); has(flow, 'if (turn !== settleTurn202.current) return;', 'un solo aviso aunque cambien de sección');
   const held = page.indexOf('if (isNative && settling202.current && fresh174.length === 0 && loadedSection134.current !== sectionKey174) { held202.current = true; return; }'); assert.ok(held > 0 && held < page.indexOf('setWines(now => whole199'), 'antes de enseñarla'); has(page, 'if (isCurrent() && !held202.current) setLoading(false);', 'y sigue la rueda');
   has(page.slice(end, end + 400), 'loadWines(); });', 'en la web, como estaba');
   has(page, 'if (coming202.current !== statusFilter) return; coming202.current = null;', 'al cambiar de sección se pide solo la nueva');
-  // La lectura en reposo: la misma pregunta que al entrar (para no hacerla dos veces), solo sin copia, y nunca con algo guardado entremedias.
-  const ask = page.slice(page.indexOf('export const warmCellar202'), page.indexOf('finally { window.removeEventListener(WRITTEN199, written)')); has(ask, "select('*').eq('user_id', owner).eq('status', 'collection').order('created_at', { ascending: false })", 'la misma pregunta');
-  has(page, 'supabase.from("user_wines").select("*").eq("user_id", ownerId)', 'que hace la pantalla'); has(ask, "readCellar198(owner, 'collection') !== null", 'con copia no se pide'); has(ask, '|| changed || known()) return;', 'lo viejo no se apunta'); has(ask, 'localAccount198() !== owner', 'ni lo de otra cuenta');
+  // La lectura en reposo: lo mismo que al entrar, con otra dirección (abajo, 5), solo sin copia, y nunca con algo guardado entremedias.
+  const ask = page.slice(page.indexOf('export const warmCellar202'), page.indexOf('finally { window.removeEventListener(WRITTEN199, written)')); has(ask, "readCellar198(owner, 'collection') !== null", 'con copia no se pide'); has(ask, '|| changed || known()) return;', 'lo viejo no se apunta'); has(ask, 'localAccount198() !== owner', 'ni lo de otra cuenta');
   has(ask, 'keepCellar198(owner', 'se apunta como lista guardada, con su hora'); assert.ok(!ask.includes('lastSeenWines174.set'), 'nunca como si fuera de ahora'); has(warm, '}, 3000)', 'después del arranque'); has(app, '{Capacitor.isNativePlatform() && <WarmCellar202 />}', 'solo en iOS');
   ok('la pantalla'); }
+
+// 5. La lectura en reposo, de verdad: el código de la pantalla con la red de mentira y la memoria de lecturas del teléfono.
+{ const page = file('pages/MyWines.tsx'), from = page.indexOf('export const warmCellar202'), { transform } = await import('esbuild'), { PostgrestClient } = await import('@supabase/postgrest-js');
+  const { createReadCache174 } = await import('../src/utils/readCache174'), { allRows199 } = await import('../src/utils/allRows199'), draft = await import('../src/utils/privateDraft198');
+  const { code } = await transform(page.slice(from, page.indexOf('const MyWines = () =>', from)).replace('export const warmCellar202 =', 'const warm ='), { loader: 'ts' });
+  const phone = (owner: string, many: number, hang: () => boolean) => { const asked: string[] = [], all = Array.from({ length: many }, (_, id) => ({ id: String(id).padStart(5, '0'), name: `Vino ${id}` }));
+    const net = createReadCache174((async (input: RequestInfo | URL) => { const url = new URL(String(input instanceof Request ? input.url : input)); asked.push(url.search); if (hang()) return new Promise<Response>(() => undefined);
+      const start = Number(url.searchParams.get('offset') ?? 0), size = Math.min(1000, Number(url.searchParams.get('limit') ?? 1000)); return new Response(JSON.stringify(all.slice(start, start + size)), { status: 200, headers: { 'content-type': 'application/json' } }); }) as typeof fetch);
+    const supabase = new PostgrestClient('http://localhost/rest/v1', { fetch: net.fetch }), names = { Capacitor: { isNativePlatform: () => true }, offline198: () => false, localAccount198: () => owner, lastSeenWines174: new Map(), WRITTEN199: 'w', window: new EventTarget(), normalizeUserWine: <T,>(wine: T) => wine, allRows199, supabase, ...draft };
+    const warm = new Function(...Object.keys(names), `${code}; return warm;`)(...Object.values(names)) as (owner: string) => Promise<void>;
+    return { asked, warm: () => warm(owner), screen: () => supabase.from('user_wines').select('*').eq('user_id', owner).eq('status', 'collection').order('created_at', { ascending: false }) }; };
+  const page199 = /supabase\.from\("user_wines"\)\.select\("\*"\)\.eq\("user_id", ownerId\);[\s\S]+?query\.eq\("status", "collection"\)[\s\S]+?await query\.order\("created_at", \{ ascending: false \}\)/; assert.match(page, page199, 'la pregunta de la pantalla es la que se prueba aquí');
+  let mute = true; const stuck = phone('h1', 4, () => mute); void stuck.warm(); await new Promise(done => setTimeout(done, 20)); assert.equal(stuck.asked.length, 1); mute = false;
+  const seen = await Promise.race([stuck.screen().then(({ data }) => data?.length), new Promise(done => setTimeout(done, 1000, 'colgada'))]); assert.equal(seen, 4, 'si se queda colgada, la pantalla no se cuelga con ella');
+  for (const [many, asks] of [[24, 1], [999, 1], [1000, 3], [1200, 3]] as const) { const one = phone(`m${many}`, many, () => false); await one.warm(); assert.equal(draft.readCellar198(`m${many}`, 'collection')?.total, many, `${many}: el total es el de verdad`); assert.equal(one.asked.length, asks); }
+  ok('la lectura en reposo: no cuelga la pantalla y cuenta todos los vinos'); }
+
+// 6. Una ficha abierta sigue entre las que se pintan aunque la lista nueva la baje de puesto.
+{ const [, at, asked] = file('pages/MyWines.tsx').match(/at202 = ([^,]+), asked199 = ([^;]+);/) ?? []; assert.ok(at && asked);
+  const drawn = new Function('openOwn197', 'sheet202', 'filteredWines', 'shown199', `const at202 = ${at}, asked199 = ${asked}; return Math.max(shown199, asked199);`) as (own: { current: string | null }, sheet: { current: string | null }, list: { id: string }[], shown: number) => number;
+  const list = Array.from({ length: 180 }, (_, id) => ({ id: `w${id + 1}` })), more = (n: number) => [...Array.from({ length: n }, (_, id) => ({ id: `n${id}` })), ...list], none = { current: null };
+  for (const place of [10, 24, 25, 50, 180]) for (const added of [0, 1, 30]) { const id = { current: `w${place}` }, shown = Math.max(24, place);
+    assert.ok(drawn(id, none, list, 24) >= place, 'al llegar'); assert.ok(drawn(none, id, more(added), shown) >= place + added, `puesto ${place} y ${added} nuevos`); }
+  assert.equal(drawn(none, none, list, 24), 24); assert.equal(drawn(none, { current: 'borrado' }, list, 24), 24); ok('la ficha abierta no se cierra al llegar vinos nuevos'); }
 console.log('Mis vinos 202: todo bien'); };
 main().catch(error => { console.error(error); process.exit(1); });

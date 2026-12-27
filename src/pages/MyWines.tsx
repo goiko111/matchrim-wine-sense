@@ -331,8 +331,10 @@ const MyWinesForOwner = () => {
       : wines.filter(w => w.matchrim_affinity !== null && w.matchrim_affinity >= 70).sort((a, b) => (b.matchrim_affinity ?? 0) - (a.matchrim_affinity ?? 0));
     return [...wines].sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime());
   }, [wines, filterType, isNative, scoring202]);
-  // 199: only so many cards are drawn at first; the wine to open is always among them.
-  const [opened199, setOpened199] = useState<{ id: string; turn: number } | null>(null), [shown199, setShown199] = useState(STEP199), more199 = useCallback(() => setShown199(count => count + MORE202), []), asked199 = openOwn197.current ? filteredWines.findIndex(wine => wine.id === openOwn197.current) + 1 : 0;
+  // 199: only so many cards are drawn at first; the wine to open is always among them. 202: and so is the one whose sheet was last open,
+  // wherever a newer list puts it: out of the drawn ones, its sheet closed by itself and took the note being written with it.
+  const sheet202 = useRef<string | null>(null);
+  const [opened199, setOpened199] = useState<{ id: string; turn: number } | null>(null), [shown199, setShown199] = useState(STEP199), more199 = useCallback(() => setShown199(count => count + MORE202), []), at202 = openOwn197.current ?? sheet202.current, asked199 = at202 ? filteredWines.findIndex(wine => wine.id === at202) + 1 : 0;
   // The cards are drawn from here: only once its card is on screen, already open, is the errand done.
   useEffect(() => { if (openOwn197.current && filteredWines.some(wine => wine.id === openOwn197.current)) { const at199 = filteredWines.findIndex(wine => wine.id === openOwn197.current) + 1; setShown199(count => Math.max(count, at199)); openOwn197.current = null; if (location.state) navigate(location.pathname, { replace: true, state: null }); } }, [filteredWines, navigate, location.pathname, location.state, opened199]);
   const [loading, setLoading] = useState(true);
@@ -441,7 +443,7 @@ const MyWinesForOwner = () => {
   useEffect(() => { const asked = openOwn197.current; if (!isNative || !asked || loading || wineLoadFailed || disk198.current || routeForWineSection(statusFilter) !== location.pathname || loadedSection134.current !== `${user?.id}:${statusFilter}` || wines.some(wine => wine.id === asked)) return;
     openOwn197.current = null; if (location.state) navigate(location.pathname, { replace: true, state: null }); toast.info('Ese vino ya no está en esta lista.'); }, [loading, wineLoadFailed, wines, statusFilter, user?.id, navigate, location.pathname, location.state]); // eslint-disable-line react-hooks/exhaustive-deps
   const listed202 = useRef(false); // not on arriving: the wine they looked for may be further down, and is already open
-  useEffect(() => { if (listed202.current) setShown199(STEP199); listed202.current = true; }, [statusFilter, filterType, user?.id]);
+  useEffect(() => { if (listed202.current) { setShown199(STEP199); sheet202.current = null; } listed202.current = true; }, [statusFilter, filterType, user?.id]);
   const [menusOpen163, setMenusOpen163] = useState(false);
   const [menusTurn197, setMenusTurn197] = useState(0);
   const menus163 = useMemo(() => listSavedMenus162(user?.id ?? null).length, [user?.id, menusOpen163, menusTurn197]); // eslint-disable-line react-hooks/exhaustive-deps -- counted again on opening the lists and on removing one
@@ -540,11 +542,12 @@ const MyWinesForOwner = () => {
 	      return;
 	    }
 	    // 160: a wine chosen before signing up (the sign-up path does not pass through the sign-in screen) is saved before the list loads.
-	    // 202 (iOS): the list, the one kept on the phone too, waited for that save. Now it comes at once, and is read again once something is saved.
+	    // 202 (iOS): the list, the one kept on the phone too, waited for that save. Now it comes at once, and is read again once that save
+	    // ends, badly too: it may have been saved and only the answer lost.
 	    if (isNative) { const turn = settleTurn202.current += 1; settling202.current = isSettling202(user.id); void loadWines();
 	      if (settling202.current) void settlePendingSave160(user.id, savePending160).then(done => { if (turn !== settleTurn202.current) return;
 	        settling202.current = false; if (done) toast.success(savedLine201(done), { id: 'settled202' }); const waits = pendingLine196(user.id); if (waits) toast.error(waits, { id: 'waits202' });
-	        if (done || held202.current) void loadWines(); });
+	        void loadWines(); });
 	    } else void settlePendingSave160(user.id, savePending160).then(done => { if (done) toast.success(savedLine201(done)); const waits = pendingLine196(user.id); if (waits) toast.error(waits); loadWines(); });
 	    return () => {
         wineLoadController.current?.abort();
@@ -2353,7 +2356,7 @@ const MyWinesForOwner = () => {
                   <div className={isNative ? 'grid grid-cols-1 gap-3' : 'grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6'}
                     style={isNative ? { gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 20rem), 1fr))' } : undefined}>
                     {(isNative ? filteredWines.slice(0, Math.max(shown199, asked199)) : filteredWines).map((wine, index) => (
-                      <NativeCellarItem98 key={opened199?.id === wine.id ? `${wine.id}-${opened199.turn}` : wine.id} native={isNative} wine={wine} snapshot={cellarProfile} resolveImage={index < 4} sheet={isNative ? () => nativeSheet141(wine) : undefined} startOpen197={isNative && wine.id === openOwn197.current}
+                      <NativeCellarItem98 key={opened199?.id === wine.id ? `${wine.id}-${opened199.turn}` : wine.id} native={isNative} wine={wine} snapshot={cellarProfile} resolveImage={index < 4} sheet={isNative ? () => { sheet202.current = wine.id; return nativeSheet141(wine); } : undefined} startOpen197={isNative && wine.id === openOwn197.current}
                         onRate={isNative ? rating => { void handleRating(wine.id, rating); } : undefined} rateBusy={savingWineActions.has(wine.id)} onNote196={note => { said201.current += 1; setWines(current => current.map(item => item.id === wine.id ? { ...item, personal_note: note } : item)); }}>
                       {/* 141: this card is the web view. On iOS NativeCellarItem98 shows its own sheet built from `sheet`
                           and does not render it, so the isNative branches left inside are no longer reached (202: nor is it built there). */}
@@ -2905,16 +2908,19 @@ const RATED200 = { love: 'Me encantó', ok: 'Correcto', not_for_me: 'No me gust�
 const UNDONE198 = 'matchrim:cellar-undone198';
 let lastUndo198 = 0; // each notice has its own id: one being closed must not take the next with it
 /** 202: «En bodega» read before anybody asks for it, only when there is nothing of it on this phone (WarmCellar202). It is the question of
- *  loadWines letter by letter, so whoever comes in meanwhile, or within half a minute, does not ask twice (readCache174). It is left as
- *  the list kept on the phone, with its time: the screen shows it as such, and asks the server again like any other day. */
+ *  loadWines with its two conditions the other way round, on purpose: with the same address readCache174 joins them, and if this one hangs
+ *  on a bad network the screen hung with it. It is left as the list kept on the phone, with its time: the screen shows it as such, and asks
+ *  the server again like any other day. Past a thousand wines the server cuts the answer: then all of them, or the total would be wrong. */
 // eslint-disable-next-line react-refresh/only-export-components -- it needs the reading of a wine that this page does
 export const warmCellar202 = async (owner: string): Promise<void> => {
   const known = () => localAccount198() !== owner || lastSeenWines174.has(`${owner}:collection`) || readCellar198(owner, 'collection') !== null;
   if (!Capacitor.isNativePlatform() || offline198() || known() || wasEmptyCellar202(owner)) return;
   let changed = false; const written = () => { changed = true; }; window.addEventListener(WRITTEN199, written);
-  try { const { data, error } = await supabase.from('user_wines').select('*').eq('user_id', owner).eq('status', 'collection').order('created_at', { ascending: false });
-    if (error || !data || changed || known()) return; // something was saved meanwhile, or they are already in
-    if (data.length) keepCellar198(owner, 'collection', (data as unknown as UserWine[]).map(normalizeUserWine)); else noteEmptyCellar202(owner);
+  const ask = () => supabase.from('user_wines').select('*').eq('status', 'collection').eq('user_id', owner).order('created_at', { ascending: false });
+  try { const { data, error } = await ask(); if (error || !data || changed || known()) return; // something was saved meanwhile, or they are already in
+    const rows = data.length === 1000 ? await allRows199<UserWine>((from, to) => ask().order('id').range(from, to)) : data as unknown as UserWine[];
+    if (changed || known()) return;
+    if (rows.length) keepCellar198(owner, 'collection', rows.map(normalizeUserWine)); else noteEmptyCellar202(owner);
   } finally { window.removeEventListener(WRITTEN199, written); } };
 
 const MyWines = () => {
