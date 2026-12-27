@@ -37,7 +37,7 @@ import { listSavedMenus162 } from '@/utils/savedMenus162';
 import { NativeCellarItem98 } from '@/components/NativeCellarItem98';
 import { deleteOwnWinePhoto133, moveOwnWinePhoto195, readOwnWinePhoto133 } from '@/utils/ownWinePhoto133';
 import { readNativeWineDraft98, takeSignedOutWineDraft134 } from '@/utils/nativeWineDraft98';
-import { pendingLine196, savedLine201, settlePendingSave160 } from '@/utils/pendingSave160';
+import { isSettling202, pendingLine196, savedLine201, settlePendingSave160 } from '@/utils/pendingSave160';
 import { savePending160 } from '@/components/NativeSaveChoice142';
 import { safeWineImageUrl98 } from '@/utils/wineImage98';
 import { cellarAffinityView, identitySignature, makeCellarCatalogEvidence, readCellarInitialAffinity, readCellarSensoryEvidence, withCellarInitialAffinity, type CellarAffinityWine } from '@/utils/bodegaAffinity';
@@ -330,6 +330,7 @@ const MyWinesForOwner = () => {
   const wineLoadController = useRef<AbortController | null>(null);
   const said201 = useRef(0); // what has been saved on this screen: a list asked for before it does not bring the old one back
   const reading201 = useRef<AbortController | null>(null), again201 = useRef(false); // saved elsewhere while the list is on its way: it arrives first, and is read once more
+  const settling202 = useRef(false), held202 = useRef(false), settleTurn202 = useRef(0); // a wine chosen before is being saved; an empty list that waits for it
   const countLoadController = useRef<AbortController | null>(null);
   const learningLoadController = useRef<AbortController | null>(null);
   const ownerLifetime = useRef({ active: false, generation: 0 });
@@ -523,7 +524,12 @@ const MyWinesForOwner = () => {
 	      return;
 	    }
 	    // 160: a wine chosen before signing up (the sign-up path does not pass through the sign-in screen) is saved before the list loads.
-	    void settlePendingSave160(user.id, savePending160).then(done => { if (done) toast.success(savedLine201(done)); const waits = pendingLine196(user.id); if (waits) toast.error(waits); loadWines(); });
+	    // 202 (iOS): the list, the one kept on the phone too, waited for that save. Now it comes at once, and is read again once something is saved.
+	    if (isNative) { const turn = settleTurn202.current += 1; settling202.current = isSettling202(user.id); void loadWines();
+	      if (settling202.current) void settlePendingSave160(user.id, savePending160).then(done => { if (turn !== settleTurn202.current) return;
+	        settling202.current = false; if (done) toast.success(savedLine201(done), { id: 'settled202' }); const waits = pendingLine196(user.id); if (waits) toast.error(waits, { id: 'waits202' });
+	        if (done || held202.current) void loadWines(); });
+	    } else void settlePendingSave160(user.id, savePending160).then(done => { if (done) toast.success(savedLine201(done)); const waits = pendingLine196(user.id); if (waits) toast.error(waits); loadWines(); });
 	    return () => {
         wineLoadController.current?.abort();
         countLoadController.current?.abort();
@@ -673,7 +679,7 @@ const MyWinesForOwner = () => {
       // Counts belong to the latest list refresh, even while that list is pending.
       countLoadController.current?.abort();
       const controller = new AbortController();
-      wineLoadController.current = controller; again201.current = false;
+      wineLoadController.current = controller; again201.current = false; held202.current = false;
       let timedOut = false; const before201 = said201.current;
       const deadline = window.setTimeout(() => { timedOut = true; controller.abort(); }, attempt === 0 ? 10000 : 20000);
       const isCurrent = () => ownerLifetime.current.active && ownerLifetime.current.generation === generation
@@ -719,6 +725,8 @@ const MyWinesForOwner = () => {
       if (error) throw error;
       if (isNative && said201.current !== before201) { window.clearTimeout(deadline); void loadWines(attempt); return; }
       let fresh174 = ((data as UserWine[]) || []).map(normalizeUserWine);
+      // 202: whoever has just made an account has a wine on its way here: until it is known where it went, «Tu bodega empieza con la primera botella» is not said.
+      if (isNative && settling202.current && fresh174.length === 0 && loadedSection134.current !== sectionKey174) { held202.current = true; return; }
       // 199: nor does a longer list shrink to its first thousand while the rest is asked for: the wine open in it would close.
       const whole199 = !(isNative && fresh174.length === 1000), same199 = loadedSection134.current === `${ownerId}:${section200}`;
       setWines(now => whole199 || !same199 || now.length <= 1000 ? fresh174 : now); disk198.current = null;
@@ -736,7 +744,7 @@ const MyWinesForOwner = () => {
       setWineLoadFailed(true);
     } finally {
         window.clearTimeout(deadline);
-	      if (isCurrent()) setLoading(false);
+	      if (isCurrent() && !held202.current) setLoading(false);
         if (reading201.current === controller) { reading201.current = null; if (again201.current && isCurrent()) void loadWines(); }
 	    }
 	  };
