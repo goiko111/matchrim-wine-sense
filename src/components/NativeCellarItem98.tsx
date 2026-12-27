@@ -3,7 +3,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import * as Dialog from '@radix-ui/react-dialog';
 import { ChevronDown, MapPin, X } from 'lucide-react';
 import { Estimate202, OwnChip202, OwnFigure202, QuickRate202 } from '@/components/OwnScore202';
-import { opinion202, type Said202 } from '@/utils/ownScore202';
+import { opinion202, type Opinion202, type Said202 } from '@/utils/ownScore202';
 import { WORDS202 } from '@/utils/ownShow202';
 import { readCellarPublicReference107 } from '@/utils/cellarPublicReference107';
 import { cellarReferenceStyleView110 } from '@/utils/cellarReferenceStyle110';
@@ -49,12 +49,14 @@ interface Props {
   /** 196: a note saved in the sheet reaches the list at once. */
   onNote196?: (note: string | null) => void;
   rateBusy?: boolean;
+  /** 202: what they said of this same wine in another of its entries (another year, or the bottle at home). */
+  elsewhere202?: Opinion202 | null;
   /** 197: opened from an answer of aiRIM. */
   startOpen197?: boolean;
   children: ReactNode;
 }
 
-export const NativeCellarItem98 = ({ native, wine: saved198, snapshot, resolveImage, sheet, onRate, onNote196, rateBusy, startOpen197 = false, children }: Props) => {
+export const NativeCellarItem98 = ({ native, wine: saved198, snapshot, resolveImage, sheet, onRate, onNote196, rateBusy, startOpen197 = false, elsewhere202 = null, children }: Props) => {
   const [open, setOpen] = useState(startOpen197);
   // 198: «no es este vino»: nothing that came from that sheet counts, not its photo either.
   const off198 = native && winerimRejected198(saved198 as { name: string; place_details?: unknown }), type198 = savedType198((saved198 as { place_details?: unknown }).place_details);
@@ -120,7 +122,7 @@ export const NativeCellarItem98 = ({ native, wine: saved198, snapshot, resolveIm
   const fit156 = wine.rating ? displayScore ?? (paper156?.state === 'ready' ? paper156.score : null) : null;
   const estimate = ready?.score ?? null;
   // 202: what the person said of it (one of the four states, or their own number) and what Matchrim calculates, which goes small beside theirs.
-  const own202 = opinion202(wine), rated = own202.state, calculated202 = fit156 ?? displayScore ?? estimate;
+  const said202 = opinion202(wine), own202 = said202.state ? said202 : elsewhere202 ?? said202, rated = own202.state, calculated202 = fit156 ?? displayScore ?? estimate;
   // 141: no verdict text at all when there is nothing to say ("Afinidad por calcular" told the person nothing).
   const verdict = (own202.score ? `Tu nota: ${own202.score.value} de 100` : rated && WORDS202[rated]) || (view?.current != null ? `≈${displayScore ?? view.current}/100 para ti` : style?.current != null ? `≈${style.current}/100 por estilo` : estimate !== null ? `≈${estimate}/100 estimado` : null);
   const score = displayScore ?? estimate;
@@ -147,7 +149,7 @@ export const NativeCellarItem98 = ({ native, wine: saved198, snapshot, resolveIm
       </span>
     </button>
     {/* 157: an unrated wine can be rated without opening it. 202: with the four states, the same faces as in its sheet. */}
-    {!wine.rating && onRate && <div className="flex min-w-0 flex-wrap items-center justify-between gap-x-3 gap-y-1 border-t border-stone-100 py-1.5 pl-4 pr-2 [html.matchrim-accessibility-text_&]:px-[12px] [html.matchrim-accessibility-text_&]:py-[8px]" role="group" aria-label={`Valorar ${wine.name}`} data-testid="native-cellar-quick157">
+    {!wine.rating && !rated && onRate && <div className="flex min-w-0 flex-wrap items-center justify-between gap-x-3 gap-y-1 border-t border-stone-100 py-1.5 pl-4 pr-2 [html.matchrim-accessibility-text_&]:px-[12px] [html.matchrim-accessibility-text_&]:py-[8px]" role="group" aria-label={`Valorar ${wine.name}`} data-testid="native-cellar-quick157">
       <span className="text-xs font-medium text-stone-600">¿Lo has probado?</span>
       <QuickRate202 busy={rateBusy} onSay={onRate} />
     </div>}
@@ -193,7 +195,7 @@ export const NativeCellarItem98 = ({ native, wine: saved198, snapshot, resolveIm
           <div className={`${card143} [&>section]:border-0`}><NativeWineNote139 wineId={wine.id} initial={wine.personal_note} onSaved={onNote196} /></div>
           {/* 143: the estimate's reasons come from the store match the row already has: no second lookup, nothing saved. */}
           {ready && <section className={`${card143} px-4 py-2`} aria-label="Por qué" data-testid="native-cellar-why143">
-            <WhyLines144 dimensions={ready.dimensions} own={opinion202(wine)} note="Estimación con los datos de Winerim. Compara el estilo del vino con tus gustos; no es una nota de calidad." />
+            <WhyLines144 dimensions={ready.dimensions} own={own202} note="Estimación con los datos de Winerim. Compara el estilo del vino con tus gustos; no es una nota de calidad." />
           </section>}
           {displayScore !== null && <details open={affinityOpen} onToggle={event => setAffinityOpen(event.currentTarget.open)} className={`group min-w-0 px-4 [html.matchrim-accessibility-text_&]:px-[12px] ${card143} [&_[data-testid=cellar-wine-affinity]]:border-0 [&_[data-testid=cellar-wine-affinity]]:pt-0 [&_[data-testid=native-affinity-summary]]:border-0 [&_[data-testid=native-affinity-summary]]:py-0`} data-testid="native-cellar-affinity143">
             <summary aria-label="Ver cómo ha cambiado tu afinidad" className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 py-3 text-sm font-semibold text-stone-800"><span aria-hidden="true">Ver cómo ha cambiado tu afinidad</span><ChevronDown className="h-4 w-4 shrink-0 transition-transform group-open:rotate-180" aria-hidden="true" /></summary>

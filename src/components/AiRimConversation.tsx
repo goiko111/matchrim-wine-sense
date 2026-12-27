@@ -14,7 +14,7 @@ import { airimLevelLine188, readLevel188 } from '@/utils/wineLevel188';
 import { AIRIM_EVIDENCE_GUARDRAILS, AIRIM_PLAIN_STYLE172, previousExchange178, plainContext178, historyTurns179 } from '@/utils/aiRimGrounding';
 import AiRimMark from '@/components/AiRimMark';
 import { answerPicks197, choosesWine197, recommendedGrapes197, type AnswerPicks197 } from '@/utils/answerPicks197';
-import { asksOwnWines197, namedWines197, ownAnswerOf197, ownWinesText197, rememberOwnAnswer197, ownLine197, ownWineRoute197, sentence197, type OwnWine197 } from '@/utils/ownWines197';
+import { asksOwnWines197, namedWines197, ownAnswerOf197, ownWinesText197, rememberOwnAnswer197, ownLine197, ownWineRoute197, saidOfNamed202, sentence197, type OwnWine197 } from '@/utils/ownWines197';
 import { ownWines197 } from '@/utils/readOwnWines197';
 import { useRatedWines157 } from '@/hooks/useRatedWines157';
 import { takeAsk197 } from '@/utils/airimDraft194';
@@ -230,7 +230,7 @@ const AiRimConversation = ({ onBack, initialQuestion = '', onSelectFunction }: A
             isNative ? requestContext!.context : profileContext,
             vintages192,
             // The server reads 8,000 characters: with many wines the list is what gives way.
-            own197 ? ownWinesText197(own197.wines, own197.advice, vintages192 ? 1800 : 2600) : '',
+            own197 ? ownWinesText197(own197.wines, own197.advice, vintages192 ? 1800 : 2600) : isNative ? saidOfNamed202(rated202.current, question) : '', // 202: and what they said of a wine it names
             AIRIM_EVIDENCE_GUARDRAILS,
             isNative ? AIRIM_PLAIN_STYLE172 : '',
             isNative ? airimLevelLine188(readLevel188(user?.id)) : '', // 188: how much the person says they know

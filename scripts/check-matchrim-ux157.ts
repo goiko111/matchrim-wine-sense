@@ -31,7 +31,7 @@ test('Twenty photographs and their credits', () => {
 
 test('A wine can be rated from the list with the page\'s own handler', () => {
   const item = read('src/components/NativeCellarItem98.tsx'), page = read('src/pages/MyWines.tsx');
-  assert.match(item, /\{!wine\.rating && onRate && <div [^>]*data-testid="native-cellar-quick157">/);
+  assert.match(item, /\{!wine\.rating && !rated && onRate && <div [^>]*data-testid="native-cellar-quick157">/);
   // 202: the four faces of OwnScore202, the same as in the sheet and on saving.
   const faces = read('src/components/OwnScore202.tsx'); assert.match(item, /<QuickRate202 [^>]*onSay=\{onRate\}/); assert.match(faces, /aria-label=\{label\}/);
   assert.deepEqual(STATES202.map(item => item.label), ['No me gustó', 'Correcto', 'Me gustó', 'Me encantó']);

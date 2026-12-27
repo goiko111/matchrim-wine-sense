@@ -1,7 +1,7 @@
 import { savedKind195 } from './typeLeaning195';
 import type { RatedWine157 } from './history157';
-import { opinion202 } from './ownScore202';
-import { WORDS202 } from './ownShow202';
+import { opinion202, type Opinion202 } from './ownScore202';
+import { ownOpinion202, WORDS202 } from './ownShow202';
 
 // 197 (the 196 on the owner's iPhone, 23-dec-2026): «Tengo cordero para cenar. ¿Cuál de mis botellas de casa abro
 // hoy?» was answered with «No veo qué botellas tienes», and the app has them in Mis vinos. When the question is about
@@ -18,7 +18,7 @@ const OWN = [
 /** Whether a question is about the wines the person has in the app. */
 export const asksOwnWines197 = (question: string): boolean => { const text = fold(question); return OWN.some(rule => rule.test(text)); };
 const RATED = { love: 'le encantó', liked: 'le gustó', ok: 'le pareció correcto', not_for_me: 'no le gustó' } as const;
-const ratedText202 = (wine: OwnWine197): string => { const { state, score } = opinion202(wine); return state ? `${RATED[state]}${score ? ` (su nota: ${score.value} de 100)` : ''}` : ''; };
+const said202 = ({ state, score }: Opinion202): string => state ? `${RATED[state]}${score ? ` (su nota: ${score.value} de 100)` : ''}` : '', ratedText202 = (wine: OwnWine197): string => said202(opinion202(wine));
 const clip = (value: string, max: number) => value.replace(/[\r\n«»"]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, max);
 export const ownBottles197 = (wine: OwnWine197) => wine.status === 'collection' ? wine.quantity ?? 1 : 0;
 export const ownWineLine197 = (wine: OwnWine197, advice?: string): string => { const count = ownBottles197(wine);
@@ -43,6 +43,14 @@ export const namedWines197 = (wines: readonly OwnWine197[], answer: string): Own
     .filter((item, _, all) => !all.some(other => other.name !== item.name && other.name.startsWith(`${item.name} `) && other.at === item.at))
     .sort((a, b) => a.at - b.at || Number(text.includes(` ${b.wine.vintage} `)) - Number(text.includes(` ${a.wine.vintage} `)) || ownBottles197(b.wine) - ownBottles197(a.wine))
     .filter(item => !seen.has(item.name) && Boolean(seen.add(item.name))).slice(0, 3).map(item => item.wine); };
+// A wine called only by its kind («Crianza», «Verdejo») is not named by a question about that kind, unless its winery is there too.
+const KIND202 = /^(?:(?:vino|tinto|blanco|rosado|clarete|espumoso|cava|champan|champagne|brut|nature|crianza|reserva|gran|joven|roble|barrica|seleccion|cosecha|verdejo|albarino|godello|mencia|garnacha|tempranillo|syrah|merlot|cabernet|sauvignon|chardonnay|riesling|malbec|monastrell|rioja|ribera|rueda|jerez|fino|manzanilla|amontillado|oloroso|cream|vermut|de|del|la|el|los|las|y) ?)+$/;
+/** 202: «¿me gustará el Jarrarte?», when they gave it a 95, was answered without knowing it. What they said of the wines a question names goes
+ *  with it: name, winery and opinion, nothing else. Empty if it names none of them. */
+export const saidOfNamed202 = (rated: readonly RatedWine157[], question: string): string => { const text = ` ${fold(question)} `, house = (wine: RatedWine157) => { const name = fold(wine.producer); return name.length >= 3 && text.includes(` ${name} `); };
+  const lines = namedWines197(rated.filter(wine => wine.name && (!KIND202.test(fold(wine.name)) || house(wine))) as unknown as OwnWine197[], question).flatMap(wine => { const own = ownOpinion202(rated, { name: wine.name, producer: wine.producer });
+    return own?.state ? [`- ${[clip(wine.name, 90), wine.producer ? clip(wine.producer, 50) : '', said202(own)].filter(Boolean).join('; ')}`] : []; });
+  return lines.length ? `Lo que la persona ya dijo de los vinos de esta pregunta; manda sobre cualquier cálculo:\n${lines.join('\n')}` : ''; };
 export const ownWineRoute197 = (wine: OwnWine197): string => wine.status === 'collection' ? '/my-wines' : `/my-wines/${wine.status}`;
 const shown202 = (wine: OwnWine197): string => { const { state, score } = opinion202(wine); return score ? `Tu nota es ${score.value}` : state ? WORDS202[state] : ''; };
 /** The line under one of them in the list of the answer. */

@@ -14,7 +14,7 @@ import { matchrimLine202, moved202, oneOpinion202, order202, ownOpinion202, ownT
 import { saidLine202, saidVerdict202, sortSaid202 } from '../src/utils/ownMenu202';
 import { buildWineComparisonDecision, comparedScore202 } from '../src/utils/wineComparison';
 import { mineLine199, type Found199 } from '../src/utils/mineSearch199';
-import { ownLine197, ownWineLine197, ownWinesText197, type OwnWine197 } from '../src/utils/ownWines197';
+import { ownLine197, ownWineLine197, ownWinesText197, saidOfNamed202, type OwnWine197 } from '../src/utils/ownWines197';
 import { pickOwn202 } from '../src/utils/airimPicks172';
 import { isHighCellarAffinity110 } from '../src/utils/cellarReferenceStyle110';
 
@@ -227,6 +227,9 @@ same('la nota de un vino suelto', [ownScore202(loved95), ownScore202({ rating: '
   same('el buscador de Mis vinos', [mineLine199(found({ score: { value: 95, at: AT, estimate: 61 } })), mineLine199(found({ rating: 'ok', liked: 'true' })), mineLine199(found({ rating: 'ok' })), mineLine199(found({ place_details: note(95) }))], ['Tu nota es 95', 'Te gustó', 'Te pareció correcto', 'Tu nota es 95']);
   const mine = (more: Partial<OwnWine197>): OwnWine197 => ({ id: 'x', name: 'Jarrarte', producer: null, vintage: null, region: null, grape_varieties: null, rating: 'love', status: 'tasted', quantity: null, ...more });
   ok('aiRIM sabe la nota y «le gustó»', ownWineLine197(mine({ place_details: note(95) })).includes('le encantó (su nota: 95 de 100)') && ownWineLine197(mine({ rating: 'ok', place_details: { [LIKED202]: true } })).includes('le gustó')); same('y en su lista se lee', ownLine197(mine({ place_details: note(95) })), 'Tu nota es 95');
+  const known = [row('love', note(95, 61)), { name: 'Crianza', producer: 'Muga', rating: 'ok', place_details: {} }] as never;
+  same('si la pregunta nombra un vino valorado, va lo que dijo de él', saidOfNamed202(known, '¿Me gustará el Jarrarte de Abel Mendoza?').split('\n').at(-1), '- Jarrarte; Abel Mendoza; le encantó (su nota: 95 de 100)');
+  same('una clase de vino no es ese vino, salvo con su bodega; y sin nombrar ninguno no va nada', [saidOfNamed202(known, '¿Un crianza va con queso?'), saidOfNamed202(known, '¿Y el crianza de Muga?').split('\n').at(-1), saidOfNamed202(known, '¿Qué es la crianza?'), saidOfNamed202([], 'Jarrarte')], ['', '- Crianza; Muga; le pareció correcto', '', '']);
   ok('y van por orden de lo que le gustó', /Con 95[^]*Encantó[^]*Gustó[^]*Correcto/.test(ownWinesText197([mine({ id: '1', name: 'Correcto', rating: 'ok' }), mine({ id: '2', name: 'Gustó', rating: 'ok', place_details: { [LIKED202]: true } }), mine({ id: '3', name: 'Encantó' }), mine({ id: '4', name: 'Con 95', place_details: note(95) })])));
   const pick = (name: string) => ({ id: name, name, winery: 'Abel Mendoza', type: 'Tinto', region: '', score: 80 }); same('aiRIM no propone lo que no le gustó', pickOwn202([pick('Jarrarte'), pick('Otro')], [row('not_for_me')]).map(item => item.id), ['Otro']); same('y lo que tiene nota la lleva', pickOwn202([pick('Jarrarte')], [row('love', note(95))])[0].own?.score?.value, 95);
   same('«alta afinidad»: su 95 entra aunque lo calculado sea bajo, y un 40 suyo no', [isHighCellarAffinity110({ name: 'J', rating: 'love', place_details: note(95) }, null), isHighCellarAffinity110({ name: 'J', rating: 'ok', place_details: note(55) }, null), isHighCellarAffinity110({ name: 'J', rating: 'not_for_me', place_details: note(40) }, null)], [true, false, false]);
