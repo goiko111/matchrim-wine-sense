@@ -111,7 +111,7 @@ const taste = (value: number) => ({ scale: 'winerim-0-5' as const, potencia: val
 const rated = (i: number, value: number, rating = 'love') => { const wine = { ...identity, name: `Synthetic 202 ${i}` };
   return { ...wine, id: `row-${i}`, user_id: owner.id, rating, use_for_profile_training: true, sensory_attributes: taste(value), place_details: { bodega_sensory_evidence: makeCellarCatalogEvidence(wine, 1000 + i, taste(value)) } }; };
 const quiz = { id: 'quiz', created_at: '2026-12-01T00:00:00Z', potente: 1.25, acidez: 2.5, dulce: 0, tanico: 1.75, afrutado: 3 };
-interface Net { quiz?: number; training?: number; evolution?: number; saved?: number; styles?: number; wines?: number; trainingFails?: boolean; savedFails?: boolean; history?: any[]; rows?: any[]; owned?: string[] }
+interface Net { quiz?: number; training?: number; evolution?: number; saved?: number; styles?: number; wines?: number; trainingFails?: boolean; savedFails?: boolean; history?: any[]; rows?: any[]; owned?: string[]; /** Lo que este teléfono guarda de Mis vinos. */ kept?: string[] }
 const catalogue = (profile: any) => Array.from({ length: 8 }, (_, i) => ({ id: 900 + i, name: `Vino ${Math.round(profile.potente * 100)}-${i}`, winery: 'Bodega', type: 'Tinto', country: 'España', matchPercentage: 90 - i }));
 const run = async (source: string, native: boolean, net: Net, script?: (tools: { time: Clock; tell: () => void }) => void) => {
   const time = clock(), calls: string[] = [], frames: Array<{ at: number; body: any; tree: any; text: string; list: string[] | null; section: string }> = [], heard = new Set<(event: any) => void>();
@@ -134,7 +134,8 @@ const run = async (source: string, native: boolean, net: Net, script?: (tools: {
       '@/contexts/AuthContext': { useAuth: () => auth }, '@/hooks/useQuizResults': { useQuizResults: () => reader }, '@/integrations/supabase/client': { supabase: { from } },
       '@/services/teach200': { TAUGHT200: 'taught' }, '@/services/winerimApi': { fetchWinesByAttributes: async (profile: any) => { const asked = { ...profile }; calls.push(`${time.now} wines ${asked.potente}`); return after(time, wait(net.wines), () => catalogue(asked)); } },
       '@/utils/profileUtils': profileUtils, '@/lib/winerimClassifier': classifier, '@/utils/matchrimLearningPlatform': learning, '@/utils/winerimDataAggregation': aggregation, '@/utils/evolution164': evolution, '@/utils/profileGrapes168': grapes,
-      '@/utils/homeWines193': home, '@/utils/allRows199': rows199, '@/utils/styleFacts175': styleFacts, '@/utils/nativeTasteSummary240': summary, '@/utils/bodegaAffinity': { cellarTrainingRows }, '@/utils/navigation': { buildAuthRedirectPath: (to: string) => to } };
+      '@/utils/homeWines193': home, '@/utils/allRows199': rows199, '@/utils/styleFacts175': styleFacts, '@/utils/nativeTasteSummary240': summary, '@/utils/bodegaAffinity': { cellarTrainingRows }, '@/utils/navigation': { buildAuthRedirectPath: (to: string) => to },
+      '@/utils/privateDraft198': { readCellar198: (_owner: string, section: string) => section === 'tasted' && net.kept ? { at: 0, total: net.kept.length, rows: net.kept.map((name, i) => ({ id: `k${i}`, name })) } : null } };
     const sandbox: any = { exports: {}, console, AbortController, navigator: { onLine: true },
       window: { setTimeout: time.set, clearTimeout: time.clear, addEventListener: (_: string, fn: any) => heard.add(fn), removeEventListener: (_: string, fn: any) => heard.delete(fn) },
       require: (id: string) => { if (id === 'react') return { __esModule: true, default: view.hooks, ...view.hooks }; if (modules[id]) return modules[id]; if (id.startsWith('@/components/')) return id.startsWith('@/components/ui/') ? names : new Proxy({ __esModule: true, default: id.split('/').at(-1) } as any, { get: (own, key) => key in own ? own[key as string] : String(key) }); throw Error('Sin modelo: ' + id); } };
@@ -174,15 +175,19 @@ await test('perfil, iPhone: una sola petición de vinos y una sola de estilos, y
   for (const [name, net] of NETS.slice(0, 7)) { const is = await run(NEW, true, net); assert.equal(count202(is, 'wines'), 1, `${name}: ${is.calls.join(', ')}`); assert.equal(count202(is, 'styles'), 1, name); assert.equal(shown(is).length, 1, name); }
 });
 await test('perfil, iPhone: con 200 órdenes de llegada al azar, la lista no cambia y nunca se dice «Todavía no hay vinos» sin haber preguntado', async () => {
-  for (let i = 0; i < 200; i += 1) { const quizAt = Math.floor(rnd() * 900), net: Net = { quiz: quizAt, training: Math.floor(rnd() * (quizAt + 340)), evolution: Math.floor(rnd() * 900), saved: Math.floor(rnd() * 900), styles: Math.floor(rnd() * 900), wines: Math.floor(rnd() * 900), rows: TASTED.slice(0, Math.floor(rnd() * 4)), owned: rnd() < .5 ? ['Vino 125-0'] : [] };
+  for (let i = 0; i < 200; i += 1) { const quizAt = Math.floor(rnd() * 900), net: Net = { quiz: quizAt, training: Math.floor(rnd() * (quizAt + 340)), evolution: Math.floor(rnd() * 900), saved: Math.floor(rnd() * 900), styles: Math.floor(rnd() * 900), wines: Math.floor(rnd() * 900), rows: TASTED.slice(0, Math.floor(rnd() * 4)), owned: rnd() < .5 ? ['Vino 125-0'] : [] }; net.kept = net.owned; // el teléfono ya sabe lo que tiene
     const is = await run(NEW, true, net), about = JSON.stringify({ ...net, rows: net.rows!.length }) + is.calls.join(', ');
     assert.equal(count202(is, 'wines'), 1, about); assert.equal(count202(is, 'styles'), 1, about); assert.equal(shown(is).length, 1, about); assert.ok(!is.frames.some(frame => /Todavía no hay vinos/.test(frame.section)), about); }
 });
-await test('perfil, iPhone: un vino que ya tiene no se enseña para quitarlo después, aunque lo guardado llegue el último', async () => {
-  const base = (await run(NEW, true, { rows: TASTED })).last.list!, is = await run(NEW, true, { rows: TASTED, saved: 1200, owned: [base[0]] });
+await test('perfil, iPhone: un vino que ya tiene no se enseña para quitarlo después, aunque lo guardado llegue el último, si este teléfono lo sabe', async () => {
+  const base = (await run(NEW, true, { rows: TASTED })).last.list!, is = await run(NEW, true, { rows: TASTED, saved: 1200, owned: [base[0]], kept: [base[0]] });
   assert.ok(!is.frames.some(frame => frame.list?.includes(base[0]))); assert.equal(shown(is).length, 1);
-  // Si lo guardado no contesta, la lista no se queda esperando para siempre: segundo y medio.
-  const stuck = await run(NEW, true, { rows: TASTED, saved: 15_000 }); assert.equal(stuck.frames.find(frame => frame.list)!.at, 1700);
+  // Sin saberlo, se enseña y se corrige cuando llega, como en la 201: la lista espera a lo guardado 350 ms, no segundo y medio.
+  const stuck = await run(NEW, true, { rows: TASTED, saved: 15_000 }); assert.equal(stuck.frames.find(frame => frame.list)!.at, 550);
+});
+await test('perfil, iPhone: por lenta que sea la lectura de lo guardado, los vinos no salen más tarde que en la 201 y la lista acaba igual', async () => {
+  for (const saved of [100, 350, 600, 900, 1300, 2100, 4000]) for (const wines of [40, 100, 500]) for (const owned of [[], ['Vino 125-0']]) { const net: Net = { rows: TASTED, saved, wines, owned }, [was, is] = [await run(OLD, true, net), await run(NEW, true, net)], first = (result: typeof is) => result.frames.find(frame => frame.list)!.at;
+    assert.ok(first(is) <= first(was), `${saved}/${wines}: ${first(is)} ms, antes ${first(was)}`); assert.deepEqual(is.last.list, was.last.list); assert.ok(shown(is).length <= shown(was).length, `${saved}/${wines}/${owned.length}: no cambia a la vista más que antes`); }
 });
 await test('perfil, iPhone: 350 ms son el tope. Si lo que enseña tarda más, se pide con el test y se corrige cuando llega, como en la 201', async () => {
   const net: Net = { quiz: 100, training: 2000, rows: TASTED }, [was, is] = [await run(OLD, true, net), await run(NEW, true, net)];

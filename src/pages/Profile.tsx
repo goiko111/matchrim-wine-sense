@@ -33,6 +33,7 @@ import { Capacitor } from '@capacitor/core';
 import { allRows199 } from '@/utils/allRows199';
 import { cellarTrainingRows } from '@/utils/bodegaAffinity';
 import { buildAuthRedirectPath } from '@/utils/navigation';
+import { readCellar198 } from '@/utils/privateDraft198';
 import type { MatchrimProfileLike } from '@/utils/matchrimPassport';
 import { fetchWinesByAttributes, type WinerimWineWithMatch } from '@/services/winerimApi';
 import { aggregateGrapes, aggregateRegions } from '@/utils/winerimDataAggregation';
@@ -274,7 +275,8 @@ const Profile = () => {
   // 202 (iOS): Perfil read one thing after another: the test, then the wines that teach, then 350 ms of waiting, and only then asked for the
   // wines to try. What teaches is read together with the test, and as soon as it has answered (`learned202`) the wines and the styles are
   // asked for, once, for the profile that stays. 350 ms after the test, at most: then with what there is, and again if it changes, as before.
-  // The list waits for the wines the person already has (`saved202`), so that none of them is shown and then taken away.
+  // The list waits for the wines the person already has (`saved202`), so that none of them is shown and then taken away: 350 ms at
+  // most, what was waited before asking for the wines. If that reading is slower, the ones this phone keeps of «Mis vinos» are left out meanwhile.
   const [learned202, setLearned202] = useState(!isNative), [saved202, setSaved202] = useState(!isNative);
   const taughtBase202 = isNative ? null : baseProfile, taughtRetry202 = isNative ? nativeHistoryRetry : 0;
 
@@ -403,9 +405,12 @@ const Profile = () => {
   }, [learned202, baseProfile]);
   useEffect(() => {
     if (saved202 || !profileWinerimWines.length) return;
-    const late = window.setTimeout(() => setSaved202(true), 1500);
+    const late = window.setTimeout(() => {
+      if (user) setSavedWineKeys(new Set(['collection', 'tasted', 'wishlist', 'rejected'].flatMap(section => (readCellar198<Parameters<typeof buildSavedWineKeys>[0] & { id: string; name: string }>(user.id, section)?.rows ?? []).flatMap(wine => [...buildSavedWineKeys(wine)]))));
+      setSaved202(true);
+    }, 350);
     return () => window.clearTimeout(late);
-  }, [saved202, profileWinerimWines]);
+  }, [saved202, profileWinerimWines, user]);
 
   const learnedProfile = useMemo(
     () => baseProfile ? calculateLearnedMatchrimProfile(baseProfile, trainingWines) : null,
