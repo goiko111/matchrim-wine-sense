@@ -4,7 +4,8 @@ import { labelInsertErrorResult } from '@/utils/labelScanSave';
 import { dayText199 } from '@/utils/day199';
 import { ratedWinesChanged168 } from '@/hooks/useRatedWines157';
 import { readSoon200, saveOnRow200, TAUGHT200, teachFromRating200, tellTaught200 } from '@/services/teach200';
-import { brought200, clearlyOther200, COLOUR200, colour200, counted200, flavour200, keptOut200, onRequest200, ONREQUEST200, rated200, rejected200, settled200, switched200, type Taught200 } from '@/utils/teach200';
+import { brought200, clearlyOther200, COLOUR200, colour200, counted200, flavour200, keptOut200, onRequest200, ONREQUEST200, rated202, rejected200, settled200, switched200, type Taught200 } from '@/utils/teach200';
+import { ratingAfter202, saidText202, undone202, type Said202 } from '@/utils/ownScore202';
 import { useCallback, useState, useEffect, useLayoutEffect, useMemo, useRef, type ReactNode } from "react";
 import { confirm135 } from '@/utils/nativeConfirm135';
 import { CellarOpenSoon191 } from '@/components/CellarOpenSoon191';
@@ -1286,7 +1287,7 @@ const MyWinesForOwner = () => {
         const mine = rows?.find(row => row.id === wine.id) as Twin191 | undefined, other = rows?.find(row => row.id === twin.id) as Twin191 | undefined;
         if (unread || !mine || !other) throw unread ?? new Error('Merge rows not read');
         const patch = mergePatch191(mine, other), total = patch.quantity ?? 0;
-        return { mine, other, patch, asked: `Se queda esta: ${twinLine191({ ...mine, rating: patch.rating ?? mine.rating })}. Se borra la otra: ${twinLine191(other)}.${total > (mine.quantity ?? 0) ? ` Pasarás a tener ${total} ${total === 1 ? 'botella' : 'botellas'}.` : ''} No se puede deshacer.` }; };
+        return { mine, other, patch, asked: `Se queda esta: ${twinLine191({ ...mine, rating: patch.rating ?? mine.rating, place_details: patch.place_details ?? mine.place_details })}. Se borra la otra: ${twinLine191(other)}.${total > (mine.quantity ?? 0) ? ` Pasarás a tener ${total} ${total === 1 ? 'botella' : 'botellas'}.` : ''} No se puede deshacer.` }; };
       const seen = await read();
       // 197: read again just before joining them: if one was corrected meanwhile (here or on another phone) they are two wines.
       if (!twinOf191(seen.mine, [seen.other])) { toast.info('Ya no son el mismo vino: no hemos tocado nada.'); ratedWinesChanged168(); void loadWines(); return; }
@@ -1397,12 +1398,14 @@ const MyWinesForOwner = () => {
   // 201: whether they are still where they answered: the list, or that same sheet. A slow answer took them out of the one they had opened since.
   const here201 = () => { const from = window.location.pathname, sheet = document.querySelector('[role=dialog]');
     return () => { const now = document.querySelector('[role=dialog]'); return window.location.pathname === from && (!now || now === sheet); }; };
-  const handleRating = async (wineId: string, rating: 'love' | 'ok' | 'not_for_me' | null) => {
+  // 202: one of the states, the person's own number, or null to take it all away.
+  const handleRating = async (wineId: string, said: Said202) => {
     const action = beginWineAction(wineId); let listed201 = false;
     if (!action) return;
     try {
       const onScreen = wines.find(w => w.id === wineId), at = new Date().toISOString(), still201 = here201();
       if (!onScreen) throw new Error('Wine unavailable for rating');
+      const rating = ratingAfter202(onScreen, said);
       const known = (wine: UserWine) => isNative ? flavour200(wine) : Boolean(normalizeSensoryAttributesTo5(wine.sensory_attributes));
       const update = (wine: UserWine) => {
         const updateData: {
@@ -1412,7 +1415,7 @@ const MyWinesForOwner = () => {
           consumption_date?: string;
           quantity?: number;
           place_details?: Json;
-        } = { rating, ...(isNative ? rated200(wine, rating, at) : { use_for_profile_training: rating !== null && (!readMenuPrice(wine.place_details, wine.price) || known(wine)) }) };
+        } = { rating, ...(isNative ? rated202(wine, said, at) : { use_for_profile_training: rating !== null && (!readMenuPrice(wine.place_details, wine.price) || known(wine)) }) };
 
         if (rating && wine.status === 'wishlist') {
           updateData.status = 'tasted';
@@ -1468,7 +1471,7 @@ const MyWinesForOwner = () => {
           const { matchrim_rating_at: _now, matchrim_training_policy: _policy, ...details } = (row.place_details && typeof row.place_details === 'object' && !Array.isArray(row.place_details) ? row.place_details : {}) as Record<string, Json>;
           const { matchrim_rating_at: day, matchrim_training_policy: policy } = (before.place_details ?? {}) as Record<string, Json | undefined>;
           return { rating: before.rating, status: before.status, use_for_profile_training: before.use_for_profile_training, // the day it was drunk is not the rating's here: one noted meanwhile stays
-            place_details: { ...details, ...(day !== undefined ? { matchrim_rating_at: day } : {}), ...(policy !== undefined ? { matchrim_training_policy: policy } : {}) } }; }) : undefined);
+            place_details: undone202({ ...details, ...(day !== undefined ? { matchrim_rating_at: day } : {}), ...(policy !== undefined ? { matchrim_training_policy: policy } : {}) }, before) as Json }; }) : undefined);
       trackAppEvent("wine_rating_added", {
         userId: action.ownerId,
         metadata: {
@@ -1509,7 +1512,7 @@ const MyWinesForOwner = () => {
       if (!isNative && !action.isCurrent()) return;
       console.error("Error rating wine:", error);
       if (gone201(error, action.isCurrent())) return;
-      notSaved200(action, wineId, "No se pudo confirmar la valoración", rating ? `No se pudo confirmar «${RATED200[rating]}»` : undefined);
+      notSaved200(action, wineId, "No se pudo confirmar la valoración", saidText202(said) ? `No se pudo confirmar «${saidText202(said)}»` : undefined);
     } finally {
       action.finish(listed201);
     }
@@ -2895,7 +2898,6 @@ const MyWinesForOwner = () => {
 // A new account gets a fresh view and lifetime, including an A -> B -> A return.
 // 174: the last list each account saw in each section, kept in memory for this session only (see loadWines).
 const lastSeenWines174 = new Map<string, UserWine[]>();
-const RATED200 = { love: 'Me encantó', ok: 'Correcto', not_for_me: 'No me gustó' } as const;
 const UNDONE198 = 'matchrim:cellar-undone198';
 let lastUndo198 = 0; // each notice has its own id: one being closed must not take the next with it
 

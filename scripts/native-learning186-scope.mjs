@@ -10,6 +10,13 @@ export function restoreNativeLearning186(file, source) {
   if (file !== 'supabase/functions/_shared/matchrim-profile95.ts') return source;
   const before = 'd1d3ec837920db9ccdd72993e5020bb2dba1ca07c7ca61f4ad8271092c3acfe0';
   if (hash(source) === before) return source;
+  // 202: the person's own number and «Me gustó» go with each rating to that fit; undo exactly that first.
+  if (hash(source) === '33fe8760dfed69c26f387cc77ab38accd77706b6344ccb370812d27636cf45fd') {
+    source = once(source, "import { fitMatchrimProfileToRatings, ownEvidence202 } from", "import { fitMatchrimProfileToRatings } from");
+    source = once(source, "timestamp: number | null; binding: string;\n  own: ReturnType<typeof ownEvidence202> };", "timestamp: number | null; binding: string };");
+    source = once(source, "timestamp: ratingTimestamp(wine), binding, own: ownEvidence202(details, wine.rating) };", "timestamp: ratingTimestamp(wine), binding };");
+    source = once(source, "Math.pow(0.5, age / 120), ...row.own };", "Math.pow(0.5, age / 120) };");
+  }
   // 185: native requests fit like the app (matchrim-fit-v4.ts); undo exactly that before the 186 inverse.
   if (hash(source) === '8f01ca5b786a62ca53e08bc859ded3abd2efaf99b45f7e2e66bcdf4cb5636f2e') {
     source = once(source, "import { fitMatchrimProfileToRatings } from './matchrim-fit-v4.ts';\n\n", '');

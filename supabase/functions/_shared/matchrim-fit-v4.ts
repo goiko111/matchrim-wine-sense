@@ -4,16 +4,64 @@
 // averaged learners plateau (v1) or drift back (v2/v3). Thresholds are RMS distances on 0-5.
 // 185: shared by the app and the server, so aiRIM and the carta use the same learned profile as Home and the sheets.
 export type MatchrimFitRating = 'love' | 'ok' | 'not_for_me' | null;
-export type MatchrimFitEvidence = { values: number[]; rating: MatchrimFitRating; weight: number };
+/** 202: `score` is the number the person gives the wine and `liked` the state between «Correcto» and «Me encantó»; both optional. */
+export type MatchrimFitEvidence = { values: number[]; rating: MatchrimFitRating; weight: number; score?: number; liked?: boolean };
 
 const FIT_PRIOR = 0.7;
 const FIT_LOVE = 0.3;
 const FIT_OK_BAND = [0.8, 1.9] as const;
 const FIT_NOT_FOR_ME = 2.1;
+// 202: «Me gustó» is 70-84 on the shown scale (92.5 - 17 x distance), a little wider: nobody says it by the point.
+const FIT_LIKED_BAND = [0.6, 1.5] as const;
+const FIT_SCALE = [92.5, 17] as const;
+// 202: a number says how far the wine should be: it pulls towards it like any other rating and, while the wine is calculated lower
+// than what the person says, up to FIT_OWN_GAIN times more, never more than FIT_OWN_MOST on top (one whole point of 0-5). A middling
+// number says how far but not in which direction, and weighs less. One under 50 teaches what «No me gustó» does: pushing further, or
+// harder, took the profile away from the taste of the people simulated.
+const FIT_OWN_GAIN = 2;
+const FIT_OWN_MOST = 1;
+const FIT_OWN_MIDDLE = 0.4;
+// 202: and nobody scores by our scale. Who gives seven points more to everything was being pulled too close to all of it: what their
+// numbers have in common over the calculated ones is their way of scoring, not their taste. It takes several to say so (it is held
+// back as if FIT_OWN_HABIT of them had none), and it is ten points at most.
+const FIT_OWN_HABIT = 3;
+const FIT_OWN_HABIT_MOST = 0.6;
 const FIT_CENTER = [3.5, 3.5, 1, 2, 3.5];
 const FIT_NEGATIVE_ONLY = 3;
 const FIT_NEGATIVE_PER_POSITIVE = 2;
 const clamp = (value: number, min = 0, max = 5) => Math.max(min, Math.min(max, value));
+
+// 202: what the person says of a wine besides its rating is kept in the row's details, and only counts while it agrees with the rating:
+// the web and older versions change the rating without touching it.
+export const OWN_SCORE202 = 'matchrim_own_score202';
+export const LIKED202 = 'matchrim_liked202';
+export type OwnScore202 = { value: number; at: string | null; estimate: number | null };
+const record202 = (value: unknown): Record<string, unknown> => value !== null && typeof value === 'object' && !Array.isArray(value) ? value as Record<string, unknown> : {};
+const score202 = (value: unknown): value is number => typeof value === 'number' && Number.isInteger(value) && value >= 0 && value <= 100;
+export const ratingOfScore202 = (score: number): 'love' | 'ok' | 'not_for_me' => score >= 85 ? 'love' : score >= 50 ? 'ok' : 'not_for_me';
+export const readOwnScore202 = (details: unknown, rating: unknown): OwnScore202 | null => {
+  const { value, at, estimate } = record202(record202(details)[OWN_SCORE202]);
+  return score202(value) && ratingOfScore202(value) === rating
+    ? { value, at: typeof at === 'string' && Number.isFinite(Date.parse(at)) ? at : null, estimate: score202(estimate) ? estimate : null } : null;
+};
+export const readLiked202 = (details: unknown, rating: unknown): boolean => {
+  const own = readOwnScore202(details, rating);
+  return rating === 'ok' && (own ? own.value >= 70 : record202(details)[LIKED202] === true);
+};
+/** What a saved row adds to its evidence: nothing when the person only gave one of the three ratings. */
+export const ownEvidence202 = (details: unknown, rating: unknown): { score?: number; liked?: boolean } => {
+  const own = readOwnScore202(details, rating);
+  return own ? { score: own.value } : readLiked202(details, rating) ? { liked: true } : {};
+};
+const ownTarget202 = (score: number) => Math.max(0, (FIT_SCALE[0] - score) / FIT_SCALE[1]);
+const ownPull202 = (left: number, middle: boolean) => (middle ? FIT_OWN_MIDDLE : 1) * (left > 0 ? left + Math.min(FIT_OWN_MOST, FIT_OWN_GAIN * left) : left);
+const ownHabit202 = (point: readonly number[], noted: readonly MatchrimFitEvidence[]) => {
+  let over = 0, weights = FIT_OWN_HABIT;
+  noted.forEach(({ values, weight, score }) => {
+    over += weight * (Math.sqrt(point.reduce((sum, value, index) => sum + (value - values[index]) ** 2, 0) / 5) - ownTarget202(score!)); weights += weight;
+  });
+  return clamp(over / weights, 0, FIT_OWN_HABIT_MOST);
+};
 
 // base and the result are [potente, acidez, dulce, tanico, afrutado] on 0-5.
 export const fitMatchrimProfileToRatings = (base: readonly number[], evidence: readonly MatchrimFitEvidence[]): number[] => {
@@ -26,11 +74,15 @@ export const fitMatchrimProfileToRatings = (base: readonly number[], evidence: r
   // 200: with some thirty wines or more in favour the step was longer than the fit allows: each turn jumped over the taste to the other
   // side, and it stopped wherever the last turn found it. It is never longer now than one over the steepest the sum can be (2/5 per vote,
   // each dislike with what it really pulls), and there are turns enough to arrive.
-  const votes = FIT_PRIOR + evidence.reduce((sum, { rating, weight }) => sum + weight * (rating === 'not_for_me' ? negativeScale : 1), 0);
+  // 202: one with a number pulls up to 1 + FIT_OWN_GAIN times more, and counts so for the length of the step.
+  const votes = FIT_PRIOR + evidence.reduce((sum, { rating, weight, score }) => sum + weight * (rating === 'not_for_me' ? negativeScale
+    : score === undefined ? 1 : (1 + FIT_OWN_GAIN) * (rating === 'love' ? 1 : FIT_OWN_MIDDLE)), 0);
   const rate = Math.min(0.6 / (1 + evidence.length * 0.05 + FIT_PRIOR * 0.1), 1 / (0.4 * votes));
+  const noted = evidence.filter(({ rating, score }) => score !== undefined && rating !== 'not_for_me');
   for (let iteration = 0; iteration < 1200; iteration += 1) {
+    const habit = noted.length ? ownHabit202(point, noted) : 0;
     const gradient = point.map((value, index) => 2 * FIT_PRIOR * (value - base[index]) / 5);
-    evidence.forEach(({ values, rating, weight }) => {
+    evidence.forEach(({ values, rating, weight, score, liked }) => {
       let diff = point.map((value, index) => value - values[index]);
       // 134: a wine exactly on the profile gave a zero gradient, so "No va" or "Bien" on the
       // closest match taught nothing. Push away along a fixed direction from the wine scale centre.
@@ -40,8 +92,10 @@ export const fitMatchrimProfileToRatings = (base: readonly number[], evidence: r
           .map(value => value * 1e-3);
       }
       const distance = Math.sqrt(diff.reduce((sum, value) => sum + value * value, 0) / 5) || 1e-6;
-      const residual = rating === 'love' ? distance - FIT_LOVE
-        : rating === 'ok' ? (distance < FIT_OK_BAND[0] ? distance - FIT_OK_BAND[0] : distance > FIT_OK_BAND[1] ? distance - FIT_OK_BAND[1] : 0)
+      const band = liked ? [FIT_LIKED_BAND[0] + habit, FIT_LIKED_BAND[1] + habit] : FIT_OK_BAND;
+      const residual = score !== undefined && rating !== 'not_for_me' ? ownPull202(distance - ownTarget202(score) - habit, rating !== 'love')
+        : rating === 'love' ? distance - FIT_LOVE
+        : rating === 'ok' ? (distance < band[0] ? distance - band[0] : distance > band[1] ? distance - band[1] : 0)
           : distance < FIT_NOT_FOR_ME ? distance - FIT_NOT_FOR_ME : 0;
       if (!residual) return;
       const scale = rating === 'not_for_me' ? negativeScale : 1;

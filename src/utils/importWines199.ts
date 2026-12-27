@@ -1,12 +1,13 @@
 // 199: whoever comes from Vivino, from CellarTracker or from a spreadsheet had to add their wines one by one. The file is
 // read on the phone; nothing is saved until the person has seen what was understood.
 import type { Json } from '@/integrations/supabase/types';
+import { joined202, ratingOfState202, stateOfScore202, written202, type Opinion202 } from './ownScore202';
 import { sameWinery191 } from './storeListing139';
 import { kindOf195, type WineKind195 } from './typeLeaning195';
 import { COUNTRY_NAMES } from './wineFormatters';
 import { readZip199 } from './unzip199';
 
-export const FIELDS199 = ['name', 'producer', 'vintage', 'rating', 'note', 'quantity', 'region', 'country', 'grapes', 'type', 'date', 'place', 'price', 'where', 'favorite', 'wished'] as const;
+export const FIELDS199 = ['name', 'producer', 'vintage', 'rating', 'note', 'quantity', 'region', 'country', 'grapes', 'type', 'date', 'place', 'price', 'where', 'favorite', 'wished', 'own'] as const;
 export type Field199 = typeof FIELDS199[number];
 export type Rating199 = 'love' | 'ok' | 'not_for_me';
 export type Where199 = 'collection' | 'wishlist' | 'tasted';
@@ -14,7 +15,9 @@ export type Table199 = { file: string; headers: string[]; rows: string[][] };
 /** Which column holds each thing; several for the note. */
 export type Columns199 = Partial<Record<Field199, number[]>>;
 export type Draft199 = { name: string; producer: string | null; vintage: number | null; rating: Rating199 | null; note: string | null; quantity: number | null; region: string | null; country: string | null;
-  grapes: string[]; type: WineKind195 | null; date: string | null; place: string | null; price: number | null; where: Where199 | null; favorite: boolean };
+  grapes: string[]; type: WineKind195 | null; date: string | null; place: string | null; price: number | null; where: Where199 | null; favorite: boolean;
+  /** 202: only when there is something that `rating` does not say: «Me gustó», or the person's own number from this app's file. */
+  own?: Opinion202 };
 
 const fold = (value: unknown) => String(value ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
 const tidy = (value: string | undefined, max: number) => Array.from(value ?? '').map(char => { const code = char.charCodeAt(0); return (code < 32 && code !== 10) || (code >= 127 && code <= 159) || (code >= 0x202a && code <= 0x202e) || (code >= 0x2066 && code <= 0x2069) ? ' ' : char; }).join('').replace(/[ \t]+/g, ' ').trim().slice(0, max);
@@ -58,6 +61,8 @@ const NAMES: Record<Field199, string[]> = {
   where: ['donde esta', 'estado', 'status'],
   favorite: ['favorito', 'favourite', 'favorite'],
   wished: ['wishlisted date', 'wishlist date', 'wishlisted'],
+  // 202: this app's own file only (SCORE202): the scores of the others are read on their scale and give one of the three ratings.
+  own: ['mi puntuacion 0 100'],
 };
 const KNOWN = new Set(Object.values(NAMES).flat());
 const numeric = (value: string | undefined) => { const text = (value ?? '').trim().replace(/\s?(?:\/\s?\d+|pts?|puntos|points|★|€|eur)\.?$/i, '').replace(',', '.'); return /^\d+(?:\.\d+)?$/.test(text) ? Number(text) : null; };
@@ -78,8 +83,12 @@ export const columns199 = (table: Table199): Columns199 => { const heads = heads
 export const scale199 = (table: Table199, columns: Columns199): 5 | 10 | 20 | 100 => { const index = columns.rating?.[0]; if (index === undefined) return 5; if (/^(?:your rating|estrellas|stars)$/.test(fold(table.headers[index]))) return 5;
   const most = table.rows.reduce((high, row) => Math.max(high, scoreOf(row[index]) ?? 0), 0); return most <= 5 ? 5 : most <= 10 ? 10 : most <= 20 ? 20 : 100; };
 const ratingOf = (value: string | undefined, scale: 5 | 10 | 20 | 100): Rating199 | null => { const text = fold(value); if (!text) return null;
-  if (/^(?:me encanto|love|loved)$/.test(text)) return 'love'; if (/^(?:correcto|ok)$/.test(text)) return 'ok'; if (/^(?:no me gusto|not for me|no)$/.test(text)) return 'not_for_me';
+  if (/^(?:me encanto|love|loved)$/.test(text)) return 'love'; if (/^(?:correcto|ok|me gusto)$/.test(text)) return 'ok'; if (/^(?:no me gusto|not for me|no)$/.test(text)) return 'not_for_me';
   const number = scoreOf(value); if (!number || number > scale) return null; const stars = scale === 100 ? (number - 50) / 10 : number / (scale / 5); return stars >= 4 ? 'love' : stars >= 3 ? 'ok' : 'not_for_me'; };
+// 202: the number says the state too: if the file was touched by hand and they disagree, the number holds.
+const ownOf = (score: string | undefined, rating: string | undefined): Opinion202 | null => { const value = numeric(score);
+  if (value !== null && value <= 100) return { state: stateOfScore202(Math.round(value)), score: { value: Math.round(value), at: null, estimate: null } };
+  return fold(rating) === 'me gusto' ? { state: 'liked', score: null } : null; };
 const yearOf = (value: string | undefined, now: number): number | null => { const year = Number(/(?:^|\D)((?:19|20)\d{2})(?!\d)/.exec((value ?? '').trim().slice(0, 24))?.[1] ?? 0); return year >= 1900 && year <= now ? year : null; };
 const real = (year: number, month: number, day: number) => { const at = new Date(Date.UTC(year, month - 1, day)); return year >= 1900 && at.getUTCMonth() === month - 1 && at.getUTCDate() === day && at.getTime() < Date.now() + 86_400_000 ? at.toISOString() : null; };
 const MONTHS = [['ene', 'jan'], ['feb'], ['mar'], ['abr', 'apr'], ['may'], ['jun'], ['jul'], ['ago', 'aug'], ['sep', 'set'], ['oct'], ['nov'], ['dic', 'dec']];
@@ -109,13 +118,14 @@ export const drafts199 = (table: Table199, columns: Columns199 = columns199(tabl
   const drunk = columns.date !== undefined && /consum|tasting|cata/.test(heads[columns.date[0]]), notes = heads.some(head => /^(?:i note|tasting notes?|tasting date)$/.test(head)), single = heads.includes('i wine') && !columns.quantity && !drunk && !notes;
   return table.rows.flatMap(row => { const at = (field: Field199) => { const index = columns[field]?.[0]; return index === undefined ? undefined : row[index]; }, text = (field: Field199, max: number) => blank(plain(at(field), max).replace(/\n+/g, ' ')) || null;
     const name = text('name', 200) ?? text('producer', 200); if (!name || (SUM.test(fold(name)) && !at('vintage')?.trim() && (!text('name', 200) || !text('producer', 160)))) return [];
-    const note = [...new Set((columns.note ?? []).map(index => plain(row[index], 1000)).filter(Boolean))].join('\n').slice(0, 1000) || null, rating = ratingOf(at('rating'), scale), count = single ? 1 : numeric(at('quantity'));
+    const note = [...new Set((columns.note ?? []).map(index => plain(row[index], 1000)).filter(Boolean))].join('\n').slice(0, 1000) || null, own = ownOf(at('own'), at('rating')), rating = own ? ratingOfState202(own.state) : ratingOf(at('rating'), scale), count = single ? 1 : numeric(at('quantity'));
     const quantity = count !== null && count > 0 ? Math.min(999, Math.round(count)) || 1 : null, price = currency >= 0 && !/^(?:eur|€)$/i.test((row[currency] ?? '').trim()) ? null : numeric(at('price')), grapes = text('grapes', 200);
     const past = drunk && Boolean(at('date')?.trim()), where = WHERE[fold(at('where'))] ?? (quantity && !past ? 'collection' : past || rating || note ? 'tasted' : columns.wished && at('wished')?.trim() ? 'wishlist' : null);
     return [{ name, producer: text('name', 200) ? text('producer', 160) : null, vintage: yearOf(at('vintage'), now), rating, note, quantity: where === 'collection' ? quantity ?? 1 : null, region: text('region', 120), country: countryOf(at('country')),
       grapes: grapes ? grapes.split(/[,;/]/).map(grape => grape.replace(/\bblend\b/i, '').trim()).filter(Boolean).slice(0, 12) : [], type: kindOf195(at('type')), date: rating || where === 'tasted' ? dayOf(at('date'), american) : null, place: text('place', 240),
-      price: price && price < 100_000 ? price : null, where, favorite: /^(?:si|yes|true|1|x)$/.test(fold(at('favorite'))) }]; }); };
+      price: price && price < 100_000 ? price : null, where, favorite: /^(?:si|yes|true|1|x)$/.test(fold(at('favorite'))), ...(own ? { own } : {}) }]; }); };
 
+const opinionOf = (draft: Draft199): Opinion202 => draft.own ?? { state: draft.rating, score: null };
 const keyOf = (wine: { name: string; vintage: number | null }) => `${fold(wine.name).replace(/ /g, '') || wine.name.trim().toLowerCase()}|${wine.vintage ?? ''}`;
 const sameHouse = (one: string | null | undefined, other: string | null | undefined) => !fold(one) || !fold(other) || fold(one) === fold(other) || sameWinery191(one!, other!);
 /** The same wine in several lines or files is one: bottles add up inside a file, and nothing said of it is lost. */
@@ -124,7 +134,9 @@ export const merge199 = (files: readonly Draft199[][]): Draft199[] => { const al
     if (!had) { const fresh = { ...draft, from }; list.push(fresh); all.set(keyOf(draft), list); out.push(fresh); continue; }
     const quantity = had.quantity && draft.quantity ? had.from === from ? had.quantity + draft.quantity : Math.max(had.quantity, draft.quantity) : had.quantity ?? draft.quantity;
     const later = (draft.date ?? '') > (had.date ?? ''), [first, second] = later ? [draft, had] : [had, draft], note = [first.note, second.note].filter((value, index, both) => value && both.indexOf(value) === index).join('\n').slice(0, 1000) || null;
-    Object.assign(had, { producer: had.producer ?? draft.producer, rating: first.rating ?? second.rating, note, quantity: quantity ? Math.min(999, quantity) : null, region: had.region ?? draft.region, country: had.country ?? draft.country, grapes: had.grapes.length ? had.grapes : draft.grapes,
+    // 202: «Me gustó» and the number go with the rating that stays.
+    const said = joined202(opinionOf(first), opinionOf(second)); if (said.score || said.state === 'liked') had.own = said; else delete had.own;
+    Object.assign(had, { producer: had.producer ?? draft.producer, rating: ratingOfState202(said.state), note, quantity: quantity ? Math.min(999, quantity) : null, region: had.region ?? draft.region, country: had.country ?? draft.country, grapes: had.grapes.length ? had.grapes : draft.grapes,
       type: had.type ?? draft.type, date: first.date ?? second.date, place: first.place ?? second.place, price: had.price ?? draft.price, favorite: had.favorite || draft.favorite,
       where: quantity ? 'collection' : [had.where, draft.where].includes('tasted') ? 'tasted' : had.where ?? draft.where }); } });
   return out.map(({ from: _from, ...draft }) => draft); };
@@ -137,7 +149,8 @@ export const fresh199 = (drafts: readonly Draft199[], mine: readonly Mine199[]):
 /** What is saved. Never flavour data and never the taste profile: only what the person's file says. `id`: which time it was, to take it back whole. */
 export const row199 = (draft: Draft199, userId: string, where: Where199, at: string, id: string) => ({ user_id: userId, name: draft.name, producer: draft.producer, vintage: draft.vintage, region: draft.region, country: draft.country, grape_varieties: draft.grapes.length ? draft.grapes : null,
   status: where, quantity: where === 'collection' ? draft.quantity ?? 1 : null, rating: draft.rating, personal_note: draft.note, consumption_date: draft.date, consumption_place: draft.place, price: draft.price, is_favorite: draft.favorite,
-  matchrim_affinity: null, sensory_attributes: null, use_for_profile_training: false, created_at: draft.date ?? at, place_details: { source: 'file_import199', import199: id, ...(draft.type ? { wine_type: draft.type } : {}) } as Json });
+  matchrim_affinity: null, sensory_attributes: null, use_for_profile_training: false, created_at: draft.date ?? at, place_details: { source: 'file_import199', import199: id, ...(draft.type ? { wine_type: draft.type } : {}),
+    ...(draft.own ? written202({ ...draft.own, score: draft.own.score && { ...draft.own.score, at: draft.own.score.at ?? draft.date ?? at } }) : {}) } as Json });
 
 export const MOST199 = 5000;
 export type ReadFile199 = { ok: true; tables: Table199[] } | { ok: false; why: 'empty' | 'excel' | 'zip' | 'big' };

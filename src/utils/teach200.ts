@@ -2,6 +2,7 @@ import type { Json } from '@/integrations/supabase/types';
 import { identitySignature, isVerifiedCellarTrainingWine, makeCellarCatalogEvidence, readCellarSensoryEvidence, type CellarAffinityWine } from '@/utils/bodegaAffinity';
 import { makeCellarMasterReference260 } from '@/utils/cellarMasterReference260';
 import type { WineCandidate } from '@/utils/multiWineScan';
+import { after202, LIKED202, opinion202, OWN_SCORE202, ratingAfter202, withOpinion202, type Rating202, type Said202 } from '@/utils/ownScore202';
 import { ONREQUEST200, REJECTED198, rejectWinerim198, teachesAgain198, UNTAUGHT198, winerimRejected198 } from '@/utils/rejectedSheet198';
 import { kindOf195 } from '@/utils/typeLeaning195';
 import { guessWineType154 } from '@/utils/wineTypeGuess154';
@@ -59,11 +60,18 @@ export const settled200 = (wine: Ratable200, first = false): Record<string, unkn
 export const day200 = (wine: Rated200, why: Why200): { matchrim_rating_at?: string } => { const now = Date.now(), said = Date.parse(why === 'first' ? '' : wine.consumption_date ?? wine.created_at ?? '');
   return typeof details(wine).matchrim_rating_at === 'string' ? {} : { matchrim_rating_at: new Date(Math.min(now, Number.isFinite(said) ? said : now)).toISOString() }; };
 /** What a rating given here writes besides itself: its day, and whether it counts from now on. It is the person's own, whoever gave the
- *  one before; what they had kept out of their profile stays out. */
-export const rated200 = (wine: Rated200, rating: string | null, at = new Date().toISOString()): { use_for_profile_training: boolean; place_details: Json } => {
-  const { [ONREQUEST200]: _asked, [UNTAUGHT198]: _off, ...own } = details(wine), out = !wine.use_for_profile_training && (own.matchrim_training_policy === 'excluded' || (keptOut200(wine) && !unsaid200(wine)));
+ *  one before; what they had kept out of their profile stays out. 202: with it go «Me gustó» and the person's number, or what is left of
+ *  them after saying something else. */
+export const rated200 = (wine: Rated200, said: Said202, at = new Date().toISOString()): { use_for_profile_training: boolean; place_details: Json } => {
+  const now = after202(opinion202(wine), said, at), rating = now.state;
+  const { [ONREQUEST200]: _asked, [UNTAUGHT198]: _off, ...own } = withOpinion202(details(wine), now), out = !wine.use_for_profile_training && (own.matchrim_training_policy === 'excluded' || (keptOut200(wine) && !unsaid200(wine)));
   if (!out && own.matchrim_training_policy === 'excluded') { delete own.matchrim_training_policy; delete own[KEPTOUT200]; }
-  return { use_for_profile_training: rating !== null && flavour200(wine) && !out, place_details: { ...own, matchrim_rating_at: rating === null ? null : at, ...(out ? { matchrim_training_policy: 'excluded' } : rating === null ? {} : claimed200(wine)) } as Json }; };
+  return { use_for_profile_training: rating !== null && flavour200(wine) && !out, place_details: { ...own, matchrim_rating_at: rating === null ? null : takenAway202(said) && typeof own.matchrim_rating_at === 'string' ? own.matchrim_rating_at : at, ...(out ? { matchrim_training_policy: 'excluded' } : rating === null ? {} : claimed200(wine)) } as Json }; };
+/** Taking the number away is not tasting it again: the rating keeps its day. */
+const takenAway202 = (said: Said202) => typeof said === 'object' && said !== null && said.score === null;
+/** 202: all that is written of what the person has just said of a saved wine: one of the four states, their number, or that it goes. */
+export const rated202 = (wine: Rated200, said: Said202, at = new Date().toISOString()): { rating: Rating202 | null } & ReturnType<typeof rated200> =>
+  ({ rating: ratingAfter202(wine, said), ...rated200(wine, said, at) });
 /** «No es este vino», or back. Without its sheet, a rating kept out of the profile could not be told from one that waits for its
  *  flavour: what the person decided stays written, and the mark that the web's switch left behind goes. */
 export const rejected200 = (wine: Rated200, off: boolean): { place_details: Json; use_for_profile_training: boolean } => {
@@ -76,9 +84,10 @@ export const switched200 = (wine: Rated200, on: boolean): { use_for_profile_trai
   return { use_for_profile_training: on, place_details: { ...own, ...(on ? day200(wine, 'corrected') : { [KEPTOUT200]: true }), matchrim_training_policy: on ? 'included' : 'excluded' } as Json }; };
 /** What says that a saved wine is still as it was read: what the person can change of it, and the flavour Winerim gives it.
  *  (`updated_at` does not say it: nobody moves it in production.) */
-export const held200 = (wine: Rated200): Array<[column: string, value: string | null]> => { const own = details(wine), trace = own.bodega_sensory_evidence as { identity_signature?: unknown } | null | undefined;
+export const held200 = (wine: Rated200): Array<[column: string, value: string | null]> => { const own = details(wine), score = own[OWN_SCORE202] as { value?: unknown; at?: unknown } | null | undefined, trace = own.bodega_sensory_evidence as { identity_signature?: unknown } | null | undefined;
   return ([...(['name', 'producer', 'vintage', 'region', 'country', 'rating', 'use_for_profile_training', ...(wine.status === undefined ? [] : ['status' as const])] as const).map(key => [key, wine[key]]),
-    ...['matchrim_rating_at', 'matchrim_evolution164', 'matchrim_training_policy', KEPTOUT200, ONREQUEST200, REJECTED198, 'store_id', 'wine_type', 'import199'].map(key => [`place_details->>${key}`, own[key]]),
+    ...['matchrim_rating_at', 'matchrim_evolution164', 'matchrim_training_policy', KEPTOUT200, ONREQUEST200, REJECTED198, LIKED202, 'store_id', 'wine_type', 'import199'].map(key => [`place_details->>${key}`, own[key]]),
+    ...(['value', 'at'] as const).map(key => [`place_details->${OWN_SCORE202}->>${key}`, score?.[key]]),
     ['place_details->bodega_sensory_evidence->>identity_signature', trace?.identity_signature]] as Array<[string, unknown]>).filter(([, value]) => typeof (value ?? '') !== 'object')
     .map(([column, value]) => [column, value === null || value === undefined ? null : String(value)]); };
 export type Taught200 = { sensory_attributes: Json; place_details: Json; use_for_profile_training: boolean };

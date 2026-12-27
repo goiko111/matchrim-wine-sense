@@ -6,6 +6,7 @@ import { sameSaved196, yearOf196 } from '@/utils/sameSaved196';
 import { ratedWinesChanged168 } from '@/hooks/useRatedWines157';
 import { readSoon200, saveOnRow200, teachFromRating200, tellTaught200 } from '@/services/teach200';
 import { flavour200, rated200, type Rated200 } from '@/utils/teach200';
+import { after202, opinion202, ratingAfter202, ratingOf202, withOpinion202, written202, type Said202 } from '@/utils/ownScore202';
 import { apart191 } from '@/utils/twinWines191';
 import { useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
@@ -34,11 +35,15 @@ const already196 = ({ status, quantity }: { status: Place; quantity: number | nu
 /** What happened when saving: the row, and whether the wine was already there and stayed as it was. */
 export type SaveResult196 = { ok: boolean; id?: string; already?: { status: Place; quantity: number | null } };
 /** Saves a wine known from Winerim's store to the person's wines. Stores no flavour data by itself: a rating asks for it afterwards (200).
+ *  202: `said` is one of the states or the person's own number.
  *  `rowId`: the entry just saved from the same sheet, when the person changes the answer. */
-export const saveStoreWine196 = (userId: string, wine: QuickSaveWine141, place: Place, rating: 'love' | 'ok' | 'not_for_me' | null = null, rowId?: string, newId?: string): Promise<SaveResult196> => {
-  if (!Capacitor.isNativePlatform()) return saveNow201(userId, wine, place, rating, rowId);
-  return inLine201(userId, wine.name, () => saveNow201(userId, wine, place, rating, rowId, newId)); };
-const saveNow201 = async (userId: string, wine: QuickSaveWine141, place: Place, rating: 'love' | 'ok' | 'not_for_me' | null = null, rowId?: string, newId?: string): Promise<SaveResult196> => {
+export const saveStoreWine196 = (userId: string, wine: QuickSaveWine141, place: Place, said: Said202 = null, rowId?: string, newId?: string): Promise<SaveResult196> => {
+  if (!Capacitor.isNativePlatform()) return saveNow201(userId, wine, place, said, rowId);
+  return inLine201(userId, wine.name, () => saveNow201(userId, wine, place, said, rowId, newId)); };
+const saveNow201 = async (userId: string, wine: QuickSaveWine141, place: Place, said: Said202 = null, rowId?: string, newId?: string): Promise<SaveResult196> => {
+  // 202: what a row says once this is said of it: nothing new if nothing was said, which here is not taking its rating away.
+  const day202 = new Date().toISOString(), now202 = (row: { rating?: string | null; place_details?: unknown }) => after202(opinion202(row), said, day202);
+  const rates = (row: { rating?: string | null; place_details?: unknown }) => said === null ? null : ratingAfter202(row, said), rating = ratingOf202(said);
   rememberKind195(wine, wine.type);
   const vintage = yearOf196(wine.vintage);
   // 145: the same wine was saved twice (once «Por probar» from the scan, again «Probado» from Home's thumb). A wine
@@ -53,23 +58,23 @@ const saveNow201 = async (userId: string, wine: QuickSaveWine141, place: Place, 
   const keepPhoto = (id: string) => { if (wine.labelPhoto && !wine.photo) void readOwnWinePhoto133(id).then(own => own ? false : saveOwnWinePhoto133(id, wine.labelPhoto)); };
   // 201: the same sheet, corrected after an answer that was lost.
   const said201 = { name: wine.name.slice(0, 200), producer: wine.producer?.slice(0, 160) || null, vintage };
-  if (native && newId && had?.id === newId && (had.vintage ?? null) !== vintage) { const { error } = await supabase.from('user_wines').update({ ...said201, status: place, quantity: place === 'collection' ? 1 : null, ...(rating ? { rating } : {}) }).eq('id', newId).eq('user_id', userId); return { ok: !error, id: newId }; }
+  if (native && newId && had?.id === newId && (had.vintage ?? null) !== vintage) { const { error } = await supabase.from('user_wines').update({ ...said201, status: place, quantity: place === 'collection' ? 1 : null, ...(rating ? { rating, place_details: withOpinion202(had.place_details, now202(had)) as Json } : {}) }).eq('id', newId).eq('user_id', userId); return { ok: !error, id: newId }; }
   if (had) {
     // 146 (owner's decision): a wine can be tasted and at home at once. «Probados» is every wine with a rating and
     // «En bodega» every wine kept at home, so a bottle at home that is rated keeps its place and takes the rating;
     // a rated wine brought home goes to the cellar and keeps its rating. «Por probar» never takes a wine back.
     // 196: a wine already at home keeps its bottles («Lo tengo en casa» turned six into one).
     // 200: on the row as it is when it is written: if it was brought home meanwhile, it stays there with its bottles.
-    const moved = (row: { status?: string | null; quantity?: number | null }) => place === 'wishlist' ? null
+    const moved = (row: { status?: string | null; quantity?: number | null; rating?: string | null; place_details?: unknown }) => { const rating = rates(row); return place === 'wishlist' ? null
       : place === 'tasted' ? row.status === 'collection' ? (rating ? { rating } : null) : { status: 'tasted' as const, ...(rating ? { rating } : {}) }
-        : row.status === 'collection' && (row.quantity ?? 0) > 0 ? null : { status: 'collection' as const, quantity: 1 };
+        : row.status === 'collection' && (row.quantity ?? 0) > 0 ? null : { status: 'collection' as const, quantity: 1 }; };
     const change = moved(had);
     const already = !change && (place === 'collection' || had.status !== place) ? { status: had.status as Place, quantity: had.quantity ?? null } : undefined;
     keepPhoto(had.id);
     if (!change) return { ok: true, id: had.id, already };
-    if (rating && Capacitor.isNativePlatform()) {
+    if (rates(had) && Capacitor.isNativePlatform()) {
       // 200: as when it is rated in «Mis vinos»: with its day, and counting if its flavour is known; if it is not, it is asked for.
-      const at = new Date().toISOString(), { data, error, patch, row } = await saveOnRow200<Rated200, ReturnType<typeof moved> & ReturnType<typeof rated200>>(userId, had, now => ({ ...moved(now), ...rated200(now, rating, at) }) as ReturnType<typeof moved> & ReturnType<typeof rated200>, 'id');
+      const at = new Date().toISOString(), { data, error, patch, row } = await saveOnRow200<Rated200, ReturnType<typeof moved> & ReturnType<typeof rated200>>(userId, had, now => ({ ...moved(now), ...rated200(now, said, at) }) as ReturnType<typeof moved> & ReturnType<typeof rated200>, 'id');
       if (error || !data) return { ok: false, id: had.id };
       ratedWinesChanged168();
       if (flavour200(row)) tellTaught200(had.id, { sensory_attributes: row.sensory_attributes as Json, use_for_profile_training: patch.use_for_profile_training, place_details: patch.place_details }, 'first');
@@ -86,14 +91,16 @@ const saveNow201 = async (userId: string, wine: QuickSaveWine141, place: Place, 
     matchrim_affinity: null, sensory_attributes: null, use_for_profile_training: false,
     ...(wine.seen201 && place === 'wishlist' ? { consumption_place: wine.seen201.place, consumption_place_type: 'restaurant', price: wine.seen201.price } : {}),
     place_details: { ...wine.seen201?.details, ...(wine.source === 'label' ? { source: 'label_only' } : { source: 'winerim_store', store_id: wine.storeId ?? null, store_slug: wine.storeSlug ?? null, ...(wine.type ? { wine_type: wine.type.slice(0, 40) } : {}) }),
-      ...(rating && Capacitor.isNativePlatform() ? { matchrim_rating_at: new Date().toISOString() } : {}) } as Json }]).select('id');
-  if (native && newId && error?.code === '23505') ({ data: added, error } = await supabase.from('user_wines').update({ ...said201, status: place, quantity: place === 'collection' ? 1 : null, rating }).eq('id', newId).eq('user_id', userId).select('id'));
+      ...(rating && Capacitor.isNativePlatform() ? { matchrim_rating_at: new Date().toISOString() } : {}), ...(native ? written202(now202({})) : {}) } as Json }]).select('id');
+  if (native && newId && error?.code === '23505') { const { data: there } = await supabase.from('user_wines').select('place_details').eq('id', newId).eq('user_id', userId).limit(1);
+    ({ data: added, error } = await supabase.from('user_wines').update({ ...said201, status: place, quantity: place === 'collection' ? 1 : null, rating,
+      ...(there?.[0] ? { place_details: withOpinion202(there[0].place_details, now202({})) as Json } : {}) }).eq('id', newId).eq('user_id', userId).select('id')); }
   const id = added?.[0]?.id;
   if (!error && id) keepPhoto(id);
   if (!error && rating) { ratedWinesChanged168(); if (id) void teachFromRating200(userId, id, 'first'); }
   return { ok: !error, id };
 };
-export const saveStoreWine142 = async (userId: string, wine: QuickSaveWine141, place: Place, rating: 'love' | 'ok' | 'not_for_me' | null = null) => (await saveStoreWine196(userId, wine, place, rating)).ok;
+export const saveStoreWine142 = async (userId: string, wine: QuickSaveWine141, place: Place, said: Said202 = null) => (await saveStoreWine196(userId, wine, place, said)).ok;
 
 /** 192: the row just saved, to write a note on it from the same sheet. */
 export const savedWineId192 = async (userId: string, wine: QuickSaveWine141, rowId?: string): Promise<{ id: string; note: string | null } | null> => {
@@ -121,7 +128,7 @@ export const NativeSaveChoice142 = ({ wine, onWishlist, onSaved }: { wine: Quick
   const row196 = useRef<string | undefined>(undefined), new201 = useRef(wine.source === 'label' ? newId201() : undefined), here201 = useRef(true);
   useEffect(() => { here201.current = true; return () => { here201.current = false; }; }, []);
   const [busy144, setBusy144] = useState<Place | null>(null);
-  const save = async (place: Place, rating: 'love' | 'ok' | 'not_for_me' | null = null) => {
+  const save = async (place: Place, rating: Said202 = null) => {
     // 160: the choice (place and rating) waits for the session instead of being lost on the way to the old form.
     if (!user) { stashPendingSave160(wine, place, rating); navigate(buildAuthRedirectPath(place === 'collection' ? '/my-wines' : `/my-wines/${place}`)); return; }
     setBusy144(place); setState({ phase: 'saving' });

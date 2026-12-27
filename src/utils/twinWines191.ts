@@ -1,5 +1,6 @@
 import { identitySignature } from '@/utils/bodegaAffinity';
 import { REJECTED198, UNTAUGHT198, winerimRejected198, wineSignature198 } from '@/utils/rejectedSheet198';
+import { joined202, LIKED202, opinion202, OWN_SCORE202, withOpinion202 } from '@/utils/ownScore202';
 import { clearlyOther200, colour200, COLOUR200, day200, flavour200, keptOut200, KEPTOUT200, LEFT200, onRequest200, ONREQUEST200, resigned200, type Rated200 } from '@/utils/teach200';
 
 // 191 (owner's iPhone, 22-dec-2026): «PSI 2023» was twice in Mis vinos, one «Te encantó» and the other «Te pareció
@@ -24,9 +25,12 @@ export const twinOf191 = <W extends Twin191>(wine: W, wines: readonly W[]): W | 
 const RATED = { love: '«Te encantó»', ok: '«Te pareció correcto»', not_for_me: '«No te gustó»' } as const;
 const bottles = (wine: Twin191) => wine.status === 'collection' ? wine.quantity ?? 1 : 0;
 export const twinLine191 = (wine: Twin191): string => { const count = bottles(wine);
-  return [wine.rating ? RATED[wine.rating] : 'sin valorar', count > 0 ? `${count} ${count === 1 ? 'botella' : 'botellas'} en casa` : wine.status === 'wishlist' ? 'en Por probar' : ''].filter(Boolean).join(', '); };
+  const { state, score } = opinion202(wine);
+  return [state === 'liked' ? '«Te gustó»' : wine.rating ? RATED[wine.rating] : 'sin valorar', score ? `tu nota ${score.value}` : '', count > 0 ? `${count} ${count === 1 ? 'botella' : 'botellas'} en casa` : wine.status === 'wishlist' ? 'en Por probar' : ''].filter(Boolean).join(', '); };
 /** What says which wine it is and how it moved in the glass; the rest (a menu's price, its evidence) belongs to one entry. */
 const OWN = new Set(['source', 'store_id', 'store_slug', 'wine_type', 'winerim_public_catalogue', 'matchrim_evolution164']);
+/** What belongs to the rating of an entry, and says nothing of its flavour. */
+const OPINION = new Set(['matchrim_rating_at', OWN_SCORE202, LIKED202]);
 /** The noted facts of an entry, without the empty ones. */
 const details = (value: unknown): Record<string, unknown> => value && typeof value === 'object' && !Array.isArray(value) ? Object.fromEntries(Object.entries(value).filter(([, item]) => item !== null && item !== undefined)) : {};
 /** Without what an entry whose year was corrected still remembers of the other year (200): it says nothing of this one. */
@@ -53,8 +57,8 @@ export const mergePatch191 = (kept: Twin191, other: Twin191): Partial<Twin191> =
   const marked = mine.import199 !== undefined, oneFile = marked && mine.import199 === theirs.import199;
   if (!oneFile) { delete mine.import199; delete theirs.import199; if (theirs.source === 'file_import199') delete theirs.source; }
   // The flavour data go with the evidence kept beside them: all or nothing, and only onto an entry that has neither (the day of its
-  // rating is not one).
-  const bare = !kept.sensory_attributes && Object.keys(mine).every(key => OWN.has(key) || key === 'matchrim_rating_at'), both: Record<string, unknown> = { ...(bare ? theirs : Object.fromEntries(Object.entries(theirs).filter(([key]) => OWN.has(key)))), ...mine };
+  // rating, or the person's number, are not).
+  const bare = !kept.sensory_attributes && Object.keys(mine).every(key => OWN.has(key) || OPINION.has(key)); let both: Record<string, unknown> = { ...(bare ? theirs : Object.fromEntries(Object.entries(theirs).filter(([key]) => OWN.has(key)))), ...mine };
   if (bare && other.sensory_attributes) { patch.sensory_attributes = other.sensory_attributes;
     if ((kept.matchrim_affinity ?? null) === null && (other.matchrim_affinity ?? null) !== null) patch.matchrim_affinity = other.matchrim_affinity;
     if (!kept.rating && !other.rating && !kept.use_for_profile_training && other.use_for_profile_training) patch.use_for_profile_training = true; }
@@ -79,6 +83,9 @@ export const mergePatch191 = (kept: Twin191, other: Twin191): Partial<Twin191> =
     else if (use || rated === other) Object.assign(both, day200({ ...rated, place_details: said } as Rated200, 'corrected'));
     if (use !== Boolean(kept.use_for_profile_training)) patch.use_for_profile_training = use;
   }
+  // 202: «Me gustó» and the person's number are of the rating that stays, never of the other one; the number of the other is kept only
+  // if both say the same and this one had none.
+  both = withOpinion202(both, joined202(opinion202(rated), opinion202(rated === kept ? other : kept)));
   if ((mine.source === 'label_only' || mine.source === 'file_import199') && theirs.source) both.source = theirs.source;
   // 200: «No es este vino», said in either of the two, holds for the one that stays, whichever way its winery is written; not over a
   // flavour of its own that nobody has rejected.
