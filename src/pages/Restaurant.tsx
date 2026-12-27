@@ -34,7 +34,7 @@ import { NativeAffinitySummary } from '@/components/NativeAffinitySummary';
 import { buildConsumerAffinity } from '@/utils/consumerAffinity95';
 import { findStoreEstimate138 } from '@/utils/storeEstimate138';
 import { useRatedWines157 } from '@/hooks/useRatedWines157';
-import { ownRating184, ownRatingText184 } from '@/utils/ownRating184';
+import { order202, ownOpinion202, ownText202, ownTone202 } from '@/utils/ownShow202';
 import { storeAffinity139 } from '@/utils/storeListing139';
 import type { ScanProfileSnapshot } from '@/utils/scanProfile';
 import { openCamera133 } from '@/utils/nativeCamera133';
@@ -405,9 +405,9 @@ const RestaurantSession = ({ owner }: { owner: string }) => {
   }, [pairedWineKey, user?.id, tastes198.turn]);
   // 184: what the person already said about a wine outranks our estimate: loved first, «no me gustó» last in its band.
   const rated184 = useRatedWines157(native);
-  const own184 = (wineId: string) => { const wine = state.rows.find(row => row.id === wineId); return wine ? ownRating184(rated184, wine) : null; };
-  const personalScore138 = (wineId: string) => { const own = own184(wineId); if (own === 'love') return 101; if (own === 'not_for_me') return -2;
-    const value = personal138[wineId]; return value && value !== 'loading' && value.state === 'ready' ? value.score : -1; };
+  const own184 = (wineId: string) => { const wine = state.rows.find(row => row.id === wineId); return wine ? ownOpinion202(rated184, wine) : null; };
+  const scoreOf202 = (wineId: string) => { const value = personal138[wineId]; return value && value !== 'loading' && value.state === 'ready' ? value.score : null; };
+  const personalScore138 = (wineId: string) => order202(own184(wineId), scoreOf202(wineId)); // 202: and their own number counts as it is
   const bandRank138 = (band: string) => band === 'strong' ? 0 : band === 'possible' ? 1 : 2;
   const orderedPairs138 = native ? state.pairs.map((pair, index) => ({ pair, index }))
     .sort((a, b) => bandRank138(a.pair.band) - bandRank138(b.pair.band) || personalScore138(b.pair.wineId) - personalScore138(a.pair.wineId) || a.index - b.index)
@@ -522,7 +522,7 @@ const RestaurantSession = ({ owner }: { owner: string }) => {
             {row.kind === 'wine' && <Button variant="ghost" className={actionClass} disabled={Boolean(busy)} onClick={() => void inspectWine(row)}><ExternalLink className="h-4 w-4 shrink-0" />¿Me gustará?</Button>}</div>
           {sheetNote181?.id === row.id && <p role="status" className="mt-3 rounded-xl bg-stone-100 px-3 py-2 text-sm text-stone-700 [html.matchrim-accessibility-text_&]:px-[10px]" data-testid="restaurant-sheet-note181">{sheetNote181.text}</p>}
           {sheetRow === row.id && sheet && (native ? <>
-            <NativeAffinitySummary result={nativeRestaurantAffinity95(row, sheet, profile?.profile ?? null)} />
+            <NativeAffinitySummary own={own184(row.id)} result={nativeRestaurantAffinity95(row, sheet, profile?.profile ?? null)} />
             {isVerifiedWinerimSheetForIdentity(row, sheet) && <details className="mt-3 min-w-0 text-sm" data-testid="restaurant-original-details">
               <summary className="flex min-h-11 cursor-pointer items-center gap-2 font-semibold text-red-900"><ChevronDown className="h-4 w-4 shrink-0" />Ver la ficha del vino</summary>
               <WinerimOriginalSheet sheet={sheet} />
@@ -556,8 +556,8 @@ const RestaurantSession = ({ owner }: { owner: string }) => {
           const food = foods.find(row => row.id === pair.foodId), wine = wines.find(row => row.id === pair.wineId);
           if (!food || !wine) return null;
           return <li key={`${pair.foodId}-${pair.wineId}`} className={native ? `${card150} p-4 [html.matchrim-accessibility-text_&]:p-[12px]` : 'py-5'}><p className={native ? `inline-block rounded-full px-2.5 py-1 text-xs font-semibold ${pair.band === 'strong' ? 'bg-emerald-700 text-white' : pair.band === 'possible' ? 'bg-amber-100 text-amber-900' : 'bg-stone-200 text-stone-700'}` : 'text-xs font-semibold text-red-900'}>{index + 1} · {pair.band === 'strong' ? 'Muy buena pareja' : pair.band === 'possible' ? 'Buena opción' : 'Faltan datos para valorarlo'}</p><h2 className="mt-2 break-words text-lg font-semibold">{tidyRestaurantName182(food.name)}</h2><p className="mt-1 break-words font-medium text-slate-700">{wine.name}{wine.vintage && !wine.name.includes(wine.vintage) ? ` · ${wine.vintage}` : ''}</p>
-            {native && (() => { const mine = personal138[wine.id], own = ownRating184(rated184, wine);
-              if (own) return <p className={`mt-3 rounded-xl px-3 py-2 text-sm font-semibold [html.matchrim-accessibility-text_&]:px-[10px] ${own === 'love' ? 'bg-emerald-50 text-emerald-900' : own === 'not_for_me' ? 'bg-amber-50 text-amber-900' : 'bg-stone-100 text-stone-700'}`} data-testid="restaurant-personal138" data-own184={own}>Para ti: {ownRatingText184(own)}.</p>;
+            {native && (() => { const mine = personal138[wine.id], own = own184(wine.id);
+              if (own) return <p className={`mt-3 rounded-xl px-3 py-2 text-sm font-semibold [html.matchrim-accessibility-text_&]:px-[10px] ${ownTone202(own.state)}`} data-testid="restaurant-personal138" data-own184={own.state}>Para ti: {ownText202(own, scoreOf202(wine.id))}.</p>;
               return <p className={`mt-3 rounded-xl px-3 py-2 text-sm [html.matchrim-accessibility-text_&]:px-[10px] ${mine && mine !== 'loading' && mine.state === 'ready' && mine.score >= 65 ? 'bg-emerald-50 font-semibold text-emerald-900' : 'bg-stone-100 text-stone-700'}`} data-testid="restaurant-personal138">
                 {!mine ? 'Para ti: toca «¿Me gustará este vino?» para saberlo.' : mine === 'loading' ? 'Para ti: mirando si encaja con tus gustos…'
                   : mine.state === 'ready' ? `Para ti: ${mine.title.toLowerCase()} · ≈${mine.score}/100${mine.estimated ? ' (estimación)' : ''}`
@@ -574,7 +574,7 @@ const RestaurantSession = ({ owner }: { owner: string }) => {
               // 181: when we already know there is no sheet (or no test) the line above says it; the button led nowhere.
               if (known && known.state !== 'ready') return null;
               return <Button variant="outline" className={`${actionClass} mt-3`} disabled={Boolean(busy)} onClick={() => { setTab('wine'); void inspectWine(wine);
-                requestAnimationFrame(() => requestAnimationFrame(() => document.getElementById(`restaurant-row-${wine.id}`)?.scrollIntoView({ block: 'start' }))); }}><ExternalLink className="h-4 w-4 shrink-0" />{ownRating184(rated184, wine) ? 'Ver la ficha del vino' : known ? 'Ver por qué encaja contigo' : '¿Me gustará este vino?'}</Button>; })()}
+                requestAnimationFrame(() => requestAnimationFrame(() => document.getElementById(`restaurant-row-${wine.id}`)?.scrollIntoView({ block: 'start' }))); }}><ExternalLink className="h-4 w-4 shrink-0" />{own184(wine.id) ? 'Ver la ficha del vino' : known ? 'Ver por qué encaja contigo' : '¿Me gustará este vino?'}</Button>; })()}
           </li>;
         })}</ol>
       </>}

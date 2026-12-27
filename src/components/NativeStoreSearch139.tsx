@@ -3,6 +3,8 @@ import { Loader2, RefreshCw, Search, X } from 'lucide-react';
 import { NativeWinePhoto98 } from '@/components/NativeWinePhoto98';
 import { card150, ScorePill150, TypeDot150 } from '@/components/Relief150';
 import { storeScore139 } from '@/utils/storeListing139';
+import { OwnChip202 } from '@/components/OwnScore202';
+import { matchrimLine202, ownOpinion202 } from '@/utils/ownShow202';
 import { askedName197, searchWines193 } from '@/utils/searchWines193';
 import { wineTitle193 } from '@/utils/storeName192';
 import { browseAsk198, browseIdeas198, browseStore198, chooseBrowse198 } from '@/utils/storeBrowse198';
@@ -16,6 +18,7 @@ import { mineLine199, type Found199 } from '@/utils/mineSearch199';
 
 const key = (value: string) => value.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
 
+const NONE202: Parameters<typeof ownOpinion202>[0] = [];
 interface Props {
   onSelect: (row: PublicGlobalRow103) => void;
   /** 163: without it the «añadir a mano» button is not offered (a line of a wine list is already written). */
@@ -35,6 +38,8 @@ interface Props {
   browse?: boolean;
   /** 199: the wines the person already has, before Winerim's. */
   own199?: { ownerId: string | null; onOpen: (wine: Found199) => void };
+  /** 202: the wines they have rated: each one says so in the list, with their number if they gave one. */
+  rated202?: Parameters<typeof ownOpinion202>[0];
 }
 
 export { grapeOrder194, groupStoreRows139 } from '@/utils/storeGroup198';
@@ -42,7 +47,7 @@ export { grapeOrder194, groupStoreRows139 } from '@/utils/storeGroup198';
 // 139: the Home search used a small catalogue of our own (no Ramón Bilbao, no Mar de Frades, three odd rows for
 // Viña Ardanza, the brand as winery). It now searches Winerim's public store: the bottle photo, the real winery
 // and the region are on each result, so the person can tell which wine they are picking.
-export const NativeStoreSearch139 = ({ onSelect, onManualEntry, onAsk, query, onQuery: setQuery, quiet = false, inSheet = false, profile = null, browse = false, own199 }: Props) => {
+export const NativeStoreSearch139 = ({ onSelect, onManualEntry, onAsk, query, onQuery: setQuery, quiet = false, inSheet = false, profile = null, browse = false, own199, rated202 = NONE202 }: Props) => {
   const [retry, setRetry] = useState(0);
   const [state, setState] = useState<{ query: string; phase: 'idle' | 'loading' | 'ready' | 'error'; wines: PublicGlobalRow103[] }>({ query: '', phase: 'idle', wines: [] });
   const input = useRef<HTMLInputElement>(null);
@@ -76,9 +81,9 @@ export const NativeStoreSearch139 = ({ onSelect, onManualEntry, onAsk, query, on
     return () => { clearTimeout(timer); controller.abort(); };
   }, [ask198, trimmed, retry]);
   const kindRows198 = ask198 && kind198.query === trimmed ? kind198.rows : null, waiting198 = Boolean(ask198) && kindRows198 === null;
-  const chosen198 = useMemo(() => ask198 && kindRows198 ? chooseBrowse198(kindRows198, ask198, profile) : [], [ask198, kindRows198, profile]);
+  const chosen198 = useMemo(() => ask198 && kindRows198 ? chooseBrowse198(kindRows198, ask198, profile, rated202) : [], [ask198, kindRows198, profile, rated202]);
   const shown198 = new Set(chosen198.map(wine => wine.id)), named198 = (current?.wines ?? []).filter(wine => !shown198.has(wine.id)).slice(0, chosen198.length ? 8 : 20);
-  const row198 = (wine: PublicGlobalRow103) => { const sensory = profile ? usableStoreSensory138(wine) : null; const note172 = sensory ? storeScore139(profile, sensory) : null; return <li key={wine.id} className="min-w-0">
+  const row198 = (wine: PublicGlobalRow103) => { const sensory = profile ? usableStoreSensory138(wine) : null; const note172 = sensory ? storeScore139(profile, sensory) : null, own202 = ownOpinion202(rated202, { name: wineTitle193(wine), producer: wine.winery, type: wine.type }); return <li key={wine.id} className="min-w-0">
         {/* 194: at the largest text the name had 60 px beside the bottle, two letters a line; there it goes under it. */}
         <button type="button" onClick={() => { if (Date.now() - moved198.current > 400) onSelect(wine); }} className={`grid min-h-28 w-full min-w-0 grid-cols-[4.5rem_minmax(0,1fr)] items-center gap-4 p-3 text-left active:bg-stone-50 [html.matchrim-accessibility-text_&]:flex [html.matchrim-accessibility-text_&]:flex-col [html.matchrim-accessibility-text_&]:items-start [html.matchrim-accessibility-text_&]:gap-[10px] [html.matchrim-accessibility-text_&]:p-[14px] ${card150}`}>
           {/* 140: the bottle was too small to recognise. */}
@@ -88,7 +93,7 @@ export const NativeStoreSearch139 = ({ onSelect, onManualEntry, onAsk, query, on
             <span className="block text-sm leading-5 text-stone-600">{wine.winery}</span>
             <span className="flex min-w-0 items-center gap-1.5 text-xs leading-5 text-stone-500"><TypeDot150 type={wine.type} /><span className="min-w-0">{[wine.type ? formatWineType(wine.type) : '', wine.region].filter(Boolean).join(' · ')}</span></span>
             {/* 172: the search listed the wines without the one thing the app is for; the same estimate the wine's sheet gives is on the row. */}
-            {note172 !== null && <span className="mt-1.5 flex items-center gap-2" data-testid="search-note172"><ScorePill150 score={Math.round(note172)} estimate /><span className="sr-only">Afinidad estimada: {Math.round(note172)} de 100</span></span>}
+            {own202?.state ? <span className="mt-1.5 block"><OwnChip202 own={own202} />{own202.score && matchrimLine202(own202, note172) && <span className="mt-1 block text-xs leading-5 text-stone-600">{matchrimLine202(own202, note172)}</span>}</span> : note172 !== null && <span className="mt-1.5 flex items-center gap-2" data-testid="search-note172"><ScorePill150 score={Math.round(note172)} estimate /><span className="sr-only">Afinidad estimada: {Math.round(note172)} de 100</span></span>}
           </span>
         </button>
       </li>; };

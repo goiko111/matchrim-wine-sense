@@ -7,9 +7,16 @@ import { calculateLearnedMatchrimProfile95, MATCHRIM_PROFILE95_TRAINING_COLUMNS,
 import { cellarTrainingRows, makeCellarCatalogEvidence } from '../src/utils/bodegaAffinity';
 import { calculateLearnedMatchrimProfile as learn } from '../src/utils/matchrimLearning';
 import { calculateLocalMatchrimAffinity } from '../src/utils/wineAffinityExplanation';
-import { after202, cleanScore202, LIKED202, latest202, lostScore202, opinion202, OWN_SCORE202, ownOpinion202, ownScore202, ratingAfter202, ratingOf202, saidText202, savedSaid202, shownScore202, STATES202, stateOfScore202, undone202,
+import { after202, cleanScore202, LIKED202, latest202, lostScore202, opinion202, OWN_SCORE202, ownScore202, ratingAfter202, ratingOf202, saidText202, savedSaid202, shownScore202, STATES202, stateOfScore202, undone202,
   type Said202, type State202 } from '../src/utils/ownScore202';
 import { ownRating184 } from '../src/utils/ownRating184';
+import { matchrimLine202, moved202, oneOpinion202, order202, ownOpinion202, ownText202, ownTitle202, savedLine202 } from '../src/utils/ownShow202';
+import { saidLine202, saidVerdict202, sortSaid202 } from '../src/utils/ownMenu202';
+import { buildWineComparisonDecision, comparedScore202 } from '../src/utils/wineComparison';
+import { mineLine199, type Found199 } from '../src/utils/mineSearch199';
+import { ownLine197, ownWineLine197, ownWinesText197, type OwnWine197 } from '../src/utils/ownWines197';
+import { pickOwn202 } from '../src/utils/airimPicks172';
+import { isHighCellarAffinity110 } from '../src/utils/cellarReferenceStyle110';
 
 let count = 0; const same = (name: string, got: unknown, want: unknown) => { count += 1; assert.deepEqual(got, want, name); }, ok = (name: string, pass: unknown) => { count += 1; assert.ok(pass, name); };
 type Row = Record<string, unknown>; type Rating = 'love' | 'ok' | 'not_for_me';
@@ -191,5 +198,40 @@ const choice = { exports: {} as typeof import('../src/components/NativeSaveChoic
   phone = false; start({ id: 'a', status: 'wishlist', rating: null, place_details: { source: 'x' } }); await saveStoreWine196('u', bought, 'tasted', 'love'); same('la web escribe lo de siempre: el sitio y la valoración, y nada más', [only(), table.rows[0].place_details], [['tasted', 'love', 'love', null], { source: 'x' }]);
   start({ id: 'a', rating: 'love', place_details: { ...note(95, 61), source: 'x' } }); await saveStoreWine196('u', bought, 'tasted', 'love'); same('y no toca la nota que se puso en el teléfono', only(), ['tasted', 'love', 'love', 95]); phone = true; }
 same('la nota de un vino suelto', [ownScore202(loved95), ownScore202({ rating: 'ok', place_details: { [LIKED202]: true } })], [95, null]); void (null as unknown as State202); void flavour200;
+
+// Cómo se enseña y dónde queda, igual en todas las pantallas.
+{ const wine = { name: 'Jarrarte', producer: 'Abel Mendoza' }, row = (rating: Rating, details: Row = {}, more: Row = {}) => ({ ...wine, rating, place_details: details, ...more }) as never, of = (...rows: never[]) => ownOpinion202(rows, wine)!;
+  const own95 = of(row('love', note(95, 61))), liked = of(row('ok', { [LIKED202]: true })), plain = of(row('ok')), no = of(row('not_for_me')), loved = of(row('love'));
+  same('«tu nota es 95 (Matchrim calculaba 61)»', [ownText202(own95, 70), ownTitle202(own95), matchrimLine202(own95, 70)], ['tu nota es 95 (Matchrim calculaba 61)', 'Tu nota: 95 de 100', 'Matchrim calculaba 61']);
+  same('si no se apuntó lo que calculaba, se dice lo de hoy; y si no se sabe, nada', [matchrimLine202(of(row('love', note(95))), 70), ownText202(of(row('love', note(95))))], ['Matchrim calcula 70', 'tu nota es 95']);
+  same('los cuatro estados, con sus palabras', [loved, liked, plain, no].map(own => ownText202(own)), ['ya lo probaste y te encantó', 'ya lo probaste y te gustó', 'ya lo probaste y te pareció correcto', 'ya lo probaste y no te gustó']); same('sin nota no hay línea de Matchrim', matchrimLine202(liked, 70), null);
+  // Dos entradas del mismo vino.
+  const day = (at: string) => ({ matchrim_rating_at: at });
+  same('dos entradas: manda lo último que se dijo', of(row('love', { ...note(95, 61), ...day(AT) }), row('ok', day(LATER))).state, 'ok'); same('y si dicen lo mismo, el número de cualquiera de las dos', [of(row('love', day(LATER)), row('love', { ...note(95, 61), ...day(AT) })).score?.value, of(row('love', { ...note(95, 61), ...day(AT) }), row('love', day(LATER))).score?.value], [95, 95]);
+  same('sin entradas no hay opinión', oneOpinion202([]), null); same('de otra bodega no es', ownOpinion202([row('love', note(95), { producer: 'Otra' })], wine), null);
+  // Los órdenes.
+  const sorted = [['no', no, 90], ['sin probar 80', null, 80], ['95 suyo', own95, 61], ['me gustó, calculado 40', liked, 40], ['correcto, calculado 75', plain, 75], ['encantó', loved, 50], ['sin dato', null, null]].sort((a, b) => order202(b[1] as never, b[2] as never) - order202(a[1] as never, a[2] as never)).map(item => item[0]);
+  same('lo que encantó arriba, lo que no gustó al final y lo demás por su cifra', sorted, ['95 suyo', 'encantó', 'sin probar 80', 'correcto, calculado 75', 'me gustó, calculado 40', 'sin dato', 'no']);
+  // La carta.
+  const estimate = (score: number) => ({ kind: 'estimate', title: 'Encaja', score, estimate: {} }) as never, none = { kind: 'none' } as never;
+  const list = [{ id: 'a', verdict: estimate(82) }, { id: 'b', verdict: estimate(61), own: own95 }, { id: 'c', verdict: estimate(90), own: no }, { id: 'd', verdict: none, own: own95 }, { id: 'e', verdict: none }].map(item => ({ id: item.id, verdict: saidVerdict202(item.verdict, (item as { own?: never }).own ?? null) }));
+  same('en la carta sale su 95 y no el 61, también en la línea que Winerim no conoce', list.map(({ verdict }) => 'score' in verdict ? verdict.score : null), [82, 95, 90, 95, null]); same('y ordena la lista: lo que no le gustó, detrás de todo lo que lleva cifra', sortSaid202(list).map(({ id }) => id), ['b', 'd', 'a', 'c', 'e']);
+  same('con lo que calculaba Matchrim en su línea', [saidLine202(list[1].verdict), saidLine202(list[2].verdict), saidLine202(list[0].verdict)], ['Tu nota · Matchrim calculaba 61', 'Ya lo probaste y no te gustó', null]); same('sin nada dicho, la línea es la misma de antes', saidVerdict202(estimate(82), null), estimate(82));
+  // Comparar.
+  const context = { mode: 'personal', priority: 'affinity', budget: null, serviceFormat: 'any' } as const, compared = (...wines: Row[]) => buildWineComparisonDecision(wines as never, context);
+  const one = { id: '1', name: 'A', affinity: 61, personal202: own95, personalRating: 'love', identityConfirmed: true, confidence: 0.9 }, two = { id: '2', name: 'B', affinity: 88, identityConfirmed: true, confidence: 0.9 };
+  same('comparar elige su 95 antes que un 88 calculado, y lo dice', [compared(two, one).primary?.wine.id, compared(two, one).primary?.reasons.slice(0, 2), comparedScore202(one as never)], ['1', ['Tu nota: 95 de 100', 'Matchrim calculaba 61'], 95]);
+  const web = { id: '3', name: 'C', affinity: 61, personalRating: 'love', identityConfirmed: true, confidence: 0.9 }; same('sin lo nuevo, comparar es como antes', [compared(two, web).primary?.wine.id, compared(web).primary?.reasons.slice(0, 2)], ['2', ['Tu valoración: te encanta', '61% de afinidad registrada']]);
+  // El buscador de Mis vinos y aiRIM.
+  const found = (more: Partial<Found199>): Found199 => ({ id: 'x', name: 'Jarrarte', producer: null, vintage: null, region: null, grape_varieties: null, rating: 'love', status: 'tasted', quantity: null, ...more });
+  same('el buscador de Mis vinos', [mineLine199(found({ score: { value: 95, at: AT, estimate: 61 } })), mineLine199(found({ rating: 'ok', liked: 'true' })), mineLine199(found({ rating: 'ok' })), mineLine199(found({ place_details: note(95) }))], ['Tu nota es 95', 'Te gustó', 'Te pareció correcto', 'Tu nota es 95']);
+  const mine = (more: Partial<OwnWine197>): OwnWine197 => ({ id: 'x', name: 'Jarrarte', producer: null, vintage: null, region: null, grape_varieties: null, rating: 'love', status: 'tasted', quantity: null, ...more });
+  ok('aiRIM sabe la nota y «le gustó»', ownWineLine197(mine({ place_details: note(95) })).includes('le encantó (su nota: 95 de 100)') && ownWineLine197(mine({ rating: 'ok', place_details: { [LIKED202]: true } })).includes('le gustó')); same('y en su lista se lee', ownLine197(mine({ place_details: note(95) })), 'Tu nota es 95');
+  ok('y van por orden de lo que le gustó', /Con 95[^]*Encantó[^]*Gustó[^]*Correcto/.test(ownWinesText197([mine({ id: '1', name: 'Correcto', rating: 'ok' }), mine({ id: '2', name: 'Gustó', rating: 'ok', place_details: { [LIKED202]: true } }), mine({ id: '3', name: 'Encantó' }), mine({ id: '4', name: 'Con 95', place_details: note(95) })])));
+  const pick = (name: string) => ({ id: name, name, winery: 'Abel Mendoza', type: 'Tinto', region: '', score: 80 }); same('aiRIM no propone lo que no le gustó', pickOwn202([pick('Jarrarte'), pick('Otro')], [row('not_for_me')]).map(item => item.id), ['Otro']); same('y lo que tiene nota la lleva', pickOwn202([pick('Jarrarte')], [row('love', note(95))])[0].own?.score?.value, 95);
+  same('«alta afinidad»: su 95 entra aunque lo calculado sea bajo, y un 40 suyo no', [isHighCellarAffinity110({ name: 'J', rating: 'love', place_details: note(95) }, null), isHighCellarAffinity110({ name: 'J', rating: 'ok', place_details: note(55) }, null), isHighCellarAffinity110({ name: 'J', rating: 'not_for_me', place_details: note(40) }, null)], [true, false, false]);
+  // Lo que se dice al guardar.
+  same('al guardar, corto', [savedLine202({ score: 95 }, 'love', null), savedLine202('liked', 'liked', 95), savedLine202({ score: null }, 'love', 95), savedLine202(null, null, null)], ['Guardado: tu nota es 95.', 'Guardado: «Me gustó». Hemos quitado tu 95.', 'Hemos quitado tu número. Se queda en «Me encantó».', 'Valoración quitada.']);
+  const taste = { potente: 3, acidez: 3, dulce: 1, tanico: 3, afrutado: 3 }; same('del perfil se cuenta solo lo que se ha movido', [moved202(taste, taste), moved202(taste, { ...taste, afrutado: 3.05 }), moved202(taste, { ...taste, afrutado: 3.4 }), moved202(taste, { ...taste, potente: 2.6, afrutado: 3.4, dulce: 1.1 }), moved202(null, taste)], [null, null, 'Tu perfil se ha movido hacia vinos más afrutados.', 'Tu perfil se ha movido hacia vinos más ligeros y más afrutados.', null]); }
 
 console.log(JSON.stringify({ result: 'PASS', checks: count, perfilesIdenticos: PROFILES, jarrarte: told, error: Object.fromEntries(Object.entries(errors).map(([mode, list]) => [mode, list.map(value => Number(value.toFixed(3)))])) }, null, 1));

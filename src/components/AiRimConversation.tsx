@@ -16,6 +16,7 @@ import AiRimMark from '@/components/AiRimMark';
 import { answerPicks197, choosesWine197, recommendedGrapes197, type AnswerPicks197 } from '@/utils/answerPicks197';
 import { asksOwnWines197, namedWines197, ownAnswerOf197, ownWinesText197, rememberOwnAnswer197, ownLine197, ownWineRoute197, sentence197, type OwnWine197 } from '@/utils/ownWines197';
 import { ownWines197 } from '@/utils/readOwnWines197';
+import { useRatedWines157 } from '@/hooks/useRatedWines157';
 import { takeAsk197 } from '@/utils/airimDraft194';
 import { answerWords193 } from '@/utils/answerWords193';
 import { NativeAiRimChat99, type AiRimQuickAction99 } from '@/components/NativeAiRimChat99';
@@ -69,6 +70,7 @@ const AiRimConversation = ({ onBack, initialQuestion = '', onSelectFunction }: A
   const [input, setInput] = useState(() => initialQuestion || (isNative ? readAiRimDraft136(ownerId) : ''));
   const [isLoading, setIsLoading] = useState(false);
   const [ownAnswer197, setOwnAnswer197] = useState<{ id: string; wines: OwnWine197[] } | null>(() => ownAnswerOf197(ownerId));
+  const rated202 = useRef<ReturnType<typeof useRatedWines157>>([]); rated202.current = useRatedWines157(isNative); // 202: what they said of the wines under an answer
   const palate197 = useRef<{ ownerId: string | null; profile: MatchrimProfileLike | null } | null>(null);
   // 186 (owner's iPhone, no connection): the question came back to the box and the only explanation was a message
   // that left by itself. What happened now stays written beside the send button until the next attempt.
@@ -286,7 +288,7 @@ const AiRimConversation = ({ onBack, initialQuestion = '', onSelectFunction }: A
   useEffect(() => {
     if (!answerId197 || about197 || !nativeCanSend) return; // the palate is read first
     const controller = new AbortController(); setFound197({ id: answerId197, picks: null });
-    void answerPicks197(ownerId, question197, answerText197, palate197.current?.ownerId === ownerId ? palate197.current.profile : null, controller.signal)
+    void answerPicks197(ownerId, question197, answerText197, palate197.current?.ownerId === ownerId ? palate197.current.profile : null, controller.signal, undefined, undefined, rated202.current)
       .then(picks => { if (!controller.signal.aborted) setFound197({ id: answerId197, picks }); }, () => { if (!controller.signal.aborted) setFound197({ id: answerId197, picks: { picks: [], grapes: [] } }); });
     return () => controller.abort();
   }, [answerId197, about197, answerText197, question197, ownerId, nativeCanSend]);

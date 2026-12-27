@@ -115,6 +115,7 @@ function mount(componentName: 'AiRimConversation' | 'MatchrimFunction', native: 
     calculateLearnedMatchrimProfile: wrapper.exports.calculateLearnedMatchrimProfile,
     NATIVE_MATCHRIM_LEARNING_MODEL: profile95.NATIVE_MATCHRIM_LEARNING_MODEL,
     cellarTrainingRows, generateMatchrimCode, AIRIM_EVIDENCE_GUARDRAILS, AIRIM_PLAIN_STYLE172, AIRIM_PLAIN_REASON178, previousExchange178, plainContext178,
+    useRatedWines157: () => [], // 202: no wine rated in this render
     picksFor172: () => [], answerWords193: () => [], // 172: no catalogue wines remembered in this render
     // 197: no question of these renders is about the person's own wines, none names a grape, none comes from the search.
     asksOwnWines197: () => false, ownWines197: async () => null, namedWines197: () => [], ownLine197: () => '', ownWineRoute197: () => '/my-wines', sentence197: () => '', ownWinesText197: () => '', ownAnswerOf197: () => null, rememberOwnAnswer197: () => {},

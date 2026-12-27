@@ -4,11 +4,13 @@ import { FileUp, X } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { ratedWinesChanged168 } from '@/hooks/useRatedWines157';
 import { countImport199, keepImport199, lastImport199, loadMine199, saveImport199, undoImport199 } from '@/services/saveImport199';
+import { STATES202 } from '@/utils/ownScore202';
 import { import199, setImport199, useImport199, type Fail199, type Loose199 } from '@/utils/importState199';
 import { columns199, drafts199, fresh199, merge199, MOST199, readFiles199, row199, scale199, winesIn199, type Draft199, type Field199, type Mine199, type Where199 } from '@/utils/importWines199';
 
-const RATING = { love: 'Me encantó', ok: 'Correcto', not_for_me: 'No me gustó' } as const, SCALE = { 5: ['4 estrellas', '3'], 10: ['un 8', 'un 6'], 20: ['16 puntos', '12'], 100: ['90 puntos', '80'] } as const;
-const ASKED: ReadonlyArray<[Field199, string]> = [['name', 'Vino'], ['producer', 'Bodega'], ['vintage', 'Añada'], ['rating', 'Mi valoración'], ['note', 'Mi nota'], ['quantity', 'Botellas en casa'], ['region', 'Zona']];
+const rating202 = (wine: Draft199) => { const own = wine.own ?? { state: wine.rating, score: null }, label = STATES202.find(({ state }) => state === own.state)?.label; return own.score ? `${label}, ${own.score.value}` : label; };
+const SCALE = { 5: ['4 estrellas', '3'], 10: ['un 8', 'un 6'], 20: ['16 puntos', '12'], 100: ['90 puntos', '80'] } as const;
+const ASKED: ReadonlyArray<[Field199, string]> = [['name', 'Vino'], ['producer', 'Bodega'], ['vintage', 'Añada'], ['rating', 'Mi valoración'], ['note', 'Mis apuntes'], ['quantity', 'Botellas en casa'], ['region', 'Zona']];
 const FAILED: Record<Fail199, string> = { empty: 'Ese archivo no trae una lista de vinos.', excel: 'Es un archivo de Excel o de Numbers. Ábrelo, expórtalo como CSV y elige ese.', zip: 'No hemos podido abrir ese .zip. Tócalo en Archivos para descomprimirlo y elige el archivo de dentro.', big: 'Ese archivo es demasiado grande para ser una lista de vinos.',
   net: 'Hace falta conexión para ver qué vinos tienes ya. No se ha cambiado nada.' };
 const some = (count: number, one = 'vino', many = 'vinos') => `${count.toLocaleString('es-ES')} ${count === 1 ? one : many}`;
@@ -76,9 +78,9 @@ export const ImportWines199 = ({ ownerId, onChanged }: { ownerId: string; onChan
       {read.unsaid.length > 0 && <label className="block space-y-1"><span className="block">{!all.some(wine => wine.where) ? 'El archivo no dice si los has probado. ¿Dónde los ponemos?' : `${some(read.unsaid.length, 'vino está', 'vinos están')} sin valorar. ¿Qué hacemos con ${read.unsaid.length === 1 ? 'él' : 'ellos'}?`}</span>
         <select className={picker} value={read.put} data-testid="import-loose199" onChange={event => put({ loose: event.target.value as Loose199 })}><option value="skip">No traerlos</option><option value="wishlist">Ponerlos en Por probar</option><option value="tasted">Ponerlos en Probados</option><option value="collection">Los tengo en casa</option></select></label>}
       {read.list.length > 0 && <><p className="font-semibold text-stone-950" data-testid="import-tally199">{tally}</p>
-        {scored && <p className="text-sm leading-6 text-stone-600">Aquí hay tres valoraciones: {SCALE[scored][0]} o más pasa a «Me encantó»; desde {SCALE[scored][1]}, a «Correcto»; menos, a «No me gustó».</p>}
+        {scored && <p className="text-sm leading-6 text-stone-600">Las pasamos a las de aquí: {SCALE[scored][0]} o más, «Me encantó»; desde {SCALE[scored][1]}, «Correcto»; menos, «No me gustó». Luego puedes cambiarlas.</p>}
         <div><p className="text-sm font-semibold text-stone-600">Así los hemos leído</p><ul className="divide-y divide-stone-200" data-testid="import-sample199">{read.list.slice(0, 4).map(([wine], index) => <li key={index} className="py-2 [overflow-wrap:anywhere]"><span className="font-semibold text-stone-950">{wine.name}</span>
-          <span className="block text-sm leading-5 text-stone-600">{[wine.producer, wine.vintage, wine.region, wine.rating && RATING[wine.rating], wine.quantity && some(wine.quantity, 'botella', 'botellas'), wine.note && 'con nota'].filter(Boolean).join(' · ')}</span></li>)}</ul></div></>}
+          <span className="block text-sm leading-5 text-stone-600">{[wine.producer, wine.vintage, wine.region, rating202(wine), wine.quantity && some(wine.quantity, 'botella', 'botellas'), wine.note && 'con apuntes'].filter(Boolean).join(' · ')}</span></li>)}</ul></div></>}
       <details open={!known || undefined}><summary className="flex min-h-[44px] cursor-pointer items-center text-sm font-semibold text-stone-700 underline underline-offset-2">¿Algo está donde no toca? Cámbialo</summary>
         {tables.map((table, at) => <fieldset key={at} className="mb-3 grid grid-cols-1 gap-2 sm:grid-cols-2"><legend className="text-sm font-semibold text-stone-600 [overflow-wrap:anywhere]">{tables.length > 1 ? table.file : 'Columnas del archivo'}</legend>
           {ASKED.map(([field, label]) => <label key={field} className="block min-w-0 text-sm text-stone-700">{label}<select className={picker} value={columns[at][field]?.[0] ?? ''} onChange={event => choose(at, field, event.target.value)}><option value="">Ninguna</option>{table.headers.map((head, index) => <option key={index} value={index}>{head || `Columna ${index + 1}`}</option>)}</select></label>)}</fieldset>)}</details>

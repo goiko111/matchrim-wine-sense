@@ -1,5 +1,5 @@
 import { grapeOrder194, groupStoreRows139 } from '@/components/NativeStoreSearch139';
-import { askedColour172, firstColour179, picksFor172, type AiRimPick172 } from './airimPicks172';
+import { askedColour172, firstColour179, picksFor172, pickOrder202, pickOwn202, type AiRimPick172 } from './airimPicks172';
 import { grapeGroups140, rowHasGrape191 } from './listGrapes191';
 import { searchWines193 } from './searchWines193';
 import { usableStoreSensory138 } from './storeEstimate138';
@@ -36,23 +36,24 @@ const BIG = /\b(?:magnum|jeroboam|1[.,]5 ?l|3 ?l)\b/, SWEET = /\b(?:dulces?|post
 /** 2: of the zone the answer names; 1: of the person's country; 0: the rest. */
 const nearness = (row: PublicGlobalRow103, answer: string, country: string | null): number => { const zone = words(row.region ?? '');
   return zone.length >= 4 && ` ${answer} `.includes(` ${zone} `) ? 2 : country && row.country === country ? 1 : 0; };
-export type GrapeAsk197 = { colour: string | null; answer?: string; country?: string | null; sweet?: boolean };
+export type GrapeAsk197 = { colour: string | null; answer?: string; country?: string | null; sweet?: boolean; /** 202: the wines they have rated */ rated?: Parameters<typeof pickOwn202>[1] };
 const ORANGE = /\b(?:orange|brisad[oa]s?|skin ?contact|naranja)\b/;
 const pickOf = (row: PublicGlobalRow103, score: number): AnswerPick197 => ({ id: String(row.id), name: wineTitle193(row), winery: row.winery ?? '', type: row.type ? formatWineType(row.type) : '', region: row.region ?? '', score, row });
 /** The wines for a grape: of the colour spoken of, with the taste known, best for the person first. */
 export const winesOfGrape197 = (rows: readonly PublicGlobalRow103[], grape: readonly string[], ask: GrapeAsk197, profile: MatchrimProfileLike): AnswerPick197[] => { const { colour, country = null, sweet = false } = ask, answer = words(ask.answer ?? ''), houses = new Set<string>(); return (
   grapeOrder194(groupStoreRows139(rows, grape[0]), grape[0]).flatMap((row, index) => { const taste = usableStoreSensory138(row), score = taste ? storeScore139(profile, taste) : null;
-    if (score === null || score < 60 || isNonWineIdentity(row.name, row.type) || rowHasGrape191(row, grape) === false || (rowHasGrape191(row, grape) === null && !grape.some(name => ` ${words(row.name)} `.includes(` ${words(name)} `)))) return [];
+    const pick = score === null ? undefined : pickOwn202([pickOf(row, Math.round(score))], ask.rated ?? [])[0];
+    if (!pick || pickOrder202(pick) < 60 || isNonWineIdentity(row.name, row.type) || rowHasGrape191(row, grape) === false || (rowHasGrape191(row, grape) === null && !grape.some(name => ` ${words(row.name)} `.includes(` ${words(name)} `)))) return [];
     if (BIG.test(fold(`${row.name} ${row.subname ?? ''}`)) || (sweet && taste!.sweetness < 3)) return [];
     if (colour && row.type && !fold(formatWineType(row.type)).includes(colour)) return []; if (ORANGE.test(fold(`${row.name} ${row.subname ?? ''}`))) return [];
-    return [{ pick: pickOf(row, Math.round(score)), index, near: nearness(row, answer, country) }]; }).sort((a, b) => b.near - a.near || b.pick.score - a.pick.score || a.index - b.index).map(item => ({ ...item.pick, near: item.near > 0 }))
+    return [{ pick, index, near: nearness(row, answer, country) }]; }).sort((a, b) => b.near - a.near || pickOrder202(b.pick) - pickOrder202(a.pick) || a.index - b.index).map(item => ({ ...item.pick, near: item.near > 0 }))
     // One wine of each winery.
     .filter(pick => !words(pick.winery) || (!houses.has(words(pick.winery)) && Boolean(houses.add(words(pick.winery)))))); };
-export const answerPicks197 = async (ownerId: string | null, question: string, answer: string, profile: MatchrimProfileLike | null, signal?: AbortSignal, search = searchWines193, country = phoneCountry193()): Promise<AnswerPicks197> => {
+export const answerPicks197 = async (ownerId: string | null, question: string, answer: string, profile: MatchrimProfileLike | null, signal?: AbortSignal, search = searchWines193, country = phoneCountry193(), rated: Parameters<typeof pickOwn202>[1] = []): Promise<AnswerPicks197> => {
   if (!choosesWine197(question)) return { picks: [], grapes: [] };
   const grapes = recommendedGrapes197(answer), colour = askedColour172(question) ?? firstColour179(answer);
-  if (!grapes.length || !profile) return { picks: picksFor172(ownerId, question, answer).filter(pick => ORANGE.test(fold(question)) || !ORANGE.test(fold(pick.name))), grapes: [] };
-  const sweet = SWEET.test(fold(`${question} ${answer}`)) && !NOT_SWEET.test(fold(`${question} ${answer}`)), ask: GrapeAsk197 = { colour, answer, country, sweet };
+  if (!grapes.length || !profile) return { picks: picksFor172(ownerId, question, answer, rated).filter(pick => ORANGE.test(fold(question)) || !ORANGE.test(fold(pick.name))), grapes: [] };
+  const sweet = SWEET.test(fold(`${question} ${answer}`)) && !NOT_SWEET.test(fold(`${question} ${answer}`)), ask: GrapeAsk197 = { colour, answer, country, sweet, rated };
   // The store answers «garnacha» with reds only: a rosé or a sparkling wine is asked for by its name.
   const named = colour === 'rosado' || colour === 'espumoso' ? ` ${colour}` : '';
   const lists = await Promise.all(grapes.map(grape => search(`${grape[0]}${named}`, signal).then(rows => winesOfGrape197(rows, grape, ask, profile)).catch(() => [] as AnswerPick197[])));
@@ -62,6 +63,6 @@ export const answerPicks197 = async (ownerId: string | null, question: string, a
   // The first grape is the recommendation: two of it and one of the other; three when there is only one.
   const picks: AnswerPick197[] = [], first = lists[0] ?? [], second = lists[1] ?? [];
   picks.push(...first.slice(0, second.length ? 2 : 3)); picks.push(...second.slice(0, 3 - picks.length));
-  if (!picks.length) return { picks: picksFor172(ownerId, question, answer), grapes: [] };
+  if (!picks.length) return { picks: picksFor172(ownerId, question, answer, rated), grapes: [] };
   const shown = grapes.filter((_, index) => (lists[index] ?? []).some(pick => picks.includes(pick))).map(grape => grape[0]);
   return { picks, grapes: shown }; };

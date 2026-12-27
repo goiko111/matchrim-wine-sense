@@ -3,10 +3,13 @@ import { newId201 } from '@/utils/newId201';
 import { rememberKind195 } from '@/utils/typeLeaning195';
 import { readOwnWinePhoto133, saveOwnWinePhoto133 } from '@/utils/ownWinePhoto133';
 import { sameSaved196, yearOf196 } from '@/utils/sameSaved196';
-import { ratedWinesChanged168 } from '@/hooks/useRatedWines157';
+import { ratedWinesChanged168, useRatedWines157 } from '@/hooks/useRatedWines157';
+import { RateOwn202 } from '@/components/OwnScore202';
+import { ownOpinion202 } from '@/utils/ownShow202';
+import { tellMove202 } from '@/services/profileMove202';
 import { readSoon200, saveOnRow200, teachFromRating200, tellTaught200 } from '@/services/teach200';
 import { flavour200, rated200, type Rated200 } from '@/utils/teach200';
-import { after202, opinion202, ratingAfter202, ratingOf202, withOpinion202, written202, type Said202 } from '@/utils/ownScore202';
+import { after202, opinion202, ratingAfter202, ratingOf202, withOpinion202, written202, type Opinion202, type Said202 } from '@/utils/ownScore202';
 import { apart191 } from '@/utils/twinWines191';
 import { useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
@@ -14,7 +17,7 @@ import { localAccount198 } from '@/utils/matchrimLocalOwner';
 import { NativeWineNote139 } from '@/components/NativeWineNote139';
 import { useNavigate } from 'react-router-dom';
 import { Capacitor } from '@capacitor/core';
-import { Bookmark, Check, Home, Loader2, ThumbsDown, ThumbsUp, Smile } from 'lucide-react';
+import { Bookmark, Check, Home, Loader2 } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
 import { buildAuthRedirectPath } from '@/utils/navigation';
@@ -121,40 +124,44 @@ export const NativeSaveChoice142 = ({ wine, onWishlist, onSaved }: { wine: Quick
   onSaved?: (place: Place) => void }) => {
   const { user } = useAuth();
   const navigate = useNavigate();
-  const [state, setState] = useState<{ phase: 'idle' | 'rating' | 'saving' | 'error' } | { phase: 'saved'; place: Place; already?: SaveResult196['already'] }>({ phase: 'idle' });
+  // 202: whoever has already rated this wine finds here what they said, and saving it wrong does not lose the number they had written.
+  const rated202 = useRatedWines157(Boolean(user) && Capacitor.isNativePlatform()), [said202, setSaid202] = useState<Opinion202 | null>(null);
+  const own202 = said202 ?? ownOpinion202(rated202, wine) ?? { state: null, score: null };
+  const [state, setState] = useState<{ phase: 'idle' | 'rating' | 'saving' | 'error'; asking?: boolean } | { phase: 'saved'; place: Place; already?: SaveResult196['already'] }>({ phase: 'idle' });
   // 144: the first choice was filled in wine red and read as already selected; the three are now equal, and the one tapped shows the wait.
   const [note192, setNote192] = useState<{ id: string; note: string | null } | 'loading' | 'error' | null>(null);
   const openNote192 = async () => { if (!user) return; setNote192('loading'); setNote192(await savedWineId192(user.id, wine, row196.current).catch(() => null) ?? 'error'); };
   const row196 = useRef<string | undefined>(undefined), new201 = useRef(wine.source === 'label' ? newId201() : undefined), here201 = useRef(true);
   useEffect(() => { here201.current = true; return () => { here201.current = false; }; }, []);
   const [busy144, setBusy144] = useState<Place | null>(null);
+  const asking202 = state.phase === 'rating' || (state.phase !== 'saved' && state.asking === true); // the question stays while it is saved, and if saving fails
   const save = async (place: Place, rating: Said202 = null) => {
     // 160: the choice (place and rating) waits for the session instead of being lost on the way to the old form.
     if (!user) { stashPendingSave160(wine, place, rating); navigate(buildAuthRedirectPath(place === 'collection' ? '/my-wines' : `/my-wines/${place}`)); return; }
-    setBusy144(place); setState({ phase: 'saving' });
+    const asking = place === 'tasted' && asking202, told = rating !== null && Capacitor.isNativePlatform() ? tellMove202(user.id) : null;
+    setBusy144(place); setState({ phase: 'saving', asking });
     const { ok, id, already } = await saveStoreWine196(user.id, wine, place, rating, row196.current, new201.current).catch((): SaveResult196 => ({ ok: false }));
     if (ok) row196.current = id;
+    void told?.(ok ? id : null); if (ok && rating !== null) setSaid202(after202(own202, rating, new Date().toISOString()));
     if (!ok && !here201.current && Capacitor.isNativePlatform() && localAccount198() === user.id) { toast.error(`No sabemos si se ha guardado «${wine.name}». Míralo en Mis vinos.`); return; }
-    setState(ok ? { phase: 'saved', place, already } : { phase: 'error' });
+    setState(ok ? { phase: 'saved', place, already } : { phase: 'error', asking });
     if (ok) onSaved?.(place);
   };
   if (state.phase === 'saved') return <div className="rounded-2xl bg-emerald-50 px-4 py-3" role="status" data-testid="save-done142">
-    <p className="flex items-center gap-2 text-sm font-semibold text-emerald-900"><Check className="h-5 w-5 shrink-0" aria-hidden="true" />{state.already ? already196(state.already) : saved[state.place]}</p>
+    <p className="flex items-center gap-2 text-sm font-semibold text-emerald-900"><Check className="h-5 w-5 shrink-0" aria-hidden="true" />{state.already ? already196(state.already) : saved[state.place]}{state.place === 'tasted' && said202?.score ? `. Tu nota es ${said202.score.value}` : ''}</p>
     <button type="button" className="min-h-11 text-sm font-semibold text-red-900 underline underline-offset-2" onClick={() => { const at = state.already?.status ?? state.place; navigate(at === 'collection' ? '/my-wines' : `/my-wines/${at}`); }}>Ver mis vinos</button>
     {/* 192: to change the answer or write something the person had to leave the sheet and find the wine again. */}
     {user && <span className="flex flex-wrap gap-x-5">
       {state.place === 'tasted' && <button type="button" className="min-h-[44px] text-sm font-semibold text-red-900 underline underline-offset-2" onClick={() => { setNote192(null); setState({ phase: 'rating' }); }} data-testid="save-rate-again192">Cambiar mi valoración</button>}
-      {(note192 === null || note192 === 'loading') && <button type="button" disabled={note192 === 'loading'} className="min-h-[44px] text-sm font-semibold text-red-900 underline underline-offset-2 disabled:opacity-60" onClick={() => void openNote192()} data-testid="save-note192">Apuntar una nota</button>}</span>}
-    {note192 === 'error' && <p className="text-xs leading-5 text-red-800">No hemos podido abrir la nota. La tienes en Mis vinos.</p>}
+      {(note192 === null || note192 === 'loading') && <button type="button" disabled={note192 === 'loading'} className="min-h-[44px] text-sm font-semibold text-red-900 underline underline-offset-2 disabled:opacity-60" onClick={() => void openNote192()} data-testid="save-note192">Escribir mis apuntes</button>}</span>}
+    {note192 === 'error' && <p className="text-xs leading-5 text-red-800">No hemos podido abrir tus apuntes. Los tienes en Mis vinos.</p>}
     {note192 && typeof note192 === 'object' && <div className="mt-2 rounded-xl bg-white"><NativeWineNote139 key={note192.id} wineId={note192.id} initial={note192.note} /></div>}
   </div>;
-  // 151: the three answers were three identical white boxes; each now carries its own colour (green, amber, grey).
-  if (state.phase === 'rating') return <div className={panel151} data-testid="save-rating142">
-    <p className="text-lg font-bold leading-6 text-white">¿Qué te pareció?</p>
-    <div className={grid156}>{([['love', ThumbsUp, 'Me encantó', 'bg-emerald-700 text-white'], ['ok', Smile, 'Correcto', 'bg-amber-100 text-amber-900'], ['not_for_me', ThumbsDown, 'No me gustó', 'bg-stone-200 text-stone-700']] as const).map(([rating, Icon, label, tone]) =>
-      <button key={rating} type="button" className="flex min-h-[5.25rem] flex-col items-center justify-center gap-1.5 rounded-xl bg-white px-1 text-xs font-semibold text-stone-950 active:bg-stone-100 [html.matchrim-accessibility-text_&]:min-h-14 [html.matchrim-accessibility-text_&]:px-2 [html.matchrim-accessibility-text_&]:py-3 [html.matchrim-accessibility-text_&]:[overflow-wrap:anywhere]" onClick={() => void save('tasted', rating)}>
-        <span className={`flex h-10 w-10 items-center justify-center rounded-full [html.matchrim-accessibility-text_&]:hidden ${tone}`}><Icon className="h-5 w-5" aria-hidden="true" /></span>{label}</button>)}</div>
-    <button type="button" className="mt-1 min-h-11 text-sm text-white/85 underline underline-offset-2" onClick={() => void save('tasted')}>Guardar sin valorar</button>
+  // 151: each answer carries its own colour. 202: four of them, and their own number, in the piece every place shares.
+  if (asking202) return <div className={panel151} data-testid="save-rating142">
+    <p className="mb-3 text-lg font-bold leading-6 text-white">¿Qué te pareció?</p>
+    <RateOwn202 own={own202} busy={state.phase === 'saving'} failed={state.phase === 'error'} dark onSay={said => void save('tasted', said)} />
+    <button type="button" className="mt-1 min-h-11 text-sm text-white/85 underline underline-offset-2" disabled={state.phase === 'saving'} onClick={() => void save('tasted')}>Guardar sin valorar</button>
   </div>;
   // 151: «el siguiente paso me pasa desapercibido: todo es del mismo color y no veo los botones» (13-nov). The three
   // choices were white boxes on a white sheet. They now sit in the one dark block of the sheet, under a title that

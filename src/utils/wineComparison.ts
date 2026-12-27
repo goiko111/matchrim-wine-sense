@@ -1,3 +1,5 @@
+import { matchrimLine202, order202, ownTitle202 } from './ownShow202';
+import type { Opinion202 } from './ownScore202';
 import { formatScanPrice, normalizeScanCurrency, singlePriceCurrency } from './scanMoney';
 
 export type WineDecisionMode = 'personal' | 'service';
@@ -11,6 +13,8 @@ export interface ComparableWine {
   region?: string | null;
   affinity?: number | null;
   personalRating?: 'love' | 'ok' | 'not_for_me' | null;
+  /** 202 (iPhone): the same with «Me gustó» and with their number, which is the figure of the wine; `affinity` is still what was calculated. */
+  personal202?: Opinion202 | null;
   confidence?: number | null;
   identityConfirmed?: boolean;
   identityReviewedByUser?: boolean;
@@ -53,6 +57,11 @@ export interface WineComparisonDecision {
 const finiteNumber = (value: number | null | undefined) => (
   typeof value === 'number' && Number.isFinite(value) ? value : null
 );
+
+/** 202: the figure of a wine and its place by affinity: theirs, if they have said something of it. */
+export const comparedScore202 = (wine: ComparableWine) => wine.personal202?.score?.value ?? finiteNumber(wine.affinity);
+const placeOf202 = (wine: ComparableWine) => { const own = wine.personal202, calculated = finiteNumber(wine.affinity); if (!own?.state) return calculated;
+  return own.state === 'ok' && !own.score ? calculated : order202(own, calculated); };
 
 const normalizedConfidence = (value: number | null | undefined) => {
   const numeric = finiteNumber(value);
@@ -105,11 +114,14 @@ const buildAssessment = (wine: ComparableWine, context: WineComparisonContext, p
   const reasons: string[] = [];
   const cautions: string[] = [];
 
-  if (wine.personalRating === 'love') reasons.push('Tu valoración: te encanta');
-  if (wine.personalRating === 'ok') reasons.push('Tu valoración: correcto');
-  if (wine.personalRating === 'not_for_me') cautions.push('Tu valoración: no es para ti');
+  const own = wine.personal202, title = ownTitle202(own ?? null), beside = matchrimLine202(own ?? null, affinity);
+  if (title) (own!.state === 'not_for_me' ? cautions : reasons).push(title);
+  else if (wine.personalRating === 'love') reasons.push('Tu valoración: te encanta');
+  else if (wine.personalRating === 'ok') reasons.push('Tu valoración: correcto');
+  else if (wine.personalRating === 'not_for_me') cautions.push('Tu valoración: no es para ti');
 
-  if (affinity !== null) reasons.push(`${Math.round(affinity)}% de afinidad registrada`);
+  if (own?.score) { if (beside) reasons.push(beside); }
+  else if (affinity !== null) reasons.push(`${Math.round(affinity)}% de afinidad registrada`);
   if (wine.identityReviewedByUser) reasons.push('Identidad revisada por ti');
   else if (confidence !== null && confidence >= 0.72) {
     reasons.push(`Identidad con ${Math.round(confidence * 100)}% de confianza`);
@@ -121,7 +133,7 @@ const buildAssessment = (wine: ComparableWine, context: WineComparisonContext, p
     reasons.push(context.serviceFormat === 'glass' ? 'Disponible por copa' : 'Disponible por botella');
   }
 
-  if (affinity === null) cautions.push('Afinidad no calculada');
+  if (affinity === null && !own?.score) cautions.push('Afinidad no calculada');
   if (!wine.identityReviewedByUser) {
     if (confidence === null) cautions.push('Confianza de identidad no disponible');
     else if (confidence < 0.72) cautions.push(`Identidad dudosa: ${Math.round(confidence * 100)}% de confianza`);
@@ -161,8 +173,9 @@ const compareByPriority = (
   priority: WineDecisionPriority,
   valueCurrency: string | null,
 ) => {
-  const leftAffinity = finiteNumber(left.wine.affinity);
-  const rightAffinity = finiteNumber(right.wine.affinity);
+  const leftAffinity = placeOf202(left.wine);
+  const rightAffinity = placeOf202(right.wine);
+  const leftScore = comparedScore202(left.wine), rightScore = comparedScore202(right.wine);
   const leftConfidence = normalizedConfidence(left.wine.confidence);
   const rightConfidence = normalizedConfidence(right.wine.confidence);
 
@@ -175,9 +188,9 @@ const compareByPriority = (
     const leftPrice = finiteNumber(left.wine.price);
     const rightPrice = finiteNumber(right.wine.price);
     const leftValue = valueCurrency && normalizeScanCurrency(left.wine.currency) === valueCurrency
-      && leftAffinity !== null && leftPrice !== null && leftPrice > 0 ? leftAffinity / leftPrice : null;
+      && leftScore !== null && leftPrice !== null && leftPrice > 0 ? leftScore / leftPrice : null;
     const rightValue = valueCurrency && normalizeScanCurrency(right.wine.currency) === valueCurrency
-      && rightAffinity !== null && rightPrice !== null && rightPrice > 0 ? rightAffinity / rightPrice : null;
+      && rightScore !== null && rightPrice !== null && rightPrice > 0 ? rightScore / rightPrice : null;
     return compareNullableDescending(leftValue, rightValue)
       || compareNullableDescending(leftAffinity, rightAffinity)
       || compareNullableDescending(leftConfidence, rightConfidence);

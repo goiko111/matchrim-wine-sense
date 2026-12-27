@@ -10,7 +10,7 @@ const read = (file: string) => fs.readFileSync(file, 'utf8');
 test('Home: «¿Te gustó?» on the last scan saves it as tasted with the rating, for a signed-in person only', () => {
   const home = read('src/components/NativeHome98.tsx');
   assert.match(home, /\{ownerId && <div[^>]*data-testid="native-home-liked143"/);
-  assert.match(home, /saveStoreWine142\(ownerId, \{ name: scanned\[0\]\.name, producer: scanned\[0\]\.winery, vintage: scanned\[0\]\.vintage \}, 'tasted', rating\)/);
+  assert.match(home, /const wine = scanned\[0\][^;]*; void saveStoreWine196\(ownerId, \{ name: wine\.name, producer: wine\.winery, vintage: wine\.vintage \}, 'tasted', state\)/);
   const save = read('src/components/NativeSaveChoice142.tsx');
   assert.match(save, /export const saveStoreWine142 = async/);
   assert.match(save, /matchrim_affinity: null, sensory_attributes: null, use_for_profile_training: false/);

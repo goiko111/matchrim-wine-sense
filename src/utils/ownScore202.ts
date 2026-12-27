@@ -1,5 +1,4 @@
 import { LIKED202, OWN_SCORE202, ratingOfScore202, readLiked202, readOwnScore202, type OwnScore202 } from '../../supabase/functions/_shared/matchrim-fit-v4';
-import { ownRow202 } from './ownRating184';
 
 // 202 (27-dec-2026): a person loved a wine, it was a 95 for them, and the app said 61. There was no step between «Correcto» and
 // «Me encantó», nowhere to write their number, and the next time it said 61 again. A wine has now four states and, if they want,
@@ -66,9 +65,6 @@ export const undone202 = (details: unknown, before: Rated202) => withOpinion202(
 export const withoutEstimate202 = (details: Record<string, unknown>): Record<string, unknown> => { const own = record(details[OWN_SCORE202]);
   return own.estimate === undefined || own.estimate === null ? details : { ...details, [OWN_SCORE202]: { ...own, estimate: null } }; };
 
-/** The person's opinion of a wine that turns up anywhere, if they have rated it: the same wine by the same rule as ownRating184. */
-export const ownOpinion202 = (rows: ReadonlyArray<Rated202 & { name?: string | null; producer?: string | null }>, wine: { name?: string | null; producer?: string | null }): Opinion202 | null => {
-  const row = ownRow202(rows, wine); return row ? opinion202(row) : null; };
 /** The figure of a wine: the person's if they have given one, or the calculated one. `matchrim` is what goes small beside theirs. */
 export const shownScore202 = (own: Opinion202 | null, calculated: number | null): { value: number | null; own: boolean; matchrim: number | null } =>
   own?.score ? { value: own.score.value, own: true, matchrim: own.score.estimate ?? calculated } : { value: calculated, own: false, matchrim: null };

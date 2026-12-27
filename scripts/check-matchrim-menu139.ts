@@ -303,7 +303,7 @@ test('141 wiring: tray before the read, one wait, silent retry, plain line, numb
   // D: the photo opens with numbers only when reliable; nothing is said about positions on iOS.
   assert.match(menu, /\.map\(photo => \(\{ \.\.\.photo, reliable: menuPhotoReliable141\(photo\.rows\.map\(row => row\.wine\.posicion\)\) \}\)\)/);
   assert.match(menu, /const photosOpen141 = !loading && !convertingPdf && photoPages141\.some\(photo => photo\.reliable\);/);
-  assert.match(menu, /\{photo\.reliable && photo\.rows\.map\(\(\{ wine, index \}, row\) => \{\s*const badge = verdicts139\[index\]\?\.kind === 'range' \? null : menuBadge141\(verdicts139\[index\]\);/);
+  assert.match(menu, /\{photo\.reliable && photo\.rows\.map\(\(\{ wine, index \}, row\) => \{\s*const badge = said202\[index\]\?\.kind === 'range' \? null : menuBadge141\(said202\[index\]\);/);
   assert.match(menu, /style=\{\{ right: `\$\{place\.right\}%`, top: `\$\{place\.top\}%`, [^\n]*\}\}\s*onClick=\{\(event\) => openWineDetail\(index, event\.currentTarget\)\}>\{badge\.text\}<\/button>/);
   assert.match(menu, /\{preview && scannedWines\.length > 0 && \(!isNative \|\| scannedWines\.some\(\(wine\) => menuPage141\(wine\) === previewPage141 && getWinePosition\(wine\)\)\) && \(/);
   assert.match(menu, /const position = menuPage141\(wine\) === previewPage141 \? getWinePosition\(wine\) : null;/);

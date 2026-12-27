@@ -5,6 +5,7 @@ import vm from 'node:vm';
 import ts from 'typescript';
 import * as jsx from 'react/jsx-runtime';
 import * as money from '../src/utils/scanMoney';
+import * as ownShow202 from '../src/utils/ownShow202';
 import * as comparison from '../src/utils/wineComparison';
 import { personalVerdictTitle159 } from '../src/utils/nativeRescanVerdict159';
 
@@ -80,7 +81,7 @@ const render = (code: string, native: boolean, input: comparison.ComparableWine[
       } };
     if (name === '@capacitor/core') return { Capacitor: { isNativePlatform: () => native } };
     if (name === '@/utils/scanMoney') return money;
-    if (name === '@/utils/wineComparison') return comparison;
+    if (name === '@/utils/wineComparison') return comparison; if (name === '@/utils/ownShow202') return ownShow202;
     if (name === '@/utils/nativeRescanVerdict159') return { personalVerdictTitle159 };
     if (name.startsWith('@/components/') || name === 'lucide-react') return components;
     throw Error('Unexpected import: ' + name);
