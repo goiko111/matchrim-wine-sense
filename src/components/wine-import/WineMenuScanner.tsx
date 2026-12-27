@@ -69,7 +69,7 @@ import { labelInsertErrorResult } from '@/utils/labelScanSave';
 import { confirmsMenuAction, menuCardIdentity, menuIntentChanges, type SavedMenuCard } from '@/utils/menuWineActions';
 import { presentMenuAffinity } from '@/utils/menuAffinityPresentation';
 import { wineComparisonPrice, wineComparisonPriceFormat, type WineServiceFormat } from '@/utils/wineComparison';
-import { findWinerimWineForLabel } from '@/services/winerimApi';
+import { findWinerimWineForLabel, type WinerimWine } from '@/services/winerimApi';
 import { WinerimOriginalSheet } from '@/components/WinerimOriginalSheet';
 import { WinerimSheetLookup } from '@/components/WinerimSheetLookup';
 import { WinerimCandidatePicker95 } from '@/components/WinerimCandidatePicker95';
@@ -114,7 +114,7 @@ import { MENU_BADGE_HEIGHT143, MENU_BADGE_WIDTH143, matchMenuPositions143, menuB
 import { readPageLines143, type PageLines143 } from '@/utils/nativeOcrLines143';
 import { devicePrices197, lacksPrice197, rowPrices197, withDevicePrice197 } from '@/utils/devicePrices197';
 import { menuName197 } from '@/utils/menuName197';
-import { changed202, createSheetQueue202, giveSheets202, movedIndex202, placeRows202, readSoFar202, rowKey202, steadyOrder202, tagRows202, wantsSheet202, type LiveWine202 } from '@/utils/menuLive202';
+import { changed202, createSheetQueue202, giveSheets202, knownSheets202, movedIndex202, placeRows202, readSoFar202, rowKey202, rowPage202, rowRead202, sheetQuery202, steadyOrder202, tagRows202, unasked202, wantsSheet202, type LiveWine202 } from '@/utils/menuLive202';
 import { SteadyList202 } from '@/components/wine-import/SteadyList202';
 import { choiceKey197, choiceOf197, withChoice197, withoutChoice197 } from '@/utils/menuChoice197';
 import { takeMenuPhoto144 } from '@/utils/scanKind144';
@@ -388,7 +388,7 @@ const WineMenuScannerSession = ({
   // 202: a photo's wines are shown as each part of it is read, and Winerim's sheets come after the list is on screen.
   // What the person changed of a row while the rest arrives, the photo being read, and the lookups of this list.
   const touched202 = useRef(new Map<number, Partial<ScannedWine>>()), livePage202 = useRef(0);
-  const sheets202 = useRef<ReturnType<typeof createSheetQueue202> | null>(null), asked202 = useRef(new Set<number>());
+  const sheets202 = useRef<ReturnType<typeof createSheetQueue202> | null>(null), asked202 = useRef(new Set<ScannedWine>()), known202 = useRef(new Map<string, WinerimWine>());
   const live202 = isNative && loading && scannedWines.length > 0 && !isMatchrimFixtureQaEnabled;
   // The finger on the list: while it is there, and a moment after, nothing changes place.
   const finger202 = useRef({ down: false, until: 0, used: false }), order202 = useRef<{ keys: string[]; by: string }>({ keys: [], by: '' }), [, settle202] = useState(0);
@@ -578,7 +578,7 @@ const WineMenuScannerSession = ({
     estimateAbort139.current?.abort();
     estimateAbort139.current = null;
     estimateRequested139.current.clear();
-    sheets202.current?.stop(); sheets202.current = null; asked202.current.clear(); touched202.current.clear();
+    sheets202.current?.stop(); sheets202.current = null; asked202.current.clear(); known202.current.clear(); touched202.current.clear();
     setEstimates139(new Map());
     setPicked139(new Map());
     setRejected178(new Set());
@@ -701,7 +701,7 @@ const WineMenuScannerSession = ({
     const kept = menu.wines as unknown as ScannedWine[]; readAt198.current = saved ? null : menu.at;
     resetEstimates139(); setOpened163(saved ? menu : null); setKept198(null); setChanged198(false); setFailed198(false);
     // 202: a sheet still to be looked for when the list was left is looked for now.
-    setScannedWines(tagRows202(kept.map(withoutChoice197), 0).map((wine, line) => (wine as LiveWine202).pendiente202 ? wine : withoutChoice197(kept[line]))); setHasProfile(true);
+    setScannedWines(tagRows202(kept.map(withoutChoice197), -1).map((wine, line) => (wine as LiveWine202).pendiente202 ? wine : withoutChoice197(kept[line]))); setHasProfile(true);
     // 197: what the person said about a line comes back with it and is not looked up again.
     const said = kept.flatMap(wine => { const choice = choiceOf197(wine); return choice ? [{ key: menuLineKey139(wine), choice }] : []; });
     const chosen = said.flatMap(({ key, choice }): [string, StoreEstimate138][] => 'none' in choice ? [] : [[key, choice.estimate]]);
@@ -750,12 +750,13 @@ const WineMenuScannerSession = ({
     return picked139.has(key) || rejected178.has(key) || hand197.has(key) || savedCardsRef.current.has(index) || pendingIdentitiesRef.current.has(index) || unconfirmedRef.current.has(index) || identityHoldsRef.current.has(index); } };
   useEffect(() => {
     if (!isNative || isMatchrimFixtureQaEnabled) return;
-    const next = (scannedWines as LiveWine202[]).flatMap(wine => { const key = rowKey202(wine); return wine.pendiente202 && key !== null && !asked202.current.has(key) ? [{ key, wine }] : []; });
+    const next = unasked202(scannedWines as LiveWine202[], asked202.current);
     if (!next.length) return;
-    next.forEach(({ key }) => asked202.current.add(key));
+    next.forEach(({ read }) => asked202.current.add(read));
     sheets202.current ??= createSheetQueue202({
-      lookup: (wine, signal) => findWinerimWineForLabel({ name: wine.nombre, producer: wine.productor, vintage: wine.anada, region: wine.region, country: wine.pais, inferredFields: wine.campos_inferidos }, { signal }).then(found => found?.wine ?? null),
-      wanted: key => wines141.current.some(wine => rowKey202(wine) === key),
+      lookup: (wine, signal) => findWinerimWineForLabel({ name: wine.nombre, producer: wine.productor, vintage: wine.anada, region: wine.region, country: wine.pais, inferredFields: wine.campos_inferidos }, { signal })
+        .then(found => { if (found && !signal.aborted) known202.current.set(sheetQuery202(wine), found.wine); return found?.wine ?? null; }),
+      wanted: (_, wine) => wines141.current.some(row => rowRead202(row) === rowRead202(wine)),
       give: found => setScannedWines(current => giveSheets202(current, found, giving202.current.profile, (wine, index) => giving202.current.keeps(wine, index))),
     });
     sheets202.current.add(next);
@@ -1430,9 +1431,10 @@ const WineMenuScannerSession = ({
         const tagged141 = (append ? settled202.map(wine => ({ ...wine, pagina141: page141 })) : settled202) as ScannedWine[];
         // 202: what the person had changed on a row while the rest was read stays on that row. Asking again by hand gives it up, as it says.
         if (forget202) { edited141.current.delete(page141);
-          wines141.current.forEach(wine => { const key = rowKey202(wine); if (key !== null && menuPage141(wine) === page141) touched202.current.delete(key); }); }
+          wines141.current.forEach(wine => { const key = rowKey202(wine); if (key !== null && rowPage202(wine) === page141) touched202.current.delete(key); }); }
         if (isNative) { const rows = tagRows202(tagged141, page141);
-          setScannedWines(current => placeRows202(current, rows, { page: page141, append, touched: touched202.current, merge: MERGE202 })); }
+          setScannedWines(current => { const placed = placeRows202(current, rows, { page: page141, append, touched: touched202.current, merge: MERGE202 });
+            return giveSheets202(placed, knownSheets202(placed, known202.current), profile, (wine, index) => giving202.current.keeps(wine, index)); }); }
         else setScannedWines(normalizedWines);
         setHasProfile(Boolean(profile));
         onScanComplete?.(normalizedWines.length);
@@ -1488,7 +1490,7 @@ const WineMenuScannerSession = ({
         const missing = parts202.filter(part => !part.response).map(part => part.tile);
         if (shown202) {
           partials141.current[page141] = missing.length ? { file, ownerId: user?.id ?? null, successful: parts202.flatMap(({ tile, response }) => response ? [{ tile, response }] : []), failed: missing } : null;
-          setScannedWines(current => current.map(wine => menuPage141(wine) === page141 && rowKey202(wine) !== null && wantsSheet202(wine) ? { ...wine, pendiente202: true as const } : wine));
+          setScannedWines(current => current.map(wine => rowPage202(wine) === page141 && wantsSheet202(wine) ? { ...wine, pendiente202: true as const } : wine));
           setHasProfile(profile202);
         }
       }
@@ -1542,6 +1544,12 @@ const WineMenuScannerSession = ({
   };
   const readPages141 = async (files: File[], generation: number, append: boolean) => {
     const before = append ? wines141.current.length : 0, unread: File[] = []; let blurred = 0;
+    // 202: stopped with wines on screen, they stay: the photos that were not read are said, and kept with the list.
+    const waiting = append && files !== unread198 ? unread198 : [];
+    const leftUnread202 = (rest: File[]) => { const left = [...waiting, ...unread, ...rest];
+      if (!wines141.current.length || !detectionNoticeRef.current.active || detectionNoticeRef.current.generation !== generation) return;
+      setUnread198(left); setBlurred198(count => count + blurred);
+      if (!isMatchrimFixtureQaEnabled) void (left.length ? keepFiles198('menu-unread', owner198.current, left) : dropFiles198('menu-unread', owner198.current)); };
     driving141.current = true;
     try {
       for (let index = 0; index < files.length; index += 1) {
@@ -1550,13 +1558,13 @@ const WineMenuScannerSession = ({
         setReading141({ index, total: files.length, finishing: false });
         await untilRead198(generation, () => { run141.current = { page, replacePage: false, quiet: true }; return processFile(files[index], 'image', generation, 'full', later); });
         pageCount141.current = page + 1;
-        if (stopped141(generation)) return;
+        if (stopped141(generation)) { leftUnread202(files.slice(partials141.current[page] || wines141.current.some(wine => rowPage202(wine) === page) ? index + 1 : index)); return; }
         if (outcome198.current === 'failed') unread.push(files[index]); else if (outcome198.current === 'blurred') blurred += 1;
         if (shouldAutoRetry141({ pending: partials141.current[page]?.failed.length ?? 0, retried: false, cancelled: false })) {
           setReading141({ index, total: files.length, finishing: true });
           run141.current = { page, replacePage: true, quiet: true };
           await processFile(files[index], 'image', generation, 'failed-regions', true);
-          if (stopped141(generation)) return;
+          if (stopped141(generation)) { leftUnread202(files.slice(index + 1)); return; }
         }
       }
       // The last photo's rows reach the screen on the next paint: count after it.
@@ -3440,7 +3448,7 @@ const WineMenuScannerSession = ({
                   if (!verdict || !menuVerdictCertain140(verdict) || isLiteralWineStyle95(selectedPinWine)) return null;
                   const saveKey = `wishlist-${selectedPinWine.nombre}-${selectedPinIndex}`, saved = savedWineKeys.has(saveKey);
                   // 202: the rows of the photo being read can still change place: they are saved when it is complete.
-                  const unsettled = live202 && menuPage141(selectedPinWine) === livePage202.current;
+                  const unsettled = live202 && rowPage202(selectedPinWine) === livePage202.current;
                   const winerim = verdict.kind === 'verified' ? null : { nombre: storeOptionName139(verdict.estimate), productor: verdict.estimate.row.winery };
                   return <div className="my-3 min-w-0" data-testid="native-menu-save140">
                     <Button type="button" variant="outline" className="h-auto min-h-[44px] w-full min-w-0 gap-2 whitespace-normal px-[12px] py-[10px]"

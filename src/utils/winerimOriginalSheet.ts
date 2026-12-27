@@ -219,16 +219,28 @@ const readLibraryId202 = async (signal: AbortSignal, fetcher: typeof fetch): Pro
 // per wine for an answer that is always the same. It is asked once and kept in memory, shared by the lookups that
 // start together. It belongs to no lookup in particular (one that is cancelled does not cancel it for the others); a
 // failure is not kept, and it is forgotten when a search made with it fails. A fetcher given by the caller asks anew.
-let library202: { fetcher: typeof fetch; id: Promise<string | null> } | null = null;
-const libraryId202 = (fetcher: typeof fetch): Promise<string | null> => {
-  if (library202?.fetcher === fetcher) return library202.id;
+// Only a good answer is shared: when that request fails, or is not back in a second and a half, each lookup asks for
+// itself as it always did, and the first good answer of the two serves. One bad request left most of a list without sheets.
+type Library202 = { fetcher: typeof fetch; at: number; uuid: string | null; id: Promise<string | null> };
+const PATIENCE202 = 1500;
+let library202: Library202 | null = null;
+const askLibrary202 = (fetcher: typeof fetch): Library202 => {
   const controller = new AbortController(), timer = setTimeout(() => controller.abort(), 12000);
-  const kept: { fetcher: typeof fetch; id: Promise<string | null> } = { fetcher, id: Promise.resolve(null) };
-  const forget = () => { if (library202 === kept) library202 = null; };
-  kept.id = readLibraryId202(controller.signal, fetcher).finally(() => clearTimeout(timer))
-    .then(id => { if (!id) forget(); return id; }, error => { forget(); throw error; });
-  library202 = kept;
-  return kept.id;
+  const asking: Library202 = { fetcher, at: performance.now(), uuid: null, id: Promise.resolve(null) };
+  asking.id = readLibraryId202(controller.signal, fetcher).catch(() => null)
+    .then(id => { clearTimeout(timer); asking.uuid = id; if (!id && library202 === asking) library202 = null; return id; });
+  return asking;
+};
+const libraryId202 = async (signal: AbortSignal, fetcher: typeof fetch): Promise<string | null> => {
+  const shared = library202?.fetcher === fetcher ? library202 : library202 = askLibrary202(fetcher);
+  if (shared.uuid) return shared.uuid;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const late = new Promise<null>(resolve => { timer = setTimeout(() => resolve(null), Math.max(0, shared.at + PATIENCE202 - performance.now())); });
+  const first = await Promise.race([shared.id, late]); clearTimeout(timer);
+  if (first || signal.aborted) return first;
+  const own = readLibraryId202(signal, fetcher).catch(() => null)
+    .then(id => { if (id) library202 = { fetcher, at: performance.now(), uuid: id, id: Promise.resolve(id) }; return id; });
+  return new Promise(resolve => { let left = 2; [shared.id, own].forEach(answer => void answer.then(id => { left -= 1; if (id || !left) resolve(id); })); });
 };
 
 // Observed in the public Library client (chunk-RBZVLNIE.js / chunk-KCMF6UK6.js),
@@ -244,12 +256,12 @@ export const lookupWinerimOriginalSheet = async (
   signal?.addEventListener('abort', abort, { once: true });
   const timeout = setTimeout(abort, 12000);
   const read = (path: string) => readLibrary202(path, controller.signal, fetcher);
-  let asked: Promise<string | null> | null = null;
+  let asked: string | null = null;
   try {
-    const kept = fetcher === globalThis.fetch ? libraryId202(fetcher) : null;
-    const uuid = await (kept ? bounded202(controller.signal)(kept) : readLibraryId202(controller.signal, fetcher));
+    const kept = fetcher === globalThis.fetch;
+    const uuid = await (kept ? bounded202(controller.signal)(libraryId202(controller.signal, fetcher)) : readLibraryId202(controller.signal, fetcher));
     if (!uuid) return { status: 'unavailable' };
-    asked = kept;
+    asked = kept ? uuid : null;
     const root = `restaurant/${uuid}/wines`;
     const query = input.vintage ? input.name.trim().replace(new RegExp(`\\s+\\(?${input.vintage}\\)?$`), '').trim() : input.name.trim();
     const page = record(await read(`${root}?${new URLSearchParams({ page: '1', text: query })}`));
@@ -281,7 +293,7 @@ export const lookupWinerimOriginalSheet = async (
       : { status: 'unavailable' };
   } catch {
     if (signal?.aborted) throw new DOMException('Aborted', 'AbortError');
-    if (asked && library202?.id === asked) library202 = null;
+    if (asked && library202?.uuid === asked) library202 = null;
     return { status: 'unavailable' };
   } finally {
     clearTimeout(timeout);

@@ -9,7 +9,7 @@ import { lookupWinerimOriginalSheet, catalogWineFromVerifiedSheet } from '../src
 import { resolveMenuTileResults, type MenuScanTile, type MenuScanWine, type MenuTileResult } from '../src/utils/wineMenuScan';
 import { planNativeMenuInitialRead96 } from '../src/utils/wineMenuExecution93';
 import { applyMenuWineEvidence, updateMenuWineEvidence } from '../src/utils/scanWineEvidence';
-import { changed202, createSheetQueue202, giveSheets202, movedIndex202, placeRows202, readSoFar202, ROW202, rowKey202, steadyOrder202, tagRows202, wantsSheet202, type LiveWine202 } from '../src/utils/menuLive202';
+import { changed202, createSheetQueue202, giveSheets202, knownSheets202, movedIndex202, placeRows202, readSoFar202, ROW202, rowKey202, rowPage202, rowRead202, sheetQuery202, steadyOrder202, tagRows202, unasked202, wantsSheet202, type LiveWine202 } from '../src/utils/menuLive202';
 
 let done = 0; const ok = async (what: string, test: () => void | Promise<void>) => { await test(); done += 1; console.log(`  ok ${what}`); };
 let seed = 202; const random = () => { seed = (seed * 1103515245 + 12345) % 2147483648; return seed / 2147483648; };
@@ -52,13 +52,13 @@ await ok('the Library says who it is once, also to the lookups that start togeth
 });
 await ok('a failure is not kept, and a search that fails with it makes it be asked again', async () => {
   let down = true; const two = net({ who: () => down ? new Response('no', { status: 503 }) : Response.json({ restaurant: UUID }) }); globalThis.fetch = two.fetcher;
-  assert.deepEqual((await Promise.all([ask(shelf[0]), ask(shelf[1])])).map(found => found.status), ['unavailable', 'unavailable']); assert.equal(two.who(), 1);
-  down = false; assert.equal((await ask(shelf[0])).status, 'verified'); assert.equal(two.who(), 2);
+  assert.deepEqual((await Promise.all([ask(shelf[0]), ask(shelf[1])])).map(found => found.status), ['unavailable', 'unavailable']); assert.equal(two.who(), 3, 'the shared one and one of each');
+  down = false; assert.equal((await ask(shelf[0])).status, 'verified'); assert.equal(two.who(), 4);
   let wrong = false; const three = net({ search: () => wrong ? new Response('gone', { status: 404 }) : null, who: () => Response.json({ restaurant: UUID }) }); globalThis.fetch = three.fetcher;
   assert.equal((await ask(shelf[0])).status, 'verified'); wrong = true; assert.equal((await ask(shelf[1])).status, 'unavailable'); wrong = false;
   assert.equal((await ask(shelf[1])).status, 'verified'); assert.equal(three.who(), 2);
   const bad = net({ who: () => Response.json({ restaurant: 'no es un identificador' }) }); globalThis.fetch = bad.fetcher;
-  await ask(shelf[0]); await ask(shelf[0]); assert.equal(bad.who(), 2);
+  await ask(shelf[0]); await ask(shelf[0]); assert.equal(bad.who(), 4);
 });
 await ok('a lookup that is cancelled does not cancel it for the others; a fetcher of the caller asks anew', async () => {
   let open = () => {}; const gate = new Promise<void>(resolve => { open = resolve; });
@@ -66,6 +66,19 @@ await ok('a lookup that is cancelled does not cancel it for the others; a fetche
   const stop = new AbortController(), first = ask(shelf[0], stop.signal).then(() => 'fin', error => error.name), second = ask(shelf[1]);
   await wait(10); stop.abort(); assert.equal(await first, 'AbortError'); open(); assert.equal((await second).status, 'verified'); assert.equal(four.who(), 1);
   const own = net(); await ask(shelf[0], undefined, own.fetcher); await ask(shelf[1], undefined, own.fetcher); assert.equal(own.who(), 2); assert.equal(four.who(), 1);
+});
+await ok('one bad answer about who the Library is, or one that never comes, leaves no wine without its sheet', async () => {
+  const hung = (init?: RequestInit) => new Promise<Response>((_, no) => init?.signal?.addEventListener('abort', () => no(new DOMException('Aborted', 'AbortError'))));
+  for (const what of ['503', 'cuelga'] as const) { let first = true;
+    const line = net({ who: () => Response.json({ restaurant: UUID }) }), fetcher = (async (input: string, init?: RequestInit) => { if (first && String(input).includes('whoami')) { first = false; line.seen.push('who'); return what === '503' ? new Response('no', { status: 503 }) : hung(init); } return line.fetcher(input, init); }) as unknown as typeof fetch;
+    globalThis.fetch = fetcher; const waiting = [...shelf, ...shelf], found: string[] = [], began = performance.now();
+    // As the list asks: six at once, each with five seconds.
+    await Promise.all(Array.from({ length: 6 }, async () => { for (let wine = waiting.shift(); wine; wine = waiting.shift()) { const stop = new AbortController(), timer = setTimeout(() => stop.abort(), 5000); found.push(await ask(wine, stop.signal).then(result => result.status, error => error.name)); clearTimeout(timer); } }));
+    assert.deepEqual(found, Array(24).fill('verified'), what); assert.ok(line.who() <= 7, `${line.who()} veces`); assert.ok(performance.now() - began < 3000); }
+  // Whoever tries again while the first request still hangs does not hang on to it.
+  let first = true; const slow = net(), again = (async (input: string, init?: RequestInit) => first && String(input).includes('whoami') ? (first = false, hung(init)) : slow.fetcher(input, init)) as unknown as typeof fetch; globalThis.fetch = again;
+  const stop = new AbortController(), given = ask(shelf[0], stop.signal).then(() => 'fin', error => error.name); await wait(20); stop.abort(); assert.equal(await given, 'AbortError'); await wait(1600);
+  const began = performance.now(); assert.equal((await ask(shelf[1])).status, 'verified'); assert.ok(performance.now() - began < 1000);
 });
 globalThis.fetch = real;
 
@@ -128,6 +141,16 @@ await ok('the pages before it are not touched, and a wine already in the list is
   assert.deepEqual(placeRows202(rows, [], { page: 1, append: true, touched: none, merge: MERGE }), first);
 });
 
+await ok('a page added to a saved list adds its wines: the saved ones stay, with more or fewer new ones, also if a part is asked again', () => {
+  for (const [old, fresh] of [[12, 5], [5, 12], [1, 1]]) for (const waiting of [false, true]) {
+    // As a saved list is opened: without page nor key, or with the mark of its sheet still to be looked for.
+    const kept = plain(listOf(old).map((wine, i) => ({ ...wine, nombre: `Guardado ${i}` }))) as MenuScanWine[], saved: LiveWine202[] = waiting ? tagRows202(kept, -1).map((wine, i) => i % 2 ? { ...wine, pendiente202: true as const } : kept[i]) : kept;
+    const page = (wines: MenuScanWine[]) => tagRows202(wines, 0).map(wine => ({ ...wine, pagina141: 0 })), news = listOf(fresh).map((wine, i) => ({ ...wine, nombre: `Nuevo ${i}` })), put = (rows: LiveWine202[], wines: MenuScanWine[]) => placeRows202(rows, page(wines), { page: 0, append: true, touched: none, merge: MERGE });
+    let rows = put(saved, news.slice(0, Math.ceil(fresh / 2))); rows = put(rows, news); assert.equal(rows.length, old + fresh); saved.forEach((wine, at) => assert.equal(rows[at], wine));
+    rows = put(rows, news); assert.deepEqual(rows.map(wine => wine.nombre), [...kept, ...news].map(wine => wine.nombre)); assert.deepEqual(put(rows, []), saved); }
+  const scanner = readFileSync(new URL('../src/components/wine-import/WineMenuScanner.tsx', import.meta.url), 'utf8'); assert.match(scanner, /setScannedWines\(tagRows202\(kept\.map\(withoutChoice197\), -1\)/);
+});
+
 // Winerim's sheets, afterwards
 const profile = { potente: 4, acidez: 3, dulce: 1, tanico: 3, afrutado: 4 } as never;
 const printed = (wine: (typeof shelf)[number]): MenuScanWine => ({ nombre: wine.name, productor: wine.winery, anada: 2019, region: 'Rioja', pais: 'España', precio: 20, moneda: 'EUR', tipo: 'tinto', descripcion: null, uvas: [], confidence: 0.92, texto_fuente: `${wine.name} ${wine.winery} 2019`, dudas: [], campos_inferidos: [], atributos: null });
@@ -151,6 +174,23 @@ await ok('a late sheet does not undo a correction, a price, a choice, something 
   const another = shown(); assert.deepEqual(giveSheets202(another, found, profile, never), another);
   const turned = [...rows].reverse(); giveSheets202(turned, found, profile, never).forEach(wine => assert.equal(wine.canonicalId, String(shelf.find(item => item.name === wine.nombre)!.id)));
 });
+await ok('a photo whose part is asked again keeps its sheets, asks for the ones it does not have, and an old answer does not settle a new line', async () => {
+  // The same steps as the screen: the rows still to be asked for go to the queue; a new reading takes the sheets already found.
+  for (const moment of ['con las fichas puestas', 'a medias', 'sin ninguna']) {
+    const asked = new Set<MenuScanWine>(), known = new Map(), searched: string[] = []; let rows: LiveWine202[] = [];
+    const queue = createSheetQueue202({ every: 5, wanted: (_, wine) => rows.some(row => rowRead202(row) === rowRead202(wine)),
+      lookup: async wine => { searched.push(wine.nombre); await wait(10); const sheet = sheets.get(wine.nombre) ?? null; if (sheet) known.set(sheetQuery202(wine), sheet); return sheet as never; },
+      give: found => { rows = giveSheets202(rows, found, profile, never); ask202(); } });
+    const ask202 = () => { const next = unasked202(rows, asked); next.forEach(({ read: line }) => asked.add(line)); if (next.length) queue.add(next); };
+    const place = (wines: MenuScanWine[]) => { const placed = placeRows202(rows, tagRows202(wines.map(wine => ({ ...applyMenuWineEvidence(wine, profile, null), pendiente202: true as const })), 0), { page: 0, append: true, touched: none, merge: MERGE }); rows = giveSheets202(placed, knownSheets202(placed, known), profile, never); ask202(); };
+    // The first reading has the year of the third wine wrong; the second one, asked again, has it right.
+    const right = shelf.map(printed), wrong = right.map((wine, at) => at === 2 ? { ...wine, anada: 2011 } : wine);
+    place(wrong); const keys = rows.map(rowKey202); await wait(moment === 'a medias' ? 14 : moment === 'sin ninguna' ? 0 : 120);
+    if (moment === 'con las fichas puestas') { assert.equal(rows.filter(wine => wine.canonicalId).length, 11); searched.length = 0; }
+    place(right); assert.deepEqual(rows.map(rowKey202), keys); if (moment === 'con las fichas puestas') assert.equal(rows.filter(wine => wine.canonicalId).length, 11, 'none goes away while the new one is looked for');
+    await wait(160); assert.deepEqual(plain(rows), plain(right.map(wine => applyMenuWineEvidence(wine, profile, sheets.get(wine.nombre)))), moment);
+    if (moment === 'con las fichas puestas') assert.deepEqual(searched, [shelf[2].name]); queue.stop(); }
+});
 await ok('six lookups at once at most, their answers in lots, and none after leaving the list', async () => {
   const rows = tagRows202(listOf(40), 0); let now = 0, most = 0, asked = 0; const lots: number[] = [], items = rows.map(wine => ({ key: rowKey202(wine)!, wine }));
   const lookup = async () => { asked += 1; now += 1; most = Math.max(most, now); await wait(4); now -= 1; if (asked % 7 === 0) throw new Error('sin red'); return null; };
@@ -164,6 +204,11 @@ await ok('while it is read what is on screen keeps its place and the new goes la
 });
 await ok('the key of a row is neither saved nor compared', () => {
   const [row] = tagRows202([printed(shelf[0])], 3); assert.ok(!JSON.stringify(row).includes('202')); assert.equal((row as LiveWine202)[ROW202]?.page, 3); assert.equal(rowKey202(updateMenuWineEvidence(row, { precio: 1 })), rowKey202(row)); assert.deepEqual(changed202(row, { ...row }), {});
+});
+await ok('stopping with wines on screen says which photos were not read; the rows of a photo are the ones it gave', () => {
+  const scanner = readFileSync(new URL('../src/components/wine-import/WineMenuScanner.tsx', import.meta.url), 'utf8'), reading = scanner.slice(scanner.indexOf('const readPages141'), scanner.indexOf('const retryMissing141'));
+  assert.equal(reading.match(/if \(stopped141\(generation\)\) \{ leftUnread202\(files\.slice\(/g)?.length, 2); assert.match(reading, /if \(!wines141\.current\.length \|\|/); assert.match(reading, /setUnread198\(left\)/);
+  assert.equal(rowPage202(tagRows202([printed(shelf[0])], 3)[0]), 3); assert.equal(rowPage202(printed(shelf[0])), null);
 });
 await ok('restaurant: four notes at once, and the web keeps looking up before showing', () => {
   const restaurant = readFileSync(new URL('../src/pages/Restaurant.tsx', import.meta.url), 'utf8'); assert.match(restaurant, /const queue = \[\.\.\.rows\];\s+await Promise\.all\(Array\.from\(\{ length: 4 \}/);

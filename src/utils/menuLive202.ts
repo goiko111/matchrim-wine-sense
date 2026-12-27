@@ -19,6 +19,9 @@ export const ROW202: unique symbol = Symbol('row202');
 export type LiveWine202 = MenuScanWine & { [ROW202]?: RowId202; pagina141?: number; pendiente202?: true };
 let last202 = 0;
 export const rowKey202 = (wine: MenuScanWine): number | null => (wine as LiveWine202)[ROW202]?.key ?? null;
+/** The photo that put the row in the list. A row of a saved list was put by none: «Añadir otra página» starts again from photo 0. */
+export const rowPage202 = (wine: MenuScanWine): number | null => (wine as LiveWine202)[ROW202]?.page ?? null;
+export const rowRead202 = (wine: MenuScanWine) => (wine as LiveWine202)[ROW202]?.read;
 export const tagRows202 = (wines: readonly MenuScanWine[], page: number): LiveWine202[] => wines.map((wine, line) => ({ ...wine, [ROW202]: { key: ++last202, page, line, read: wine } }));
 
 /** What is already known of a photo. The narrow right-hand part gives cut names on its own: it waits for the whole page. */
@@ -39,7 +42,6 @@ const withTouched = (wine: LiveWine202, touched: Partial<MenuScanWine> | undefin
   Object.keys(touched).forEach(field => { if (next[field] === undefined) delete next[field]; });
   return next as unknown as LiveWine202;
 };
-const page202 = (wine: LiveWine202) => wine.pagina141 ?? 0;
 const line202 = (wine: MenuScanWine) => `${menuLineKey139(wine)}|${wine.precio ?? ''}`;
 
 /** The rows of a photo change for a newer reading of it. Untouched, they are exactly the new ones; each keeps the key of
@@ -47,7 +49,7 @@ const line202 = (wine: MenuScanWine) => `${menuLineKey139(wine)}|${wine.precio ?
 export const placeRows202 = (current: readonly LiveWine202[], rows: readonly LiveWine202[], options: {
   page: number; append: boolean; touched: ReadonlyMap<number, Partial<MenuScanWine>>; merge: MenuMergeOptions95;
 }): LiveWine202[] => {
-  const mine = current.filter(wine => page202(wine) === options.page && wine[ROW202]), taken = new Map<number, LiveWine202>(), found = new Set<number>();
+  const mine = current.filter(wine => rowPage202(wine) === options.page), taken = new Map<number, LiveWine202>(), found = new Set<number>();
   const give = (test: (row: LiveWine202, old: LiveWine202) => boolean) => mine.forEach(old => {
     const id = old[ROW202]!; if (found.has(id.key)) return;
     const at = rows.map((row, index) => !taken.has(index) && test(row, { ...id.read }) ? index : -1).filter(index => index >= 0);
@@ -62,7 +64,7 @@ export const placeRows202 = (current: readonly LiveWine202[], rows: readonly Liv
   mine.forEach((old, at) => { const { key } = old[ROW202]!; if (found.has(key) || !options.touched.has(key)) return;
     const before = mine.slice(0, at).reverse().map(row => next.findIndex(item => rowKey202(item) === rowKey202(row))).find(index => index >= 0) ?? -1;
     next.splice(before + 1, 0, old); });
-  return options.append ? mergeMenuPages139<LiveWine202>(current.filter(wine => page202(wine) !== options.page), next) : next;
+  return options.append ? mergeMenuPages139<LiveWine202>(current.filter(wine => rowPage202(wine) !== options.page), next) : next;
 };
 /** Where the row that was at `index` is now; null when it is no longer there. A row without a key keeps its place. */
 export const movedIndex202 = (before: readonly (number | null)[], after: readonly (number | null)[], index: number | null): number | null => {
@@ -77,14 +79,21 @@ export const steadyOrder202 = <Row,>(rows: readonly Row[], keyOf: (row: Row) => 
 
 /** The lines whose sheet is looked for: the same ones as when the list waited for them. */
 export const wantsSheet202 = (wine: MenuScanWine) => !isLiteralWineStyle95(wine) && canResolveMenuCatalogIdentity(wine);
+/** The rows whose sheet has not been asked for. It is noted by reading: a row that is read again is asked for again. */
+export const unasked202 = (rows: readonly LiveWine202[], asked: ReadonlySet<MenuScanWine>) => rows.flatMap(wine => {
+  const key = rowKey202(wine), read = rowRead202(wine); return wine.pendiente202 && key !== null && read && !asked.has(read) ? [{ key, wine, read }] : []; });
 export type FoundSheet202 = { key: number; wine: LiveWine202; sheet: WinerimWine | null };
+/** What a sheet is looked for with, and the sheets already found for these rows: a part of the photo that is asked again does not lose them. */
+export const sheetQuery202 = (wine: MenuScanWine) => JSON.stringify([wine.nombre, wine.productor, wine.anada, wine.region, wine.pais, wine.campos_inferidos]);
+export const knownSheets202 = (rows: readonly LiveWine202[], known: ReadonlyMap<string, WinerimWine>): FoundSheet202[] => rows.flatMap(wine => {
+  const key = rowKey202(wine), sheet = wine.pendiente202 ? known.get(sheetQuery202(wine)) : undefined; return key !== null && sheet ? [{ key, wine, sheet }] : []; });
 /** A late sheet gives its row the sheet and the note, nothing else. Not if the row is no longer that wine, already has a
- *  sheet, or `keeps` says the person chose or saved something there. */
+ *  sheet, or `keeps` says the person chose or saved something there. A row read again since then waits for its own answer. */
 export const giveSheets202 = (current: readonly LiveWine202[], found: readonly FoundSheet202[], profile: MatchrimProfileLike | null,
   keeps: (wine: LiveWine202, index: number) => boolean): LiveWine202[] => {
   const byKey = new Map(found.map(item => [item.key, item]));
   return current.map((wine, index) => {
-    const item = byKey.get(rowKey202(wine) ?? -1); if (!item || !wine.pendiente202) return wine;
+    const item = byKey.get(rowKey202(wine) ?? -1); if (!item || !wine.pendiente202 || rowRead202(item.wine) !== rowRead202(wine)) return wine;
     const { pendiente202: _asked, ...settled } = wine, row = settled as LiveWine202;
     if (!item.sheet || wine.canonicalId || wine.originalSheet || menuCardIdentity(wine) !== menuCardIdentity(item.wine) || keeps(wine, index)) return row;
     return applyMenuWineEvidence(row, profile, item.sheet) as LiveWine202;
@@ -92,13 +101,13 @@ export const giveSheets202 = (current: readonly LiveWine202[], found: readonly F
 };
 /** At most six lookups at once for the whole list, their answers given to the list in lots. */
 export const createSheetQueue202 = (options: { lookup: (wine: LiveWine202, signal: AbortSignal) => Promise<WinerimWine | null>;
-  wanted: (key: number) => boolean; give: (found: FoundSheet202[]) => void; atOnce?: number; every?: number }) => {
+  wanted: (key: number, wine: LiveWine202) => boolean; give: (found: FoundSheet202[]) => void; atOnce?: number; every?: number }) => {
   const controller = new AbortController(), waiting: { key: number; wine: LiveWine202 }[] = [], ready: FoundSheet202[] = [];
   let running = 0, timer: ReturnType<typeof setTimeout> | null = null;
   const flush = () => { timer = null; if (!controller.signal.aborted && ready.length) options.give(ready.splice(0)); };
   const next = () => {
     while (!controller.signal.aborted && running < (options.atOnce ?? 6) && waiting.length) {
-      const item = waiting.shift()!; if (!options.wanted(item.key)) continue;
+      const item = waiting.shift()!; if (!options.wanted(item.key, item.wine)) continue;
       running += 1;
       void options.lookup(item.wine, controller.signal).catch(() => null).then(sheet => {
         running -= 1; if (controller.signal.aborted) return;
