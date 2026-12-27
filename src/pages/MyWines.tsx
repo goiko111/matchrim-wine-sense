@@ -3,6 +3,7 @@ import { LATE200, tellLate201 } from '@/utils/turn201';
 import { labelInsertErrorResult } from '@/utils/labelScanSave';
 import { dayText199 } from '@/utils/day199';
 import { ratedWinesChanged168 } from '@/hooks/useRatedWines157';
+import { WRITTEN199 } from '@/utils/ratedEvent168';
 import { readSoon200, saveOnRow200, TAUGHT200, teachFromRating200, tellTaught200 } from '@/services/teach200';
 import { brought200, clearlyOther200, COLOUR200, colour200, counted200, flavour200, keptOut200, onRequest200, ONREQUEST200, rated200, rejected200, settled200, switched200, type Taught200 } from '@/utils/teach200';
 import { useCallback, useState, useEffect, useLayoutEffect, useMemo, useRef, type ReactNode } from "react";
@@ -11,10 +12,10 @@ import { CellarOpenSoon191 } from '@/components/CellarOpenSoon191';
 import { ExportWines191 } from '@/components/ExportWines191';
 import { ImportLink199, ImportWines199, openImport199 } from '@/components/ImportWines199';
 import { mineRoute199, type Found199 } from '@/utils/mineSearch199';
-import { MoreWines199, STEP199 } from '@/components/MoreWines199';
+import { MORE202, MoreWines199, STEP199 } from '@/components/MoreWines199';
 import { allRows199 } from '@/utils/allRows199';
 import { CellarTwin191 } from '@/components/CellarTwin191';
-import { apart191, mergePatch191, twinLine191, twinOf191, type Twin191 } from '@/utils/twinWines191';
+import { apart191, mergePatch191, sameName202, twinLine191, twinOf191, type Twin191 } from '@/utils/twinWines191';
 import { Capacitor } from '@capacitor/core';
 import { CellarWineAffinity } from '@/components/CellarWineAffinity';
 import { NativeCellarToolbar98 } from '@/components/NativeCellarToolbar98';
@@ -25,7 +26,7 @@ import { winerimRejected198 } from '@/utils/rejectedSheet198';
 import { offline198 } from '@/utils/keptSession198';
 import { cellarScore198 } from '@/utils/cellarScore198';
 import { localAccount198 } from '@/utils/matchrimLocalOwner';
-import { dropCellar198, isNoteGone198, keepCellar198, noteGone198, readCellar198 } from '@/utils/privateDraft198';
+import { dropCellar198, isNoteGone198, keepCellar198, noteEmptyCellar202, noteGone198, readCellar198, wasEmptyCellar202 } from '@/utils/privateDraft198';
 import { readingAge198 } from '@/utils/lastReading198';
 import { CellarBottles198 } from '@/components/CellarBottles198';
 import { CellarVintage187 } from '@/components/CellarVintage187';
@@ -37,7 +38,7 @@ import { listSavedMenus162 } from '@/utils/savedMenus162';
 import { NativeCellarItem98 } from '@/components/NativeCellarItem98';
 import { deleteOwnWinePhoto133, moveOwnWinePhoto195, readOwnWinePhoto133 } from '@/utils/ownWinePhoto133';
 import { readNativeWineDraft98, takeSignedOutWineDraft134 } from '@/utils/nativeWineDraft98';
-import { pendingLine196, savedLine201, settlePendingSave160 } from '@/utils/pendingSave160';
+import { isSettling202, pendingLine196, savedLine201, settlePendingSave160 } from '@/utils/pendingSave160';
 import { savePending160 } from '@/components/NativeSaveChoice142';
 import { safeWineImageUrl98 } from '@/utils/wineImage98';
 import { cellarAffinityView, identitySignature, makeCellarCatalogEvidence, readCellarInitialAffinity, readCellarSensoryEvidence, withCellarInitialAffinity, type CellarAffinityWine } from '@/utils/bodegaAffinity';
@@ -309,7 +310,10 @@ const MyWinesForOwner = () => {
   const { section } = useParams<{ section?: string }>();
   const isAddWineRoute = location.pathname === '/my-wines/add';
   const initialSection = sectionFromRoute(section);
-  const [wines, setWines] = useState<UserWine[]>([]);
+  // 202 (iOS): what this phone has of the section is there from the first paint, not after a wheel; loadWines then asks for the fresh list.
+  const [start202] = useState(() => { if (!isNative || !user) return null; const key = `${user.id}:${initialSection}`, seen = lastSeenWines174.get(key); if (seen) return { key, rows: seen, disk: null };
+    const kept = readCellar198<UserWine>(user.id, initialSection); return kept && { key, rows: kept.rows, disk: { at: kept.at, total: kept.total } }; });
+  const [wines, setWines] = useState<UserWine[]>(start202?.rows ?? []);
   // 197: the wine an answer of aiRIM named; only the first time its card is drawn.
   const openOwn197 = useRef((location.state as { openOwn197?: string } | null)?.openOwn197 ?? null);
   const [learningWines, setLearningWines] = useState<LearningWine[]>([]);
@@ -317,19 +321,31 @@ const MyWinesForOwner = () => {
   const cellarProfileController = useRef<AbortController | null>(null);
   // 134: reloads after rating/favourite/save keep the list and the previous profile on screen.
   const cellarProfileOwner = useRef<string | null>(null);
-  const loadedSection134 = useRef<string | null>(null);
-  const [filteredWines, setFilteredWines] = useState<UserWine[]>([]);
-  // 199: only so many cards are drawn at first; the wine to open is always among them.
-  const [opened199, setOpened199] = useState<{ id: string; turn: number } | null>(null), [shown199, setShown199] = useState(STEP199), more199 = useCallback(() => setShown199(count => count + STEP199 * 2), []), asked199 = openOwn197.current ? filteredWines.findIndex(wine => wine.id === openOwn197.current) + 1 : 0;
+  const loadedSection134 = useRef<string | null>(start202?.key ?? null);
+  const [filterType, setFilterType] = useState<'all' | 'favorites' | 'high_affinity'>('all');
+  // 202: worked out as it is drawn. Kept in a state of its own, every change drew the whole list twice, the first time with the old one.
+  const scoring202 = isNative && filterType === 'high_affinity' ? cellarProfile : null;
+  const filteredWines = useMemo(() => {
+    if (filterType === 'favorites') return wines.filter(w => w.is_favorite);
+    if (filterType === 'high_affinity') return isNative ? wines.filter(w => isHighCellarAffinity110(w, scoring202)).sort((a, b) => (cellarDisplayAffinity110(b, scoring202) ?? 0) - (cellarDisplayAffinity110(a, scoring202) ?? 0))
+      : wines.filter(w => w.matchrim_affinity !== null && w.matchrim_affinity >= 70).sort((a, b) => (b.matchrim_affinity ?? 0) - (a.matchrim_affinity ?? 0));
+    return [...wines].sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime());
+  }, [wines, filterType, isNative, scoring202]);
+  // 199: only so many cards are drawn at first; the wine to open is always among them. 202: and so is the one whose sheet was last open,
+  // wherever a newer list puts it: out of the drawn ones, its sheet closed by itself and took the note being written with it.
+  const sheet202 = useRef<string | null>(null);
+  const [opened199, setOpened199] = useState<{ id: string; turn: number } | null>(null), [shown199, setShown199] = useState(STEP199), more199 = useCallback(() => setShown199(count => count + MORE202), []), at202 = openOwn197.current ?? sheet202.current, asked199 = at202 ? filteredWines.findIndex(wine => wine.id === at202) + 1 : 0;
   // The cards are drawn from here: only once its card is on screen, already open, is the errand done.
   useEffect(() => { if (openOwn197.current && filteredWines.some(wine => wine.id === openOwn197.current)) { const at199 = filteredWines.findIndex(wine => wine.id === openOwn197.current) + 1; setShown199(count => Math.max(count, at199)); openOwn197.current = null; if (location.state) navigate(location.pathname, { replace: true, state: null }); } }, [filteredWines, navigate, location.pathname, location.state, opened199]);
   const [loading, setLoading] = useState(true);
   const [wineLoadFailed, setWineLoadFailed] = useState(false);
   // 198: the list on screen comes from this phone (nothing can be changed on it) until the server answers.
-  const disk198 = useRef<{ at: number; total: number } | null>(null), seenAt198 = useRef<number | null>(null);
+  const disk198 = useRef<{ at: number; total: number } | null>(start202?.disk ?? null), seenAt198 = useRef<number | null>(start202?.disk?.at ?? null);
   const wineLoadController = useRef<AbortController | null>(null);
   const said201 = useRef(0); // what has been saved on this screen: a list asked for before it does not bring the old one back
   const reading201 = useRef<AbortController | null>(null), again201 = useRef(false); // saved elsewhere while the list is on its way: it arrives first, and is read once more
+  const coming202 = useRef<WineSection | null>(null); // the tab they are on their way to
+  const settling202 = useRef(false), held202 = useRef(false), settleTurn202 = useRef(0); // a wine chosen before is being saved; an empty list that waits for it
   const countLoadController = useRef<AbortController | null>(null);
   const learningLoadController = useRef<AbortController | null>(null);
   const ownerLifetime = useRef({ active: false, generation: 0 });
@@ -421,13 +437,13 @@ const MyWinesForOwner = () => {
   const [extractedData, setExtractedData] = useState<ExtractedWineData | null>(null);
   const [extractedImageUrl, setExtractedImageUrl] = useState<string | null>(null);
   const [selectedWine, setSelectedWine] = useState<UserWine | null>(null);
-  const [filterType, setFilterType] = useState<'all' | 'favorites' | 'high_affinity'>('all');
   const [statusFilter, setStatusFilter] = useState<WineSection>(initialSection);
   const statusFilterRef198 = useRef(statusFilter); statusFilterRef198.current = statusFilter;
   // 199: the wine they looked for is not in its list any more (another phone, a bottle drunk): it is said, instead of nothing.
   useEffect(() => { const asked = openOwn197.current; if (!isNative || !asked || loading || wineLoadFailed || disk198.current || routeForWineSection(statusFilter) !== location.pathname || loadedSection134.current !== `${user?.id}:${statusFilter}` || wines.some(wine => wine.id === asked)) return;
     openOwn197.current = null; if (location.state) navigate(location.pathname, { replace: true, state: null }); toast.info('Ese vino ya no está en esta lista.'); }, [loading, wineLoadFailed, wines, statusFilter, user?.id, navigate, location.pathname, location.state]); // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => { setShown199(STEP199); }, [statusFilter, filterType, user?.id]);
+  const listed202 = useRef(false); // not on arriving: the wine they looked for may be further down, and is already open
+  useEffect(() => { if (listed202.current) { setShown199(STEP199); sheet202.current = null; } listed202.current = true; }, [statusFilter, filterType, user?.id]);
   const [menusOpen163, setMenusOpen163] = useState(false);
   const [menusTurn197, setMenusTurn197] = useState(0);
   const menus163 = useMemo(() => listSavedMenus162(user?.id ?? null).length, [user?.id, menusOpen163, menusTurn197]); // eslint-disable-line react-hooks/exhaustive-deps -- counted again on opening the lists and on removing one
@@ -440,11 +456,16 @@ const MyWinesForOwner = () => {
   // 197: a wine kept twice was only told in the tab that holds both; the other one may be in «Por probar» or «Probados».
   const [all197, setAll197] = useState<{ owner: string; rows: Twin191[] } | null>(null);
   // What this tab shows is newer than that reading: a vintage just corrected is no longer the same wine.
-  const twin197 = (wine: Twin191): Twin191 | null => { const here = wines as unknown as Twin191[], shown = new Set(here.map(item => item.id)), all = all197?.owner === user?.id ? all197?.rows ?? [] : [];
+  // 202: both lists by name, made once for each list and only when a sheet asks for it.
+  const names202 = useMemo(() => { let made: { here: ReturnType<typeof sameName202<Twin191>>; rest: ReturnType<typeof sameName202<Twin191>>; read: Map<string, Twin191> } | null = null;
+    return () => { if (made) return made; const here = wines as unknown as Twin191[], shown = new Set(here.map(item => item.id)), all = all197?.owner === user?.id ? all197?.rows ?? [] : [], read = new Map<string, Twin191>();
+      for (const row of all) if (!read.has(row.id)) read.set(row.id, row);
+      return made = { here: sameName202(here), rest: sameName202(all.filter(item => !shown.has(item.id))), read }; }; }, [wines, all197, user?.id]);
+  const twin197 = (wine: Twin191): Twin191 | null => { const { here, rest, read } = names202();
     // 200: the list hides a flavour that nobody verified, and it may be what tells the red of a house from its white: joining them goes by it.
-    const whole = (item: Twin191) => ({ ...item, sensory_attributes: item.sensory_attributes ?? all.find(row => row.id === item.id)?.sensory_attributes });
+    const whole = (item: Twin191) => ({ ...item, sensory_attributes: item.sensory_attributes ?? read.get(item.id)?.sensory_attributes });
     const among = (rows: readonly Twin191[]) => { for (let left = rows; ;) { const twin = twinOf191<Twin191>(wine, left); if (!twin || !apart191(whole(wine), whole(twin))) return twin; left = left.filter(item => item !== twin); } };
-    return among(here) ?? among(all.filter(item => !shown.has(item.id))); };
+    return among(here(wine)) ?? among(rest(wine)); };
   // 186 (owner's iPhone, no connection): the tabs said «En bodega, 0 · Probados, 0» over the wines the list still
   // showed, until the read gave up. A count is shown once it has been read; until then the tabs carry no number.
   const [countsRead186, setCountsRead186] = useState(false);
@@ -507,10 +528,13 @@ const MyWinesForOwner = () => {
     }
 
     const nextSection = sectionFromRoute(section);
+    coming202.current = nextSection === statusFilter ? null : nextSection;
     setStatusFilter((current) => current === nextSection ? current : nextSection);
-  }, [isAddWineRoute, section, navigate]);
+  }, [isAddWineRoute, section, navigate]); // eslint-disable-line react-hooks/exhaustive-deps -- only where the address takes them
 
 	  useEffect(() => {
+	    // 202: the address is already of the next tab and this list still of the one before: it is not asked for again on the way out.
+	    if (isNative && coming202.current !== null) { if (coming202.current !== statusFilter) return; coming202.current = null; }
 	    if (authLoading) return;
 
 	    if (!user) {
@@ -518,7 +542,13 @@ const MyWinesForOwner = () => {
 	      return;
 	    }
 	    // 160: a wine chosen before signing up (the sign-up path does not pass through the sign-in screen) is saved before the list loads.
-	    void settlePendingSave160(user.id, savePending160).then(done => { if (done) toast.success(savedLine201(done)); const waits = pendingLine196(user.id); if (waits) toast.error(waits); loadWines(); });
+	    // 202 (iOS): the list, the one kept on the phone too, waited for that save. Now it comes at once, and is read again once that save
+	    // ends, badly too: it may have been saved and only the answer lost.
+	    if (isNative) { const turn = settleTurn202.current += 1; settling202.current = isSettling202(user.id); void loadWines();
+	      if (settling202.current) void settlePendingSave160(user.id, savePending160).then(done => { if (turn !== settleTurn202.current) return;
+	        settling202.current = false; if (done) toast.success(savedLine201(done), { id: 'settled202' }); const waits = pendingLine196(user.id); if (waits) toast.error(waits, { id: 'waits202' });
+	        void loadWines(); });
+	    } else void settlePendingSave160(user.id, savePending160).then(done => { if (done) toast.success(savedLine201(done)); const waits = pendingLine196(user.id); if (waits) toast.error(waits); loadWines(); });
 	    return () => {
         wineLoadController.current?.abort();
         countLoadController.current?.abort();
@@ -535,10 +565,6 @@ const MyWinesForOwner = () => {
     if (isAddWineRoute) return;
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }, [isAddWineRoute, statusFilter]);
-
-  useEffect(() => {
-    applyFilters();
-  }, [wines, filterType, cellarProfile]);
 
   useEffect(() => {
     if (!showAddDialog) {
@@ -583,25 +609,6 @@ const MyWinesForOwner = () => {
       window.clearTimeout(timeout);
     };
   }, [formData.name, showAddDialog, isNative]);
-
-  const applyFilters = () => {
-    let filtered = [...wines];
-
-    switch (filterType) {
-      case 'favorites':
-        filtered = filtered.filter(w => w.is_favorite);
-        break;
-      case 'high_affinity':
-        filtered = filtered.filter(w => isNative ? isHighCellarAffinity110(w, cellarProfile) : w.matchrim_affinity !== null && w.matchrim_affinity >= 70);
-        filtered.sort((a, b) => ((isNative ? cellarDisplayAffinity110(b, cellarProfile) : b.matchrim_affinity) ?? 0)
-          - ((isNative ? cellarDisplayAffinity110(a, cellarProfile) : a.matchrim_affinity) ?? 0));
-        break;
-      default:
-        filtered.sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime());
-    }
-
-    setFilteredWines(filtered);
-  };
 
   const loadCellarProfile = async () => {
     const ownerId = user?.id;
@@ -668,7 +675,7 @@ const MyWinesForOwner = () => {
       // Counts belong to the latest list refresh, even while that list is pending.
       countLoadController.current?.abort();
       const controller = new AbortController();
-      wineLoadController.current = controller; again201.current = false;
+      wineLoadController.current = controller; again201.current = false; held202.current = false;
       let timedOut = false; const before201 = said201.current;
       const deadline = window.setTimeout(() => { timedOut = true; controller.abort(); }, attempt === 0 ? 10000 : 20000);
       const isCurrent = () => ownerLifetime.current.active && ownerLifetime.current.generation === generation
@@ -714,6 +721,8 @@ const MyWinesForOwner = () => {
       if (error) throw error;
       if (isNative && said201.current !== before201) { window.clearTimeout(deadline); void loadWines(attempt); return; }
       let fresh174 = ((data as UserWine[]) || []).map(normalizeUserWine);
+      // 202: whoever has just made an account has a wine on its way here: until it is known where it went, «Tu bodega empieza con la primera botella» is not said.
+      if (isNative && settling202.current && fresh174.length === 0 && loadedSection134.current !== sectionKey174) { held202.current = true; return; }
       // 199: nor does a longer list shrink to its first thousand while the rest is asked for: the wine open in it would close.
       const whole199 = !(isNative && fresh174.length === 1000), same199 = loadedSection134.current === `${ownerId}:${section200}`;
       setWines(now => whole199 || !same199 || now.length <= 1000 ? fresh174 : now); disk198.current = null;
@@ -731,7 +740,7 @@ const MyWinesForOwner = () => {
       setWineLoadFailed(true);
     } finally {
         window.clearTimeout(deadline);
-	      if (isCurrent()) setLoading(false);
+	      if (isCurrent() && !held202.current) setLoading(false);
         if (reading201.current === controller) { reading201.current = null; if (again201.current && isCurrent()) void loadWines(); }
 	    }
 	  };
@@ -2229,7 +2238,7 @@ const MyWinesForOwner = () => {
                 {/* Filters. 144 (iOS): the menu held one filter, «Alta afinidad», whose count ignored the wines whose verdict is a
                     store estimate (it said 0 beside a 93/100); the pills above already filter by place, so it is not shown there. */}
                 <div className={isNative ? 'hidden' : 'flex items-center gap-2'}>
-                  <DropdownMenu>
+                  {!isNative && <DropdownMenu>
                     <DropdownMenuTrigger asChild>
                       <Button variant="outline" size="sm" className="min-h-11 gap-2">
                         <Filter className="h-4 w-4" />
@@ -2242,10 +2251,10 @@ const MyWinesForOwner = () => {
                       </DropdownMenuItem>
                       <DropdownMenuItem onClick={() => setFilterType('high_affinity')}>
                         <Star className="h-4 w-4 mr-2" />
-                        Alta Afinidad ({wines.filter(w => isNative ? isHighCellarAffinity110(w, cellarProfile) : (w.matchrim_affinity ?? -1) >= 70).length})
+                        Alta Afinidad ({wines.filter(w => (w.matchrim_affinity ?? -1) >= 70).length})
                       </DropdownMenuItem>
                     </DropdownMenuContent>
-                  </DropdownMenu>
+                  </DropdownMenu>}
 
                   {filterType !== 'all' && (
                     <Badge variant="secondary">
@@ -2347,11 +2356,11 @@ const MyWinesForOwner = () => {
                   <div className={isNative ? 'grid grid-cols-1 gap-3' : 'grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6'}
                     style={isNative ? { gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 20rem), 1fr))' } : undefined}>
                     {(isNative ? filteredWines.slice(0, Math.max(shown199, asked199)) : filteredWines).map((wine, index) => (
-                      <NativeCellarItem98 key={opened199?.id === wine.id ? `${wine.id}-${opened199.turn}` : wine.id} native={isNative} wine={wine} snapshot={cellarProfile} resolveImage={index < 4} sheet={isNative ? nativeSheet141(wine) : undefined} startOpen197={isNative && wine.id === openOwn197.current}
+                      <NativeCellarItem98 key={opened199?.id === wine.id ? `${wine.id}-${opened199.turn}` : wine.id} native={isNative} wine={wine} snapshot={cellarProfile} resolveImage={index < 4} sheet={isNative ? () => { sheet202.current = wine.id; return nativeSheet141(wine); } : undefined} startOpen197={isNative && wine.id === openOwn197.current}
                         onRate={isNative ? rating => { void handleRating(wine.id, rating); } : undefined} rateBusy={savingWineActions.has(wine.id)} onNote196={note => { said201.current += 1; setWines(current => current.map(item => item.id === wine.id ? { ...item, personal_note: note } : item)); }}>
                       {/* 141: this card is the web view. On iOS NativeCellarItem98 shows its own sheet built from `sheet`
-                          and does not render it, so the isNative branches left inside are no longer reached. */}
-                      <Card key={wine.id} className="relative group">
+                          and does not render it, so the isNative branches left inside are no longer reached (202: nor is it built there). */}
+                      {!isNative && <Card key={wine.id} className="relative group">
                         {/* Wine Image */}
                         {wine.image_url && (
                           <div className={isNative ? 'mx-auto mt-[12px] h-[144px] w-[88px] overflow-hidden bg-white' : 'w-full h-48 overflow-hidden rounded-t-lg bg-muted'}>
@@ -2577,7 +2586,7 @@ const MyWinesForOwner = () => {
 
                           {ratingControls141(wine)}
                         </CardContent>
-                      </Card>
+                      </Card>}
                       </NativeCellarItem98>
                     ))}
                   </div>
@@ -2898,6 +2907,21 @@ const lastSeenWines174 = new Map<string, UserWine[]>();
 const RATED200 = { love: 'Me encantó', ok: 'Correcto', not_for_me: 'No me gustó' } as const;
 const UNDONE198 = 'matchrim:cellar-undone198';
 let lastUndo198 = 0; // each notice has its own id: one being closed must not take the next with it
+/** 202: «En bodega» read before anybody asks for it, only when there is nothing of it on this phone (WarmCellar202). It is the question of
+ *  loadWines with its two conditions the other way round, on purpose: with the same address readCache174 joins them, and if this one hangs
+ *  on a bad network the screen hung with it. It is left as the list kept on the phone, with its time: the screen shows it as such, and asks
+ *  the server again like any other day. Past a thousand wines the server cuts the answer: then all of them, or the total would be wrong. */
+// eslint-disable-next-line react-refresh/only-export-components -- it needs the reading of a wine that this page does
+export const warmCellar202 = async (owner: string): Promise<void> => {
+  const known = () => localAccount198() !== owner || lastSeenWines174.has(`${owner}:collection`) || readCellar198(owner, 'collection') !== null;
+  if (!Capacitor.isNativePlatform() || offline198() || known() || wasEmptyCellar202(owner)) return;
+  let changed = false; const written = () => { changed = true; }; window.addEventListener(WRITTEN199, written);
+  const ask = () => supabase.from('user_wines').select('*').eq('status', 'collection').eq('user_id', owner).order('created_at', { ascending: false });
+  try { const { data, error } = await ask(); if (error || !data || changed || known()) return; // something was saved meanwhile, or they are already in
+    const rows = data.length === 1000 ? await allRows199<UserWine>((from, to) => ask().order('id').range(from, to)) : data as unknown as UserWine[];
+    if (changed || known()) return;
+    if (rows.length) keepCellar198(owner, 'collection', rows.map(normalizeUserWine)); else noteEmptyCellar202(owner);
+  } finally { window.removeEventListener(WRITTEN199, written); } };
 
 const MyWines = () => {
   const { user } = useAuth();

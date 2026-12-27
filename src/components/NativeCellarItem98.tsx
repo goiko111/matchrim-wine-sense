@@ -42,7 +42,8 @@ interface Props {
   wine: CellarAffinityWine & { id: string; producer?: string | null; vintage?: number | null; image_url?: string | null; rating?: string | null; quantity?: number | null; status?: string; personal_note?: string | null; consumption_place?: string | null };
   snapshot: ScanProfileSnapshot | null;
   resolveImage: boolean;
-  sheet?: NativeCellarSheet141;
+  /** 202: asked for only while the sheet is open: it was built for every wine of the list, each time anything changed. */
+  sheet?: () => NativeCellarSheet141;
   // 157: rating straight from the list (the owner's OK to «valorar desde la lista»): same handler as the sheet.
   onRate?: (rating: 'love' | 'ok' | 'not_for_me') => void;
   /** 196: a note saved in the sheet reaches the list at once. */
@@ -53,8 +54,8 @@ interface Props {
   children: ReactNode;
 }
 
-export const NativeCellarItem98 = ({ native, wine: saved198, snapshot, resolveImage, sheet, onRate, onNote196, rateBusy, startOpen197 = false, children }: Props) => {
-  const [open, setOpen] = useState(startOpen197);
+export const NativeCellarItem98 = ({ native, wine: saved198, snapshot, resolveImage, sheet: build202, onRate, onNote196, rateBusy, startOpen197 = false, children }: Props) => {
+  const [open, setOpen] = useState(startOpen197), sheet = open ? build202?.() : undefined;
   // 198: «no es este vino»: nothing that came from that sheet counts, not its photo either.
   const off198 = native && winerimRejected198(saved198 as { name: string; place_details?: unknown }), type198 = savedType198((saved198 as { place_details?: unknown }).place_details);
   const wine = off198 ? { ...saved198, sensory_attributes: null, image_url: isWinerimPhoto198(saved198.image_url) ? null : saved198.image_url } : saved198;
@@ -152,7 +153,7 @@ export const NativeCellarItem98 = ({ native, wine: saved198, snapshot, resolveIm
         <button key={value} type="button" disabled={rateBusy} aria-busy={rateBusy} aria-label={label} title={label} onClick={() => onRate(value)} className={`flex h-11 w-11 items-center justify-center rounded-full border border-stone-200 bg-white disabled:opacity-50 [html.matchrim-accessibility-text_&]:h-[56px] [html.matchrim-accessibility-text_&]:w-[56px] ${tone}`}><Icon className="h-5 w-5 [html.matchrim-accessibility-text_&]:h-[28px] [html.matchrim-accessibility-text_&]:w-[28px]" aria-hidden="true" /></button>)}</span>
     </div>}
     </div>
-    <Dialog.Root open={open} onOpenChange={setOpen}><Dialog.Portal><Dialog.Overlay className="fixed inset-0 z-50 bg-black/40" /><Dialog.Content className="fixed inset-x-0 bottom-0 z-50 mx-auto flex max-h-[min(94dvh,calc(100dvh-var(--matchrim-safe-top)))] w-full max-w-xl flex-col overflow-hidden rounded-t-2xl bg-white text-stone-950">
+    <Dialog.Root open={open} onOpenChange={setOpen}>{open && <Dialog.Portal><Dialog.Overlay className="fixed inset-0 z-50 bg-black/40" /><Dialog.Content className="fixed inset-x-0 bottom-0 z-50 mx-auto flex max-h-[min(94dvh,calc(100dvh-var(--matchrim-safe-top)))] w-full max-w-xl flex-col overflow-hidden rounded-t-2xl bg-white text-stone-950">
       <div className="flex shrink-0 items-center justify-between gap-3 border-b border-stone-200 px-4 py-2"><Dialog.Title className="min-w-0 break-words text-base font-semibold">Tu vino</Dialog.Title>
         {/* 199: closing stays the first thing reached; «Enviar» is drawn before it. */}
         <div className="flex shrink-0 flex-row-reverse items-center gap-1"><Dialog.Close className="flex h-11 w-11 shrink-0 items-center justify-center" aria-label="Cerrar vino"><X className="h-5 w-5" /></Dialog.Close>
@@ -211,6 +212,6 @@ export const NativeCellarItem98 = ({ native, wine: saved198, snapshot, resolveIm
           </details>
         </div>
       </div>
-    </Dialog.Content></Dialog.Portal></Dialog.Root>
+    </Dialog.Content></Dialog.Portal>}</Dialog.Root>
   </>;
 };

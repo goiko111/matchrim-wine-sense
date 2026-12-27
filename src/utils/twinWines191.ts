@@ -17,6 +17,11 @@ type Coloured191 = Parameters<typeof clearlyOther200>[1];
 const colour = (wine: Coloured191) => { const own = details(wine.place_details); return colour200(own.wine_type) ?? (winerimRejected198(wine) ? null : colour200(own[COLOUR200])); };
 export const apart191 = (one: Coloured191, two: Coloured191) => { const first = colour(one), second = colour(two);
   return first && second ? first !== second : clearlyOther200(first, two) || clearlyOther200(second, one); };
+/** 202: the wines called like one, found once for the whole list. Looking for the twin of one wine went through all the saved ones, and put
+ *  every name in plain letters each time. They come in the order of the list, so the twin of `twinOf191` is the same one. */
+export const sameName202 = <W extends Twin191>(wines: readonly W[]) => { const all = new Map<string, W[]>();
+  for (const wine of wines) { const name = fold(wine.name), same = all.get(name); if (same) same.push(wine); else all.set(name, [wine]); }
+  return (wine: Pick<Twin191, 'name'>): readonly W[] => all.get(fold(wine.name)) ?? []; };
 /** Another saved entry of the same wine: same name, same vintage (both without one counts), and neither another winery nor another colour. */
 export const twinOf191 = <W extends Twin191>(wine: W, wines: readonly W[]): W | null => fold(wine.name).length < 2 ? null : wines.find(other => other.id !== wine.id
   && fold(other.name) === fold(wine.name) && (other.vintage ?? null) === (wine.vintage ?? null) && !apart191(wine, other)

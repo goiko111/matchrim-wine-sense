@@ -50,3 +50,5 @@ export const settlePendingSave160 = (userId: string | null | undefined, save: (u
     return last; })().finally(() => { running160 = null; });
   return running160;
 };
+/** 202: whether a wine of theirs is still waiting to be saved, or on its way. */
+export const isSettling202 = (userId: string): boolean => running160 !== null || waiting(userId).length > 0;
