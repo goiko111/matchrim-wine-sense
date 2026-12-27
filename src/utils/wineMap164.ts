@@ -21,14 +21,28 @@ const COUNTRY: Record<string, string> = { es: 'espana', spain: 'espana', espana:
   za: 'south africa', sudafrica: 'south africa', 'south africa': 'south africa', gr: 'greece', grecia: 'greece', hu: 'hungary', hungria: 'hungary', ch: 'switzerland', suiza: 'switzerland' };
 const country = (value: string | null | undefined) => value ? COUNTRY[norm(value)] ?? norm(value) : null;
 
+// 202: every name of the map was tidied again for every rated wine (0.7 s in Perfil with 300 of them). Once for each list of
+// zones, kept by name and in the order of the list.
+const names202 = new WeakMap<Region164[], Map<string, Region164[]>>();
+const byName202 = (regions: Region164[]) => {
+  let names = names202.get(regions);
+  if (!names) {
+    names = new Map();
+    for (const region of regions) { const name = norm(region.name), same = names.get(name); if (same) same.push(region); else names.set(name, [region]); }
+    names202.set(regions, names);
+  }
+  return names;
+};
+
 /** The map zone a wine's region text names, or null. A name shared by several zones needs the country to decide;
     among equals the denomination wins over the subzone and the wide area. */
 export const matchRegion164 = (regions: Region164[], regionText: string | null | undefined, countryText?: string | null): Region164 | null => {
   if (!regionText) return null;
   const wanted = country(countryText);
   const order = (region: Region164) => region.tier === 1 ? 0 : region.tier === 2 ? 1 : 2;
+  const names = byName202(regions);
   for (const part of [regionText, ...regionText.split(/[,;/>|·]/)].map(clean).filter(text => text.length >= 3)) {
-    const same = regions.filter(region => norm(region.name) === part);
+    const same = names.get(part) ?? [];
     const inCountry = wanted ? same.filter(region => norm(region.country) === wanted) : same;
     const pool = inCountry.length ? inCountry : wanted ? [] : same;
     if (!pool.length) continue;

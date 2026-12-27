@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { ChevronRight, MapPinned } from 'lucide-react';
 import { loadRegions164, mapUrl164, openMap168, matchRegion164, nearby164, tastedMap164, type Region164 } from '@/utils/wineMap164';
 
@@ -12,9 +12,8 @@ const useRegions = () => { const [regions, setRegions] = useState<Region164[]>([
 // 164: «De dónde viene» on a wine sheet — the zone on the Winerim map and the denominations around it.
 export const WineOrigin164 = ({ region, country }: { region?: string | null; country?: string | null }) => {
   const regions = useRegions();
-  const zone = matchRegion164(regions, region, country);
+  const { zone, around } = useMemo(() => { const zone = matchRegion164(regions, region, country); return { zone, around: zone ? nearby164(regions, zone) : [] }; }, [regions, region, country]);
   if (!zone) return null;
-  const around = nearby164(regions, zone);
   return <section className="rounded-2xl bg-white px-4 py-3 shadow-[0_1px_2px_rgba(41,37,36,.08)] ring-1 ring-stone-100" aria-labelledby={`origin164-${zone.deeplink}`} data-testid="wine-origin164">
     <h4 id={`origin164-${zone.deeplink}`} className="text-lg font-semibold text-stone-950">De dónde viene</h4>
     <p className="mt-1 flex items-start gap-2 text-base leading-6 text-stone-800"><MapPinned className="mt-0.5 h-5 w-5 shrink-0 text-red-900" aria-hidden="true" />
@@ -28,7 +27,7 @@ export const WineOrigin164 = ({ region, country }: { region?: string | null; cou
 // 164: «Tu mapa del vino» on the profile — the zones of the wines you have rated and where to look next.
 export const TastedMap164 = ({ wines }: { wines: Array<{ region?: string | null; country?: string | null; rating?: string | null }> }) => {
   const regions = useRegions();
-  const { tasted, favourite, next } = tastedMap164(regions, wines);
+  const { tasted, favourite, next } = useMemo(() => tastedMap164(regions, wines), [regions, wines]);
   if (!tasted.length) return null;
   return <section aria-labelledby="tasted-map164" data-testid="tasted-map164">
     <h2 id="tasted-map164" className="text-[20px] font-bold leading-7 tracking-tight text-stone-950">Tu mapa del vino</h2>
