@@ -10,7 +10,7 @@ import { AIRIM_UNVERIFIABLE_FALLBACK182, answerSoFar202, assertAiRimConsumerAnsw
 
 const CHAT = 'supabase/functions/ai-wine-chat/index.ts', BEFORE = '9505a6f'; // the function of the 201
 type Provider = { text?: string; status?: number; onlyParts?: boolean; finish?: string; cut?: number; chunks?: number; delta?: Record<string, unknown> };
-type Sent = { url: string; body: Record<string, any> };
+type Sent = { url: string; body: { stream: boolean } & Record<string, unknown> };
 const read = (file: string) => readFileSync(file, 'utf8');
 const old = (file: string) => execFileSync('git', ['show', `${BEFORE}:${file}`], { encoding: 'utf8' });
 const compiled = new Map<string, vm.Script>();
