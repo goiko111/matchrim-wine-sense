@@ -21,7 +21,7 @@ import { answerWords193 } from '@/utils/answerWords193';
 import { NativeAiRimChat99, type AiRimQuickAction99 } from '@/components/NativeAiRimChat99';
 import { cellarTrainingRows } from '@/utils/bodegaAffinity';
 import { loadMatchrimScanProfile } from '@/services/matchrimScanProfile';
-import { aiRimRequestContext95, safeAiRimAnswer182, buildAiRimConsumer95, loadAiRimConsumer95, pendingAiRimConsumer95, type AiRimConsumerContext95 } from '@/utils/aiRimConsumer95';
+import { aiRimRequestContext95, safeAiRimAnswer182, wholeAnswer202, buildAiRimConsumer95, loadAiRimConsumer95, pendingAiRimConsumer95, type AiRimConsumerContext95 } from '@/utils/aiRimConsumer95';
 
 type ConversationMessage = {
   id: string;
@@ -68,6 +68,7 @@ const AiRimConversation = ({ onBack, initialQuestion = '', onSelectFunction }: A
   currentOwner.current = ownerId;
   const [input, setInput] = useState(() => initialQuestion || (isNative ? readAiRimDraft136(ownerId) : ''));
   const [isLoading, setIsLoading] = useState(false);
+  const [soFar202, setSoFar202] = useState(''); // 202 (iOS): the sentences of the answer being written. Not a message: it is neither kept nor sent.
   const [ownAnswer197, setOwnAnswer197] = useState<{ id: string; wines: OwnWine197[] } | null>(() => ownAnswerOf197(ownerId));
   const palate197 = useRef<{ ownerId: string | null; profile: MatchrimProfileLike | null } | null>(null);
   // 186 (owner's iPhone, no connection): the question came back to the box and the only explanation was a message
@@ -102,7 +103,7 @@ const AiRimConversation = ({ onBack, initialQuestion = '', onSelectFunction }: A
       setMessages((current) => isNative ? readAiRimMessages135(ownerId) : current.filter(message => message.id === 'welcome'));
       setInput(isNative ? readAiRimDraft136(ownerId) : '');
       setIsLoading(false);
-      if (isNative) { setNativeRequestContext(null); pendingNativeMessage.current = null; }
+      if (isNative) { setNativeRequestContext(null); pendingNativeMessage.current = null; setSoFar202(''); }
       contextOwner.current = user?.id;
     }
     if (isNative) {
@@ -186,6 +187,7 @@ const AiRimConversation = ({ onBack, initialQuestion = '', onSelectFunction }: A
       setMessages(current => current.filter(message => message.id !== pending.id));
       setInput(pending.text);
     }
+    setSoFar202('');
     setIsLoading(false);
   };
 
@@ -208,6 +210,7 @@ const AiRimConversation = ({ onBack, initialQuestion = '', onSelectFunction }: A
     const controller = new AbortController();
     requestController.current = controller;
     if (isNative) { setNativeRequestContext(requestContext); pendingNativeMessage.current = userMessage; }
+    let begun202 = false; // 202: some sentence of this answer was already on screen
 
     try {
       // 197: a question about the person's own wines goes with their list (also «¿y si fuera pescado?» right after one).
@@ -216,11 +219,12 @@ const AiRimConversation = ({ onBack, initialQuestion = '', onSelectFunction }: A
       if (controller.signal.aborted) throw new DOMException('Consulta cancelada', 'AbortError');
       const vintages192 = isNative ? await vintageFacts192(question, controller.signal) : ''; // 192: what Winerim says of the vintages asked about
       if (controller.signal.aborted) throw new DOMException('Consulta cancelada', 'AbortError');
-      const { data, error } = await supabase.functions.invoke('ai-wine-chat', {
+      const { data: received, error } = await supabase.functions.invoke('ai-wine-chat', {
         signal: controller.signal,
         body: {
           message: question,
           ...(isNative ? { matchrimLearningModel: NATIVE_MATCHRIM_LEARNING_MODEL } : {}),
+          ...(isNative ? { answer_parts: true } : {}), // 202: sentence by sentence; a server that does not know it answers whole
           // 179: real turns when this server has said it reads them; otherwise the 178 line inside the context.
           ...(isNative && historyServer179.current && historyTurns179(messages).length ? { history: historyTurns179(messages) } : {}),
           context: [
@@ -236,6 +240,8 @@ const AiRimConversation = ({ onBack, initialQuestion = '', onSelectFunction }: A
           ].filter(Boolean).join('\n'),
         },
       });
+      const mine202 = () => requestController.current === controller && !controller.signal.aborted && (!isNative || currentOwner.current === ownerId);
+      const data = isNative && !error && mine202() ? await wholeAnswer202(received, text => { if (mine202()) { begun202 = true; setSoFar202(text); } }, controller.signal) : received;
       if (controller.signal.aborted) throw new DOMException('Consulta cancelada', 'AbortError');
       if (requestController.current !== controller) return;
       if (isNative && currentOwner.current !== ownerId) return;
@@ -262,14 +268,16 @@ const AiRimConversation = ({ onBack, initialQuestion = '', onSelectFunction }: A
       setInput(question);
       if (controller.signal.aborted) return;
       console.error('Error asking aiRIM:', error);
-      toast.error('aiRIM no está disponible ahora. Tu pregunta no se ha perdido.');
-      setProblem186(typeof navigator !== 'undefined' && navigator.onLine === false
+      // 202: «no ha contestado» was not true for who had already read half of the answer.
+      const cut202 = begun202 && navigator.onLine !== false;
+      toast.error(cut202 ? 'La respuesta se ha cortado. Tu pregunta no se ha perdido.' : 'aiRIM no está disponible ahora. Tu pregunta no se ha perdido.');
+      setProblem186(cut202 ? 'La respuesta se ha cortado. Tu pregunta sigue escrita: prueba a enviarla otra vez.' : typeof navigator !== 'undefined' && navigator.onLine === false
         ? 'Sin conexión. Tu pregunta sigue escrita: envíala cuando vuelvas a tener red.'
         : 'aiRIM no ha contestado. Tu pregunta sigue escrita: prueba a enviarla otra vez.');
     } finally {
       if (requestController.current === controller && (!isNative || currentOwner.current === ownerId)) {
         requestController.current = null;
-        if (isNative) pendingNativeMessage.current = null;
+        if (isNative) { pendingNativeMessage.current = null; setSoFar202(''); }
         setIsLoading(false);
       }
     }
@@ -298,7 +306,7 @@ const AiRimConversation = ({ onBack, initialQuestion = '', onSelectFunction }: A
 
   if (isNative && contextOwner.current !== user?.id) return <p role="status">Actualizando el contexto de esta cuenta...</p>;
 
-  if (isNative) return <NativeAiRimChat99 input={input} messages={messages} loading={isLoading} canSend={nativeCanSend}
+  if (isNative) return <NativeAiRimChat99 input={input} messages={messages} loading={isLoading} soFar={isLoading ? soFar202 : ''} canSend={nativeCanSend}
     memoryLabel="" notice={plainContext178(sentNativeContext ?? nativeContext)} contextSent={Boolean(sentNativeContext)} problem={problem186}
     onInput={setInput} onSend={() => void sendMessage()} onAsk={text => void sendMessage(text)} onCancel={cancelNativeMessage}
     onBack={() => { cancelNativeMessage(); onBack(); }}

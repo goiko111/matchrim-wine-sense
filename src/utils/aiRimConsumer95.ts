@@ -119,3 +119,44 @@ export const safeAiRimAnswer182 = (response: string): string => {
   try { if (kept.replace(/\s+/g, ' ').length >= 60) return assertAiRimConsumerAnswer95(kept); } catch { /* fall through */ }
   return AIRIM_UNVERIFIABLE_FALLBACK182;
 };
+
+// 202: aiRIM's answer was read whole after ten to twenty seconds of waiting. While it is being written, what can already be
+// shown: whole sentences only, each one past the same filter, and the same rule for an answer that loses one (nothing until
+// enough is left). Whenever the answer passes whole, this is a beginning of it. «1.», «D.» or «aprox.» do not end a sentence.
+const abbreviated202 = /(?:^|[\s(«])(?:\d{1,2}|\p{L}{1,2}|aprox|etc|máx|mín|núm)\.$/iu;
+export const answerSoFar202 = (text: string): string => {
+  const parts = sentences182(text);
+  if (!text.endsWith('\n')) parts.pop(); // still being written, or a full stop that may be the one in «12.5»
+  while (parts.length && abbreviated202.test(parts[parts.length - 1])) parts.pop();
+  const passed = parts.filter(sentence => { try { assertAiRimConsumerAnswer95(sentence); return true; } catch { return false; } }), whole = passed.length === parts.length;
+  const said = whole ? passed.join('').trimEnd() : passed.join('').replace(/[ \t]+\n/g, '\n').trim();
+  if (!whole && said.replace(/\s+/g, ' ').length < 60) return '';
+  try { return assertAiRimConsumerAnswer95(said); } catch { return ''; }
+};
+/** 202: a server that answers by parts is read to the end, and the last thing it says is the body of always; any other answer
+ *  is that body already. Cut short, it is no answer: the same failure as before, never half a text left as if it were one. */
+export const wholeAnswer202 = async <T,>(received: T | Response, onSoFar: (text: string) => void, signal: AbortSignal): Promise<T> => {
+  const body = (received as Response | null)?.body as ReadableStream<Uint8Array> | null | undefined;
+  if (typeof body?.getReader !== 'function') return received as T;
+  const reader = body.getReader(), decoder = new TextDecoder(), leave = () => { void reader.cancel().catch(() => {}); };
+  signal.addEventListener('abort', leave, { once: true });
+  let buffer = '', text = '', shown = '';
+  try {
+    if (signal.aborted) throw new DOMException('Consulta cancelada', 'AbortError');
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (signal.aborted) throw new DOMException('Consulta cancelada', 'AbortError');
+      buffer += done ? decoder.decode() : decoder.decode(value, { stream: true });
+      const lines = buffer.split('\n'); buffer = lines.pop() ?? '';
+      for (const line of lines) {
+        if (!line.startsWith('data:')) continue;
+        const said = JSON.parse(line.slice(5)) as { part?: unknown; success?: unknown };
+        if (typeof said?.success === 'boolean') return said as T;
+        if (typeof said?.part === 'string') text += said.part;
+      }
+      if (done) throw new Error('Respuesta cortada');
+      const next = answerSoFar202(text);
+      if (next.length > shown.length) { shown = next; onSoFar(shown); }
+    }
+  } finally { signal.removeEventListener('abort', leave); leave(); }
+};
