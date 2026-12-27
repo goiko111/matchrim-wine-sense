@@ -130,6 +130,8 @@ const NativeAppHome = ({
   // 202: the open sheet takes the fresh row of its wine, and stays also when that wine is no longer among the fresh ones.
   const selectedWine = !selected202 ? null : isNative ? all195.find(wine => String(wine.id) === String(selected202.id)) ?? selected202
     : all195.includes(selected202) ? selected202 : null;
+  // 202: a wine that is no longer among the fresh ones keeps the palate it was calculated with: with today's, its 89 turned into «Tu afinidad necesita actualizarse».
+  const stale202 = Boolean(selectedWine) && !all195.includes(selectedWine!);
   // 172: aiRIM shows these wines under an answer about choosing a wine, and a tap there opens the wine here.
   const location172 = useLocation();
   const openPick172 = (location172.state as { openPick172?: string } | null)?.openPick172;
@@ -150,7 +152,7 @@ const NativeAppHome = ({
   useEffect(() => {
     if (!isNative || !pendingPick173) return;
     const wine = shownWines148.find(item => String(item.id) === pendingPick173);
-    if (wine && selection?.wine !== wine) setSelection({ wine, ownerId, open: true });
+    if (wine && selection?.wine !== wine) setSelection({ wine, ownerId, open: true, profile202: shownProfile148 });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isNative, pendingPick173, shownWines148, selection, ownerId]);
 
@@ -186,7 +188,7 @@ const NativeAppHome = ({
           </div>
           <div className="min-h-0 overflow-y-auto px-4 [html.matchrim-accessibility-text_&]:px-[10px] pb-[calc(1rem+var(--matchrim-safe-bottom))]">
             <DialogPrimitive.Description id="home-wine98-description" className="sr-only">La botella, su ficha y cómo encaja con tus gustos.</DialogPrimitive.Description>
-            {selectedWine && <WineCard wine={selectedWine} index={0} profile={shownProfile148 ?? selection?.profile202} />}
+            {selectedWine && <WineCard wine={selectedWine} index={0} profile={(stale202 ? selection?.profile202 : null) ?? shownProfile148 ?? selection?.profile202} />}
           </div>
         </DialogPrimitive.Content>
       </DialogPrimitive.Portal>

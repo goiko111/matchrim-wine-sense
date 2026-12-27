@@ -95,7 +95,7 @@ export const NativeStoreSearch139 = ({ onSelect, onManualEntry, onAsk, query, on
   const [taps202] = useState(() => tapsAfterMove202()); useLayoutEffect(() => { taps202.shown(above202, rows202); });
   const row198 = (wine: PublicGlobalRow103) => { const sensory = profile ? usableStoreSensory138(wine) : null; const note172 = sensory ? storeScore139(profile, sensory) : null,
       mine202 = ownOpinion202(rated202, { name: wineTitle193(wine), producer: wine.winery, vintage: wine.vintage, type: wine.type });
-    // 202: that other year has its own note, and ≈89 turned into ≈83 before the person's eyes: the note is written when the row is the final one, and its room is kept meanwhile.
+    // 202: that other year has its own note, and ≈89 turned into ≈83 before the person's eyes: the note is written when the row is the final one, and its room is kept meanwhile. So is the person's: what they said of the 2018 turned into what they said of the 2015.
     const whole202 = shown198.has(wine.id) || Boolean(state.whole?.has(wine.id)); return <li key={wineKey202(wine)} className="min-w-0">
         {/* 194: at the largest text the name had 60 px beside the bottle, two letters a line; there it goes under it. */}
         <button type="button" onClick={() => { if (taps202.still(id202(wine))) onSelect(wine); }} className={`grid min-h-28 w-full min-w-0 grid-cols-[4.5rem_minmax(0,1fr)] items-center gap-4 p-3 text-left active:bg-stone-50 [html.matchrim-accessibility-text_&]:flex [html.matchrim-accessibility-text_&]:flex-col [html.matchrim-accessibility-text_&]:items-start [html.matchrim-accessibility-text_&]:gap-[10px] [html.matchrim-accessibility-text_&]:p-[14px] ${card150}`}>
@@ -106,7 +106,7 @@ export const NativeStoreSearch139 = ({ onSelect, onManualEntry, onAsk, query, on
             <span className="block text-sm leading-5 text-stone-600">{wine.winery}</span>
             <span className="flex min-w-0 items-center gap-1.5 text-xs leading-5 text-stone-500"><TypeDot150 type={wine.type} /><span className="min-w-0">{[wine.type ? formatWineType(wine.type) : '', wine.region].filter(Boolean).join(' · ')}</span></span>
             {/* 172: the search listed the wines without the one thing the app is for; the same estimate the wine's sheet gives is on the row. */}
-            {mine202?.state ? <span className="mt-1.5 block"><OwnChip202 own={mine202} />{mine202.score && matchrimLine202(mine202, note172) && <span className={`mt-1 block text-xs leading-5 text-stone-600 ${whole202 ? '' : 'invisible'}`}>{matchrimLine202(mine202, note172)}</span>}</span> : note172 !== null && <span className={`mt-1.5 flex items-center gap-2 ${whole202 ? '' : 'invisible'}`} data-testid="search-note172"><ScorePill150 score={Math.round(note172)} estimate /><span className="sr-only">Afinidad estimada: {Math.round(note172)} de 100</span></span>}
+            {mine202?.state ? <span className={`mt-1.5 block ${whole202 ? '' : 'invisible'}`}><OwnChip202 own={mine202} />{mine202.score && matchrimLine202(mine202, note172) && <span className="mt-1 block text-xs leading-5 text-stone-600">{matchrimLine202(mine202, note172)}</span>}</span> : note172 !== null && <span className={`mt-1.5 flex items-center gap-2 ${whole202 ? '' : 'invisible'}`} data-testid="search-note172"><ScorePill150 score={Math.round(note172)} estimate /><span className="sr-only">Afinidad estimada: {Math.round(note172)} de 100</span></span>}
           </span>
         </button>
       </li>; };
