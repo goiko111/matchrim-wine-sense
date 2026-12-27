@@ -10,6 +10,8 @@ export const isCopy199 = (key: string) => FAST.test(key) || LISTS.test(key);
 export const dropCopies199 = (lists = false) => { let gone = 0; const which = lists ? LISTS : FAST;
   try { for (const key of Object.keys(localStorage)) if (which.test(key)) { localStorage.removeItem(key); gone += 1; } } catch { /* nothing kept */ }
   return gone; };
+/** 202: whether a screen has already failed since the app was opened; until it is closed, what is kept is not shown before the answer. */
+export const healed199 = (): boolean => { try { return sessionStorage.getItem(KEY) !== null; } catch { return false; } };
 /** One silent reload within a minute. If it fails again the person is told, and the lists go then too (they come back
     from the account), so that «Reintentar» can work; never without network. */
 export const heal199 = (offline: boolean, now = Date.now()) => {

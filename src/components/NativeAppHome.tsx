@@ -3,6 +3,7 @@ import { withoutRejected195 } from '@/utils/typeLeaning195';
 import { useEffect, useLayoutEffect, useMemo, useState } from 'react';
 import { diskGet145, diskSet145 } from '@/utils/storeDiskCache145';
 import { readHome192 } from '@/utils/homeSnapshot192';
+import { healed199 } from '@/utils/heal199';
 import { Capacitor } from '@capacitor/core';
 import * as DialogPrimitive from '@radix-ui/react-dialog';
 import { useLocation, useNavigate } from 'react-router-dom';
@@ -113,8 +114,9 @@ const NativeAppHome = ({
   // 148: Home showed grey boxes for some seconds on every start while the recommendations loaded. What was last shown
   // to this person is kept on the phone for a week and shown at once; the fresh answer replaces it when it arrives.
   const homeKey148 = ownerId ?? 'anonymous';
-  const kept148 = useMemo(() => { if (!isNative) return null; const week = diskGet145<{ wines: WinerimWineWithMatch[]; profile: typeof activeProfile }>(HOME_DISK148, homeKey148); if (week || !ownerId) return week;
-    // 202: after more than a week without opening the app Home was grey again; the last Home kept for when there is no network (thirty days) is shown meanwhile.
+  const kept148 = useMemo(() => { if (!isNative) return null; const week = diskGet145<{ wines: WinerimWineWithMatch[]; profile: typeof activeProfile }>(HOME_DISK148, homeKey148); if (week || !ownerId || healed199()) return week;
+    // 202: after more than a week without opening the app Home was grey again; the last Home kept for when there is no network (thirty days) is shown meanwhile. Not after a failure:
+    // that copy is left in place (without network it is all there is), and if it is the broken one the screen failed again instead of healing.
     const last = readHome192<WinerimWineWithMatch>(ownerId); return last ? { wines: last.wines, profile: last.active } : null; }, [isNative, homeKey148, ownerId]);
   const waiting148 = loadingCode || loadingRecommendations;
   useEffect(() => { if (isNative && !waiting148 && recommendations.length > 0 && activeProfile) diskSet145(HOME_DISK148, homeKey148, { wines: recommendations.slice(0, 12), profile: activeProfile }, 3); },
