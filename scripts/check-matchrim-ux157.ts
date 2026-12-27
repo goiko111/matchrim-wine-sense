@@ -16,7 +16,7 @@ const read = (file: string) => fs.readFileSync(file, 'utf8');
 test('An answer moves the test on by itself; «Anterior» stays and an answered question can be passed', () => {
   const question = read('src/components/QuizQuestion.tsx');
   assert.match(question, /onClick=\{\(\) => advanceSoon\(value\)\}/);
-  assert.match(question, /pending\.current = window\.setTimeout\(\(\) => \{ pending\.current = null; continueRef\.current\?\.\(\); \}, 280\)/);
+  assert.match(question, /pending\.current = window\.setTimeout\(\(\) => \{ pending\.current = null; continueRef\.current\?\.\(\); \}, 180\)/);
   assert.match(question, /\{currentAnswer && <Button type="button" onClick=\{onContinue\}[^>]*data-testid="quiz-forward157"/);
   assert.match(question, /useEffect\(\(\) => \(\) => \{ if \(pending\.current !== null\) \{ window\.clearTimeout\(pending\.current\)/, 'a pending advance is cancelled when the question changes');
   assert(!/\(\?<[!=]/.test(read('src/utils/flavours157.ts')), 'no lookbehind (iOS 14-16.3)');

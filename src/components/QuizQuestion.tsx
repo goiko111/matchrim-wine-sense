@@ -38,10 +38,11 @@ const QuizQuestion: React.FC<QuizQuestionProps> = ({
   const continueRef = useRef(onContinue); continueRef.current = onContinue;
   const pending = useRef<number | null>(null);
   useEffect(() => () => { if (pending.current !== null) { window.clearTimeout(pending.current); pending.current = null; } }, [question.id]);
+  // 202: 180 ms and not 280: the chosen answer is still seen, and twenty questions take two seconds less.
   const advanceSoon = (value: string) => {
     if (pending.current !== null) return;
     if (currentAnswer !== value) onAnswer(value);
-    pending.current = window.setTimeout(() => { pending.current = null; continueRef.current?.(); }, 280);
+    pending.current = window.setTimeout(() => { pending.current = null; continueRef.current?.(); }, 180);
   };
   const title = useRef<HTMLHeadingElement>(null);
   useEffect(() => {
