@@ -28,6 +28,7 @@ interface AiRimPayload {
   message?: string;
   matchrimLearningModel?: unknown;
   history?: unknown;
+  answer_parts?: unknown;
 }
 
 // 179: earlier turns of the same chat, sent by the app so that «no, era un blanco» is understood. They are data from
@@ -309,7 +310,7 @@ const logAiRimQuery = (
     .then(() => {}, (err: unknown) => console.error("Error logging aiRIM query:", err));
 };
 
-const callMatchrimAi = async (messages: Array<{ role: string; content: string }>, stream: boolean) => {
+const callMatchrimAi = async (messages: Array<{ role: string; content: string }>, stream: boolean, parts = false) => {
   if (!hasMatchrimOpenAiKey()) {
     throw new Error("Matchrim OpenAI key not configured");
   }
@@ -324,6 +325,8 @@ const callMatchrimAi = async (messages: Array<{ role: string; content: string }>
       messages,
       stream,
     }),
+    // 202: by parts it is the same request to the same model as the whole answer (never the one of `stream`).
+    ...(parts ? { body: JSON.stringify({ model: "google/gemini-2.5-flash", messages, stream: true }) } : {}),
   });
 
   if (!response.ok) {
@@ -358,6 +361,53 @@ const callMatchrimAi = async (messages: Array<{ role: string; content: string }>
   }
 
   return { handledError: false, response };
+};
+
+// 202: the same answer, delivered as the model writes it, to an app that asks for it with `answer_parts: true`. One call,
+// same model, prompt and limits. Each event is `{ part }`; the last one is the body the app has always received, and only
+// comes when the answer ended well (the checks of the whole answer: one choice, `stop`, no refusal, not empty). Anything
+// else ends in `{ success: false }`. If the person leaves, the model is told to stop.
+const answerInParts202 = (upstream: Response, historyTurns: number): Response => {
+  const reader = upstream.body!.getReader(), decoder = new TextDecoder(), encoder = new TextEncoder();
+  const event = (value: unknown) => encoder.encode(`data: ${JSON.stringify(value)}\n\n`);
+  let buffer = "", content = "", stopped = false, left = false;
+  const partOf = (line: string): string => {
+    const data = line.startsWith("data:") ? line.slice(5).trim() : "";
+    if (!data || data === "[DONE]" || stopped) return "";
+    const said = JSON.parse(data), choice = said?.choices?.[0];
+    if (!said || said.error || said.choices?.length > 1 || choice?.delta?.refusal || choice?.delta?.tool_calls
+      || (choice?.finish_reason && choice.finish_reason !== "stop")) throw new Error("incomplete_model_response");
+    if (choice?.finish_reason) stopped = true;
+    return typeof choice?.delta?.content === "string" ? choice.delta.content : "";
+  };
+  return new Response(new ReadableStream<Uint8Array>({
+    async pull(controller) {
+      try {
+        for (;;) {
+          const { done, value } = await reader.read();
+          buffer += done ? `${decoder.decode()}\n` : decoder.decode(value, { stream: true });
+          const lines = buffer.split("\n");
+          buffer = lines.pop() ?? "";
+          const part = lines.map(partOf).join("");
+          content += part;
+          if (part) controller.enqueue(event({ part }));
+          if (stopped || done) {
+            if (!stopped || !content.trim()) throw new Error("incomplete_model_response");
+            controller.enqueue(event({ success: true, response: content, history_turns: historyTurns }));
+            break;
+          }
+          if (part) return;
+        }
+      } catch (error: unknown) {
+        if (left) return;
+        console.error("aiRIM answer by parts did not finish:", error instanceof Error ? error.message : "unknown");
+        controller.enqueue(event({ success: false, error: "incomplete_model_response" }));
+      }
+      controller.close();
+      reader.cancel().catch(() => {});
+    },
+    cancel: (reason) => { left = true; return reader.cancel(reason); },
+  }), { headers: { ...corsHeaders, "Content-Type": "text/event-stream", "Cache-Control": "no-cache, no-transform", "X-Content-Type-Options": "nosniff" } });
 };
 
 serve(async (req) => {
@@ -445,14 +495,21 @@ serve(async (req) => {
     }
 
     const legacyContext = payload.context ? `\nContexto: ${payload.context}` : "";
-    const response = await callMatchrimAi(
-      [
-        { role: "system", content: `${systemPrompt}${nativeLearning96 ? buildNativeRequestContext96(payload.context) + buildProfileBlock(profile) : legacyContext}${history179.length ? HISTORY_NOTE179 : ''}` },
-        ...history179,
-        { role: "user", content: payload.message },
-      ],
-      false,
-    );
+    const messages202 = [
+      { role: "system", content: `${systemPrompt}${nativeLearning96 ? buildNativeRequestContext96(payload.context) + buildProfileBlock(profile) : legacyContext}${history179.length ? HISTORY_NOTE179 : ''}` },
+      ...history179,
+      { role: "user", content: payload.message },
+    ];
+    if (payload.answer_parts === true) {
+      try {
+        const written = await callMatchrimAi(messages202, true, true);
+        return written.handledError ? written.response : answerInParts202(written.response, history179.length);
+      } catch (error: unknown) {
+        // The provider would not deliver by parts and wrote nothing: the whole answer, as always.
+        if (!(error instanceof Error) || !/^AI Gateway error: 40[034]$/.test(error.message)) throw error;
+      }
+    }
+    const response = await callMatchrimAi(messages202, false);
 
     if (response.handledError) {
       return response.response;
