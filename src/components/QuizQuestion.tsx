@@ -38,10 +38,17 @@ const QuizQuestion: React.FC<QuizQuestionProps> = ({
   const continueRef = useRef(onContinue); continueRef.current = onContinue;
   const pending = useRef<number | null>(null);
   useEffect(() => () => { if (pending.current !== null) { window.clearTimeout(pending.current); pending.current = null; } }, [question.id]);
+  // 202: 180 ms and not 280: the chosen answer is still seen, and twenty questions take two seconds less.
+  // The next question puts its answers in the same place, so the second tap of a double tap must not answer it unread: a tap on another
+  // question counts from 350 ms after the last one. Changing the answer to the same question still counts at once.
+  const lastTap = useRef({ id: 0, at: -Infinity });
   const advanceSoon = (value: string) => {
+    const at = performance.now();
+    if (lastTap.current.id !== question.id && at - lastTap.current.at < 350) return;
+    lastTap.current = { id: question.id, at };
     if (pending.current !== null) return;
     if (currentAnswer !== value) onAnswer(value);
-    pending.current = window.setTimeout(() => { pending.current = null; continueRef.current?.(); }, 280);
+    pending.current = window.setTimeout(() => { pending.current = null; continueRef.current?.(); }, 180);
   };
   const title = useRef<HTMLHeadingElement>(null);
   useEffect(() => {
@@ -52,6 +59,7 @@ const QuizQuestion: React.FC<QuizQuestionProps> = ({
   }, [isNative, question.id]);
   // Función para manejar el cambio de respuesta que automáticamente avanza
   const handleAnswerChange = (value: string) => {
+    if (isNative && lastTap.current.id !== question.id) return; // onClick runs first: advanceSoon did not take this tap
     onAnswer(value);
   };
   if (isNative) {

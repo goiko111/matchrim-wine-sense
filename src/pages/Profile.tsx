@@ -264,13 +264,19 @@ const Profile = () => {
     window.addEventListener(TAUGHT200, taught); return () => { window.removeEventListener(TAUGHT200, taught); window.clearTimeout(timer); }; }, [isNative]);
   const [savedWineKeys, setSavedWineKeys] = useState<Set<string>>(new Set());
   const [profileWinerimWines, setProfileWinerimWines] = useState<WinerimWineWithMatch[]>([]);
-  const [loadingProfileWinerimWines, setLoadingProfileWinerimWines] = useState(false);
+  const [loadingProfileWinerimWines, setLoadingProfileWinerimWines] = useState(isNative); // 202: before asking, iOS said for half a second that there were no wines
   const [profileWinerimError, setProfileWinerimError] = useState<string | null>(null);
   const [profileWinerimRetryKey, setProfileWinerimRetryKey] = useState(0);
   const [expandedRegionMap, setExpandedRegionMap] = useState<string | null>(null);
   const [nativeHistoryError, setNativeHistoryError] = useState(false);
   const [nativeHistoryRetry, setNativeHistoryRetry] = useState(0);
   const baseProfile = isNative ? normalizeProfileForDisplay(currentProfile, true) : currentProfile;
+  // 202 (iOS): Perfil read one thing after another: the test, then the wines that teach, then 350 ms of waiting, and only then asked for the
+  // wines to try. What teaches is read together with the test, and as soon as it has answered (`learned202`) the wines and the styles are
+  // asked for, once, for the profile that stays. 350 ms after the test, at most: then with what there is, and again if it changes, as before.
+  // The list waits for the wines the person already has (`saved202`), so that none of them is shown and then taken away.
+  const [learned202, setLearned202] = useState(!isNative), [saved202, setSaved202] = useState(!isNative);
+  const taughtBase202 = isNative ? null : baseProfile, taughtRetry202 = isNative ? nativeHistoryRetry : 0;
 
   useEffect(() => {
     if (authLoading) return;
@@ -334,6 +340,7 @@ const Profile = () => {
       if (error) {
         console.error('Error loading saved wine identities:', error);
         setSavedWineKeys(new Set());
+        setSaved202(true);
         return;
       }
 
@@ -342,6 +349,7 @@ const Profile = () => {
         buildSavedWineKeys(wine).forEach((key) => keys.add(key));
       });
       setSavedWineKeys(keys);
+      setSaved202(true);
     };
 
     loadSavedWineKeys();
@@ -354,9 +362,9 @@ const Profile = () => {
   useEffect(() => {
     let cancelled = false;
     // 200: when more of the person's wines count, the profile goes from one to the other without passing through the test's.
-    if (shown200.current === taught200) { setTrainingWines([]); setEvolutionNote164(null); setRatedZones164([]); }
+    if (shown200.current === taught200) { setTrainingWines([]); setEvolutionNote164(null); setRatedZones164([]); if (isNative) setLearned202(false); }
     shown200.current = taught200;
-    if (!user || !baseProfile) return;
+    if (!user || (!isNative && !taughtBase202)) return;
 
     const loadTrainingWines = async () => {
       const { data, error } = await allRows199<TrainableWine>((from, to) => supabase
@@ -369,6 +377,7 @@ const Profile = () => {
         .order('id').range(from, to)).then(rows => ({ data: rows, error: null }), (unread: unknown) => ({ data: null, error: unread }));
 
       if (cancelled) return;
+      setLearned202(true);
       if (error || !data) {
         console.error('Error loading training wines:', error); // 200: what was on screen stays
         return;
@@ -385,7 +394,18 @@ const Profile = () => {
 
     loadTrainingWines();
     return () => { cancelled = true; };
-  }, [user, baseProfile, taught200]);
+  }, [user, isNative, taughtBase202, taughtRetry202, taught200]);
+
+  useEffect(() => {
+    if (learned202 || !baseProfile) return;
+    const late = window.setTimeout(() => setLearned202(true), 350);
+    return () => window.clearTimeout(late);
+  }, [learned202, baseProfile]);
+  useEffect(() => {
+    if (saved202 || !profileWinerimWines.length) return;
+    const late = window.setTimeout(() => setSaved202(true), 1500);
+    return () => window.clearTimeout(late);
+  }, [saved202, profileWinerimWines]);
 
   const learnedProfile = useMemo(
     () => baseProfile ? calculateLearnedMatchrimProfile(baseProfile, trainingWines) : null,
@@ -465,6 +485,7 @@ const Profile = () => {
         setIsLoadingStyles(false);
         return;
       }
+      if (!learned202) return;
 
       try {
         const { data, error } = await supabase
@@ -518,14 +539,16 @@ const Profile = () => {
     };
 
     fetchStyleDetails();
-  }, [currentProfile, wineStyles]);
+  }, [currentProfile, wineStyles, learned202]);
 
   useEffect(() => {
     if (!wineQueryProfile) {
       setProfileWinerimWines([]);
       setProfileWinerimError(null);
+      if (isNative) setLoadingProfileWinerimWines(true); // still to be asked for
       return;
     }
+    if (!learned202) return;
 
     let cancelled = false;
     const timer = window.setTimeout(() => {
@@ -556,13 +579,13 @@ const Profile = () => {
             setLoadingProfileWinerimWines(false);
           }
         });
-    }, 350);
+    }, isNative ? 0 : 350);
 
     return () => {
       cancelled = true;
       window.clearTimeout(timer);
     };
-  }, [wineQueryProfile, learnedProfile?.confidence, profileWinerimRetryKey]);
+  }, [wineQueryProfile, learnedProfile?.confidence, profileWinerimRetryKey, learned202, isNative]);
 
   const chartData = currentDisplayProfile && activeDisplayProfile ? [
     { attribute: "Potente", baseValue: currentDisplayProfile.potente, activeValue: activeDisplayProfile.potente },
@@ -848,7 +871,7 @@ const Profile = () => {
                   {!isNative && <Wine className="h-6 w-6" />}
                   {isNative ? 'Vinos para probar' : 'Vinos Winerim que deberías probar'}
                 </h3>
-                {loadingProfileWinerimWines ? (
+                {loadingProfileWinerimWines || (!saved202 && profileWinerimWines.length > 0) ? (
                   <Card>
                     <CardContent className="flex items-center justify-center py-8 text-gray-600">
                       Cargando vinos Winerim...
