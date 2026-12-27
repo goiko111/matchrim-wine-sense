@@ -101,11 +101,20 @@ const personalPercent182 = (response: string) => sentences182(response).some(sen
   && /\b(?:afinidad|encaj\w*|compatib\w*|coincid\w*|match\w*|probabil\w*|gust\w*|paladar|perfil|t[u\u00fa]|tus|ti|te|contigo)\b/i.test(sentence));
 
 // 202: the numbers the person gave (`own`: the ones that went with the question) are theirs to hear back: «le pusiste un 95 sobre 100» lost its
-// sentence, and a short answer turned into «Escanea la etiqueta». Only those numbers, and never as an affinity.
+// sentence, and a short answer turned into «Escanea la etiqueta». Only those numbers, only where the words are about what the person said of a
+// wine, and never as an affinity: «el Contino encaja con tu paladar en un 95 de 100» is still a claim nobody can check, with a 95 of theirs or not.
+const saidByThem202 = /\b(?:pusiste|diste|puntuaste|valoraste)(?![a-z])|\btus? (?:[a-z]+ )?(?:notas?|puntuaci|valoraci|\d)|\bmejor(?:es)? notas?\b|\bte (?:encant|gust)(?:[o\u00f3]|aron)(?![a-z\u00e1\u00ed])/i;
+const notTheirs202 = /afinidad|matchrim|\bencaje\b|compatib|coincid|probabil|confianza|\bmatch\b|encaj[^,;:]*\d|(?:ser|tendr|dar|pondr)\u00eda|calcul[oa]\b|estim[oa]\b|\bva a gust|gustar[\u00e1\u00ed]|cr\u00edtic|\bgu\u00eda\b|parker|pe\u00f1\u00edn|suckling/i;
 const withoutOwn202 = (response: string, own: readonly number[]): string => { if (!own.length) return response;
   const theirs = (whole: string, before: string, score: string) => own.includes(Number(score)) ? `${before}tu nota` : whole;
-  return sentences182(response).map(sentence => /afinidad|matchrim|\bencaje\b|compatib/i.test(sentence) ? sentence
-    : sentence.replace(/(^|[^\d.,])(\d{1,3})\s*(?:\/|de|sobre)\s*100(?!\d|\s*%|[.,]\d)/gi, theirs).replace(/(puntuaci[o\u00f3]n[^\d\n.!?]{0,40})(\d{1,3})(?!\d|\s*[/%]|[.,]\d)/gi, theirs)).join(''); };
+  return sentences182(response).map(sentence => {
+    if (!saidByThem202.test(sentence)) return sentence;
+    const list = /\btus (?:[a-z\u00e1-\u00fa]+ )?(?:notas|puntuaciones|valoraciones)\b/i.test(sentence); let before = false;
+    return sentence.split(/([,;]| as\u00ed que | por eso | pero | porque )/i).map((part, at) => { if (at % 2) return part;
+      const goesOn = before && /^\s*(?:[ye] )?(?:(?:con )?(?:un )?\d|al? )/i.test(part), theirsHere = !notTheirs202.test(part) && (list || goesOn || saidByThem202.test(part)); before = theirsHere;
+      return !theirsHere ? part : part.replace(/\b(?:19|20)\d{2}\b(?!\s*(?:\/|de|sobre)\s*100)/g, '')
+        .replace(/(^|[^\d.,])(\d{1,3})\s*(?:\/|de|sobre)\s*100(?!\d|\s*%|[.,]\d)/gi, theirs).replace(/(puntuaci[o\u00f3]n[^\d\n.!?]{0,40})(\d{1,3})(?!\d|\s*[/%]|[.,]\d)/gi, theirs); }).join('');
+  }).join(''); };
 
 export const assertAiRimConsumerAnswer95 = (response: string, own: readonly number[] = []): string => {
   // These entry points have no verified bottle attributes or local personal score.
