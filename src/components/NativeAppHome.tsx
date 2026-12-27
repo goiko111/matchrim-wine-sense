@@ -2,6 +2,7 @@ import { useRatedWines157 } from '@/hooks/useRatedWines157';
 import { withoutRejected195 } from '@/utils/typeLeaning195';
 import { useEffect, useLayoutEffect, useMemo, useState } from 'react';
 import { diskGet145, diskSet145 } from '@/utils/storeDiskCache145';
+import { readHome192 } from '@/utils/homeSnapshot192';
 import { Capacitor } from '@capacitor/core';
 import * as DialogPrimitive from '@radix-ui/react-dialog';
 import { useLocation, useNavigate } from 'react-router-dom';
@@ -104,12 +105,17 @@ const NativeAppHome = ({
   const hasCode = hasQuizResults && Boolean(matchrimCode);
   const ownerId = user?.id ?? null;
   const [recentScans, setRecentScans] = useState<ScanHistoryItem[]>(() => getScanHistory(ownerId).slice(0, 3));
-  const [selection, setSelection] = useState<{ wine: WinerimWineWithMatch; ownerId: string | null; open?: boolean; trigger?: HTMLButtonElement } | null>(null);
-  useLayoutEffect(() => { setSelection(null); }, [ownerId, activeProfile, recommendations]);
+  const [selection, setSelection] = useState<{ wine: WinerimWineWithMatch; ownerId: string | null; open?: boolean; trigger?: HTMLButtonElement; profile202?: MatchrimProfileLike | null } | null>(null);
+  // 202 (iPhone): the wines of the last time are on screen at once, and the sheet of one of them closed by itself when the
+  // fresh ones arrived, a second later. There only another account closes it.
+  const fresh202 = isNative ? null : recommendations, taste202 = isNative ? null : activeProfile;
+  useLayoutEffect(() => { setSelection(null); }, [ownerId, taste202, fresh202]);
   // 148: Home showed grey boxes for some seconds on every start while the recommendations loaded. What was last shown
   // to this person is kept on the phone for a week and shown at once; the fresh answer replaces it when it arrives.
   const homeKey148 = ownerId ?? 'anonymous';
-  const kept148 = useMemo(() => isNative ? diskGet145<{ wines: WinerimWineWithMatch[]; profile: typeof activeProfile }>(HOME_DISK148, homeKey148) : null, [isNative, homeKey148]);
+  const kept148 = useMemo(() => { if (!isNative) return null; const week = diskGet145<{ wines: WinerimWineWithMatch[]; profile: typeof activeProfile }>(HOME_DISK148, homeKey148); if (week || !ownerId) return week;
+    // 202: after more than a week without opening the app Home was grey again; the last Home kept for when there is no network (thirty days) is shown meanwhile.
+    const last = readHome192<WinerimWineWithMatch>(ownerId); return last ? { wines: last.wines, profile: last.active } : null; }, [isNative, homeKey148, ownerId]);
   const waiting148 = loadingCode || loadingRecommendations;
   useEffect(() => { if (isNative && !waiting148 && recommendations.length > 0 && activeProfile) diskSet145(HOME_DISK148, homeKey148, { wines: recommendations.slice(0, 12), profile: activeProfile }, 3); },
     [isNative, waiting148, recommendations, activeProfile, homeKey148]);
@@ -118,8 +124,10 @@ const NativeAppHome = ({
   // 195: no kind of wine the person has rejected twice and never loved (no note changes; see typeLeaning195).
   const { wines: shownWines148, note: note195 } = useMemo(() => isNative ? withoutRejected195(all195, rated195) : { wines: all195, note: null }, [isNative, all195, rated195]);
   const shownProfile148 = fromDisk148 ? kept148!.profile : activeProfile;
-  const selectedWine = selection?.ownerId === ownerId && selection.open !== false && all195.includes(selection.wine)
-    ? selection.wine : null;
+  const selected202 = selection?.ownerId === ownerId && selection.open !== false ? selection.wine : null;
+  // 202: the open sheet takes the fresh row of its wine, and stays also when that wine is no longer among the fresh ones.
+  const selectedWine = !selected202 ? null : isNative ? all195.find(wine => String(wine.id) === String(selected202.id)) ?? selected202
+    : all195.includes(selected202) ? selected202 : null;
   // 172: aiRIM shows these wines under an answer about choosing a wine, and a tap there opens the wine here.
   const location172 = useLocation();
   const openPick172 = (location172.state as { openPick172?: string } | null)?.openPick172;
@@ -164,7 +172,7 @@ const NativeAppHome = ({
     guideReady158={onboardingReady && !loadingCode} hasSaved158={hasSavedWines} hasRated158={(learningInfo?.samples ?? 0) > 0}
     loading={waiting148 && !fromDisk148} unavailable={recommendationsUnavailable}
     exhausted={recommendationsExhausted} recommendations={shownWines148} leftOut195={note195} profile={shownProfile148}
-    recent={recentScans} onSelect={(wine, trigger) => setSelection({ wine, ownerId, open: true, trigger })}
+    recent={recentScans} onSelect={(wine, trigger) => setSelection({ wine, ownerId, open: true, trigger, profile202: shownProfile148 })}
     detail={<DialogPrimitive.Root open={Boolean(selectedWine)} onOpenChange={open => { if (!open) { setPendingPick173(null); setSelection(previous => previous ? { ...previous, open: false } : null); } }}>
       <DialogPrimitive.Portal><DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-black/40" />
         <DialogPrimitive.Content aria-describedby="home-wine98-description" onCloseAutoFocus={event => {
@@ -176,7 +184,7 @@ const NativeAppHome = ({
           </div>
           <div className="min-h-0 overflow-y-auto px-4 [html.matchrim-accessibility-text_&]:px-[10px] pb-[calc(1rem+var(--matchrim-safe-bottom))]">
             <DialogPrimitive.Description id="home-wine98-description" className="sr-only">La botella, su ficha y cómo encaja con tus gustos.</DialogPrimitive.Description>
-            {selectedWine && <WineCard wine={selectedWine} index={0} profile={shownProfile148} />}
+            {selectedWine && <WineCard wine={selectedWine} index={0} profile={shownProfile148 ?? selection?.profile202} />}
           </div>
         </DialogPrimitive.Content>
       </DialogPrimitive.Portal>
