@@ -195,13 +195,36 @@ await test('perfil, iPhone: un vino que se aprende con Perfil abierto lo pone al
 });
 
 // ---------------------------------------------------------------- 3. Pausa entre preguntas
-await test('test: la respuesta elegida se marca al tocarla y se ve 180 ms; un segundo toque no salta otra pregunta', async () => {
-  const time = clock(), said: string[] = [];
-  const sandbox: any = { exports: {}, window: { setTimeout: time.set, clearTimeout: time.clear }, require: (id: string) => id === 'react' ? { __esModule: true, default: view.hooks, ...view.hooks } : id === 'react/jsx-runtime' ? { jsx, jsxs: jsx, Fragment: 'Fragment' } : id === '@capacitor/core' ? { Capacitor: { isNativePlatform: () => true } } : names };
-  const props = { question: { id: 1, text: '¿?', image: '' }, currentAnswer: '', onAnswer: (value: string) => said.push(`${time.now} marca ${value}`), onPrevious() {}, isFirst: true, isLast: false, currentQuestionIndex: 0, totalQuestions: 20, onBackToStart() {}, onContinue: () => said.push(`${time.now} sigue`) };
-  const view = mount(() => sandbox.exports.default(props)); vm.runInNewContext(compile(now('src/components/QuizQuestion.tsx')), sandbox);
-  let tree: any; await view.paint(found => { tree = found; }); const answers = flat(tree).filter(item => item?.type === 'RadioGroupItem'); assert.equal(answers.length, 3);
-  answers[0].props.onClick(); answers[2].props.onClick(); while (time.next(5000)) await settle(); assert.deepEqual(said, ['0 marca si', '180 sigue']);
+/** El test de verdad en miniatura: dos preguntas o más, las respuestas guardadas y un toque como el de Radix (primero onClick, y si cambia, onValueChange). */
+const quizTaps = async (native: boolean, taps: Array<[number, string]>, source = now('src/components/QuizQuestion.tsx')) => {
+  const time = clock(), said: string[] = [], state = { index: 0, answers: {} as Record<number, string> };
+  const sandbox: any = { exports: {}, performance: { now: () => time.now }, window: { setTimeout: time.set, clearTimeout: time.clear }, require: (id: string) => id === 'react' ? { __esModule: true, default: view.hooks, ...view.hooks } : id === 'react/jsx-runtime' ? { jsx, jsxs: jsx, Fragment: 'Fragment' } : id === '@capacitor/core' ? { Capacitor: { isNativePlatform: () => native } } : names };
+  let tree: any, redraw: (next: number) => void = () => {};
+  const next = () => { state.index += 1; redraw(state.index); };
+  const view = mount(() => { const [, set] = view.hooks.useState(0); redraw = set; const [, mark] = view.hooks.useState(''); const id = state.index + 1;
+    return sandbox.exports.default({ question: { id, text: '¿?', image: '' }, currentAnswer: state.answers[id] ?? '', onAnswer: (value: string) => { said.push(`${time.now} marca ${id} ${value}`); state.answers[id] = value; mark(`${time.now} ${value}`); if (!native) next(); },
+      onPrevious() {}, isFirst: id === 1, isLast: false, currentQuestionIndex: state.index, totalQuestions: 20, onBackToStart() {}, onContinue: () => { said.push(`${time.now} sigue ${id}`); next(); } }); });
+  vm.runInNewContext(compile(source), sandbox); const paint = () => view.paint(found => { tree = found; }); await paint();
+  for (const [at, value] of taps) time.set(() => { const items = flat(tree), group = items.find(item => item?.type === 'RadioGroup'), item = items.find(it => it?.type === 'RadioGroupItem' && it.props.value === value); assert.ok(item);
+    const checked = group.props.value === value; item.props.onClick?.(); if (!checked) group.props.onValueChange(value); }, at);
+  while (time.next(20_000)) { await settle(); await paint(); }
+  return { said, answers: { ...state.answers }, question: state.index + 1 };
+};
+await test('test: la respuesta elegida se marca al tocarla y se ve 180 ms; un doble toque no contesta la pregunta siguiente sin leerla', async () => {
+  const one = await quizTaps(true, [[0, 'si']]); assert.deepEqual([one.answers, one.question], [{ 1: 'si' }, 2]); assert.equal(one.said[0], '0 marca 1 si'); assert.equal(one.said.at(-1), '180 sigue 1');
+  // El segundo toque, en la misma pregunta (hasta 180) o ya sobre la siguiente: ni avanza ni deja marcada la 2.
+  for (const gap of [0, 40, 100, 150, 179, 181, 190, 220, 240, 260, 280, 300, 340]) for (const value of ['si', 'indiferente']) { if (gap < 181 && value !== 'si') continue;
+    const is = await quizTaps(true, [[0, 'si'], [gap, value]]); assert.deepEqual([is.answers, is.question], [{ 1: 'si' }, 2], `segundo toque a los ${gap} ms en «${value}»`); }
+  const three = await quizTaps(true, [[0, 'si'], [150, 'si'], [400, 'si']]); assert.deepEqual([three.answers, three.question], [{ 1: 'si' }, 2]); // el tercero, a 250 ms del segundo
+});
+await test('test: contestar deprisa sigue valiendo: corregir en la misma pregunta al momento, y la siguiente desde los 350 ms', async () => {
+  const fixed = await quizTaps(true, [[0, 'si'], [120, 'no']]); assert.deepEqual([fixed.answers, fixed.question], [{ 1: 'no' }, 2]); assert.equal(fixed.said.at(-1), '180 sigue 1');
+  const quick = await quizTaps(true, [[0, 'si'], [350, 'no'], [700, 'indiferente']]); assert.deepEqual([quick.answers, quick.question], [{ 1: 'si', 2: 'no', 3: 'indiferente' }, 4]);
+  const again = await quizTaps(true, [[0, 'si'], [220, 'no'], [420, 'no']]); assert.deepEqual([again.answers, again.question], [{ 1: 'si', 2: 'no' }, 3]); // un toque no contado no alarga la espera
+});
+await test('test, web: cada respuesta cuenta y avanza al momento, como en la 201', async () => {
+  const taps: Array<[number, string]> = [[0, 'si'], [100, 'no'], [220, 'si']], is = await quizTaps(false, taps); assert.deepEqual([is.said, is.question], [['0 marca 1 si', '100 marca 2 no', '220 marca 3 si'], 4]);
+  assert.deepEqual(is, await quizTaps(false, taps, old('src/components/QuizQuestion.tsx')));
 });
 
 // ---------------------------------------------------------------- 4. «Perfil guardado»
