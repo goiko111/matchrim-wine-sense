@@ -6,12 +6,12 @@ let seed = 202; const rnd = (n: number) => { seed = (seed + 0x6D2B79F5) | 0; let
 const ok = (text: string) => console.log(`  ok ${text}`), tick = (ms = 0) => new Promise(resolve => setTimeout(resolve, ms));
 
 // 1. Recomendados que no tienes ya: lo mismo que comparando cada uno con toda la bodega.
-{ const { isSameWineIdentity, selectUnseenWineRecommendations } = await import('../src/utils/matchrimRecommendations');
-  const before = (candidates: any[], saved: any[], limit: number) => { const unseen = candidates.reduce<any[]>((all, wine) => { if (!saved.some(item => isSameWineIdentity(wine, item)) && !all.some(item => isSameWineIdentity(wine, item))) all.push(wine); return all; }, []);
+{ const { isSameWineIdentity, selectUnseenWineRecommendations } = await import('../src/utils/matchrimRecommendations'); type Wine = import('../src/utils/matchrimRecommendations').WineIdentityLike;
+  const before = (candidates: Wine[], saved: Wine[], limit: number) => { const unseen = candidates.reduce<Wine[]>((all, wine) => { if (!saved.some(item => isSameWineIdentity(wine, item)) && !all.some(item => isSameWineIdentity(wine, item))) all.push(wine); return all; }, []);
     return { recommendations: unseen.slice(0, Math.max(0, limit)), exhausted: candidates.length > 0 && unseen.length === 0 }; };
   const names = ['Viña Ardanza', 'VINA ARDANZA', 'viña  ardanza.', 'Muga', 'muga ', 'Ñandú 2019', '', null, undefined, '***', 'Imperial', 2019, 'toString', '__proto__'], houses = [null, undefined, '', 'Bodegas Muga', 'BODEGAS  MUGA', 'CVNE', 'La Rioja Alta'], years = [null, undefined, '', 2019, '2019', 2020];
-  let some = 0; for (let turn = 0; turn < 400; turn += 1) { const wine = () => ({ id: rnd(9999), name: one(names), ...(rnd(2) ? { producer: one(houses) } : {}), ...(rnd(2) ? { winery: one(houses) } : {}), vintage: one(years) });
-    const candidates = Array.from({ length: rnd(16) }, wine), saved = Array.from({ length: rnd(20) }, wine), limit = one([0, 3, 20, -1]), now = selectUnseenWineRecommendations(candidates as any, saved as any, limit), then = before(candidates, saved, limit);
+  let some = 0; for (let turn = 0; turn < 400; turn += 1) { const wine = (): Wine => ({ name: one<unknown>(names), ...(rnd(2) ? { producer: one(houses) } : {}), ...(rnd(2) ? { winery: one(houses) } : {}), vintage: one(years) });
+    const candidates = Array.from({ length: rnd(16) }, wine), saved = Array.from({ length: rnd(20) }, wine), limit = one([0, 3, 20, -1]), now = selectUnseenWineRecommendations(candidates, saved, limit), then = before(candidates, saved, limit);
     assert.deepEqual(now, then); assert.ok(now.recommendations.every((item, index) => item === then.recommendations[index])); if (now.recommendations.length) some += 1; }
   assert.ok(some > 100); ok('recomendados: los mismos y en el mismo orden en 400 bodegas al azar'); }
 
@@ -30,7 +30,7 @@ const ok = (text: string) => console.log(`  ok ${text}`), tick = (ms = 0) => new
   for (let turn = 0; turn < 200; turn += 1) { now += one([0, 1, 60_000, 90_000_000]); const lot = Array.from({ length: rnd(27) }, () => [one([`q${rnd(60)}`, String(1880 + rnd(20)), 'toString']), { filas: [turn, rnd(9)] }] as const), max = one([40, 40, 6]);
     if (rnd(40) === 0) { const odd = one(['roto{', 'null', '[]', '{"q1":null,"q2":{"at":"x"},"q3":5}']); store.set('a', odd); store.set('b', odd); }
     diskSetMany202('a', lot, max, now); for (const [key, value] of lot) diskSet145('b', key, value, max, now); assert.equal(store.get('a'), store.get('b'));
-    for (let look = 0; look < 6; look += 1) { const key = one([`q${rnd(60)}`, '1891', 'toString', '__proto__']), at = now + one([0, 0, 1000, 8 * 86_400_000, -5]); let entry: any; try { entry = (JSON.parse(store.get('b') ?? '{}') ?? {})[key]; } catch { entry = null; }
+    for (let look = 0; look < 6; look += 1) { const key = one([`q${rnd(60)}`, '1891', 'toString', '__proto__']), at = now + one([0, 0, 1000, 8 * 86_400_000, -5]); let entry: { at?: unknown; value?: unknown } | null; try { entry = (JSON.parse(store.get('b') ?? '{}') ?? {})[key]; } catch { entry = null; }
       assert.deepEqual(diskGet145('a', key, at), entry && typeof entry.at === 'number' && at - entry.at >= 0 && at - entry.at < 7 * 86_400_000 ? entry.value : null); } }
   reads = writes = 0; diskSetMany202('c', Array.from({ length: 25 }, (_, i) => [`k${i}`, i] as const), 40, now); assert.deepEqual([reads, writes], [1, 1]); diskSetMany202('c', [], 40, now); assert.equal(writes, 1);
   // Sin sitio para todo: se guarda lo que cabe, como antes; y nada se rompe si no cabe nada.
@@ -41,9 +41,9 @@ const ok = (text: string) => console.log(`  ok ${text}`), tick = (ms = 0) => new
 // 4. El buscador. La tienda y la búsqueda por lotes contestan cuando se les dice.
 type Row = { id: number; name: string; winery: string }; const wine = (id: number, name: string, winery = 'CVNE'): Row => ({ id, name, winery });
 let plan: { text: (query: string) => { ms: number; rows?: Row[] }; batch: (query: string) => { ms: number; rows?: Row[] } } = { text: () => ({ ms: 0, rows: [] }), batch: () => ({ ms: 0, rows: [] }) };
-(globalThis as any).fetch = async (url: string, init?: { body?: string }) => { const json = (body: unknown) => ({ ok: true, status: 200, json: async () => body });
+Object.assign(globalThis, { fetch: async (url: string, init?: { body?: string }) => { const json = (body: unknown) => ({ ok: true, status: 200, json: async () => body });
   if (/search-batch/.test(url)) { const texts = (JSON.parse(init!.body!).texts as Array<string | { text: string }>).map(item => typeof item === 'string' ? item : item.text), all = texts.map(plan.batch); await tick(Math.max(...all.map(item => item.ms))); if (all.some(item => !item.rows)) return { ok: false, status: 500, json: async () => ({}) }; return json({ results: all.map(item => ({ wines: item.rows })) }); }
-  const item = plan.text(new URL(url).searchParams.get('text')!); await tick(item.ms); if (!item.rows) return { ok: false, status: 500, json: async () => ({}) }; return json({ count: item.rows.length, results: item.rows }); };
+  const item = plan.text(new URL(url).searchParams.get('text')!); await tick(item.ms); if (!item.rows) return { ok: false, status: 500, json: async () => ({}) }; return json({ count: item.rows.length, results: item.rows }); } });
 { const { searchWines193 } = await import('../src/utils/searchWines193'); const ids = (rows: readonly { id: number }[]) => rows.map(row => row.id);
   // `then`: lo que contestaba la 201 (primero la tienda, detrás lo que añade el lote).
   const ask = async (query: string, next: typeof plan, signal?: AbortSignal) => { plan = next; const seen: Array<{ at: number; ids: number[] }> = [], start = Date.now(); let failed = false, final: number[] = []; try { final = ids(await searchWines193(query, signal, rows => seen.push({ at: Date.now() - start, ids: ids(rows) }))); } catch { failed = true; } return { seen, final, failed, end: Date.now() - start }; };
