@@ -179,7 +179,7 @@ const Index = () => {
       nativeRead?.abort();
     };
   }, [authLoading, user, nativeHomeRetry]);
-  const failed198 = useRef(false); failed198.current = Boolean(kept192 || nativeHomeReadError);
+  const failed198 = useRef(false); failed198.current = Boolean(kept192 || nativeHomeReadError || recommendationsUnavailable); // 203: also the wines alone, which without an account is all that can fail
   useEffect(() => { if (!Capacitor.isNativePlatform()) return; // 198: the network is back: Home reads again by itself
     const again = () => { if (failed198.current) setNativeHomeRetry(value => value + 1); };
     window.addEventListener('online', again); return () => window.removeEventListener('online', again); }, []);

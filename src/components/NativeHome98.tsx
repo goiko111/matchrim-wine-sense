@@ -226,7 +226,7 @@ export const NativeHome98 = ({ ownerId, hasProfile, loading, unavailable, exhaus
             {half203 ? half203.whole ? 'Terminar el test' : `Seguir el test · pregunta ${half203.question} de ${half203.total}` : 'Conocer mis gustos · 2 min'}<ArrowRight className="h-5 w-5" aria-hidden="true" />
           </button>
         </div> : <div className="border-y border-stone-200 py-6">
-          <p className="text-base leading-7 text-stone-700">{unavailable ? 'No hemos podido cargar tus recomendaciones.' : exhausted ? 'Ya tienes estos vinos en tu colección.' : 'Empieza por una botella que tengas delante.'}</p>
+          <p className="text-base leading-7 text-stone-700">{unavailable ? typeof navigator !== 'undefined' && navigator.onLine === false ? 'Sin conexión. En cuanto vuelva la red, aquí verás vinos para ti.' : 'No hemos podido cargar tus recomendaciones.' : exhausted ? 'Ya tienes estos vinos en tu colección.' : 'Empieza por una botella que tengas delante.'}</p>
           <button type="button" className="mt-4 flex min-h-12 w-full items-center justify-center gap-2 rounded-md bg-red-900 px-4 py-3 font-semibold text-white" onClick={() => navigate(exhausted ? '/my-wines' : '/escanear/etiqueta')}>
             <Camera className="h-5 w-5" aria-hidden="true" />{exhausted ? 'Ver mis vinos' : 'Escanear una botella'}
           </button>
