@@ -42,6 +42,10 @@ import { aggregateGrapes, aggregateRegions } from '@/utils/winerimDataAggregatio
 import { STYLE_RANGES, WINE_STYLE_CATALOG, suggestWineStylesForProfile, type PublicWineStyle } from '@/lib/winerimClassifier';
 import { PilotFeedback130 } from '@/components/PilotFeedback130';
 import { STYLE_DESCRIPTIONS, STYLE_WORDS204 } from '@/utils/styleFacts175';
+import { tasteStyles205 } from '@/utils/tasteStyles205';
+import { rejectedKinds205, type WineKind195 } from '@/utils/typeLeaning195';
+import { useRatedWines157 } from '@/hooks/useRatedWines157';
+import { toCount205 } from '@/utils/ratedKept205';
 
 const RegionMap = React.lazy(() => import('@/components/RegionMap'));
 
@@ -87,8 +91,12 @@ const normalizeProfileForClassifier = (profile: MatchrimProfileLike): MatchrimPr
 const selectProfileWineQuery = (profile: MatchrimProfileLike, native: boolean): MatchrimProfileLike | null =>
   native ? normalizeProfileForDisplay(profile, true) : normalizeProfileForClassifier(profile);
 
-const getSafeProfileStyles = (profile: MatchrimProfileLike | null): string[] => {
+// 205: whoever never gives more than 80 (lowScale205).
+const LOW_SCALE205 = ' Sueles poner notas más bajas que las que calculamos: lo tenemos en cuenta, y las más altas tuyas valen como vinos que te encantan.';
+
+const getSafeProfileStyles = (profile: MatchrimProfileLike | null, native = false, rejected205: readonly WineKind195[] = []): string[] => {
   if (!profile) return [];
+  if (native) return tasteStyles205(profile, rejected205); // 205: the same ones as the result of the test
 
   try {
     const classifierProfile = normalizeProfileForClassifier(profile);
@@ -450,9 +458,10 @@ const Profile = () => {
 
   // Generate profile data
   const profileName = passportProfile ? generateMatchrimName(passportProfile) : "";
+  const rated205 = useRatedWines157(isNative), rejected205 = useMemo(() => rejectedKinds205(toCount205(rated205)), [rated205]);
   const wineStyles = useMemo(
-    () => getSafeProfileStyles(activeClassifierProfile),
-    [activeClassifierProfile]
+    () => getSafeProfileStyles(activeClassifierProfile, isNative, rejected205),
+    [activeClassifierProfile, isNative, rejected205]
   );
   const recommendedGrapes = activeDisplayProfile ? generateGrapeRecommendations(activeDisplayProfile) : [];
   const recommendedRegions = activeDisplayProfile ? generateRegionRecommendations(activeDisplayProfile) : [];
@@ -498,6 +507,8 @@ const Profile = () => {
         return;
       }
       if (!learned202) return;
+      if (isNative) { // 205: the phone says each style with its own words (STYLE_WORDS204): there is nothing to ask for
+        setStyleDetails(wineStyles.map(name => ({ id: `local-${name}`, name, description: STYLE_WORDS204[name as PublicWineStyle], potente: 0, acidez: 0, dulce: 0, tanico: 0, afrutado: 0 }))); setIsLoadingStyles(false); return; }
 
       try {
         const { data, error } = await supabase
@@ -518,7 +529,7 @@ const Profile = () => {
           return {
             id: `local-${catalogItem?.id ?? styleName}`,
             name: styleName,
-            description: (isNative ? STYLE_WORDS204 : STYLE_DESCRIPTIONS)[publicStyle] ?? 'Estilo de vino que se adapta a tu perfil sensorial.',
+            description: STYLE_DESCRIPTIONS[publicStyle] ?? 'Estilo de vino que se adapta a tu perfil sensorial.',
             potente: ranges ? Math.round((ranges.P[0] + ranges.P[1]) / 2) : 0,
             acidez: ranges ? Math.round((ranges.A[0] + ranges.A[1]) / 2) : 0,
             dulce: ranges ? Math.round((ranges.D[0] + ranges.D[1]) / 2) : 0,
@@ -537,7 +548,7 @@ const Profile = () => {
           return {
             id: `local-${styleName}`,
             name: styleName,
-            description: (isNative ? STYLE_WORDS204 : STYLE_DESCRIPTIONS)[publicStyle] ?? 'Estilo de vino que se adapta a tu perfil sensorial.',
+            description: STYLE_DESCRIPTIONS[publicStyle] ?? 'Estilo de vino que se adapta a tu perfil sensorial.',
             potente: ranges ? Math.round((ranges.P[0] + ranges.P[1]) / 2) : 0,
             acidez: ranges ? Math.round((ranges.A[0] + ranges.A[1]) / 2) : 0,
             dulce: ranges ? Math.round((ranges.D[0] + ranges.D[1]) / 2) : 0,
@@ -868,7 +879,7 @@ const Profile = () => {
                   </summary>
                   <p className="mt-2 text-sm text-stone-700">{confidenceCopy}</p>
                   {!isNative && <p className="mt-2 text-sm text-stone-700">Confianza del aprendizaje: {learnedProfile.confidence}%.</p>}
-                  <p className="mt-2 text-sm text-stone-700">{isNative ? 'Las respuestas de tu test no se borran: lo que dices de cada vino se suma a ellas.' : 'Tu test inicial se conserva; estas valoraciones ajustan el perfil activo.'}</p>
+                  <p className="mt-2 text-sm text-stone-700">{isNative ? `Las respuestas de tu test no se borran: lo que dices de cada vino se suma a ellas.${learnedProfile.lowScale ? LOW_SCALE205 : ''}` : 'Tu test inicial se conserva; estas valoraciones ajustan el perfil activo.'}</p>
                 </details>
   ) : null;
   const passportDetails138 = passportProfile ? (

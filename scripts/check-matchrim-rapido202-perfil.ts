@@ -20,6 +20,7 @@ import * as grapes from '../src/utils/profileGrapes168';
 import * as home from '../src/utils/homeWines193';
 import * as rows199 from '../src/utils/allRows199';
 import * as styleFacts from '../src/utils/styleFacts175';
+import * as tasteStyles from '../src/utils/tasteStyles205'; import * as leaning from '../src/utils/typeLeaning195'; import * as ratedKept from '../src/utils/ratedKept205';
 import * as summary from '../src/utils/nativeTasteSummary240';
 
 const root = new URL('../', import.meta.url), BEFORE = '9505a6f';
@@ -117,6 +118,7 @@ const rated = (i: number, value: number, rating = 'love') => { const wine = { ..
 const quiz = { id: 'quiz', created_at: '2026-12-01T00:00:00Z', potente: 1.25, acidez: 2.5, dulce: 0, tanico: 1.75, afrutado: 3 };
 interface Net { quiz?: number; training?: number; evolution?: number; saved?: number; styles?: number; wines?: number; trainingFails?: boolean; savedFails?: boolean; history?: any[]; rows?: any[]; owned?: string[]; /** Lo que este teléfono guarda de Mis vinos. */ kept?: string[] }
 const catalogue = (profile: any) => Array.from({ length: 8 }, (_, i) => ({ id: 900 + i, name: `Vino ${Math.round(profile.potente * 100)}-${i}`, winery: 'Bodega', type: 'Tinto', country: 'España', matchPercentage: 90 - i }));
+const RATED205: any[] = [];
 const run = async (source: string, native: boolean, net: Net, script?: (tools: { time: Clock; tell: () => void }) => void) => {
   const time = clock(), calls: string[] = [], frames: Array<{ at: number; body: any; tree: any; text: string; list: string[] | null; section: string }> = [], heard = new Set<(event: any) => void>();
   const rows = net.rows ?? [], wait = (ms?: number) => ms ?? 100;
@@ -139,6 +141,7 @@ const run = async (source: string, native: boolean, net: Net, script?: (tools: {
       '@/services/teach200': { TAUGHT200: 'taught' }, '@/services/winerimApi': { fetchWinesByAttributes: async (profile: any) => { const asked = { ...profile }; calls.push(`${time.now} wines ${asked.potente}`); return after(time, wait(net.wines), () => catalogue(asked)); } },
       '@/utils/profileUtils': profileUtils, '@/lib/winerimClassifier': classifier, '@/utils/matchrimLearningPlatform': learning, '@/utils/winerimDataAggregation': aggregation, '@/utils/evolution164': evolution, '@/utils/movedBy202': moved, '@/utils/profileGrapes168': grapes,
       '@/utils/homeWines193': home, '@/utils/allRows199': rows199, '@/utils/styleFacts175': styleFacts, '@/utils/nativeTasteSummary240': summary, '@/utils/bodegaAffinity': { cellarTrainingRows }, '@/utils/navigation': { buildAuthRedirectPath: (to: string) => to },
+      '@/utils/tasteStyles205': tasteStyles, '@/utils/typeLeaning195': leaning, '@/utils/ratedKept205': ratedKept, '@/hooks/useRatedWines157': { useRatedWines157: () => RATED205 },
       '@/utils/privateDraft198': { readCellar198: (_owner: string, section: string) => section === 'tasted' && net.kept ? { at: 0, total: net.kept.length, rows: net.kept.map((name, i) => ({ id: `k${i}`, name })) } : null } };
     const sandbox: any = { exports: {}, console, AbortController, navigator: { onLine: true },
       window: { setTimeout: time.set, clearTimeout: time.clear, addEventListener: (_: string, fn: any) => heard.add(fn), removeEventListener: (_: string, fn: any) => heard.delete(fn) },
@@ -158,7 +161,7 @@ const asks203 = /<><AnonymousTest196 [^\n]+\/>\n([\s\S]+?)<\/div><\/>/; assert.m
 const words204: Array<[string, string]> = [["className={isNative ? 'mt-2 grid grid-cols-[repeat(5,auto)] justify-between gap-1 text-xs' : 'mt-2 grid grid-cols-5 gap-2 text-xs'}", 'className="mt-2 grid grid-cols-5 gap-2 text-xs"'], ["isNative ? 'De momento manda tu test: con tan pocos vinos solo lo ajustamos un poco.' : ", ''], ["isNative ? 'Tus vinos ya cuentan: cada uno que valoras ajusta un poco más tus gustos.' : ", ''], ["isNative ? 'Tus vinos ya pesan bastante en lo que te recomendamos.' : ", ''],
   ["{isNative ? 'Cargando tu perfil…' : 'Cargando tu perfil Matchrim'}", 'Cargando tu perfil Matchrim'], ["{isNative ? 'Traemos tu test y lo que nos has dicho de tus vinos.' : 'Estoy recuperando tu test, aprendizaje y recomendaciones Winerim.'}", 'Estoy recuperando tu test, aprendizaje y recomendaciones Winerim.'], ['>Mi perfil</h1>', '>Mi Perfil</h1>'],
   ['{!isNative && <p className="mt-2 text-sm text-stone-700">Confianza del aprendizaje: {learnedProfile.confidence}%.</p>}', '<p className="mt-2 text-sm text-stone-700">Confianza del aprendizaje: {learnedProfile.confidence}%.</p>'],
-  ["{isNative ? 'Las respuestas de tu test no se borran: lo que dices de cada vino se suma a ellas.' : 'Tu test inicial se conserva; estas valoraciones ajustan el perfil activo.'}", 'Tu test inicial se conserva; estas valoraciones ajustan el perfil activo.'], ['de 0 (nada) a 5 (mucho).', 'de 1 (poco) a 5 (mucho).']];
+  ["{isNative ? `Las respuestas de tu test no se borran: lo que dices de cada vino se suma a ellas.${learnedProfile.lowScale ? LOW_SCALE205 : ''}` : 'Tu test inicial se conserva; estas valoraciones ajustan el perfil activo.'}", 'Tu test inicial se conserva; estas valoraciones ajustan el perfil activo.'], ['de 0 (nada) a 5 (mucho).', 'de 1 (poco) a 5 (mucho).']];
 const back204 = (text: string) => words204.reduce((all, [is, was]) => { assert.equal(all.split(is).length, 2, is); return all.replace(is, was); }, text);
 const NEW = back204(now('src/pages/Profile.tsx').replace(asks203, '$1</div>')), OLD = old('src/pages/Profile.tsx');
 const count202 = (result: { calls: string[] }, kind: string) => result.calls.filter(call => call.split(' ')[1] === kind).length;
@@ -176,20 +179,23 @@ await test('perfil, web: cada petición, cada espera y cada pantalla, igual que 
 });
 await test('perfil, iPhone: acaba en la misma pantalla que la 201, con los mismos vinos y en el mismo orden', async () => {
   for (const [name, net] of NETS) { const [was, is] = [await run(OLD, true, net), await run(NEW, true, net)];
-    assert.deepEqual(is.last.list, was.last.list, name); assert.equal(JSON.stringify(shape(is.last.tree)), JSON.stringify(shape(was.last.tree)), name); }
+    // 205: los estilos ya no son los de la 201 (un tinto, un blanco y otro, los mismos que el resultado del test), ni la uva que va primero, que sale de ellos.
+    const rest205 = (tree: any) => JSON.stringify(shape(tree), (key, value) => key === 'styles' || key === 'mainStyle' ? undefined : key === 'grapes' && Array.isArray(value) ? [...value].sort() : value);
+    assert.deepEqual(is.last.list, was.last.list, name); assert.equal(rest205(is.last.tree), rest205(was.last.tree), name);
+    const said = is.last.body?.props; if (said) { assert.equal(said.styles.length, 3, name); assert.equal(said.mainStyle, said.styles.map((style: any) => style.name).join(', '), name); assert.ok(said.styles.every((style: any) => style.name !== 'Experimental' && styleFacts.STYLE_WORDS204[style.name as 'Tinto Ligero'] === style.description), name); } }
 });
 await test('perfil, iPhone: lo que enseña se lee a la vez que el test, y los vinos se piden en cuanto ha contestado', async () => {
   const [was, is] = [await run(OLD, true, { rows: TASTED }), await run(NEW, true, { rows: TASTED })];
   for (const kind of ['quiz', 'training', 'evolution', 'saved']) assert.equal(at(is, kind), 0, kind);
   assert.equal(at(is, 'wines'), 100); assert.equal(at(was, 'wines'), 550); // test 100 + lo que enseña 100 + 350 de espera
 });
-await test('perfil, iPhone: una sola petición de vinos y una sola de estilos, y la lista no cambia a la vista', async () => {
-  for (const [name, net] of NETS.slice(0, 7)) { const is = await run(NEW, true, net); assert.equal(count202(is, 'wines'), 1, `${name}: ${is.calls.join(', ')}`); assert.equal(count202(is, 'styles'), 1, name); assert.equal(shown(is).length, 1, name); }
+await test('perfil, iPhone: una sola petición de vinos y ninguna de estilos (205), y la lista no cambia a la vista', async () => {
+  for (const [name, net] of NETS.slice(0, 7)) { const is = await run(NEW, true, net); assert.equal(count202(is, 'wines'), 1, `${name}: ${is.calls.join(', ')}`); assert.equal(count202(is, 'styles'), 0, name); assert.equal(shown(is).length, 1, name); }
 });
 await test('perfil, iPhone: con 200 órdenes de llegada al azar, la lista no cambia y nunca se dice «Todavía no hay vinos» sin haber preguntado', async () => {
   for (let i = 0; i < 200; i += 1) { const quizAt = Math.floor(rnd() * 900), net: Net = { quiz: quizAt, training: Math.floor(rnd() * (quizAt + 340)), evolution: Math.floor(rnd() * 900), saved: Math.floor(rnd() * 900), styles: Math.floor(rnd() * 900), wines: Math.floor(rnd() * 900), rows: TASTED.slice(0, Math.floor(rnd() * 4)), owned: rnd() < .5 ? ['Vino 125-0'] : [] }; net.kept = net.owned; // el teléfono ya sabe lo que tiene
     const is = await run(NEW, true, net), about = JSON.stringify({ ...net, rows: net.rows!.length }) + is.calls.join(', ');
-    assert.equal(count202(is, 'wines'), 1, about); assert.equal(count202(is, 'styles'), 1, about); assert.equal(shown(is).length, 1, about); assert.ok(!is.frames.some(frame => /Todavía no hay vinos/.test(frame.section)), about); }
+    assert.equal(count202(is, 'wines'), 1, about); assert.equal(count202(is, 'styles'), 0, about); assert.equal(shown(is).length, 1, about); assert.ok(!is.frames.some(frame => /Todavía no hay vinos/.test(frame.section)), about); }
 });
 await test('perfil, iPhone: un vino que ya tiene no se enseña para quitarlo después, aunque lo guardado llegue el último, si este teléfono lo sabe', async () => {
   const base = (await run(NEW, true, { rows: TASTED })).last.list!, is = await run(NEW, true, { rows: TASTED, saved: 1200, owned: [base[0]], kept: [base[0]] });

@@ -1,4 +1,5 @@
 import { useRatedWines157 } from '@/hooks/useRatedWines157';
+import { toCount205 } from '@/utils/ratedKept205';
 import { withoutRejected195 } from '@/utils/typeLeaning195';
 import { useEffect, useLayoutEffect, useMemo, useState } from 'react';
 import { diskGet145, diskSet145 } from '@/utils/storeDiskCache145';
@@ -130,7 +131,7 @@ const NativeAppHome = ({
   const fromDisk148 = isNative && waiting148 && recommendations.length === 0 && Array.isArray(kept148?.wines) && kept148!.wines.length > 0 && Boolean(kept148!.profile);
   const all195 = fromDisk148 ? kept148!.wines : recommendations, rated195 = useRatedWines157(isNative && Boolean(ownerId));
   // 195: no kind of wine the person has rejected twice and never loved (no note changes; see typeLeaning195).
-  const { wines: shownWines148, note: note195 } = useMemo(() => isNative ? withoutRejected195(all195, rated195) : { wines: all195, note: null }, [isNative, all195, rated195]);
+  const { wines: shownWines148, note: note195 } = useMemo(() => isNative ? withoutRejected195(all195, toCount205(rated195)) : { wines: all195, note: null }, [isNative, all195, rated195]);
   const shownProfile148 = fromDisk148 ? kept148!.profile : activeProfile;
   const selected202 = selection?.ownerId === ownerId && selection.open !== false ? selection.wine : null;
   // 202: the open sheet takes the fresh row of its wine, and stays also when that wine is no longer among the fresh ones.

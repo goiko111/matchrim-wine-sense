@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 const store = new Map<string, string>();
 (globalThis as Record<string, unknown>).localStorage = { getItem: (k: string) => store.get(k) ?? null, setItem: (k: string, v: string) => { store.set(k, v); }, removeItem: (k: string) => { store.delete(k); } };
-const { profileStyles162 } = await import('../src/utils/profileStyles162');
+const { tasteStyles205 } = await import('../src/utils/tasteStyles205'); // 205: the styles of Matchrim, the same as Perfil and the wine sheet
 const { parsePlaces162, placeLabel162, placeMapUrl162, searchPlaces162 } = await import('../src/utils/places162');
 const { listSavedMenus162, saveMenu162, removeSavedMenu162 } = await import('../src/utils/savedMenus162');
 const read = (file: string) => fs.readFileSync(file, 'utf8');
@@ -21,11 +21,9 @@ await test('The tour is pieces of the app, moved with the finger, with no arrows
   assert(pause.includes('quizPhoto157') && !pause.includes('tour159'));
 });
 await test('The profile says where to start, from the five answers', () => {
-  const strong = profileStyles162({ potente: 5, acidez: 2, dulce: 1, tanico: 4, afrutado: 2 } as never).map(style => style.id);
-  assert.deepEqual(strong, ['tinto-cuerpo', 'blanco-suave', 'espumoso']);
-  const light = profileStyles162({ potente: 2, acidez: 5, dulce: 4, tanico: 1, afrutado: 5 } as never).map(style => style.id);
-  assert.deepEqual(light, ['tinto-ligero', 'blanco-fresco', 'dulce']);
-  assert.deepEqual(profileStyles162(null), []);
+  assert.deepEqual(tasteStyles205({ potente: 5, acidez: 2, dulce: 1, tanico: 4, afrutado: 2 } as never), ['Tinto de Estructura', 'Oxidativo/Maduro', 'Blanco de Carácter']);
+  assert.deepEqual(tasteStyles205({ potente: 2, acidez: 5, dulce: 4, tanico: 1, afrutado: 5 } as never), ['Blanco Goloso', 'Dulce Ligero', 'Tinto Goloso']);
+  assert.deepEqual(tasteStyles205(null), []);
   const page = read('src/components/NativeQuizResults240.tsx');
   assert(page.includes('data-testid="profile-styles162"') && page.includes('Son ejemplos') && page.includes('data-testid="taste-scale162"'));
 });

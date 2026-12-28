@@ -9,7 +9,8 @@ import { nativeTasteSummary240 } from '@/utils/nativeTasteSummary240';
 import { useAuth } from '@/contexts/AuthContext';
 import { traitTitle190 } from '@/utils/levelWords190';
 import { useWineLevel188 } from '@/utils/wineLevel188';
-import { profileStyles162 } from '@/utils/profileStyles162';
+import { STYLE_CARD205, tasteStyles205 } from '@/utils/tasteStyles205';
+import { STYLE_WORDS204 } from '@/utils/styleFacts175';
 import { QuizPhoto157 } from '@/components/QuizPhoto157';
 
 interface Props {
@@ -21,11 +22,10 @@ interface Props {
 }
 
 const NativeQuizResults240: React.FC<Props> = ({ result, onRestart, returnTo, restartDisabled = false, isLoggedIn }) => {
-  const navigate = useNavigate(), taste = nativeTasteSummary240(result), styles162 = profileStyles162(result);
+  const navigate = useNavigate(), taste = nativeTasteSummary240(result), styles205 = tasteStyles205(result);
   // 203: the first screen after the test said «Taninos» and «maceración carbónica» to whoever had just answered «Empiezo». Same words by level as the sheets and Perfil (190).
   const { user } = useAuth(), level = useWineLevel188(user?.id), starting = level === 'starting';
   const said203 = (key: string, value: number, description: string) => starting && key === 'tanico' ? value <= 2 ? 'Poca' : value >= 4 ? 'Marcada' : 'Media' : description;
-  const plain203: Record<string, string> = starting ? { afrutado: 'Rosados y tintos jóvenes', 'blanco-suave': 'Chardonnay con barrica' } : {};
   const page = useRef<HTMLDivElement>(null), heading = useRef<HTMLHeadingElement>(null);
   useEffect(() => {
     page.current?.scrollIntoView({ block: 'start', behavior: 'instant' });
@@ -61,17 +61,17 @@ const NativeQuizResults240: React.FC<Props> = ({ result, onRestart, returnTo, re
         </div>)}
       </dl>
     </section>
-    {styles162.length > 0 && <section aria-labelledby="styles162-heading" data-testid="profile-styles162">
+    {styles205.length > 0 && <section aria-labelledby="styles162-heading" data-testid="profile-styles162">
       <h2 id="styles162-heading" className="text-base font-semibold">Por dónde empezar</h2>
       <p className="mt-1 text-sm leading-6 text-stone-600">Estilos que suelen encajar con un perfil como el tuyo. Son ejemplos: la nota de cada vino te lo confirma.</p>
       <ul className="-mx-4 mt-3 flex snap-x scroll-pl-4 gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] [html.matchrim-accessibility-text_&]:flex-wrap">
-        {styles162.map(style => <li key={style.id} className="relative h-44 w-40 shrink-0 snap-start overflow-hidden rounded-2xl bg-stone-900 [html.matchrim-accessibility-text_&]:h-auto [html.matchrim-accessibility-text_&]:w-full">
-          <QuizPhoto157 id={style.photo} className="absolute inset-0 h-full w-full [html.matchrim-accessibility-text_&]:hidden" />
+        {styles205.map(style => <li key={style} className="relative h-44 w-40 shrink-0 snap-start overflow-hidden rounded-2xl bg-stone-900 [html.matchrim-accessibility-text_&]:h-auto [html.matchrim-accessibility-text_&]:w-full">
+          <QuizPhoto157 id={STYLE_CARD205[style].photo} className="absolute inset-0 h-full w-full [html.matchrim-accessibility-text_&]:hidden" />
           <span className="absolute inset-0 bg-gradient-to-b from-black/10 via-black/30 to-black/85" aria-hidden="true" />
           <span className="relative flex h-full flex-col justify-end p-3 text-white">
-            <span className="text-base font-bold leading-5">{style.title}</span>
-            <span className="mt-1 text-xs leading-4 text-white/90">{plain203[style.id] ?? style.examples}</span>
-            <span className="mt-1 text-xs leading-4 text-white/75">{style.why}</span>
+            <span className="text-base font-bold leading-5">{style}</span>
+            <span className="mt-1 text-xs leading-4 text-white/90">{STYLE_CARD205[style].examples}</span>
+            <span className="mt-1 text-xs leading-4 text-white/75">{STYLE_WORDS204[style]}</span>
           </span>
         </li>)}
       </ul>

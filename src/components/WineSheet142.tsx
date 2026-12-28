@@ -5,6 +5,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { useWineLevel188 } from '@/utils/wineLevel188';
 import { historyLines157 } from '@/utils/history157';
 import { useRatedWines157 } from '@/hooks/useRatedWines157';
+import { toCount205 } from '@/utils/ratedKept205';
 import type { Opinion202 } from '@/utils/ownScore202';
 import { ownOpinion202, ownText202, ownTone202 } from '@/utils/ownShow202';
 import { Estimate202, OwnChip202, OwnFigure202 } from '@/components/OwnScore202';
@@ -195,7 +196,7 @@ export const WineSheet142 = ({ row, profile, photo, vintage, actions, onRelated,
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [styleKey164]);
   const rated184 = useRatedWines157();
-  const kind195 = kindLine195(rated184, row.type), history = [...(kind195 ? [kind195] : []), ...historyLines157(rated184, { region: row.region, grapes: grapeNames(row) })];
+  const kind195 = kindLine195(toCount205(rated184), row.type), history = [...(kind195 ? [kind195] : []), ...historyLines157(toCount205(rated184), { region: row.region, grapes: grapeNames(row) })];
   // 184: a wine the person has already rated says so under the verdict; the estimate stays, as what we would have guessed.
   // 202: and if they gave it a number, theirs is the figure of the wine and what we calculated goes under it.
   const own184 = ownOpinion202(rated184, { name, producer: row.winery, vintage: row.vintage, type: row.type }) ?? ownOpinion202(rated184, { name: [row.name, row.subname].filter(Boolean).join(' '), producer: row.winery, vintage: row.vintage, type: row.type });

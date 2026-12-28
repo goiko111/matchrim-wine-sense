@@ -26,6 +26,7 @@ import { getScannedWines139, markScannedSaved144, SCANNED_WINES_EVENT139, type S
 import { searchStore139 } from '@/utils/storeListing139';
 import { saveStoreWine196, type SaveResult196 } from '@/components/NativeSaveChoice142';
 import { useRatedWines157 } from '@/hooks/useRatedWines157';
+import { toCount205 } from '@/utils/ratedKept205';
 import { OwnChip202, QuickRate202 } from '@/components/OwnScore202';
 import { tellMove202 } from '@/services/profileMove202';
 import { matchrimLine202, ofYear202, ownOpinion202, ownTitle202, yours202 } from '@/utils/ownShow202';
@@ -90,7 +91,7 @@ export const NativeHome98 = ({ ownerId, hasProfile, loading, unavailable, exhaus
   // 172: wines with the same note are ordered by the zones and grapes the person has loved or disliked (see recommendOrder172).
   const recommendations = useMemo(() => rated168.length === 0 ? given172 : orderByLeaning172(given172,
     wine => { const { result } = buildNativeRecommendation95(wine, profile); return result.state === 'ready' ? result.score : null; },
-    wine => leaning172(rated168, wine).weight), [given172, rated168, profile]);
+    wine => leaning172(toCount205(rated168), wine).weight), [given172, rated168, profile]);
   const ownScan202 = (wine: ScannedWine139) => ownOpinion202(rated168, { name: wine.name, producer: wine.winery, vintage: wine.vintage }); // 202: what the person said of it, with their number
   const already168 = scanned.length ? ownScan202(scanned[0]) : null;
   const scanKey = (wine: ScannedWine139) => `${wine.name}|${wine.winery}|${wine.vintage}|${wine.at}`;
@@ -134,7 +135,7 @@ export const NativeHome98 = ({ ownerId, hasProfile, loading, unavailable, exhaus
         <span className={`mt-2 flex flex-wrap items-center gap-2 text-sm font-semibold ${result.state === 'ready' && result.score >= 65 ? 'text-emerald-800' : 'text-stone-700'}`}>
           {own202?.state ? <OwnChip202 own={own202} /> : <>{result.state === 'ready' && <ScorePill150 score={result.score} />}
           <span className="min-w-0">{result.state === 'ready' ? result.title : 'Afinidad por calcular'}</span></>}</span>
-        {(() => { const hint = result.state === 'ready' ? leaning172(rated168, wine).hint : null;
+        {(() => { const hint = result.state === 'ready' ? leaning172(toCount205(rated168), wine).hint : null;
           return hint && <span className="mt-1.5 block text-[13px] font-medium leading-5 text-emerald-800" data-testid="home-liked172">{hint}</span>; })()}
         {(() => { const text = result.state === 'ready'
           ? (own182 !== undefined ? own182 || (result.score < 80 ? said189(result.caution) : '') || ''

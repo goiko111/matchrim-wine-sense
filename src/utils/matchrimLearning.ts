@@ -2,7 +2,7 @@ import type { MatchrimProfileLike } from './matchrimPassport';
 import { calibrateMatchrimAffinityScore } from './matchrimAffinityCalibration';
 import { optionalScanNumber } from '../../supabase/functions/_shared/matchrim-scan-values';
 import { selectMatchrimTrainingEvidence } from '../../supabase/functions/_shared/matchrim-training-evidence';
-import { fitMatchrimProfileToRatings, ownEvidence202, type MatchrimFitEvidence } from '../../supabase/functions/_shared/matchrim-fit-v4';
+import { fitMatchrimProfileToRatings, lowScale205, ownEvidence202, type MatchrimFitEvidence } from '../../supabase/functions/_shared/matchrim-fit-v4';
 import { calculateLocalMatchrimAffinity } from './wineAffinityExplanation';
 
 export { calibrateMatchrimAffinityScore } from './matchrimAffinityCalibration';
@@ -25,6 +25,8 @@ export interface LearnedMatchrimProfile {
   profile: MatchrimProfileLike;
   confidence: number;
   samples: number;
+  /** 205: points lower than us that this person scores, only when there are any; the fit already counts with them. */
+  lowScale?: number;
   calibration: {
     consistency: number;
     diversity: number;
@@ -305,7 +307,7 @@ export const calculateLearnedMatchrimProfile = (
   const evidenceDenominator = strengthAware ? samples : totalWeight;
   const learnedProfile = { ...baseProfile };
 
-  const fitted = fitAware ? fitProfileToRatings(baseProfile, fitEvidence) : null;
+  const fitted = fitAware ? fitProfileToRatings(baseProfile, fitEvidence) : null, lowScale = fitAware ? lowScale205(ATTRS.map(([key]) => baseProfile[key]), fitEvidence) : 0;
   ATTRS.forEach(([targetKey], index) => {
     learnedProfile[targetKey] = fitted
       ? clamp(Math.round(fitted[index] * 10) / 10)
@@ -316,6 +318,7 @@ export const calculateLearnedMatchrimProfile = (
     profile: learnedProfile,
     confidence,
     samples,
+    ...(lowScale ? { lowScale } : {}),
     calibration: {
       consistency: Math.round(consistencyRatio * 100),
       diversity: Math.round(diversityRatio * 100),

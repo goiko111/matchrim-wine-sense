@@ -2,7 +2,7 @@ import { newId201 } from '@/utils/newId201';
 import { LATE200, tellLate201 } from '@/utils/turn201';
 import { labelInsertErrorResult } from '@/utils/labelScanSave';
 import { dayText199 } from '@/utils/day199';
-import { ratedWinesChanged168 } from '@/hooks/useRatedWines157';
+import { ratedWinesChanged168, useRatedWines157 } from '@/hooks/useRatedWines157';
 import { WRITTEN199 } from '@/utils/ratedEvent168';
 import { readSoon200, saveOnRow200, TAUGHT200, teachFromRating200, tellTaught200 } from '@/services/teach200';
 import { brought200, clearlyOther200, COLOUR200, colour200, counted200, flavour200, keptOut200, onRequest200, ONREQUEST200, rated202, rejected200, settled200, switched200, type Taught200 } from '@/utils/teach200';
@@ -349,7 +349,9 @@ const MyWinesForOwner = () => {
   // 197: a wine kept twice was only told in the tab that holds both; the other one may be in «Por probar» or «Probados».
   const [all197, setAll197] = useState<{ owner: string; rows: Twin191[] } | null>(null);
   // 202: one opinion for each wine: a bottle that is not rated shows what they said of the same wine in another of its entries, as the search and the camera do.
-  const ratedRows202 = useMemo(() => { const shown = new Set(wines.map(item => item.id)); return isNative ? [...wines, ...(all197?.owner === user?.id ? all197?.rows ?? [] : []).filter(item => !shown.has(item.id))].filter(item => item.rating) : []; }, [wines, all197, user?.id, isNative]);
+  // 205: until all of them have been read, and without a connection, the rated ones that are known (useRatedWines157).
+  const rated205 = useRatedWines157(isNative);
+  const ratedRows202 = useMemo(() => { const shown = new Set(wines.map(item => item.id)); return isNative ? [...wines, ...(all197 && all197.owner === user?.id ? all197.rows : rated205).filter(item => !shown.has(item.id ?? ''))].filter(item => item.rating) : []; }, [wines, all197, rated205, user?.id, isNative]);
   const elsewhere202 = (wine: UserWine) => wine.rating || !isNative ? null : ownOpinion202(ratedRows202, { name: wine.name, producer: wine.producer, vintage: wine.vintage, type: savedType198(wine.place_details) });
   // 202: worked out as it is drawn. Kept in a state of its own, every change drew the whole list twice, the first time with the old one.
   const scoring202 = isNative && filterType === 'high_affinity' ? cellarProfile : null;
