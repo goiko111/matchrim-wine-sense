@@ -3,11 +3,12 @@ import { Capacitor } from '@capacitor/core';
 import { Loader2, RefreshCw, Search, X } from 'lucide-react';
 import { NativeWinePhoto98 } from '@/components/NativeWinePhoto98';
 import { card150, ScorePill150, TypeDot150 } from '@/components/Relief150';
-import { storeScore139 } from '@/utils/storeListing139';
+import { asked203, storeScore139 } from '@/utils/storeListing139';
 import { OwnChip202 } from '@/components/OwnScore202';
 import { matchrimLine202, ownOpinion202 } from '@/utils/ownShow202';
 import { askedName197, searchWines193 } from '@/utils/searchWines193';
 import { tapsAfterMove202 } from '@/utils/listTaps202';
+import { backPlace203, keepAsOpened203, keepList203, listOf203, openedFrom203, sameRows203, seenKinds203, takeBack203, type Back203 } from '@/utils/searchBack203';
 import { wineTitle193 } from '@/utils/storeName192';
 import { browseAsk198, browseIdeas198, browseStore198, chooseBrowse198 } from '@/utils/storeBrowse198';
 import { grapeOrder194, groupStoreRows139, wineKey202 } from '@/utils/storeGroup198';
@@ -51,8 +52,10 @@ export { grapeOrder194, groupStoreRows139 } from '@/utils/storeGroup198';
 // and the region are on each result, so the person can tell which wine they are picking.
 export const NativeStoreSearch139 = ({ onSelect, onManualEntry, onAsk, query, onQuery: setQuery, quiet = false, inSheet = false, profile = null, browse = false, own199, rated202 = NONE202 }: Props) => {
   const [retry, setRetry] = useState(0);
-  const [state, setState] = useState<{ query: string; phase: 'idle' | 'loading' | 'more' | 'ready' | 'error'; wines: PublicGlobalRow103[]; whole?: ReadonlySet<PublicGlobalRow103['id']> }>({ query: '', phase: 'idle', wines: [] });
-  const input = useRef<HTMLInputElement>(null);
+  // 203: back from a wine, the results were asked for again: an empty list, the wait and then the first ones, however far down the
+  // wine was. What was on screen is there from the first moment, and in the same place.
+  const [state, setState] = useState<{ query: string; phase: 'idle' | 'loading' | 'more' | 'ready' | 'error'; wines: PublicGlobalRow103[]; whole?: ReadonlySet<PublicGlobalRow103['id']> }>(() => { const wines = listOf203(query.trim()); return wines ? { query: query.trim(), phase: 'ready', wines, whole: new Set(wines.map(wine => wine.id)) } : { query: '', phase: 'idle', wines: [] }; });
+  const input = useRef<HTMLInputElement>(null), root203 = useRef<HTMLDivElement>(null), [back203] = useState<{ place: Back203 | null }>(() => ({ place: browse && !inSheet ? takeBack203(query.trim()) : null }));
   const trimmed = query.trim(), mine199 = useFoundMine199(own199?.ownerId ?? null, trimmed), [allMine199, setAllMine199] = useState('');
   // One tap to type: the keyboard opens with the dialog. 197: not when it opens with a search already written (a grape
   // of aiRIM, back from a wine): the keyboard covered half of the wines the person came to see.
@@ -64,25 +67,28 @@ export const NativeStoreSearch139 = ({ onSelect, onManualEntry, onAsk, query, on
     const controller = new AbortController();
     // 141: each store query takes 3-5 s. While it runs, the previous results that still match what is typed stay on
     // screen, so adding a letter narrows the list at once instead of blanking it.
-    const words = key(askedName197(trimmed)).split(' ').filter(Boolean);
-    setState(previous => ({ query: trimmed, phase: 'loading', whole: previous.whole, wines: previous.wines.filter(wine => { const text = ` ${key(`${wine.name} ${wine.subname ?? ''} ${wine.winery}`)}`;
+    const words = key(askedName197(trimmed)).split(' ').filter(Boolean), known203 = listOf203(trimmed);
+    // 203: what this session has already answered is on screen at once; it is asked again in silence, in case something was missing.
+    if (known203) setState(previous => previous.query === trimmed && previous.phase === 'ready' && sameRows203(previous.wines, known203) ? previous : { query: trimmed, phase: 'ready', wines: known203, whole: new Set(known203.map(wine => wine.id)) });
+    else setState(previous => ({ query: trimmed, phase: 'loading', whole: previous.whole, wines: previous.wines.filter(wine => { const text = ` ${key(`${wine.name} ${wine.subname ?? ''} ${wine.winery}`)}`;
       return words.every(word => text.includes(` ${word}`)); }) }));
     const timer = setTimeout(() => {
-      const list = (rows: readonly PublicGlobalRow103[]) => grapeOrder194(groupStoreRows139(rows, askedName197(trimmed)), trimmed).slice(0, 20);
+      const list = (rows: readonly PublicGlobalRow103[]) => keepAsOpened203(trimmed, grapeOrder194(groupStoreRows139(rows, askedName197(trimmed)), trimmed).slice(0, 20));
       // 202 (iPhone): the store's wines are shown when they arrive (0.4 s) and the second search completes them; it was waited for, up to a second and a half more.
       // What was already on screen and still matches stays until the end: nothing disappears to come back. «No lo encontramos» still waits for both.
       const partial = Capacitor.isNativePlatform() ? (rows: readonly PublicGlobalRow103[]) => setState(previous => ({ query: trimmed, phase: 'more', whole: previous.whole, wines: list([...rows, ...(previous.query === trimmed ? previous.wines : [])]) })) : undefined;
-      searchWines193(trimmed, controller.signal, partial).then(rows => { if (controller.signal.aborted) return; const wines = list(rows); setState({ query: trimmed, phase: 'ready', wines, whole: new Set(wines.map(wine => wine.id)) }); },
-        () => { if (!controller.signal.aborted) setState({ query: trimmed, phase: 'error', wines: [] }); });
-    }, 250); // 174: the store answers in 0.4–0.7 s now (measured 2-dic-2026), so the pause before asking was the larger part of the wait
+      searchWines193(trimmed, controller.signal, known203 ? undefined : partial).then(rows => { if (controller.signal.aborted) return; const wines = list(rows); keepList203(trimmed, wines); if (known203 && (!wines.length || sameRows203(wines, known203))) return; setState({ query: trimmed, phase: 'ready', wines, whole: new Set(wines.map(wine => wine.id)) }); },
+        () => { if (!controller.signal.aborted && !known203) setState({ query: trimmed, phase: 'error', wines: [] }); });
+    }, known203 || asked203(trimmed) ? 0 : 250); // 203: the pause saves questions while someone types; what is already answered costs none.
+    // 174: the store answers in 0.4–0.7 s now (measured 2-dic-2026), so the pause before asking was the larger part of the wait
     return () => { clearTimeout(timer); controller.abort(); };
   }, [trimmed, retry]);
   const current = state.query === trimmed ? state : null;
   const ask198 = useMemo(() => browse ? browseAsk198(trimmed) : null, [browse, trimmed]);
-  const [kind198, setKind198] = useState<{ query: string; rows: readonly PublicGlobalRow103[] | null }>({ query: '', rows: null });
-  useEffect(() => { if (!ask198) return; const controller = new AbortController();
+  const [kind198, setKind198] = useState<{ query: string; rows: readonly PublicGlobalRow103[] | null }>(() => ({ query: query.trim(), rows: seenKinds203.get(query.trim()) ?? null }));
+  useEffect(() => { if (!ask198) return; const controller = new AbortController(), kept203 = seenKinds203.get(trimmed); if (kept203) { setKind198(previous => previous.query === trimmed && previous.rows === kept203 ? previous : { query: trimmed, rows: kept203 }); return; }
     const timer = setTimeout(() => { setKind198({ query: trimmed, rows: null }); const end = (rows: readonly PublicGlobalRow103[]) => { if (controller.signal.aborted) return; setKind198({ query: trimmed, rows }); };
-      browseStore198(ask198, controller.signal).then(end, () => end([])); }, 250);
+      browseStore198(ask198, controller.signal).then(rows => { if (rows.length) seenKinds203.set(trimmed, rows); end(rows); }, () => end([])); }, 250);
     return () => { clearTimeout(timer); controller.abort(); };
   }, [ask198, trimmed, retry]);
   const kindRows198 = ask198 && kind198.query === trimmed ? kind198.rows : null, waiting198 = Boolean(ask198) && kindRows198 === null;
@@ -93,12 +99,15 @@ export const NativeStoreSearch139 = ({ onSelect, onManualEntry, onAsk, query, on
   // 198: the wines of a kind arrive above the others; 202: and the second search adds its own. A tap meant for a wine that has just moved is not taken for the one now in its place.
   const own202 = own199 ? mine199.slice(0, allMine199 === trimmed ? 60 : 3) : [], above202 = `${current?.phase === 'loading' && !waiting198}|${waiting198}|${own202.length}|${chosen198.length > 0}`, rows202 = [...chosen198, ...named198].map(id202);
   const [taps202] = useState(() => tapsAfterMove202()); useLayoutEffect(() => { taps202.shown(above202, rows202); });
+  // 203: the wines keep the place they had, also when a bottle just saved makes the section above them longer, until the person moves the list.
+  useLayoutEffect(() => { if (back203.place) backPlace203(root203.current, back203.place); });
+  useEffect(() => { const box = root203.current; if (!box || !back203.place) return; const free = () => { back203.place = null; }, timer = setTimeout(free, 2000), signs = ['pointerdown', 'touchstart', 'wheel', 'keydown'] as const; signs.forEach(sign => box.addEventListener(sign, free, { passive: true })); return () => { clearTimeout(timer); signs.forEach(sign => box.removeEventListener(sign, free)); }; }, [back203]);
   const row198 = (wine: PublicGlobalRow103) => { const sensory = profile ? usableStoreSensory138(wine) : null; const note172 = sensory ? storeScore139(profile, sensory) : null,
       mine202 = ownOpinion202(rated202, { name: wineTitle193(wine), producer: wine.winery, vintage: wine.vintage, type: wine.type });
     // 202: that other year has its own note, and ≈89 turned into ≈83 before the person's eyes: the note is written when the row is the final one, and its room is kept meanwhile. So is the person's: what they said of the 2018 turned into what they said of the 2015.
     const whole202 = shown198.has(wine.id) || Boolean(state.whole?.has(wine.id)); return <li key={wineKey202(wine)} className="min-w-0">
         {/* 194: at the largest text the name had 60 px beside the bottle, two letters a line; there it goes under it. */}
-        <button type="button" onClick={() => { if (taps202.still(id202(wine))) onSelect(wine); }} className={`grid min-h-28 w-full min-w-0 grid-cols-[4.5rem_minmax(0,1fr)] items-center gap-4 p-3 text-left active:bg-stone-50 [html.matchrim-accessibility-text_&]:flex [html.matchrim-accessibility-text_&]:flex-col [html.matchrim-accessibility-text_&]:items-start [html.matchrim-accessibility-text_&]:gap-[10px] [html.matchrim-accessibility-text_&]:p-[14px] ${card150}`}>
+        <button type="button" onClick={event => { if (taps202.still(id202(wine))) onSelect(wine); else return; openedFrom203(trimmed, wine, browse && !inSheet ? event.currentTarget : null); }} className={`grid min-h-28 w-full min-w-0 grid-cols-[4.5rem_minmax(0,1fr)] items-center gap-4 p-3 text-left active:bg-stone-50 [html.matchrim-accessibility-text_&]:flex [html.matchrim-accessibility-text_&]:flex-col [html.matchrim-accessibility-text_&]:items-start [html.matchrim-accessibility-text_&]:gap-[10px] [html.matchrim-accessibility-text_&]:p-[14px] ${card150}`}>
           {/* 140: the bottle was too small to recognise. */}
           <NativeWinePhoto98 src={wine.photo} name={wine.name} type={wine.type} className="h-[104px] w-[72px] !rounded-xl" />
           <span className="block min-w-0 [overflow-wrap:anywhere] [html.matchrim-accessibility-text_&]:w-full [html.matchrim-accessibility-text_&]:[overflow-wrap:break-word]">
@@ -110,7 +119,7 @@ export const NativeStoreSearch139 = ({ onSelect, onManualEntry, onAsk, query, on
           </span>
         </button>
       </li>; };
-  return <div className="min-w-0 space-y-2" data-testid="native-store-search139">
+  return <div ref={root203} className="min-w-0 space-y-2" data-testid="native-store-search139">
     <div className="relative min-w-0">
       <Search aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 h-5 w-5 -translate-y-1/2 text-stone-500 [html.matchrim-accessibility-text_&]:left-[10px] [html.matchrim-accessibility-text_&]:h-[24px] [html.matchrim-accessibility-text_&]:w-[24px]" />
       <input ref={input} type="search" aria-label="Buscar vino o bodega" maxLength={120} value={query} placeholder={browse ? 'Vino, bodega o zona' : 'Nombre del vino o de la bodega'}
