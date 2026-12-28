@@ -92,8 +92,7 @@ const selectProfileWineQuery = (profile: MatchrimProfileLike, native: boolean): 
   native ? normalizeProfileForDisplay(profile, true) : normalizeProfileForClassifier(profile);
 
 // 205: whoever never gives more than 80 (lowScale205).
-const lowScaleWords205 = ({ lowScale = 0, lowLoved = false }: { lowScale?: number; lowLoved?: boolean }) => lowScale < 5 ? '' : lowLoved ? ' Sueles poner notas más bajas que las que calculamos: lo tenemos en cuenta, y las más altas tuyas valen como vinos que te encantan.'
-  : ' Sueles poner notas más bajas que las que calculamos: lo vamos teniendo en cuenta.';
+const LOW_SCALE205 = ' Sueles poner notas más bajas que las que calculamos: lo tenemos en cuenta al ajustar tus gustos.';
 
 const getSafeProfileStyles = (profile: MatchrimProfileLike | null, native = false, said205?: Said205): string[] => {
   if (!profile) return [];
@@ -884,7 +883,7 @@ const Profile = () => {
                   </summary>
                   <p className="mt-2 text-sm text-stone-700">{confidenceCopy}</p>
                   {!isNative && <p className="mt-2 text-sm text-stone-700">Confianza del aprendizaje: {learnedProfile.confidence}%.</p>}
-                  <p className="mt-2 text-sm text-stone-700">{isNative ? `Las respuestas de tu test no se borran: lo que dices de cada vino se suma a ellas.${lowScaleWords205(learnedProfile)}` : 'Tu test inicial se conserva; estas valoraciones ajustan el perfil activo.'}</p>
+                  <p className="mt-2 text-sm text-stone-700">{isNative ? `Las respuestas de tu test no se borran: lo que dices de cada vino se suma a ellas.${learnedProfile.lowScale ? LOW_SCALE205 : ''}` : 'Tu test inicial se conserva; estas valoraciones ajustan el perfil activo.'}</p>
                 </details>
   ) : null;
   const passportDetails138 = passportProfile ? (

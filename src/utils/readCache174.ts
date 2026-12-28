@@ -19,10 +19,12 @@ const RULES: ReadonlyArray<{ test: RegExp; ttl: number; table?: string }> = [
 ];
 const MAX_ENTRIES = 80;
 
-/** 205: what is known of a write. `opinion`: whether it can change what is said of a wine (a bottle less does not); `state`: about to leave, done, or `never`,
- *  tried with no network at all. Only a finished one is told to the rest of the app, as before. */
-export type Written205 = { opinion: boolean; state: 'leaving' | 'done' | 'never' };
-const opinion205 = (method: string, body: unknown): boolean => method === 'DELETE' || typeof body !== 'string' || (method === 'POST' ? /"rating"\s*:\s*"/ : /"(?:rating|place_details|name|producer|vintage|region|grape_varieties|consumption_date)"\s*:/).test(body);
+/** 205: what is known of a write of one row. `opinion`: whether it can change what is said of a wine: its `rating` (or taking the wine away), only the `words` that go
+ *  with it (its details, its name), or nothing (a bottle less). `state`: about to leave, done, failed, or `never`: tried with no network at all, it did not leave the
+ *  phone. Only what is over is told to the rest of the app, as before. */
+export type Written205 = { opinion: 'rating' | 'words' | null; state: 'leaving' | 'done' | 'failed' | 'never' };
+const opinion205 = (method: string, body: unknown): Written205['opinion'] => method === 'DELETE' || typeof body !== 'string' || (method === 'POST' ? /"rating"\s*:\s*"/ : /"rating"\s*:/).test(body) ? 'rating'
+  : method !== 'POST' && /"(?:place_details|name|producer|vintage|region|grape_varieties|consumption_date)"\s*:/.test(body) ? 'words' : null;
 
 export const createReadCache174 = (network: typeof fetch, now: () => number = Date.now, written: (table: string, told: Written205) => void = () => undefined) => {
   const kept = new Map<string, Kept>();
@@ -44,7 +46,7 @@ export const createReadCache174 = (network: typeof fetch, now: () => number = Da
       const changed = () => { if (table) forget(table); else if (/\/functions\/v1\//.test(url)) { forget('user_wines'); forget('quiz_results'); } };
       const opinion = opinion205(method, init?.body), alone = typeof navigator !== 'undefined' && navigator.onLine === false, done = (state: Written205['state']) => { changed(); if (table) written(table, { opinion, state }); };
       changed(); if (table && !alone) written(table, { opinion, state: 'leaving' }); // 205: the app may be closed before the answer
-      const sent = network(input, init); void sent.then(() => done('done'), () => done(alone ? 'never' : 'done')); // before, and when it is really done
+      const sent = network(input, init); void sent.then(reply => done(reply.ok ? 'done' : 'failed'), () => done(alone ? 'never' : 'failed')); // before, and when it is really done
       return sent;
     }
     const rule = RULES.find(item => item.test.test(url));
@@ -81,7 +83,7 @@ export const installReadCache174 = () => {
   if (typeof window === 'undefined' || !Capacitor.isNativePlatform()) return;
   const marked = window as unknown as { __matchrimReadCache174?: ReturnType<typeof createReadCache174> };
   if (marked.__matchrimReadCache174) return;
-  const cache = createReadCache174(window.fetch.bind(window), Date.now, (table, { opinion, state }) => { if (table !== 'user_wines') return; if (opinion && state !== 'never') window.dispatchEvent(new CustomEvent(OPINION205, { detail: state })); if (state !== 'leaving') window.dispatchEvent(new Event(WRITTEN199)); });
+  const cache = createReadCache174(window.fetch.bind(window), Date.now, (table, { opinion, state }) => { if (table !== 'user_wines') return; if (opinion && state !== 'never') window.dispatchEvent(new CustomEvent(OPINION205, { detail: { opinion, state } })); if (state !== 'leaving') window.dispatchEvent(new Event(WRITTEN199)); });
   marked.__matchrimReadCache174 = cache;
   window.fetch = cache.fetch;
   // Coming back to the app after a while, or a wine rated from another screen: start from fresh answers.

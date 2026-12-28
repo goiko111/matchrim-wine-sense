@@ -5,6 +5,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import type { RatedWine157 } from '@/utils/history157';
 import { OPINION205, RATED_EVENT168 } from '@/utils/ratedEvent168';
 import { localAccount198 } from '@/utils/matchrimLocalOwner';
+import type { Written205 } from '@/utils/readCache174';
 import { dropRated205, keepRated205, readRated205 } from '@/utils/ratedKept205';
 
 // 157: the person's rated wines (zone, grapes, rating) for the sheet's «Lo que ya has probado». Read once per
@@ -13,9 +14,10 @@ let cache: { owner: string; at: number; rows: RatedWine157[] } | null = null;
 // 205: on the iPhone, what the server said last is also kept on the phone, for when there is no network. What can change an opinion erases it,
 // before leaving and when it is over: better to ask again than to say a score they have changed. `writes205` counts those, so that an answer asked
 // for before one is not kept. And a moment later it is read again: whoever rates a bottle at home and closes the app has it whole in the cellar
-// with no coverage. What was known in this visit stays meanwhile, as in 204: only RATED_EVENT168 (a rating has changed) empties it.
+// with no coverage. What was known in this visit stays meanwhile, as in 204, unless a rating has changed (or the wine is no longer there): then it is empty.
 const native205 = Capacitor.isNativePlatform(), REREAD205 = 'matchrim:reread205'; let writes205 = 0, open205 = 0, last205: string | null = null, later205: ReturnType<typeof setTimeout> | undefined;
-const changed205 = (event: Event) => { const state = (event as CustomEvent<unknown>).detail; writes205 += 1; open205 = Math.max(0, open205 + (state === 'leaving' ? 1 : state === 'done' ? -1 : 0)); if (cache) cache.at = 0; for (const owner of new Set([localAccount198(), last205])) if (owner) dropRated205(owner);
+const changed205 = (event: Event) => { const { opinion, state } = (event as CustomEvent<Written205 | null>).detail ?? {}; writes205 += 1; open205 = Math.max(0, open205 + (state === 'leaving' ? 1 : state ? -1 : 0));
+  if (opinion === 'rating' && state === 'done') cache = null; if (cache) cache.at = 0; for (const owner of new Set([localAccount198(), last205])) if (owner) dropRated205(owner);
   clearTimeout(later205); if (state !== 'leaving') later205 = setTimeout(() => window.dispatchEvent(new Event(REREAD205)), 1500); };
 if (native205 && typeof window !== 'undefined') for (const name of [RATED_EVENT168, OPINION205]) window.addEventListener(name, changed205);
 /** What is known without asking: of this visit, or what the phone keeps. It is shown at once and the answer takes its place. */

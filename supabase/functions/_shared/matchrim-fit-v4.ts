@@ -81,30 +81,31 @@ const ownHabit202 = (point: readonly number[], noted: readonly MatchrimFitEviden
 // alone (simulated error 0.71 -> 0.91; giving 25 points less to everything, 1.47). A 78 from somebody whose best wines are a 78 is a wine
 // they love. Before learning, their numbers go up to our scale; what is saved and what is shown is theirs, untouched.
 // Low numbers may also say that they have not found their wine. It has to be both things: that their three best are under what a wine they
-// love is for us, and that in the middle they give clearly less than their own test expected of those wines. What they say with the buttons
-// counts in both: ten «Me encantó» and a number only for the disappointments is somebody who uses the whole scale. And so is who has already
-// given a number near the top. It begins at nothing and grows, so no single wine makes the profile jump. Simulated, who scores as we do keeps
-// what they learned, unless their test was very wrong AND they only try what it recommends: with forty of those, 1.0 instead of 0.87.
+// love is for us, and that in the middle they give clearly less than was to be expected of those wines: by their test or, if they also use the
+// buttons, by the profile that the buttons alone give, which are on our scale already. Ten «Me encantó» and a number only for the
+// disappointments is somebody who uses the whole scale. And if not even their best ones pass of «No me gustó», there is no scale to tell, only
+// wines they do not like. It begins at nothing and grows, so no single wine makes the profile jump. Simulated, who scores as we do keeps what
+// they learned, unless their test was very wrong AND they only try what it recommends: with forty of those, an error of 1.0 instead of 0.9.
 const LOW_BEST = 3;
 const LOW_LOVED = 92;
 const LOW_APART = 10;
+const LOW_APART_STATED = 15;
+const LOW_POOR = 45;
 const LOW_FASTER = 2;
 const LOW_MOST = 35;
 const LOW_FROM = 5;
 const LOW_WHOLE = 8;
-/** The numbers of our scale where each state begins and ends, and the one in its middle. */
-const said205 = ({ rating, liked }: MatchrimFitEvidence): readonly [number, number, number] => rating === 'love' ? [85, 100, 92] : rating === 'not_for_me' ? [0, 49, 35] : liked ? [70, 84, 77] : [50, 69, 60];
 const middle205 = (values: readonly number[]) => { const sorted = [...values].sort((one, two) => one - two), half = sorted.length >> 1; return sorted.length % 2 ? sorted[half] : (sorted[half - 1] + sorted[half]) / 2; };
 /** How many points lower than us this person scores, or 0. `base`: the tastes of their test, from 0 to 5, in the order of the evidence. */
 export const lowScale205 = (base: readonly number[], evidence: readonly MatchrimFitEvidence[]): number => {
   const noted = evidence.flatMap(({ score, values }) => score === undefined ? [] : [{ score, values }]);
   if (noted.length < LOW_FROM) return 0;
-  const told = evidence.filter(({ score, rating }) => score !== undefined || rating), best = told.map(row => row.score ?? said205(row)[2]).sort((one, two) => two - one).slice(0, LOW_BEST);
-  const room = Math.min(LOW_LOVED - best.reduce((sum, score) => sum + score, 0) / best.length, 2 * (LOW_LOVED - Math.max(...noted.map(({ score }) => score))));
+  const best = noted.map(({ score }) => score).sort((one, two) => two - one).slice(0, LOW_BEST), good = best.reduce((sum, score) => sum + score, 0) / best.length, room = Math.min(LOW_LOVED - good, 2 * (LOW_LOVED - best[0]));
   if (room <= 0) return 0;
-  const under = middle205(told.map(row => { const due = Math.max(0, FIT_SCALE[0] - FIT_SCALE[1] * Math.sqrt(base.reduce((sum, value, index) => sum + (value - row.values[index]) ** 2, 0) / base.length));
-    if (row.score !== undefined) return due - row.score; const [from, to] = said205(row); return due < from ? due - from : due > to ? due - to : 0; }));
-  return Math.round(Math.max(0, Math.min(LOW_MOST, room, (under - LOW_APART) * LOW_FASTER)) * Math.min(1, (noted.length - LOW_FROM + 1) / (LOW_WHOLE - LOW_FROM + 1)));
+  const stated = evidence.filter(({ score }) => score === undefined), from = stated.length ? fitMatchrimProfileToRatings(base, stated) : base;
+  const under = middle205(noted.map(({ score, values }) => Math.max(0, FIT_SCALE[0] - FIT_SCALE[1] * Math.sqrt(from.reduce((sum, value, index) => sum + (value - values[index]) ** 2, 0) / from.length)) - score));
+  const sure = Math.min(1, (noted.length - LOW_FROM + 1) / (LOW_WHOLE - LOW_FROM + 1)) * clamp((good - LOW_POOR) / 10, 0, 1);
+  return Math.round(Math.max(0, Math.min(LOW_MOST, room, (under - (stated.length ? LOW_APART_STATED : LOW_APART)) * LOW_FASTER)) * sure);
 };
 /** The same evidence with their numbers on our scale. The states said without a number are ours already and stay as they are. */
 const onOurScale205 = (evidence: readonly MatchrimFitEvidence[], points: number): readonly MatchrimFitEvidence[] => points <= 0 ? evidence
