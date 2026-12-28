@@ -1,4 +1,6 @@
 import type { MenuScanTile, MenuScanWine, MenuTileResult } from './wineMenuScan';
+import { menuLines199 } from './savedMenus162';
+import { readingAge198, readReading198, type LastReading198 } from './lastReading198';
 import { ROW202, rowPage202, rowRead202, tagRows202, type LiveWine202 } from './menuLive202';
 
 // 203: a wine list left while it was being read (a call, another tab) lost the wines already on screen: coming back showed
@@ -34,5 +36,16 @@ export const restoreRows203 = (wines: readonly MenuScanWine[], half: HalfRows203
     return { ...wine, pagina141: page, [ROW202]: { ...id, page, read: was?.read ?? id.read } }; });
   return { wines: rows, touched };
 };
+export type KeptMenu203 = LastReading198<Record<string, unknown>[]> & { half?: HalfRows203 };
+/** The last list read on this phone and not saved, whole or left half-way. */
+export const keptMenu203 = (owner: string | null): KeptMenu203 | null => {
+  const kept = readReading198<Record<string, unknown>[]>('wine-menu', owner, data => Array.isArray(data) && data.length > 0 && menuLines199(data).length === data.length);
+  return kept && { ...kept, half: validHalf203(kept.half, kept.data.length) ? kept.half : undefined };
+};
+export const keptMenuWords203 = ({ at, data, half }: KeptMenu203) => half
+  ? { title: 'Seguir con la carta que quedó a medias', detail: `${data.length === 1 ? '1 vino leído' : `${data.length} vinos leídos`} ${readingAge198(at)}. Faltan más por leer.` }
+  : { title: `Volver a la carta que leíste ${readingAge198(at)}`, detail: `${data.length === 1 ? '1 vino' : `${data.length} vinos`}, con lo que hayas corregido. No la has guardado.` };
+/** Opens it at once, whatever its age: the way back from «Escanear». */
+export const KEPT_MENU_ROUTE203 = '/escanear/carta-vinos?seguir=1';
 /** For this long, coming back finds the list open; later, it is one tap away. */
 export const HALF_OPEN_MS203 = 30 * 60_000;

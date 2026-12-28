@@ -126,11 +126,11 @@ import { EvolutionAdvice166 } from '@/components/EvolutionAdvice166';
 import { clearPendingMenu166, keepPendingMenu166, PENDING_MENU_ID166, PENDING_MENU_RETURN166, readPendingMenu166 } from '@/utils/pendingMenu166';
 import { MapLinks163, MenuKept198, SaveMenu162, SavedMenus162 } from '@/components/SavedMenus162';
 import { LastReadingCard198 } from '@/components/LastReading198';
-import { dropReading198, keepReading198, readingAge198, readReading198, type LastReading198 } from '@/utils/lastReading198';
-import { areHalf203, HALF_OPEN_MS203, halfPhoto203, halfRows203, restoreRows203, validHalf203, type HalfPhoto203, type HalfRows203 } from '@/utils/halfMenu203';
+import { dropReading198, keepReading198 } from '@/utils/lastReading198';
+import { areHalf203, HALF_OPEN_MS203, halfPhoto203, halfRows203, keptMenu203, keptMenuWords203, restoreRows203, type HalfPhoto203, type HalfRows203, type KeptMenu203 } from '@/utils/halfMenu203';
 import { useWineLevel188 } from '@/utils/wineLevel188';
 import { askWaiter189, levelPhrase189, levelPhrases189 } from '@/utils/affinityLevel189';
-import { listSavedMenus162, menuLines199, saveMenu162, type SavedMenu162 } from '@/utils/savedMenus162';
+import { listSavedMenus162, saveMenu162, type SavedMenu162 } from '@/utils/savedMenus162';
 import { NativeWinePhoto98 } from '@/components/NativeWinePhoto98';
 import { choiceAmong191, kindOfWine191, plainPrice191, withoutCurrency191 } from '@/utils/menuWords191';
 import { estimateListing139, readListingLine139, storeAffinity139, type ListingMatch139 } from '@/utils/storeListing139';
@@ -688,9 +688,9 @@ const WineMenuScannerSession = ({
     const handed = isNative ? takeMenuPhoto144() : null;
     if (handed) { const next = addToMenuTray141([], { file: handed, url: URL.createObjectURL(handed) }); trayRef141.current = next; setTray141(next); setHanded144(true); }
     let live198 = true; trayKept198.current = Boolean(handed); trayReading198.current = false;
-    // 203: back shortly after leaving a list half-way, it is there with the wines already read.
-    const half = isNative && !handed && !isMatchrimFixtureQaEnabled && !pairingDishName && !similarWineName && !new URLSearchParams(location.search).has('carta') ? keptMenu198() : null;
-    if (isNative && !handed && !isMatchrimFixtureQaEnabled) void (half?.half && Date.now() - half.half.left < HALF_OPEN_MS203 ? openKept203(half, () => live198 && !trayRef141.current.length) : Promise.resolve(false)).then(opened =>
+    // 203: back shortly after leaving a list half-way, it is there with the wines already read; and from «Escanear», any kept list.
+    const asked = new URLSearchParams(location.search), half = isNative && !handed && !isMatchrimFixtureQaEnabled && !pairingDishName && !similarWineName && !asked.has('carta') ? keptMenu203(user?.id ?? null) : null;
+    if (isNative && !handed && !isMatchrimFixtureQaEnabled) void (half && (asked.has('seguir') || (half.half && Date.now() - half.half.left < HALF_OPEN_MS203)) ? openKept203(half, () => live198 && !trayRef141.current.length) : Promise.resolve(false)).then(opened =>
       opened ? null : readFiles198<File[]>('menu-photos', user?.id ?? null, arePhotos198)).then(kept => {
       if (!live198) return; trayKept198.current = true;
       if (trayRef141.current.length) { void keepFiles198('menu-photos', user?.id ?? null, trayRef141.current.map(item => item.file)); return; } // photographed meanwhile
@@ -814,12 +814,9 @@ const WineMenuScannerSession = ({
   } : keepList203;
   useEffect(() => { const timer = window.setTimeout(() => write198.current?.(), editingWineIndex === null ? 0 : 900); return () => window.clearTimeout(timer); }, [signed198, stale198, added198, failed198, loading, editingWineIndex]);
   useEffect(() => () => write198.current?.(), []); // leaving while still typing
-  const keptMenu198 = () => { const kept = readReading198<Record<string, unknown>[]>('wine-menu', user?.id ?? null, data => Array.isArray(data) && data.length > 0 && menuLines199(data).length === data.length);
-    return kept && { ...kept, half: validHalf203(kept.half, kept.data.length) ? kept.half : undefined }; };
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  const lastMenu198 = useMemo(() => isNative && scannedWines.length === 0 ? keptMenu198() : null, [isNative, scannedWines.length, user?.id]);
+  const lastMenu198 = useMemo(() => isNative && scannedWines.length === 0 ? keptMenu203(user?.id ?? null) : null, [isNative, scannedWines.length, user?.id]);
   // 203: the list with the photos that were missing. Nothing is read again until the person asks.
-  const openKept203 = async (kept: LastReading198<Record<string, unknown>[]> & { half?: HalfRows203 }, wanted: () => boolean = () => true) => {
+  const openKept203 = async (kept: KeptMenu203, wanted: () => boolean = () => true) => {
     const owner = user?.id ?? null, [parts, rest] = await Promise.all([kept.half ? readFiles198<HalfPhoto203[]>('menu-half', owner, areHalf203) : null, readFiles198<File[]>('menu-unread', owner, arePhotos198)]);
     if (!alive143.current || !wanted() || owner198.current !== owner || wines141.current.length || driving141.current) return false;
     partials141.current = (parts?.data ?? []).map(part => ({ ...part, ownerId: owner })); pageCount141.current = partials141.current.length;
@@ -2994,7 +2991,7 @@ const WineMenuScannerSession = ({
       )}
 
       {/* Results Section */}
-      {lastMenu198 && !loading && !convertingPdf && !trayOpen141 && <LastReadingCard198 title={lastMenu198.half ? 'Seguir con la carta que quedó a medias' : `Volver a la carta que leíste ${readingAge198(lastMenu198.at)}`} detail={lastMenu198.half ? `${lastMenu198.data.length === 1 ? '1 vino leído' : `${lastMenu198.data.length} vinos leídos`} ${readingAge198(lastMenu198.at)}. Faltan más por leer.` : `${lastMenu198.data.length === 1 ? '1 vino' : `${lastMenu198.data.length} vinos`}, con lo que hayas corregido. No la has guardado.`}
+      {lastMenu198 && !loading && !convertingPdf && !trayOpen141 && <LastReadingCard198 {...keptMenuWords203(lastMenu198)}
         onOpen={() => void openKept203(lastMenu198)} />}
       {/* 162: lists kept on this phone with their restaurant open again without a photo. */}
       {isNative && scannedWines.length === 0 && !loading && !convertingPdf && !trayOpen141 && <SavedMenus162 ownerId={user?.id ?? null}

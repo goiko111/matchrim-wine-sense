@@ -1,6 +1,6 @@
 // 203: a wine list left while it was being read is there on coming back, and only what was missing is read when asked.
 import assert from 'node:assert/strict'; import { readFileSync } from 'node:fs';
-import { areHalf203, halfPhoto203, halfRows203, restoreRows203, validHalf203 } from '../src/utils/halfMenu203';
+import { areHalf203, halfPhoto203, halfRows203, KEPT_MENU_ROUTE203, keptMenuWords203, restoreRows203, validHalf203 } from '../src/utils/halfMenu203';
 import { placeRows202, ROW202, rowKey202, rowPage202, tagRows202, type LiveWine202 } from '../src/utils/menuLive202';
 import type { MenuScanResponse, MenuScanTile, MenuScanWine } from '../src/utils/wineMenuScan';
 let done = 0; const ok = (label: string, pass: unknown) => { assert.ok(pass, label); done += 1; console.log('  ok', label); };
@@ -27,4 +27,7 @@ const scanner = readFileSync(new URL('../src/components/wine-import/WineMenuScan
 ok('coming back reads nothing: only the button does', /onClick=\{\(\) => void finishHalf203\(\)\}>Leer lo que falta/.test(scanner) && (scanner.match(/finishHalf203\(\)/g) ?? []).length === 1);
 ok('the photo goes under the answer', scanner.indexOf('data-testid="native-menu-photos141"') > scanner.indexOf('data-testid="native-menu-decision"'));
 ok('a photo that came out badly offers another one, above the photo, only on the iPhone', /\{isNative && scanFeedback && scannedWines\.length === 0/.test(scanner) && scanner.indexOf('menu-photo-again203') < scanner.indexOf('{/* Scanner Section */}') && /\{!isNative && scanFeedback && scannedWines\.length === 0/.test(scanner));
+const hub = readFileSync(new URL('../src/components/NativeScanHub99.tsx', import.meta.url), 'utf8');
+ok('«Escanear» shows the way back to the list just read, and it opens at once', /menu203 && <LastReadingCard198 \{\.\.\.keptMenuWords203\(menu203\)\} onOpen=\{\(\) => onOpenRecent\(KEPT_MENU_ROUTE203\)\}/.test(hub) && KEPT_MENU_ROUTE203.endsWith('?seguir=1') && scanner.includes("asked.has('seguir')"));
+ok('it says whether the list was left half-way', /medias/.test(keptMenuWords203({ at: Date.now(), data: [{}], half: { left: 1, rows: [0], touched: [] } }).title) && !/medias/.test(keptMenuWords203({ at: Date.now(), data: [{}] }).title));
 console.log(`carta 203: ${done} comprobaciones`);
