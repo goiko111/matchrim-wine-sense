@@ -49,4 +49,8 @@ type Store = Parameters<typeof wineKey202>[0]; type Mine = Parameters<typeof fin
   const rows = [wine(1, 'Garnacha Rosada', 'rosado'), wine(2, 'Garnacha Vieja', 'tinto'), wine(3, 'Garnacha Brut', 'espumoso')];
   assert.deepEqual(await under(rows, 'Una garnacha va muy bien.'), ['Garnacha Vieja']); assert.deepEqual(await under(rows, 'Un rosado de garnacha va muy bien.'), ['Garnacha Rosada']); assert.deepEqual(await under([rows[0]], 'Una garnacha va muy bien.'), ['Garnacha Rosada'], 'si no hay otra cosa');
   ok('aiRIM: qué abro, sin botellas en casa; y ni rosado ni espumoso si nadie los nombra'); }
+// 5. La pantalla: la lista no parpadea con cada letra, no baja y sube, y lo que ya cuadraba con lo escrito no desaparece.
+{ const search = readFileSync(new URL('../src/components/NativeStoreSearch139.tsx', import.meta.url), 'utf8');
+  assert.match(search, /useLayoutEffect\(\(\) => \{\n {4}if \(trimmed\.length < 2\)/, 'antes de pintar'); assert.match(search, /alone203 = current\?\.phase === 'loading' && !waiting198 && !named198\.length/); assert.match(search, /wines = found\.length \|\| before\.query !== trimmed \? found : before\.wines/);
+  ok('pantalla: sin parpadeo, sin saltos y sin perder lo que ya se veía'); }
 console.log('ok 203: buscar');

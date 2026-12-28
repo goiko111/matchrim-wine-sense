@@ -62,6 +62,7 @@ export const NativeStoreSearch139 = ({ onSelect, onManualEntry, onAsk, query, on
   const arrived197 = useRef(trimmed.length >= 2);
   useEffect(() => { if (quiet || arrived197.current) return; const timer = setTimeout(() => input.current?.focus(), 150); return () => clearTimeout(timer); }, [quiet]);
   const reveal197 = () => { if (inSheet && document.activeElement === input.current) input.current?.scrollIntoView({ block: 'start', behavior: 'instant' as ScrollBehavior }); };
+  const shown203 = useRef(state); shown203.current = state;
   // 203: before painting. After it, every letter left the list empty for an instant and brought it back.
   useLayoutEffect(() => {
     if (trimmed.length < 2) { setState({ query: trimmed, phase: 'idle', wines: [] }); return; }
@@ -78,7 +79,9 @@ export const NativeStoreSearch139 = ({ onSelect, onManualEntry, onAsk, query, on
       // 202 (iPhone): the store's wines are shown when they arrive (0.4 s) and the second search completes them; it was waited for, up to a second and a half more.
       // What was already on screen and still matches stays until the end: nothing disappears to come back. «No lo encontramos» still waits for both.
       const partial = Capacitor.isNativePlatform() ? (rows: readonly PublicGlobalRow103[]) => setState(previous => ({ query: trimmed, phase: 'more', whole: previous.whole, wines: list([...rows, ...(previous.query === trimmed ? previous.wines : [])]) })) : undefined;
-      searchWines193(trimmed, controller.signal, known203 ? undefined : partial).then(rows => { if (controller.signal.aborted) return; const wines = list(rows); keepList203(trimmed, wines); if (known203 && (!wines.length || sameRows203(wines, known203))) return; setState({ query: trimmed, phase: 'ready', wines, whole: new Set(wines.map(wine => wine.id)) }); },
+      searchWines193(trimmed, controller.signal, known203 ? undefined : partial).then(rows => { if (controller.signal.aborted) return;
+        // 203: «muga prado» narrowed the list to Prado Enea, of Muga, and an empty answer took it away to say «no lo encontramos»: what has every word written stays.
+        const found = list(rows), before = shown203.current, wines = found.length || before.query !== trimmed ? found : before.wines; keepList203(trimmed, wines); if (known203 && (!wines.length || sameRows203(wines, known203))) return; setState({ query: trimmed, phase: 'ready', wines, whole: new Set(wines.map(wine => wine.id)) }); },
         () => { if (!controller.signal.aborted && !known203) setState({ query: trimmed, phase: 'error', wines: [] }); });
     }, known203 || asked203(trimmed) ? 0 : 250); // 203: the pause saves questions while someone types; what is already answered costs none.
     // 174: the store answers in 0.4–0.7 s now (measured 2-dic-2026), so the pause before asking was the larger part of the wait
