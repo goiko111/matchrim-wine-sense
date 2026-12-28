@@ -634,9 +634,10 @@ const WineMenuScannerSession = ({
       // 197: also when a wine came without its price: the phone looks for it on the wine's own line.
       if (!rows.length || (menuPhotoReliable141(rows.map(wine => wine.posicion)) && !rows.some(lacksPrice197))) return;
       asked143.current.set(page, src);
-      queue143.current = queue143.current.then(() => readPageLines143(src)).then(read => {
+      const found204 = (read: Awaited<ReturnType<typeof readPageLines143>>) => {
         if (alive143.current && asked143.current.get(page) === src) setPageLines143(current => { const next = current.slice(); next[page] = { src, read }; return next; });
-      }, () => undefined);
+      };
+      queue143.current = queue143.current.then(() => readPageLines143(src)).then(found204, () => found204(null)); // 204: a failure is an answer too
     });
   }, [isNative, loading, convertingPdf, pagePhotos141, scannedWines]);
   useEffect(() => {
@@ -1033,9 +1034,11 @@ const WineMenuScannerSession = ({
 
   // 191: a list without a currency says so once, above its wines, and each price is only the figure.
   const noCurrency191 = isNative && withoutCurrency191(scannedWines.map(listPriceText));
+  // 204: the missing prices are looked for on the photo by the phone, a second or two after the list is on screen: until then nobody can say that there is none.
+  const pricesComing204 = isNative && (loading || pagePhotos141.some((src, page) => Boolean(src) && pageLines143[page]?.src !== src && scannedWines.some(wine => menuPage141(wine) === page && lacksPrice197(wine))));
   // 204: «Precio pendiente» on every row of a list without prices, as if they were to come.
-  const noPrices204 = isNative && scannedWines.length > 0 && scannedWines.every(wine => { const { price, prices } = menuWinePriceEvidence(wine); return !wine.precio_manual_pendiente && ![price, prices?.glass, prices?.bottle].some(value => typeof value === 'number'); });
-  const rowPrice191 = (wine: ScannedWine, index: number) => isNative && listPriceText(wine, index) === 'Precio pendiente' ? noPrices204 ? '' : 'Sin precio' : noCurrency191 ? plainPrice191(listPriceText(wine, index)) : listPriceText(wine, index);
+  const noPrices204 = isNative && !pricesComing204 && scannedWines.length > 0 && scannedWines.every(wine => { const { price, prices } = menuWinePriceEvidence(wine); return !wine.precio_manual_pendiente && ![price, prices?.glass, prices?.bottle].some(value => typeof value === 'number'); });
+  const rowPrice191 = (wine: ScannedWine, index: number) => isNative && listPriceText(wine, index) === 'Precio pendiente' ? pricesComing204 ? 'Precio pendiente' : noPrices204 ? '' : 'Sin precio' : noCurrency191 ? plainPrice191(listPriceText(wine, index)) : listPriceText(wine, index);
   const kind191 = (wine: ScannedWine, verdict?: MenuVerdict139) => { const row = verdict?.kind === 'estimate' || verdict?.kind === 'likely' ? verdict.estimate.row : null;
     return kindOfWine191(row?.type || wine.tipo, row?.region || wine.region); };
   const among191 = isNative ? choiceAmong191(verdicts139.filter(verdict => menuVerdictScore140(verdict) !== null).length, scannedWines.length, pendingEstimates139) : null;
