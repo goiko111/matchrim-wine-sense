@@ -31,7 +31,8 @@ assert.ok(weight203({ state: 'love', score: { value: 95, at: null, estimate: nul
 // 4. En la pantalla: solo en el iPhone, con ocho vinos o más; y «¿Qué botella abro antes?» no vuelve siempre a las mismas treinta.
 { const page = file('pages/MyWines.tsx'), soon = file('components/CellarOpenSoon191.tsx');
   assert.ok(page.includes('{isNative && user && filteredWines.length >= 8 && <CellarOrder203')); assert.ok(page.includes("isNative ? orders203[statusFilter] ?? 'recent' : 'recent'"), 'la web, como estaba');
-  assert.ok(soon.includes('.sort((a, b) => Number(a.vintage) - Number(b.vintage))') && soon.includes('waiting = dated.filter(wine => !seen.has(key203(wine)))'), 'primero las añadas más antiguas, y las que no se han mirado'); assert.ok(page.includes('onOpen={wine => openMine199(')); ok('la pantalla'); }
+  assert.ok(soon.includes('.sort((a, b) => Number(a.vintage) - Number(b.vintage))') && soon.includes('waiting = dated.filter(wine => !seen.has(key203(wine)))'), 'primero las añadas más antiguas, y las que no se han mirado'); assert.ok(page.includes('onOpen={wine => openMine199('));
+  assert.ok(page.includes('if (loading && !waiting203 &&') && page.includes('{waiting203 ? <div role="status"'), 'al ir a otra pestaña espera la lista, no la cabecera ni la búsqueda'); ok('la pantalla'); }
 
 // 5. El vino que se abre se pinta, él solo aunque esté abajo del todo; y al volver a la pantalla, el sitio es el de esa lista y solo si no se ha guardado nada.
 { const list = Array.from({ length: 700 }, (_, id) => id); assert.deepEqual(drawn203(list, 24, 0), list.slice(0, 24)); assert.deepEqual(drawn203(list, 24, 24), list.slice(0, 24)); assert.deepEqual(drawn203(list, 24, 25), list.slice(0, 25)); assert.deepEqual(drawn203(list, 24, 700), [...list.slice(0, 24), 699]);
