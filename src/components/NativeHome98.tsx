@@ -144,6 +144,7 @@ export const NativeHome98 = ({ ownerId, hasProfile, loading, unavailable, exhaus
       </span>
     </button>;
   };
+  const asks203 = Boolean(ownerId && !hasProfile && readAnonymousTest196());
   const half203 = hasProfile ? null : halfTest203(ownerId);
   // 203: with the test done, what it was done for (the wines) comes before the list of what is left to do.
   const steps203 = guideReady158 && !readError && <div className="mb-7"><NativeFirstSteps158 key={ownerId ?? 'anonymous'} ownerId={ownerId} hasQuiz={hasProfile}
@@ -154,9 +155,7 @@ export const NativeHome98 = ({ ownerId, hasProfile, loading, unavailable, exhaus
         <h1 className="flex items-center gap-2 whitespace-nowrap text-[24px] font-bold" style={{ WebkitTextSizeAdjust: '100%' }}><img src="/lovable-uploads/cf98d0b7-f33d-40fe-bd49-d139d0354da1.png" className="h-[32px] w-[32px] object-contain" alt="" />Matchrim</h1>
         <button type="button" aria-label={ownerId ? 'Abrir perfil' : 'Entrar en Matchrim'} className="flex h-[44px] w-[44px] shrink-0 items-center justify-center rounded-full border border-stone-200 bg-white" onClick={() => navigate(ownerId ? '/profile' : buildAuthRedirectPath('/profile'))}><UserRound className="h-5 w-5" /></button>
       </header>
-      {/* 203: it was the last block of Home, under «Haz el test de paladar»: whoever had just done it was sent to do it again. */}
-      {ownerId && !hasProfile && !loading && !readError && <AnonymousTest196 onDone={onRetry} />}
-      {!hasProfile && !loading && !readError && <div className="mb-5" data-testid="native-home-hero137">
+      {!hasProfile && !loading && !readError && !asks203 && <div className="mb-5" data-testid="native-home-hero137">
         <h2 className="text-[26px] font-bold leading-8 tracking-tight">¿Te va a gustar ese vino?</h2>
         <p className="mt-2 text-base leading-6 text-stone-600">Haz una foto a la botella o a la carta y te decimos cuánto encaja contigo antes de pedirlo.</p>
       </div>}
@@ -171,10 +170,13 @@ export const NativeHome98 = ({ ownerId, hasProfile, loading, unavailable, exhaus
             <span className="block min-w-0"><span className="block text-base font-bold leading-5">{title}</span><span className={`mt-1 block text-xs leading-4 [html.matchrim-accessibility-text_&]:sr-only ${main ? 'text-red-100' : 'text-stone-600'}`}>{hint}</span></span>
           </button>)}
       </nav>
+      {/* 203: it was the last block of Home, under «Haz el test de paladar»: whoever had just done it was sent to do it again. It comes
+          when Home has finished reading, so nothing above it (search and the two doors) may move: neither does the greeting then. */}
+      {asks203 && !loading && !readError && <AnonymousTest196 onDone={onRetry} />}
       {/* 158: the tour of the app (opens by itself only for someone who has done nothing yet) and the first steps. */}
       {!readError && <div className="-mt-4 mb-3 flex justify-end" data-testid="native-home-guide158">
         <MatchrimQuickGuide key={ownerId ?? 'anonymous'} ownerId={ownerId} ready={guideReady158} hasProfile={hasProfile}
-          existing={Boolean(hasProfile || hasSaved158 || recent.length || scanned.length || (ownerId && readAnonymousTest196()))} />
+          existing={Boolean(hasProfile || hasSaved158 || recent.length || scanned.length || asks203)} />
       </div>}
       {!hasProfile && steps203}
 
