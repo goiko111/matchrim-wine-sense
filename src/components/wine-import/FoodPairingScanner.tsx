@@ -529,8 +529,8 @@ const FoodPairingScannerSession = ({ initialMode = "menu", restaurantName, lockM
             </h3>
             <p className="text-sm leading-6 text-slate-500">
               {mode === "menu"
-              ? (isNative ? "Leemos los platos y te decimos qué vino pedir con cada uno, según tus gustos." : "Detecta platos y propone vinos para cada uno según tu Matchrim.")
-                : (isNative ? "Haz una foto al plato y te decimos qué vino le va, según tus gustos." : "Analiza el plato que tienes delante y busca vinos que encajen contigo.")}
+              ? (isNative ? "Leemos los platos y te decimos qué tipo de vino va con cada uno. Si has hecho el test, contamos con tus gustos." : "Detecta platos y propone vinos para cada uno según tu Matchrim.")
+                : (isNative ? "Haz una foto al plato y te decimos qué tipo de vino le va. Si has hecho el test, contamos con tus gustos." : "Analiza el plato que tienes delante y busca vinos que encajen contigo.")}
             </p>
           </div>
         </div>

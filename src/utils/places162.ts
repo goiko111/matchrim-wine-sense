@@ -14,16 +14,18 @@ export const parsePlaces162 = (value: unknown): Place162[] => (Array.isArray(val
 });
 // 204: Apple answers something even when it knows nothing: «Bar Nestor San Sebastian» gave an airport in China, and «Asador de prueba» four
 // asadores in Mexico. What shares no word with what was typed, other than the kind of place («bar», «asador», «tienda», «pizzería»), is not shown; the name typed is kept as it is.
-const COMMON204 = new Set('bar bares restaurante restaurantes restaurant rest ristorante asador casa taberna tasca meson bodega bodegon bodeguita vinoteca cafe cafeteria hotel sidreria marisqueria tienda tiendas supermercado supermercados super hiper hipermercado mercado enoteca trattoria chiringuito gasolinera estacion pub club shop store wine vinos parrilla grill bistro brasserie gastrobar el la los las un una lo de del en y e al the da do di le les il san santa santo'.split(' '));
+const COMMON204 = new Set('bar bares restaurante restaurantes restaurant rest ristorante asador casa taberna tasca meson bodega bodegon bodeguita vinoteca cafe cafeteria hotel sidreria marisqueria tienda tiendas supermercado supermercados super hiper hipermercado mercado enoteca trattoria chiringuito gasolinera estacion pub club shop store wine vino vinos queso quesos iberico ibericos jamon jamones gourmet pizzeria cerveceria arroceria cocteleria pasteleria panaderia heladeria hamburgueseria pulperia taqueria croqueteria jamoneria charcuteria carniceria licoreria vermuteria chocolateria creperia churreria parrilla grill bistro brasserie gastrobar el la los las un una lo de del en y e al the da do di le les il san santa santo'.split(' '));
+// Of a name made only of them («La Estación», «La Pulpería»), these say nothing: the others have to be in the place's name.
+const LIGHT204 = new Set('bar bares restaurante restaurantes restaurant rest ristorante el la los las un una lo de del en y e al the da do di le les il'.split(' '));
 const plain204 = (value: string) => value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9ñ]+/g, ' ').trim();
 const apart204 = (one: string, other: string): number => { let row = Array.from({ length: other.length + 1 }, (_, index) => index);
   for (let i = 1; i <= one.length; i += 1) { const next = [i]; for (let j = 1; j <= other.length; j += 1) next.push(Math.min(row[j] + 1, next[j - 1] + 1, row[j - 1] + (one[i - 1] === other[j - 1] ? 0 : 1))); row = next; } return row[other.length]; };
 const alike204 = (typed: string, text: string): boolean => text.split(' ').some(word => word.startsWith(typed) || (word.length >= 4 && typed.startsWith(word)) || (typed.length >= 5 && word.length >= 4 && apart204(typed, word) <= (typed.length >= 7 ? 2 : 1))) || (typed.length >= 4 && text.replace(/ /g, '').includes(typed));
-/** Whether a place can be the one typed: its name has the first word that says something, or two of them, or nothing that was not typed, or what was typed is a town and it is there. */
-export const canBe204 = (query: string, place: Pick<Place162, 'name' | 'address'>): boolean => { const all = plain204(query).split(' ').filter(Boolean), own = all.filter(word => !COMMON204.has(word) && !/[a-z]{3}erias?$/.test(word)), words = own.length ? own : all;
+/** Whether a place can be the one typed: its name has the first word that says something, or two of them, or what was typed is a town and it is there. */
+export const canBe204 = (query: string, place: Pick<Place162, 'name' | 'address'>): boolean => { const all = plain204(query).split(' ').filter(Boolean), own = all.filter(word => !COMMON204.has(word)), words = own;
   const name = plain204(place.name), whole = `${name} ${plain204(place.address)}`, inName = words.filter(word => alike204(word, name));
-  const its = name.split(' ').filter(word => !COMMON204.has(word)); // «Ibéricos Lucía» → «Lucía»: all that its name says was typed
-  return !words.length || !name || inName[0] === words[0] || inName.length >= 2 || (its.length > 0 && its.every(word => word.length >= 3 && all.includes(word))) || words.every(word => alike204(word, whole)); };
+  if (!own.length) { const said = all.filter(word => !LIGHT204.has(word)); return !all.length || !name || (said.length ? said : all).every(word => alike204(word, name)); }
+  return !name || inName[0] === words[0] || inName.length >= 2 || words.every(word => alike204(word, whole)); };
 export const searchPlaces162 = async (query: string): Promise<Place162[]> => {
   const asked = query.trim(); if (asked.length < 3 || asked.length > 80) return [];
   // QA hook of the simulator harness: a fixed answer instead of Apple's maps.

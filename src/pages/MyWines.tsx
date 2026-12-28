@@ -337,6 +337,7 @@ const MyWinesForOwner = () => {
   const [searching204, setSearching204] = useState(false), [searchTurn204, setSearchTurn204] = useState(0);
   // The search is put away: the list they ask for was hidden under its results.
   const leaveSearch204 = () => setSearchTurn204(turn => turn + 1);
+  const searchTyped204 = () => document.querySelector<HTMLInputElement>('[data-testid=cellar-search187] input')?.value ?? null; // null with the search put away
   const [learningWines, setLearningWines] = useState<LearningWine[]>([]);
   const [cellarProfile, setCellarProfile] = useState<ScanProfileSnapshot | null>(null);
   const cellarProfileController = useRef<AbortController | null>(null);
@@ -370,7 +371,9 @@ const MyWinesForOwner = () => {
   useLayoutEffect(() => { if (!back203) return; let stop: (() => void) | undefined, live = true; queueMicrotask(() => { if (live) stop = holdPlace203(back203); }); return () => { live = false; stop?.(); }; }, [back203]); // after the router, which goes to the top
   useLayoutEffect(() => () => { if (isNative && loadedSection134.current === `${user?.id}:${statusFilterRef198.current}`) leavePlace203(loadedSection134.current, shownRef203.current); }, []); // eslint-disable-line react-hooks/exhaustive-deps -- on leaving
   const here203 = useRef(location); // a tap on «Mis vinos» being already there goes up to the first one, as in the other apps of the phone
-  useEffect(() => { const before = here203.current; here203.current = location; if (!isNative || before.key === location.key || before.pathname !== location.pathname || before.state || location.state || isAddWineRoute) return;
+  // 204: and whoever comes to a list from the bar of the phone, from «Verlos» or going back finds the list, not what they had searched on top of it; one of their wines, opened from the search, keeps it.
+  useEffect(() => { if (isNative && here203.current.key !== location.key && here203.current.pathname !== '/my-wines/add' && !here203.current.state && !location.state && !openOwn197.current && !isAddWineRoute) leaveSearch204();
+    const before = here203.current; here203.current = location; if (!isNative || before.key === location.key || before.pathname !== location.pathname || before.state || location.state || isAddWineRoute) return;
     window.scrollTo({ top: 0, behavior: window.scrollY > 4000 ? 'instant' : 'smooth' }); }, [isNative, location, isAddWineRoute]);
   const [opened199, setOpened199] = useState<{ id: string; turn: number } | null>(null), [shown199, setShown199] = useState(back203?.shown ?? STEP199), more199 = useCallback(() => setShown199(count => count + MORE202), []), at202 = openOwn197.current ?? sheet202.current ?? rated204.current?.id ?? null, asked199 = at202 ? filteredWines.findIndex(wine => wine.id === at202) + 1 : 0;
   const shownRef203 = useRef(shown199); shownRef203.current = shown199;
@@ -428,7 +431,7 @@ const MyWinesForOwner = () => {
   useEffect(() => { if (!isNative) return; const again = () => { if (failed198.current) reload198.current(); }; // the network is back
     window.addEventListener('online', again); return () => window.removeEventListener('online', again); }, [isNative]);
   useEffect(() => { if (!isNative) return; let timer: number | undefined;
-    const undone = (event: Event) => { profileAgain200.current(); const section = (event as CustomEvent<WineSection>).detail; if (section !== statusFilterRef198.current && window.location.pathname !== '/my-wines/add') { navigateToWineSection(section); return; }
+    const undone = (event: Event) => { profileAgain200.current(); const section = (event as CustomEvent<WineSection>).detail; if (section !== statusFilterRef198.current && window.location.pathname !== '/my-wines/add' && searchTyped204() === null) { navigateToWineSection(section); return; }
       timer = window.setTimeout(() => reload198.current(), 0); };
     window.addEventListener(UNDONE198, undone); return () => { window.removeEventListener(UNDONE198, undone); window.clearTimeout(timer); }; }, [isNative]); // eslint-disable-line react-hooks/exhaustive-deps -- refs
   const profileAgain200 = useRef<() => void>(() => undefined);
@@ -488,6 +491,10 @@ const MyWinesForOwner = () => {
   // 199: the wine they looked for is not in its list any more (another phone, a bottle drunk): it is said, instead of nothing.
   useEffect(() => { const asked = openOwn197.current; if (!isNative || !asked || loading || wineLoadFailed || disk198.current || routeForWineSection(statusFilter) !== location.pathname || loadedSection134.current !== `${user?.id}:${statusFilter}` || wines.some(wine => wine.id === asked)) return;
     openOwn197.current = null; if (location.state) navigate(location.pathname, { replace: true, state: null }); toast.info('Ese vino ya no está en esta lista.'); }, [loading, wineLoadFailed, wines, statusFilter, user?.id, navigate, location.pathname, location.state]); // eslint-disable-line react-hooks/exhaustive-deps
+  // 204: without a connection, what the phone keeps may not have it (it keeps the last ones): it is said, and it does not open later by surprise.
+  useEffect(() => { const asked = openOwn197.current; if (!isNative || !asked || loading || !wineLoadFailed || !disk198.current || loadedSection134.current !== `${user?.id}:${statusFilter}` || wines.some(wine => wine.id === asked)) return;
+    openOwn197.current = null; if (location.state) navigate(location.pathname, { replace: true, state: null }); toast.info(`${offline198() ? 'Sin conexión no' : 'Ahora no'} podemos abrir ese vino. Prueba dentro de un rato.`); }, [loading, wineLoadFailed, wines, statusFilter, user?.id, navigate, location.pathname, location.state]); // eslint-disable-line react-hooks/exhaustive-deps
+  const opening204 = isNative && loading && !waiting203 && Boolean(openOwn197.current) && !wines.some(wine => wine.id === openOwn197.current); // from what the phone keeps, which does not have it: it is on its way
   const listed202 = useRef(false); // not on arriving: the wine they looked for may be further down, and is already open
   useEffect(() => { if (listed202.current) { setShown199(STEP199); sheet202.current = null; } listed202.current = true; }, [statusFilter, filterType, user?.id]);
   const [menusOpen163, setMenusOpen163] = useState(false);
@@ -1450,8 +1457,9 @@ const MyWinesForOwner = () => {
   };
 
   // 201: whether they are still where they answered: the list, or that same sheet. A slow answer took them out of the one they had opened since.
-  const here201 = () => { const from = window.location.pathname, sheet = document.querySelector('[role=dialog]');
-    return () => { const now = document.querySelector('[role=dialog]'); return window.location.pathname === from && (!now || now === sheet); }; };
+  // 204: nor out of what they have begun to search since.
+  const here201 = () => { const from = window.location.pathname, sheet = document.querySelector('[role=dialog]'), typed = searchTyped204();
+    return () => { const now = document.querySelector('[role=dialog]'), typing = searchTyped204(); return window.location.pathname === from && (!now || now === sheet) && (typing === null || typing === typed); }; };
   // 202: the notice of a rating waits a while in case the tastes move with it: at once if the wine's flavour was known, or when Winerim says it.
   const told202 = useRef<{ from: typeof cellarProfile; until: number; of: Parameters<typeof movedBy202> extends [unknown, ...infer Rest] ? Rest : never; say: (moved: string) => void } | null>(null);
   const watch202 = (line: string, ...of: NonNullable<typeof told202.current>['of']) => (options: { id?: string; duration?: number; action?: { label: string; onClick: () => void } }) => { const { action } = options;
@@ -2274,8 +2282,9 @@ const MyWinesForOwner = () => {
                 </TabsTrigger>
               </TabsList>}
 
+              {opening204 && <div role="status" className="pointer-events-none fixed inset-0 z-40 flex items-center justify-center"><Loader2 className="h-8 w-8 animate-spin text-primary" aria-hidden="true" /><span className="sr-only">Abriendo tu vino</span></div>}
               {/* 197: under the restaurants' lists the wines of the tab before them were still there. */}
-              <div className={isNative ? 'mt-2 space-y-3' : 'mt-6 space-y-6'} hidden={isNative && (menusOpen163 || (searching204 && !waiting203 && !(wineLoadFailed && !fromDisk198)))}>
+              <div className={isNative ? 'mt-2 space-y-3' : 'mt-6 space-y-6'} hidden={isNative && (menusOpen163 || (searching204 && !(openOwn197.current && (waiting203 || (wineLoadFailed && !fromDisk198)))))}>
                 {statusFilter === 'tasted' && !isNative && (
                   <Card className="border-green-200 bg-green-50/80">
                     <CardHeader>

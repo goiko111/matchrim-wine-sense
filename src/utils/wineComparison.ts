@@ -10,6 +10,9 @@ export type WineServiceFormat = 'any' | 'glass' | 'bottle';
 export const bothFormats204 = (wines: readonly { prices?: { glass?: number | null; bottle?: number | null } | null; service?: string | null }[]): boolean => (['glass', 'bottle'] as const)
   .every(kind => wines.some(wine => typeof wine.prices?.[kind] === 'number' || wine.service === kind));
 
+/** 204: whether the list says of some price which of the two it is. */
+export const someFormat204 = (wines: Parameters<typeof bothFormats204>[0]): boolean => wines.some(wine => Boolean(wine.service) || typeof wine.prices?.glass === 'number' || typeof wine.prices?.bottle === 'number');
+
 export interface ComparableWine {
   id: string;
   name: string;

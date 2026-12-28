@@ -1011,6 +1011,8 @@ const MultiWineLabelScannerSession = ({ onExtractComplete }: MultiWineLabelScann
         const reading = await readLocalWineText106(selectedRegion.cropDataUrl || preview, controller.signal);
         if (abortRef.current !== controller || controller.signal.aborted) return;
         const candidate = localSingleCandidate109(reading, `${selectedRegion.id}-candidate`);
+        if (isNative && !candidate && selectedRegion.candidates.length > 0) { // 204: the same: what was there, or was written, stays
+          updateRegion(selectedRegion.id, () => selectedRegion); toast.error('No se lee suficiente texto. Dejamos el vino como estaba.'); setAnalysisProgress(100); setPhase('ready'); return; }
         updateRegion(selectedRegion.id, current => ({ ...current, status: candidate ? 'uncertain' : 'unrecognized',
           candidates: candidate ? [candidate] : [], selectedCandidateId: candidate?.id ?? null, error: null,
           fallback: candidate ? null : { code: 'insufficient_visible_text', message: 'No se lee suficiente texto en la etiqueta.', suggestedActions: ['Acercar la etiqueta'] } }));
@@ -1019,7 +1021,10 @@ const MultiWineLabelScannerSession = ({ onExtractComplete }: MultiWineLabelScann
       }
       const result = await analyzeRegion(selectedRegion, preview, controller.signal, createScanRequestBudget(MAX_MANUAL_REGION_REQUESTS), lastFileRef.current?.name);
       if (controller.signal.aborted || (isNative && abortRef.current !== controller)) return;
-      updateRegion(selectedRegion.id, () => result);
+      // 204: read again without an answer, it lost sight of the wine that was there, sometimes written by hand.
+      const kept204 = isNative && Boolean(result.error) && selectedRegion.candidates.length > 0;
+      updateRegion(selectedRegion.id, () => kept204 ? selectedRegion : result);
+      if (kept204) toast.error(offline198() ? 'No hay conexión. Dejamos el vino como estaba.' : 'No hemos podido volver a leerla. Dejamos el vino como estaba.');
       setAnalysisProgress(100);
       setPhase('ready');
     } catch (error) {
@@ -1287,7 +1292,8 @@ const MultiWineLabelScannerSession = ({ onExtractComplete }: MultiWineLabelScann
   // 204: a bottle that could not be read was «Lectura terminada», with «Ver si me gustará», «Vinos (0)» and «Comparar», and no way to take another photo.
   const unread204 = isNative && phase === 'ready' && rankedGroups.length === 0 && regions.some(region => region.status !== 'discarded');
   // The reader did not answer (no connection, or the service): it is not the photo, and asking for a closer one does not help.
-  const failed204 = unread204 && regions.every(region => region.status === 'discarded' || Boolean(region.error));
+  const failed204 = unread204 && regions.some(region => region.status !== 'discarded' && Boolean(region.error))
+    && regions.every(region => region.status === 'discarded' || (region.candidates.length === 0 && (Boolean(region.error) || ['automatic_limit', 'request_limit'].includes(region.deferral?.code ?? ''))));
   const scanDiagnostics = <>
     <div className="mt-1 text-xs matchrim-muted">
       {quality ? `${quality.megapixels} MP · brillo ${quality.brightness ?? '-'} · contraste ${quality.contrast ?? '-'}` : 'Preparando imagen'}
@@ -1715,7 +1721,7 @@ const MultiWineLabelScannerSession = ({ onExtractComplete }: MultiWineLabelScann
                   personalRating: isNative ? ratingOfState202(own202(group.candidate)?.state ?? null) : undefined, ...(isNative ? { personal202: own202(group.candidate) } : {}),
                   affinity: isNative && !consumer?.canExplainAffinity ? rowFigure204[group.key]?.affinity ?? null : group.candidate.affinity,
                   ...(isNative ? { shown204: own202(group.candidate)?.score ? String(own202(group.candidate)!.score!.value) : consumer?.canExplainAffinity ? consumer.affinityValue.replace('/100', '') : rowFigure204[group.key]?.shown ?? null,
-                    known204: Boolean(consumer?.canExplainAffinity || rowFigure204[group.key]?.sure),
+                    known204: Boolean(consumer?.canExplainAffinity || rowFigure204[group.key]?.sure || own202(group.candidate)?.score),
                     ...(!consumer?.canExplainAffinity && rowFigure204[group.key]?.sure === false && !own202(group.candidate)?.state ? { place204: rowFigure204[group.key]!.affinity - 1000 } : {}) /* «64–79», one of several wines: behind the sure ones, as in a menu */ } : {}),
                   confidence: group.candidate.confidence,
                   identityReviewedByUser: group.candidate.source === 'manual',

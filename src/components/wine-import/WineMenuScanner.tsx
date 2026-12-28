@@ -71,7 +71,7 @@ import { confirmsMenuInsert, menuFinancialPrice, menuPriceSnapshot, menuSaveEvid
 import { labelInsertErrorResult } from '@/utils/labelScanSave';
 import { confirmsMenuAction, menuCardIdentity, menuIntentChanges, type SavedMenuCard } from '@/utils/menuWineActions';
 import { presentMenuAffinity } from '@/utils/menuAffinityPresentation';
-import { bothFormats204, wineComparisonPrice, wineComparisonPriceFormat, type WineServiceFormat } from '@/utils/wineComparison';
+import { someFormat204, wineComparisonPrice, wineComparisonPriceFormat, type WineServiceFormat } from '@/utils/wineComparison';
 import { findWinerimWineForLabel, type WinerimWine } from '@/services/winerimApi';
 import { WinerimOriginalSheet } from '@/components/WinerimOriginalSheet';
 import { WinerimSheetLookup } from '@/components/WinerimSheetLookup';
@@ -2302,7 +2302,7 @@ const WineMenuScannerSession = ({
 	                </Select>
 	              </div>}
 	              <div className="space-y-2">
-                <Label htmlFor="scan-max-price">Precio máximo{menuCurrency ? ` (${menuCurrency})` : isNative ? (noPrices204 ? ' (la carta no los trae)' : listPriceFormat ? ' (no vemos la moneda)' : bothFormats204(scannedWines.map(menuWinePriceEvidence)) ? ' (elige antes copa o botella)' : ' (la carta no dice si es por copa o por botella)') : listPriceFormat ? ' (moneda pendiente)' : ' (formato pendiente)'}</Label>
+                <Label htmlFor="scan-max-price">Precio máximo{menuCurrency ? ` (${menuCurrency})` : isNative ? (noPrices204 ? ' (la carta no los trae)' : listPriceFormat ? ' (no vemos la moneda)' : someFormat204(scannedWines.map(menuWinePriceEvidence)) ? ' (elige antes copa o botella)' : ' (la carta no dice si es por copa o por botella)') : listPriceFormat ? ' (moneda pendiente)' : ' (formato pendiente)'}</Label>
                 <Input
                   id="scan-max-price"
                   value={menuCurrency ? scanMaxPrice : ''}

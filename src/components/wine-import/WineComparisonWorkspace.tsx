@@ -12,6 +12,7 @@ import {
   bothFormats204,
   buildWineComparisonDecision,
   comparedScore202,
+  someFormat204,
   wineComparisonPrice,
   wineComparisonPriceFormat,
   type ComparableWine,
@@ -208,7 +209,7 @@ export const WineComparisonWorkspace = ({ wines }: WineComparisonWorkspaceProps)
 
             {hasPrices && (
               <div>
-                <Label htmlFor="comparison-budget">Presupuesto máximo{priceCurrency ? ` (${priceCurrency})` : isNative ? (priceFormat ? ' (no vemos la moneda)' : bothFormats204(selectedWines) ? ' (hay precios de copa y de botella)' : ' (la carta no dice si es por copa o por botella)') : priceFormat ? ' (moneda pendiente)' : ' (formato pendiente)'}</Label>
+                <Label htmlFor="comparison-budget">Presupuesto máximo{priceCurrency ? ` (${priceCurrency})` : isNative ? (priceFormat ? ' (no vemos la moneda)' : bothFormats204(selectedWines) ? ' (hay precios de copa y de botella)' : someFormat204(selectedWines) ? ' (de alguno no sabemos si es por copa o por botella)' : ' (la carta no dice si es por copa o por botella)') : priceFormat ? ' (moneda pendiente)' : ' (formato pendiente)'}</Label>
                 <div className="relative mt-2">
                   <Coins className="pointer-events-none absolute left-3 top-3.5 h-4 w-4 text-slate-400" />
                   <Input id="comparison-budget" style={nativeScrollStyle} inputMode="decimal" value={budget} disabled={!priceCurrency} onChange={(event) => setBudget(event.target.value)} className="min-h-11 pl-9" placeholder="Sin límite" />
