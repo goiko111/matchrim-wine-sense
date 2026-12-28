@@ -11,6 +11,8 @@ import { RateOwn202, type Unsaved202 } from '@/components/OwnScore202';
 import { movedBy202 } from '@/utils/movedBy202';
 import { sayAgain202 } from '@/services/sayAgain202';
 import { ownOpinion202, savedLine202 } from '@/utils/ownShow202';
+import { CellarOrder203 } from '@/components/CellarOrder203';
+import { inOrder203, keepOrders203, readOrders203 } from '@/utils/cellarOrder203';
 import { useCallback, useState, useEffect, useLayoutEffect, useMemo, useRef, type ReactNode } from "react";
 import { confirm135 } from '@/utils/nativeConfirm135';
 import { CellarOpenSoon191 } from '@/components/CellarOpenSoon191';
@@ -327,15 +329,25 @@ const MyWinesForOwner = () => {
   // 134: reloads after rating/favourite/save keep the list and the previous profile on screen.
   const cellarProfileOwner = useRef<string | null>(null);
   const loadedSection134 = useRef<string | null>(start202?.key ?? null);
+  const [statusFilter, setStatusFilter] = useState<WineSection>(initialSection);
   const [filterType, setFilterType] = useState<'all' | 'favorites' | 'high_affinity'>('all');
+  // 197: a wine kept twice was only told in the tab that holds both; the other one may be in «Por probar» or «Probados».
+  const [all197, setAll197] = useState<{ owner: string; rows: Twin191[] } | null>(null);
+  // 202: one opinion for each wine: a bottle that is not rated shows what they said of the same wine in another of its entries, as the search and the camera do.
+  const ratedRows202 = useMemo(() => { const shown = new Set(wines.map(item => item.id)); return isNative ? [...wines, ...(all197?.owner === user?.id ? all197?.rows ?? [] : []).filter(item => !shown.has(item.id))].filter(item => item.rating) : []; }, [wines, all197, user?.id, isNative]);
+  const elsewhere202 = (wine: UserWine) => wine.rating || !isNative ? null : ownOpinion202(ratedRows202, { name: wine.name, producer: wine.producer, vintage: wine.vintage, type: savedType198(wine.place_details) });
   // 202: worked out as it is drawn. Kept in a state of its own, every change drew the whole list twice, the first time with the old one.
   const scoring202 = isNative && filterType === 'high_affinity' ? cellarProfile : null;
+  // 203 (iOS): the order of each tab. By their number, a bottle goes where the number seen on its card says, also if it was put on another bottle of that wine.
+  const [orders203, setOrders203] = useState(() => isNative && user ? readOrders203(user.id) : {}), order203 = isNative ? orders203[statusFilter] ?? 'recent' : 'recent';
+  const said203 = useMemo(() => order203 === 'score' ? (wine: UserWine) => ownOpinion202(ratedRows202, { name: wine.name, producer: wine.producer, vintage: wine.vintage, type: savedType198(wine.place_details) }) : null, [order203, ratedRows202]);
   const filteredWines = useMemo(() => {
     if (filterType === 'favorites') return wines.filter(w => w.is_favorite);
     if (filterType === 'high_affinity') return isNative ? wines.filter(w => isHighCellarAffinity110(w, scoring202)).sort((a, b) => (cellarDisplayAffinity110(b, scoring202) ?? 0) - (cellarDisplayAffinity110(a, scoring202) ?? 0))
       : wines.filter(w => w.matchrim_affinity !== null && w.matchrim_affinity >= 70).sort((a, b) => (b.matchrim_affinity ?? 0) - (a.matchrim_affinity ?? 0));
-    return [...wines].sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime());
-  }, [wines, filterType, isNative, scoring202]);
+    const last = [...wines].sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime());
+    return order203 === 'recent' ? last : inOrder203(last, order203, wine => wine.rating ? opinion202(wine) : said203!(wine));
+  }, [wines, filterType, isNative, scoring202, order203, said203]);
   // 199: only so many cards are drawn at first; the wine to open is always among them. 202: and so is the one whose sheet was last open,
   // wherever a newer list puts it: out of the drawn ones, its sheet closed by itself and took the note being written with it.
   const sheet202 = useRef<string | null>(null);
@@ -442,7 +454,6 @@ const MyWinesForOwner = () => {
   const [extractedData, setExtractedData] = useState<ExtractedWineData | null>(null);
   const [extractedImageUrl, setExtractedImageUrl] = useState<string | null>(null);
   const [selectedWine, setSelectedWine] = useState<UserWine | null>(null);
-  const [statusFilter, setStatusFilter] = useState<WineSection>(initialSection);
   const statusFilterRef198 = useRef(statusFilter); statusFilterRef198.current = statusFilter;
   // 199: the wine they looked for is not in its list any more (another phone, a bottle drunk): it is said, instead of nothing.
   useEffect(() => { const asked = openOwn197.current; if (!isNative || !asked || loading || wineLoadFailed || disk198.current || routeForWineSection(statusFilter) !== location.pathname || loadedSection134.current !== `${user?.id}:${statusFilter}` || wines.some(wine => wine.id === asked)) return;
@@ -458,8 +469,6 @@ const MyWinesForOwner = () => {
   const [manualWineNameConfirmed, setManualWineNameConfirmed] = useState(false);
   const [manualWineSelectedFromResults, setManualWineSelectedFromResults] = useState(false);
   const [sectionCounts, setSectionCounts] = useState<SectionCounts>(emptySectionCounts);
-  // 197: a wine kept twice was only told in the tab that holds both; the other one may be in «Por probar» or «Probados».
-  const [all197, setAll197] = useState<{ owner: string; rows: Twin191[] } | null>(null);
   // What this tab shows is newer than that reading: a vintage just corrected is no longer the same wine.
   // 202: both lists by name, made once for each list and only when a sheet asks for it.
   const names202 = useMemo(() => { let made: { here: ReturnType<typeof sameName202<Twin191>>; rest: ReturnType<typeof sameName202<Twin191>>; read: Map<string, Twin191> } | null = null;
@@ -471,9 +480,6 @@ const MyWinesForOwner = () => {
     const whole = (item: Twin191) => ({ ...item, sensory_attributes: item.sensory_attributes ?? read.get(item.id)?.sensory_attributes });
     const among = (rows: readonly Twin191[]) => { for (let left = rows; ;) { const twin = twinOf191<Twin191>(wine, left); if (!twin || !apart191(whole(wine), whole(twin))) return twin; left = left.filter(item => item !== twin); } };
     return among(here(wine)) ?? among(rest(wine)); };
-  // 202: one opinion for each wine: a bottle that is not rated shows what they said of the same wine in another of its entries, as the search and the camera do.
-  const ratedRows202 = useMemo(() => { const shown = new Set(wines.map(item => item.id)); return isNative ? [...wines, ...(all197?.owner === user?.id ? all197?.rows ?? [] : []).filter(item => !shown.has(item.id))].filter(item => item.rating) : []; }, [wines, all197, user?.id, isNative]);
-  const elsewhere202 = (wine: UserWine) => wine.rating || !isNative ? null : ownOpinion202(ratedRows202, { name: wine.name, producer: wine.producer, vintage: wine.vintage, type: savedType198(wine.place_details) });
   // 186 (owner's iPhone, no connection): the tabs said «En bodega, 0 · Probados, 0» over the wines the list still
   // showed, until the read gave up. A count is shown once it has been read; until then the tabs carry no number.
   const [countsRead186, setCountsRead186] = useState(false);
@@ -2384,8 +2390,9 @@ const MyWinesForOwner = () => {
                 ) : (
                   // 143: on iOS the wines are cards with their own border, so they sit closer together than the web cards.
                   <>
-                  {isNative && statusFilter === 'collection' && filterType === 'all' && <div className="mb-3 grid grid-cols-2 gap-2 [html.matchrim-accessibility-text_&]:grid-cols-1"><CellarOpenSoon191 key={user?.id} wines={filteredWines.filter(wine => (wine.quantity ?? 1) > 0)} />
+                  {isNative && statusFilter === 'collection' && filterType === 'all' && <div className="mb-3 grid grid-cols-2 gap-2 [html.matchrim-accessibility-text_&]:grid-cols-1"><CellarOpenSoon191 key={user?.id} wines={filteredWines.filter(wine => (wine.quantity ?? 1) > 0)} onOpen={wine => openMine199(wine as unknown as Found199)} />
                     <Link to="/restaurante" state={{ place198: 'home' }} data-testid="dinner198" className="flex min-h-[48px] items-center justify-center gap-2 rounded-2xl border border-stone-300 bg-white px-3 py-2 text-sm font-semibold text-stone-900 only:col-span-full"><Utensils aria-hidden="true" className="shrink-0" style={{ width: 18, height: 18 }} />¿Qué abro con la comida?</Link></div>}
+                  {isNative && user && filteredWines.length >= 8 && <CellarOrder203 order={order203} rated={statusFilter !== 'wishlist'} onOrder={order => { const next = { ...orders203, [statusFilter]: order }; setOrders203(next); keepOrders203(user.id, next); setShown199(STEP199); sheet202.current = null; }} />}
                   <div className={isNative ? 'grid grid-cols-1 gap-3' : 'grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6'}
                     style={isNative ? { gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 20rem), 1fr))' } : undefined}>
                     {(isNative ? filteredWines.slice(0, Math.max(shown199, asked199)) : filteredWines).map((wine, index) => (
