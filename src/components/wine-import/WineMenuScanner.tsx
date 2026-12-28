@@ -711,8 +711,8 @@ const WineMenuScannerSession = ({
     const kept = menu.wines as unknown as ScannedWine[]; readAt198.current = saved ? null : menu.at; setLeft203(Boolean(half));
     resetEstimates139(); setOpened163(saved ? menu : null); setKept198(null); setChanged198(false); setFailed198(false);
     // 202: a sheet still to be looked for when the list was left is looked for now.
-    const back203 = half ? restoreRows203(kept.map(withoutChoice197), half) : null; back203?.touched.forEach((change, key) => touched202.current.set(key, change as Partial<ScannedWine>));
-    setScannedWines(back203 ? back203.wines as ScannedWine[] : tagRows202(kept.map(withoutChoice197), -1).map((wine, line) => (wine as LiveWine202).pendiente202 ? wine : withoutChoice197(kept[line]))); setHasProfile(true);
+    if (half) { const back = restoreRows203(kept.map(withoutChoice197), half); back.touched.forEach((change, key) => touched202.current.set(key, change as Partial<ScannedWine>)); setScannedWines(back.wines as ScannedWine[]); }
+    else setScannedWines(tagRows202(kept.map(withoutChoice197), -1).map((wine, line) => (wine as LiveWine202).pendiente202 ? wine : withoutChoice197(kept[line]))); setHasProfile(true);
     // 197: what the person said about a line comes back with it and is not looked up again.
     const said = kept.flatMap(wine => { const choice = choiceOf197(wine); return choice ? [{ key: menuLineKey139(wine), choice }] : []; });
     const chosen = said.flatMap(({ key, choice }): [string, StoreEstimate138][] => 'none' in choice ? [] : [[key, choice.estimate]]);
@@ -783,7 +783,7 @@ const WineMenuScannerSession = ({
   const stale198 = Boolean(menu198 && signed198 && signed198 !== menuSignature197(menu198.wines as unknown as ScannedWine[])), added198 = Boolean(menu198 && Math.min(300, said197.length) > menu198.wines.length);
   // 198: a list read and not saved waits on this phone for a day, corrections included.
   const owner198 = useRef(user?.id ?? null), readAt198 = useRef<number | null>(null), write198 = useRef<(() => void) | null>(null);
-  if (!scannedWines.length) readAt198.current = null;
+  if (!scannedWines.length || loading) readAt198.current = null;
   const lines198 = () => said197.slice(0, 300).map(wine => { const { posicion: _p, pagina141: _g, ...line } = wine as ScannedWine & { pagina141?: number }; return line; });
   // 203: what is still missing of this list, in the order its photos were taken: photos read in part and photos not read.
   const missing203 = () => {
@@ -804,7 +804,6 @@ const WineMenuScannerSession = ({
     // The photos that were waiting are kept here, with their list: they no longer go back to the tray to be read all over again.
     if (loading) void Promise.all([kept, rest.length ? keepFiles198('menu-unread', owner, rest) : dropFiles198('menu-unread', owner)]).then(done => done.every(Boolean) ? dropFiles198('menu-photos', owner) : null);
   };
-  if (loading) readAt198.current = null;
   write198.current = loading ? live202 && !menu198 && owner198.current === (user?.id ?? null) ? keepList203 : null : !signed198 || owner198.current !== (user?.id ?? null) || isMatchrimFixtureQaEnabled ? null : menu198 ? !stale198 || added198 || failed198 ? null : () => {
     const done = saveMenu162(owner198.current, menu198.place, said197 as unknown as Record<string, unknown>[], menu198.at, menu198.id);
     if (!done) { setFailed198(true); return; }
@@ -1171,6 +1170,7 @@ const WineMenuScannerSession = ({
         await untilRead198(noticeGeneration, () => processFile(image, 'image', noticeGeneration, readMode));
       } catch (failure) {
         if (scanAbortRef.current !== controller || !detectionNoticeRef.current.active) return;
+        outcome198.current = controller.signal.aborted ? 'cancelled' : 'failed';
         setScanFeedback(controller.signal.aborted ? 'Conversión cancelada. El PDF sigue disponible para reintentar.'
           : failure instanceof RestaurantDocumentError91 ? failure.message : nativeMenuScanFailure(failure));
       } finally {
@@ -1527,7 +1527,7 @@ const WineMenuScannerSession = ({
         setScanFeedback(data?.vinos?.length
           ? 'He leído categorías o descripciones, pero no una referencia de vino verificable. Prueba con una foto más cercana que incluya el nombre y la bodega.'
           : "No he encontrado vinos claros en el documento. Prueba con una foto más cercana o con una sección más pequeña de la carta.");
-        toast.info("No se encontraron vinos en el documento");
+        if (!isNative) toast.info("No se encontraron vinos en el documento");
       }
       outcome = 'completed';
     } catch (error) {
@@ -2678,6 +2678,35 @@ const WineMenuScannerSession = ({
         <MapLinks163 place={opened163.place} />
       </section>}
 
+      {/* 203: a photo that could not be read said so under itself, off the screen, and offered to read the same photo again or
+          choose a file, never to take another one. It says what happened and what to do first, above the photo. */}
+      {isNative && scanFeedback && scannedWines.length === 0 && !loading && !trayOpen141 && (() => {
+        const how = unread198.length > 0 ? 'failed' : outcome198.current, again = <Button type="button" variant={how === 'blurred' || how === 'completed' ? 'default' : 'outline'} className={`h-auto min-h-12 w-full gap-2 whitespace-normal ${how === 'blurred' || how === 'completed' ? 'bg-red-900 text-white hover:bg-red-950' : 'bg-white'}`}
+          data-testid="menu-photo-again203" onClick={() => void openCamera133(cameraInputRef.current)}><Camera aria-hidden="true" className="shrink-0" style={{ width: 20, height: 20 }} />Hacer otra foto</Button>;
+        return <Card className="rounded-lg border-amber-200 bg-amber-50" data-testid="menu-failed203">
+          <CardContent className="flex flex-col gap-3 p-4">
+            <div role="status">
+              <p className="text-lg font-semibold leading-6 text-amber-950">{how === 'blurred' ? 'La foto ha salido desenfocada' : how === 'completed' ? `No vemos vinos en ${fileType === 'pdf' ? 'el PDF' : 'la foto'}` : how === 'cancelled' ? 'Has parado la lectura' : 'No hemos podido leer la carta'}</p>
+              <p className="mt-1 text-sm leading-5 text-amber-900">{how === 'blurred' ? 'No se lee la letra. Acércate, espera a que enfoque y hazla otra vez. Si la carta es grande, hazla en varias fotos.'
+                : how === 'cancelled' ? `${fileType === 'pdf' ? 'El PDF' : 'La foto'} sigue aquí: puedes leerl${fileType === 'pdf' ? 'o' : 'a'} cuando quieras.` : scanFeedback}</p>
+            </div>
+            <div className="flex min-w-0 flex-col gap-2" data-testid="native-menu-retry-actions">
+              {(how === 'blurred' || how === 'completed') && again}
+              {how !== 'blurred' && (unread198.length > 1 ? <Button className="h-auto min-h-12 w-full gap-2 whitespace-normal bg-red-900 text-white hover:bg-red-950" data-testid="menu-unread-all198" onClick={() => void retryUnread198()}>
+                <RefreshCw aria-hidden="true" className="shrink-0" style={{ width: 20, height: 20 }} />Reintentar las {unread198.length} fotos</Button>
+              : lastScanInputRef.current && <Button variant={how === 'completed' ? 'outline' : 'default'} className={`h-auto min-h-12 w-full gap-2 whitespace-normal ${how === 'completed' ? 'bg-white' : 'bg-red-900 text-white hover:bg-red-950'}`} onClick={() => retryNativeScan('full')}>
+                <RefreshCw aria-hidden="true" className="shrink-0" style={{ width: 20, height: 20 }} />{how === 'cancelled' ? 'Leer' : 'Reintentar'} {fileType === 'pdf' ? 'este PDF' : 'esta foto'}</Button>)}
+              {how !== 'blurred' && how !== 'completed' && again}
+              <Button variant="ghost" className="h-auto min-h-11 min-w-0 whitespace-normal" onClick={() => {
+                if (fileInputRef.current) { fileInputRef.current.value = ''; fileInputRef.current.click(); }
+              }}>Elegir otra imagen o PDF</Button>
+              {how !== 'blurred' && unread198.length < 2 && lastScanInputRef.current && <MenuRecoveryControls95 layout={recoveryLayout} columnSplit={recoveryColumnSplit} image={preview}
+                disabled={Boolean(savingWineKey)} onLayout={setRecoveryLayout} onColumnSplit={setRecoveryColumnSplit}
+                onRead={() => retryNativeScan('regions')} />}
+            </div>
+          </CardContent>
+        </Card>; })()}
+
       {/* Scanner Section */}
       <section aria-labelledby="wine-menu-upload-title" hidden={savedOnScreen197} {...(live202 || (half203 && !trayOpen141) ? { hidden: true } : {})}>
           <div className={trayOpen141 ? "min-w-0 rounded-lg border border-slate-200 bg-white p-4 shadow-sm"
@@ -2941,29 +2970,14 @@ const WineMenuScannerSession = ({
 	        </div>
 	      )}
 
-	      {scanFeedback && scannedWines.length === 0 && !loading && !trayOpen141 && (
+	      {!isNative && scanFeedback && scannedWines.length === 0 && !loading && (
         <Card className="rounded-lg border-amber-200 bg-amber-50">
           <CardContent className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between">
             <div>
               <p className="font-semibold text-amber-950">No ha salido un escaneo útil</p>
               <p className="mt-1 text-sm text-amber-900">{scanFeedback}</p>
             </div>
-            {isNative ? <div className="flex min-w-0 flex-wrap gap-2" data-testid="native-menu-retry-actions">
-              {unread198.length > 1 ? <Button variant="outline" className="h-auto min-h-11 w-full gap-2 whitespace-normal bg-white" data-testid="menu-unread-all198" onClick={() => void retryUnread198()}>
-                <RefreshCw aria-hidden="true" className="shrink-0" style={{ width: 20, height: 20 }} />Reintentar las {unread198.length} fotos</Button>
-              : lastScanInputRef.current && <>
-                <Button variant="outline" className="h-auto min-h-[44px] min-w-0 w-full flex-col gap-[4px] whitespace-normal bg-white px-[12px] py-[10px]" onClick={() => retryNativeScan('full')}>
-                  <RefreshCw aria-hidden="true" className="shrink-0" style={{ width: 20, height: 20 }} />
-                  <span className="min-w-0 w-full text-center">Reintentar esta imagen</span>
-                </Button>
-                <MenuRecoveryControls95 layout={recoveryLayout} columnSplit={recoveryColumnSplit} image={preview}
-                  disabled={Boolean(savingWineKey)} onLayout={setRecoveryLayout} onColumnSplit={setRecoveryColumnSplit}
-                  onRead={() => retryNativeScan('regions')} />
-              </>}
-              <Button variant="ghost" className="h-auto min-h-11 min-w-0 whitespace-normal" onClick={() => {
-                if (fileInputRef.current) { fileInputRef.current.value = ''; fileInputRef.current.click(); }
-              }}>Elegir otra imagen o PDF</Button>
-            </div> : <Button
+            <Button
               variant="outline"
               className="gap-2 bg-white"
               onClick={() => {
@@ -2974,7 +2988,7 @@ const WineMenuScannerSession = ({
             >
               <Camera className="h-4 w-4" />
               Reintentar foto
-            </Button>}
+            </Button>
           </CardContent>
         </Card>
       )}
