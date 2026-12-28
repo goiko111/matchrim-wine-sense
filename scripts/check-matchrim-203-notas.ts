@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { Capacitor } from '@capacitor/core';
 import * as React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
@@ -8,6 +9,7 @@ import { lastMove203, movedBy202 } from '../src/utils/movedBy202';
 import { calculateLearnedMatchrimProfile as onPhone } from '../src/utils/matchrimLearningPlatform';
 import { resolveScanProfile } from '../src/utils/scanProfile';
 import { OWN_SCORE202, stateOfScore202 } from '../src/utils/ownScore202';
+import { plainMove203 } from '../src/utils/ownShow202';
 
 // 203: (1) Perfil says which wine moved their tastes last, and where to; (2) their number has the colour of what they said with it.
 let count = 0; const same = (label: string, one: unknown, two: unknown) => { count += 1; assert.deepEqual(one, two, label); };
@@ -24,7 +26,11 @@ const onApp = onPhone(base, [wine('Jarrarte', [3, 4, 1, 2, 5], 1, 'love', note(9
 same('dice el vino, su nota y hacia dónde', told([wine('Jarrarte', [3, 4, 1, 2, 5], 1, 'love', note(95))])?.startsWith('Jarrarte (tu nota: 95), hacia vinos '), true);
 same('sin número, lo que dijo', told([wine('Jarrarte', [3, 4, 1, 2, 5], 1, 'love')])?.startsWith('Jarrarte («Me encantó»), hacia vinos '), true);
 same('sin valoraciones no dice nada', lastMove203(base, [], onApp), null);
-{ const quiet = wine('Igual', [4.6, 2.4, 1, 4.6, 2.4].map(Math.round), 1, 'ok'), loud = wine('Jarrarte', [3, 4, 1, 2, 5], 3, 'love', note(95)); same('si el último no movió nada, el anterior que sí', told([quiet, loud])?.startsWith('Jarrarte') ?? false, true); }
+{ const quiet = wine('Igual', [4.6, 2.4, 1, 4.6, 2.4].map(Math.round), 1, 'ok'), loud = wine('Jarrarte', [3, 4, 1, 2, 5], 3, 'love', note(95)); same('si el último no mueve nada, no se nombra otro de antes', told([quiet, loud]), null);
+  const with203 = (test: string | null) => lastMove203(base, [loud], onPhone(base, [loud]).profile, test)?.startsWith('Jarrarte') ?? false; same('con un test de antes de valorarlo, sí; con uno de después, no', [null, day(30), day(3), day(1)].map(with203), [true, true, true, false]);
+  same('ni si después valoró otro del que no sabemos el sabor', [day(3), day(1)].map(at => lastMove203(base, [loud], onPhone(base, [loud]).profile, null, [{ place_details: { matchrim_rating_at: at } }, { place_details: null }]) === null), [false, true]); }
+same('para quien empieza, el tanino con palabras de cada día', ['Muga (tu nota: 90), hacia vinos menos ácidos y con más tanino.', 'Muga («Me gustó»), hacia vinos con menos tanino y más secos.', 'Muga (tu nota: 90), hacia vinos más secos.'].map(plainMove203), ['Muga (tu nota: 90), hacia vinos menos ácidos y más ásperos en boca.', 'Muga («Me gustó»), hacia vinos más suaves en boca y más secos.', 'Muga (tu nota: 90), hacia vinos más secos.']);
+{ const perfil = readFileSync(new URL('../src/components/NativeProfileBody138.tsx', import.meta.url), 'utf8'); same('la frase dice lo que siempre es verdad', [perfil.includes('El último vino que los mueve: '), perfil.includes('Lo último que los ha movido')], [true, false]); }
 { const rows = [wine('Tinto', [4, 3, 1, 4, 3], 9, 'love'), wine('Jarrarte', [3, 4, 1, 2, 5], 1, 'love', note(95))], shot = await resolveScanProfile('u', null, { base: async () => base, training: async () => rows }, new AbortController().signal), now = movedBy202(shot, 'Jarrarte-1');
   same('y dice lo mismo que el aviso de cuando se guardó', told(rows), `Jarrarte (tu nota: 95), ${now?.replace('Tu perfil se ha movido ', '')}`); }
 { const long = Array.from({ length: 151 }, (_, index) => wine(`Vino ${index}`, [3, 4, 1, index % 5, 5], index, 'love')); same('con un historial largo ni se busca', told(long), null);

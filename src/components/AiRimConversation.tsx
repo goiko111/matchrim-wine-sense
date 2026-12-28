@@ -324,7 +324,7 @@ const AiRimConversation = ({ onBack, initialQuestion = '', onSelectFunction }: A
     words={!isLoading && messages.at(-1)?.role === 'assistant' && messages.at(-1)?.id !== 'welcome' ? answerWords193(messages.at(-1)?.text ?? '', readLevel188(user?.id)) : []}
     picks={own197.length ? own197.map(wine => ({ id: wine.id, name: [wine.name, wine.vintage].filter(Boolean).join(' '), winery: wine.producer ?? '', type: '', region: wine.region ?? '', score: null, line: ownLine197(wine) })) : picks197?.picks ?? []}
     picksTitle={own197.length ? 'De Mis vinos' : picks197?.grapes.length ? `${sentence197(picks197.grapes)} en Winerim, para tu paladar` : undefined}
-    picksNote={own197.length ? 'Toca uno para ver su ficha.' : undefined} picksLoading={!about197 && Boolean(answered197) && found197?.id === answerId197 && !found197?.picks && recommendedGrapes197(answerText197).length > 0 && choosesWine197(question197)}
+    picksNote={own197.length ? 'Toca uno para ver su ficha.' : none203 ? 'No los tienes en casa: son ideas para comprar. No sabemos su precio.' : undefined} picksLoading={!about197 && Boolean(answered197) && found197?.id === answerId197 && !found197?.picks && recommendedGrapes197(answerText197).length > 0 && choosesWine197(question197)}
     onRestart={() => { cancelNativeMessage(); const before = messages, typed = input; setMessages([AIRIM_WELCOME]); setInput(''); setProblem186(null);
       // 198: one tap erased the whole conversation. The notice brings it back while nothing new has been asked.
       if (before.some(message => message.role === 'user')) toast('Conversación borrada', { duration: 9000, action: { label: 'Deshacer', onClick: () => {

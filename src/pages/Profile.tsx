@@ -418,11 +418,11 @@ const Profile = () => {
     () => baseProfile ? calculateLearnedMatchrimProfile(baseProfile, trainingWines) : null,
     [baseProfile, trainingWines]
   );
-  // 203: worked out once Perfil is on screen; it counts the tastes again without each of the last wines.
+  // 203: worked out once Perfil is on screen; it counts the tastes again without the last wine they rated.
   const [lastMove203, setLastMove203] = useState<string | null>(null);
   useEffect(() => { if (!isNative || !baseProfile || !learnedProfile?.samples) { setLastMove203(null); return; }
-    const wait = window.setTimeout(() => setLastMove203(tellLastMove203(baseProfile, trainingWines, learnedProfile.profile)), 250); return () => window.clearTimeout(wait);
-  }, [isNative, baseProfile, trainingWines, learnedProfile]);
+    const wait = window.setTimeout(() => setLastMove203(tellLastMove203(baseProfile, trainingWines, learnedProfile.profile, currentProfile?.created_at, ratedZones164)), 250); return () => window.clearTimeout(wait);
+  }, [isNative, baseProfile, trainingWines, learnedProfile, currentProfile?.created_at, ratedZones164]);
 
   const activeProfile = learnedProfile && learnedProfile.samples > 0
     ? learnedProfile.profile
