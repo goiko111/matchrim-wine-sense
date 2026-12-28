@@ -11,6 +11,8 @@ import { RateOwn202, type Unsaved202 } from '@/components/OwnScore202';
 import { movedBy202 } from '@/utils/movedBy202';
 import { sayAgain202 } from '@/services/sayAgain202';
 import { ownOpinion202, savedLine202 } from '@/utils/ownShow202';
+import { MineOrder203 } from '@/components/MineOrder203';
+import { byOwnNote203, canOrder203, kept203 } from '@/utils/mineOrder203';
 import { useCallback, useState, useEffect, useLayoutEffect, useMemo, useRef, type ReactNode } from "react";
 import { confirm135 } from '@/utils/nativeConfirm135';
 import { CellarOpenSoon191 } from '@/components/CellarOpenSoon191';
@@ -327,15 +329,18 @@ const MyWinesForOwner = () => {
   // 134: reloads after rating/favourite/save keep the list and the previous profile on screen.
   const cellarProfileOwner = useRef<string | null>(null);
   const loadedSection134 = useRef<string | null>(start202?.key ?? null);
+  const [statusFilter, setStatusFilter] = useState<WineSection>(initialSection);
   const [filterType, setFilterType] = useState<'all' | 'favorites' | 'high_affinity'>('all');
   // 202: worked out as it is drawn. Kept in a state of its own, every change drew the whole list twice, the first time with the old one.
   const scoring202 = isNative && filterType === 'high_affinity' ? cellarProfile : null;
+  const [byNote203, setByNote203] = useState(kept203.byNote), order203 = isNative && statusFilter === 'tasted' && filterType === 'all', ordered203 = order203 && byNote203;
   const filteredWines = useMemo(() => {
     if (filterType === 'favorites') return wines.filter(w => w.is_favorite);
     if (filterType === 'high_affinity') return isNative ? wines.filter(w => isHighCellarAffinity110(w, scoring202)).sort((a, b) => (cellarDisplayAffinity110(b, scoring202) ?? 0) - (cellarDisplayAffinity110(a, scoring202) ?? 0))
       : wines.filter(w => w.matchrim_affinity !== null && w.matchrim_affinity >= 70).sort((a, b) => (b.matchrim_affinity ?? 0) - (a.matchrim_affinity ?? 0));
-    return [...wines].sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime());
-  }, [wines, filterType, isNative, scoring202]);
+    const newest = [...wines].sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime());
+    return ordered203 ? byOwnNote203(newest) : newest;
+  }, [wines, filterType, isNative, scoring202, ordered203]);
   // 199: only so many cards are drawn at first; the wine to open is always among them. 202: and so is the one whose sheet was last open,
   // wherever a newer list puts it: out of the drawn ones, its sheet closed by itself and took the note being written with it.
   const sheet202 = useRef<string | null>(null);
@@ -442,13 +447,12 @@ const MyWinesForOwner = () => {
   const [extractedData, setExtractedData] = useState<ExtractedWineData | null>(null);
   const [extractedImageUrl, setExtractedImageUrl] = useState<string | null>(null);
   const [selectedWine, setSelectedWine] = useState<UserWine | null>(null);
-  const [statusFilter, setStatusFilter] = useState<WineSection>(initialSection);
   const statusFilterRef198 = useRef(statusFilter); statusFilterRef198.current = statusFilter;
   // 199: the wine they looked for is not in its list any more (another phone, a bottle drunk): it is said, instead of nothing.
   useEffect(() => { const asked = openOwn197.current; if (!isNative || !asked || loading || wineLoadFailed || disk198.current || routeForWineSection(statusFilter) !== location.pathname || loadedSection134.current !== `${user?.id}:${statusFilter}` || wines.some(wine => wine.id === asked)) return;
     openOwn197.current = null; if (location.state) navigate(location.pathname, { replace: true, state: null }); toast.info('Ese vino ya no está en esta lista.'); }, [loading, wineLoadFailed, wines, statusFilter, user?.id, navigate, location.pathname, location.state]); // eslint-disable-line react-hooks/exhaustive-deps
   const listed202 = useRef(false); // not on arriving: the wine they looked for may be further down, and is already open
-  useEffect(() => { if (listed202.current) { setShown199(STEP199); sheet202.current = null; } listed202.current = true; }, [statusFilter, filterType, user?.id]);
+  useEffect(() => { if (listed202.current) { setShown199(STEP199); sheet202.current = null; } listed202.current = true; }, [statusFilter, filterType, byNote203, user?.id]);
   const [menusOpen163, setMenusOpen163] = useState(false);
   const [menusTurn197, setMenusTurn197] = useState(0);
   const menus163 = useMemo(() => listSavedMenus162(user?.id ?? null).length, [user?.id, menusOpen163, menusTurn197]); // eslint-disable-line react-hooks/exhaustive-deps -- counted again on opening the lists and on removing one
@@ -2386,6 +2390,7 @@ const MyWinesForOwner = () => {
                   <>
                   {isNative && statusFilter === 'collection' && filterType === 'all' && <div className="mb-3 grid grid-cols-2 gap-2 [html.matchrim-accessibility-text_&]:grid-cols-1"><CellarOpenSoon191 key={user?.id} wines={filteredWines.filter(wine => (wine.quantity ?? 1) > 0)} />
                     <Link to="/restaurante" state={{ place198: 'home' }} data-testid="dinner198" className="flex min-h-[48px] items-center justify-center gap-2 rounded-2xl border border-stone-300 bg-white px-3 py-2 text-sm font-semibold text-stone-900 only:col-span-full"><Utensils aria-hidden="true" className="shrink-0" style={{ width: 18, height: 18 }} />¿Qué abro con la comida?</Link></div>}
+                  {order203 && (byNote203 || canOrder203(wines)) && <MineOrder203 byNote={byNote203} onChange={next => { kept203.byNote = next; setByNote203(next); }} />}
                   <div className={isNative ? 'grid grid-cols-1 gap-3' : 'grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6'}
                     style={isNative ? { gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 20rem), 1fr))' } : undefined}>
                     {(isNative ? filteredWines.slice(0, Math.max(shown199, asked199)) : filteredWines).map((wine, index) => (
