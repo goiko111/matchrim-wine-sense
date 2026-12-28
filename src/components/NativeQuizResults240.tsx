@@ -6,6 +6,9 @@ import { Button } from '@/components/ui/button';
 import MatchrimPassport from './MatchrimPassport';
 import { buildAuthRedirectPath, buildRegistrationRedirectPath, getSafeRedirectPath } from '@/utils/navigation';
 import { nativeTasteSummary240 } from '@/utils/nativeTasteSummary240';
+import { useAuth } from '@/contexts/AuthContext';
+import { traitTitle190 } from '@/utils/levelWords190';
+import { useWineLevel188 } from '@/utils/wineLevel188';
 import { profileStyles162 } from '@/utils/profileStyles162';
 import { QuizPhoto157 } from '@/components/QuizPhoto157';
 
@@ -19,6 +22,10 @@ interface Props {
 
 const NativeQuizResults240: React.FC<Props> = ({ result, onRestart, returnTo, restartDisabled = false, isLoggedIn }) => {
   const navigate = useNavigate(), taste = nativeTasteSummary240(result), styles162 = profileStyles162(result);
+  // 203: the first screen after the test said «Taninos» and «maceración carbónica» to whoever had just answered «Empiezo». Same words by level as the sheets and Perfil (190).
+  const { user } = useAuth(), level = useWineLevel188(user?.id), starting = level === 'starting';
+  const said203 = (key: string, value: number, description: string) => starting && key === 'tanico' ? value <= 2 ? 'Poca' : value >= 4 ? 'Marcada' : 'Media' : description;
+  const plain203: Record<string, string> = starting ? { afrutado: 'Rosados y tintos jóvenes', 'blanco-suave': 'Chardonnay con barrica' } : {};
   const page = useRef<HTMLDivElement>(null), heading = useRef<HTMLHeadingElement>(null);
   useEffect(() => {
     page.current?.scrollIntoView({ block: 'start', behavior: 'instant' });
@@ -38,8 +45,8 @@ const NativeQuizResults240: React.FC<Props> = ({ result, onRestart, returnTo, re
       <h2 id="taste240-heading" className="text-base font-semibold">Tus preferencias</h2>
       <dl className="mt-2 divide-y divide-stone-200 border-y border-stone-200">
         {taste.rows.map(row => <div key={row.key} className="grid min-w-0 grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)] items-start gap-4 py-3 [html.matchrim-accessibility-text_&]:grid-cols-1 [html.matchrim-accessibility-text_&]:gap-[8px]">
-          <dt className="min-w-0 text-sm text-stone-600 [overflow-wrap:normal]">{row.label}</dt>
-          <dd className="min-w-0 text-right text-sm font-semibold text-stone-900 [overflow-wrap:normal] [html.matchrim-accessibility-text_&]:text-left">{row.description}
+          <dt className="min-w-0 text-sm text-stone-600 [overflow-wrap:normal]">{traitTitle190(row.key, level) || row.label}</dt>
+          <dd className="min-w-0 text-right text-sm font-semibold text-stone-900 [overflow-wrap:normal] [html.matchrim-accessibility-text_&]:text-left">{said203(row.key, row.value, row.description)}
             {/* 162: where the answer falls between little and much, at a glance. */}
             <span className="mt-1.5 flex justify-end gap-1 [html.matchrim-accessibility-text_&]:justify-start" aria-hidden="true" data-testid="taste-scale162">{[1, 2, 3, 4, 5].map(step => <span key={step} className={`h-1.5 w-6 rounded-full ${step <= Math.round(row.value) ? 'bg-red-900' : 'bg-stone-200'}`} />)}</span></dd>
         </div>)}
@@ -54,7 +61,7 @@ const NativeQuizResults240: React.FC<Props> = ({ result, onRestart, returnTo, re
           <span className="absolute inset-0 bg-gradient-to-b from-black/10 via-black/30 to-black/85" aria-hidden="true" />
           <span className="relative flex h-full flex-col justify-end p-3 text-white">
             <span className="text-base font-bold leading-5">{style.title}</span>
-            <span className="mt-1 text-xs leading-4 text-white/90">{style.examples}</span>
+            <span className="mt-1 text-xs leading-4 text-white/90">{plain203[style.id] ?? style.examples}</span>
             <span className="mt-1 text-xs leading-4 text-white/75">{style.why}</span>
           </span>
         </li>)}

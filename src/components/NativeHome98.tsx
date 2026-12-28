@@ -1,6 +1,7 @@
 import { localAccount198 } from '@/utils/matchrimLocalOwner';
 import { AnonymousTest196 } from '@/components/AnonymousTest196';
 import { readAnonymousTest196 } from '@/utils/anonymousTest196';
+import { halfTest203 } from '@/utils/halfTest203';
 import { toast } from 'sonner';
 import { askAiRim197 } from '@/utils/airimDraft194';
 import { cleanName192 } from '@/utils/storeName192';
@@ -143,6 +144,7 @@ export const NativeHome98 = ({ ownerId, hasProfile, loading, unavailable, exhaus
       </span>
     </button>;
   };
+  const half203 = hasProfile ? null : halfTest203(ownerId);
   // 203: with the test done, what it was done for (the wines) comes before the list of what is left to do.
   const steps203 = guideReady158 && !readError && <div className="mb-7"><NativeFirstSteps158 key={ownerId ?? 'anonymous'} ownerId={ownerId} hasQuiz={hasProfile}
     hasScan={recent.length > 0 || scanned.length > 0} hasSaved={hasSaved158} hasRated={hasRated158} /></div>;
@@ -220,8 +222,8 @@ export const NativeHome98 = ({ ownerId, hasProfile, loading, unavailable, exhaus
           {leftOut195 && <p className="text-sm leading-6 text-stone-600" data-testid="home-left-out195">{leftOut195} Si cambias de opinión, valóralos otra vez en Mis vinos.</p>}
         </div> : !hasProfile ? <div className="rounded-xl bg-red-950 p-5 text-white" data-testid="native-home-taste137">
           <p className="text-base leading-6">Para decirte si un vino te va a gustar necesitamos conocer tu paladar. No hace falta saber de vino: son 20 preguntas sobre sabores que ya conoces, como el café, el limón o el picante.</p>
-          <button type="button" className="mt-4 flex min-h-12 w-full items-center justify-center gap-2 rounded-md bg-white px-4 py-3 font-semibold text-red-950" aria-label="Conocer mis gustos" onClick={() => navigate('/matchrim')}>
-            Conocer mis gustos · 2 min<ArrowRight className="h-5 w-5" aria-hidden="true" />
+          <button type="button" className="mt-4 flex min-h-12 w-full items-center justify-center gap-2 rounded-md bg-white px-4 py-3 font-semibold text-red-950" aria-label={half203 ? 'Seguir el test' : 'Conocer mis gustos'} onClick={() => navigate('/matchrim')}>
+            {half203 ? half203.whole ? 'Terminar el test' : `Seguir el test · pregunta ${half203.question} de ${half203.total}` : 'Conocer mis gustos · 2 min'}<ArrowRight className="h-5 w-5" aria-hidden="true" />
           </button>
         </div> : <div className="border-y border-stone-200 py-6">
           <p className="text-base leading-7 text-stone-700">{unavailable ? 'No hemos podido cargar tus recomendaciones.' : exhausted ? 'Ya tienes estos vinos en tu colección.' : 'Empieza por una botella que tengas delante.'}</p>

@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Check, ChevronRight, X } from 'lucide-react';
 import { firstScan159, readIntent159 } from '@/utils/intent159';
+import { halfTest203 } from '@/utils/halfTest203';
 
 // 158 (owner, 19-nov: «explicar para qué vale cada cosa… para que nadie se pierda»). The guide explains the app once;
 // this card stays on Home until the four things that make it useful are done, each said with what it is for and one
@@ -12,8 +13,10 @@ const hidden = (ownerId: string | null) => { try { return localStorage.getItem(k
 export const NativeFirstSteps158 = ({ ownerId, hasQuiz, hasScan, hasSaved, hasRated }: { ownerId: string | null; hasQuiz: boolean; hasScan: boolean; hasSaved: boolean; hasRated: boolean }) => {
   const navigate = useNavigate();
   const [off, setOff] = useState(() => hidden(ownerId));
+  const half203 = hasQuiz ? null : halfTest203(ownerId);
   const steps = [
-    { done: hasQuiz, title: 'Haz el test de paladar', why: 'Dos minutos. Sin él no sabemos cuánto te gustará un vino.', to: '/matchrim' },
+    { done: hasQuiz, ...(half203 ? { title: 'Termina el test de paladar', why: half203.whole ? 'Ya contestaste todo: solo falta guardarlo.' : `Lo dejaste en la pregunta ${half203.question} de ${half203.total}. Tus respuestas siguen aquí.` }
+      : { title: 'Haz el test de paladar', why: 'Dos minutos. Sin él no sabemos cuánto te gustará un vino.' }), to: '/matchrim' },
     { done: hasScan || hasSaved, ...firstScan159(readIntent159(ownerId).goal) },
     { done: hasSaved, title: 'Guarda un vino', why: 'Lo que quieres probar o lo que tienes en casa.', to: '/escanear/etiqueta' },
     { done: hasRated, title: 'Valora uno que hayas probado', why: 'Cada valoración afina tu perfil.', to: '/my-wines' },
