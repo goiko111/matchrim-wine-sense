@@ -875,6 +875,50 @@ Otros dos lectores, sobre los arreglos, dijeron «no subir»: cuatro formas nuev
 Servidor: sin cambios; las funciones publicadas siguen siendo las de `main` 9fabf07.
 Pruebas fijas: `check-matchrim-203-{empieza,carta,buscar,notas,bodega}`. Guiones de los lectores en `~/ClaudeCode/matchrim-build203/revision`; la batería `grande2` espera ahora 25 tarjetas al cerrar un vino lejano, no 1.101.
 
+### La 204 (subida a TestFlight el 28/12 a las 17:10)
+
+Pedido de Goiko: «¿puedes revisarla en simulador?». La 203 se usó a mano en el simulador, pantalla a pantalla, con la letra normal y con la más grande; después cinco revisores miraron capturas de toda la app, cada uno una zona. No añade nada: arregla lo que se vio.
+
+**Carta y cámara**
+- Al terminar la lectura la pantalla ya no salta ni se lleva la recomendación que se estaba mirando. El comparador elige el mismo vino que la lista, y «Afinidad mínima» no esconde vinos que sí la cumplen.
+- Una carta parada o a medias lo dice en el título y en el recuento. Con un filtro puesto se lee «12 de 20». El círculo «+4» de la foto abre los cuatro vinos. Una carta guardada dice de qué restaurante es.
+- Una botella ilegible pide otra foto; antes ofrecía «Ver si me gustará» de un vino sin leer. Sin conexión ya no dice que Winerim no tiene el vino. Una carta sin precios no repite «Precio pendiente» en cada fila.
+
+**Mis vinos**
+- Añadir a mano se puede guardar sin decir dónde se compró, y «Volver» conserva lo escrito.
+- Un vino bebido hasta la última botella pregunta qué te pareció. La tienda ya no pasa por el sitio donde se tomó, y «Cambiar» enseña lo guardado. El precio y el día traídos de otra app se ven en la ficha. Los apuntes largos se leen enteros.
+- Buscar algo que no está no deja debajo toda la lista. Las pestañas vacías nombran botones que existen. El aviso de «Guardado» sale por debajo de la cabecera de la ficha y no tapa su X.
+
+**Quien empieza**
+- iPhone pequeño: la guía avisa de que hay más («Sigue leyendo»). «Valora uno que hayas probado» se tacha con cualquier vino. El registro dice qué falta. Con letra grande el test no parte palabras por la mitad.
+- Las descripciones de los 16 estilos están en palabras de cada día. En el iPhone no sale el selector de idioma: solo la pantalla de entrar estaba traducida.
+
+**Perfil**
+- El mapa cuenta todos los vinos, también los «Correcto». «Vinos para probar» no repite un vino. La política de privacidad ya no enseña una nota interna de trabajo.
+
+**aiRIM y comida**
+- Debajo de una respuesta solo salen los vinos propios que nombra. «Vino para regalar» hace tres preguntas del regalo, no cuántos sois ni qué se come. Al pedir un segundo plato, la pantalla se para en su título.
+- Una foto que falla lo dice en pantalla, y dice si es por la conexión. Una consulta que falla se queda escrita, con qué hacer.
+
+**Lo que se vio y no entra**
+- El resultado del test y Perfil pueden nombrar estilos distintos para el mismo test: se eligen por dos caminos (`profileStyles162.ts` y `winerimClassifier.ts`).
+- A quien puntúa siempre bajo, el perfil le aprende al revés. La corrección sigue lista en `~/ClaudeCode/matchrim-build203/zonas/notas/escala/`; obliga a publicar dos funciones a la vez.
+- Sin conexión, un vino que se valoró en otra botella vuelve a preguntar «¿Lo has probado?» en la lista. Se vio a mano con la 204 ya compilada, y la 203 hace lo mismo. Un primer arreglo se retiró porque podía enseñar una nota ya cambiada; el diseño bueno está en `~/ClaudeCode/matchrim-build205/valoraciones-sin-red/LEEME.md`.
+- El plazo real que los proveedores de IA guardan una imagen tiene que darlo quien lleve lo legal.
+
+**La relectura antes de compilar**
+Tres lectores leyeron el cambio entero y encontraron veinte fallos que venían del propio arreglo; un cuarto los repitió y confirmó los veinte. Los más serios: con algo escrito en la búsqueda de Mis vinos, cambiar de pestaña no enseñaba nada; la comparación se quedaba en el vino «mejor reconocido» y podía elegir el que menos encajaba; y a quien preguntaba «un vino con cuerpo» aiRIM le quitaba los vinos, porque «con» se tomaba por un plato. Todos están corregidos y con su comprobación en `scripts/check-matchrim-204-mirar.ts`.
+
+Se repitió dos veces más, cada vez solo sobre lo último cambiado. La segunda encontró trece fallos (una valoración que tardaba en guardarse cerraba la búsqueda y borraba lo escrito; releer una botella podía llevarse el nombre puesto a mano) y la tercera, cuatro. El más serio de la tercera: sin conexión, tocar en la búsqueda un vino guardado de otra pestaña decía que no se podía abrir, y el teléfono lo tenía. Se reprodujo en pantalla con la web anterior y se comprobó arreglado con la nueva (`misvinos4/q3-sinred.mjs`). Las tres veces, el fallo lo había metido el arreglo anterior.
+
+La 204 se compiló tres veces. En la primera, `ux197` dio dentro de la app 29 de 33 y la 203 daba 33: el teléfono busca en la foto los precios que faltan uno o dos segundos después de salir la lista, y mientras tanto la 204 decía «Sin precio». Ahora dice «Precio pendiente» hasta que termina, y solo si puede encontrarlo (necesita tres precios ya leídos). Solo se ve dentro de la app: el banco sin pantalla no tiene ese lector.
+
+**La lección:** las baterías pasaban todas. Lo que se encontró se veía mirando: frases que no cuadran entre dos pantallas, avisos fuera de la vista, letra grande. Antes de cada versión hay que mirar capturas de la app entera, no solo de lo nuevo.
+
+**Estado:** compilada y firmada desde 703ac95 (`candidate204-r3`, `compile204-r3`, `archive204-r3`), con las cuatro pasadas nativas (r465, r466, r467 y r468) bien. Usada a mano en el simulador, con la letra normal y con la más grande, y con baterías dentro de la misma app. No se ha visto en un iPhone.
+Servidor: sin cambios; las funciones publicadas siguen siendo las de `main` 9fabf07.
+Prueba fija: `check-matchrim-204-mirar.ts`. Capturas y guiones de los revisores en `~/ClaudeCode/matchrim-build203/sim/ojos`; herramientas en `~/ClaudeCode/matchrim-build204`.
+
 **Funciones del servidor: las publicadas son las de `main`, no las de esta rama.** **Trampa**: `supabase/functions/_shared/matchrim-master194.ts`
 de la rama rechaza `includeUnlisted`, que la app manda siempre: no publicar nunca `matchrim-master-catalog` desde aquí. Para publicar una función se lleva a
 `main` solo su archivo, después de compararlo. Si cambia `matchrim-fit-v4.ts` hay que publicar también `ai-wine-chat` y `scan-food-pairing`, que lo usan.
