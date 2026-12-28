@@ -1417,7 +1417,7 @@ const Profile = () => {
                           Ver Detalles
                         </Button>}
                       </div>
-                      <div className={`mt-2 grid text-xs ${isNative ? 'grid-cols-[repeat(5,auto)] justify-between gap-1 [html.matchrim-accessibility-text_&]:grid-cols-2 [html.matchrim-accessibility-text_&]:gap-3' : 'grid-cols-5 gap-2'}`}>
+                      <div className={isNative ? 'mt-2 grid grid-cols-[repeat(5,auto)] justify-between gap-1 text-xs' : 'mt-2 grid grid-cols-5 gap-2 text-xs'}>
                         <div className="text-center">
                           <div className="text-red-700 font-medium">{isNative ? 'Cuerpo' : 'Potente'}</div>
                           <div>{result.potente}</div>
