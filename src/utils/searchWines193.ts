@@ -28,6 +28,8 @@ const searchOne193 = async (query: string, signal?: AbortSignal, onPartial?: (ro
   const more = await within(batch, rows.length ? 1500 : 6000) ?? []; if (signal?.aborted) throw new DOMException('Cancelled', 'AbortError');
   if (rows.length || more.length) { const seen = new Set(rows.map(row => row.id)); return [...rows, ...more.filter(row => !seen.has(row.id))]; }
   if (failed) throw failed;
+  // 203: with the year of the bottle in front, and no wine with that text, the same wine of any year (the sheet says which one it is).
+  const anyYear = query.replace(/\b(?:19[5-9]|20[0-4])\d\b/g, ' ').replace(/\s+/g, ' ').trim(); if (anyYear.length >= 3 && anyYear !== query.trim()) return searchOne193(anyYear, signal, onPartial);
   // Nothing at all: the usual spelling mistakes, all at once, and the first that finds something.
   for (const found of await Promise.all(spellings193(query).map(item => within(batchRows160(item, null), 4000)))) { if (signal?.aborted) throw new DOMException('Cancelled', 'AbortError'); if (found?.length) return found; }
   return []; };

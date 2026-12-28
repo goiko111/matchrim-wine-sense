@@ -62,7 +62,8 @@ export const NativeStoreSearch139 = ({ onSelect, onManualEntry, onAsk, query, on
   const arrived197 = useRef(trimmed.length >= 2);
   useEffect(() => { if (quiet || arrived197.current) return; const timer = setTimeout(() => input.current?.focus(), 150); return () => clearTimeout(timer); }, [quiet]);
   const reveal197 = () => { if (inSheet && document.activeElement === input.current) input.current?.scrollIntoView({ block: 'start', behavior: 'instant' as ScrollBehavior }); };
-  useEffect(() => {
+  // 203: before painting. After it, every letter left the list empty for an instant and brought it back.
+  useLayoutEffect(() => {
     if (trimmed.length < 2) { setState({ query: trimmed, phase: 'idle', wines: [] }); return; }
     const controller = new AbortController();
     // 141: each store query takes 3-5 s. While it runs, the previous results that still match what is typed stay on
@@ -97,7 +98,7 @@ export const NativeStoreSearch139 = ({ onSelect, onManualEntry, onAsk, query, on
   // 202: the second search can bring another year of a wine already shown: it is the same wine in the same place, and its tap counts.
   const id202 = (wine: PublicGlobalRow103) => `${shown198.has(wine.id) ? 'kind' : 'name'}|${wineKey202(wine)}`;
   // 198: the wines of a kind arrive above the others; 202: and the second search adds its own. A tap meant for a wine that has just moved is not taken for the one now in its place.
-  const own202 = own199 ? mine199.slice(0, allMine199 === trimmed ? 60 : 3) : [], above202 = `${current?.phase === 'loading' && !waiting198}|${waiting198}|${own202.length}|${chosen198.length > 0}`, rows202 = [...chosen198, ...named198].map(id202);
+  const own202 = own199 ? mine199.slice(0, allMine199 === trimmed ? 60 : 3) : [], alone203 = current?.phase === 'loading' && !waiting198 && !named198.length, above202 = `${alone203}|${waiting198}|${own202.length}|${chosen198.length > 0}`, rows202 = [...chosen198, ...named198].map(id202);
   const [taps202] = useState(() => tapsAfterMove202()); useLayoutEffect(() => { taps202.shown(above202, rows202); });
   // 203: the wines keep the place they had, also when a bottle just saved makes the section above them longer, until the person moves the list.
   useLayoutEffect(() => { if (back203.place) backPlace203(root203.current, back203.place); });
@@ -144,7 +145,7 @@ export const NativeStoreSearch139 = ({ onSelect, onManualEntry, onAsk, query, on
       {mine199.length > 3 && allMine199 !== trimmed && <button type="button" className="min-h-[44px] w-full rounded-full border border-stone-300 bg-white px-4 text-sm font-semibold text-stone-800" onClick={() => setAllMine199(trimmed)}>{mine199.length > 60 ? 'Ver los primeros 60' : `Ver los ${mine199.length}`}</button>}
       <h3 className="break-words pt-3 text-base font-semibold leading-6 text-stone-950">En Winerim</h3>
     </section>}
-    {current?.phase === 'loading' && !waiting198 && <p role="status" className="flex min-h-11 items-center gap-2 text-sm text-stone-600"><Loader2 aria-hidden="true" className="h-5 w-5 shrink-0 animate-spin" />Buscando en Winerim…</p>}
+    {alone203 && <p role="status" className="flex min-h-11 items-center gap-2 text-sm text-stone-600"><Loader2 aria-hidden="true" className="h-5 w-5 shrink-0 animate-spin" />Buscando en Winerim…</p>}
     {current?.phase === 'error' && <div className="space-y-2">
       <p role="alert" className="text-sm">No hemos podido buscar. Comprueba la conexión.</p>
       <button type="button" className="flex min-h-11 items-center gap-2 text-sm font-semibold text-red-900" onClick={() => setRetry(value => value + 1)}><RefreshCw aria-hidden="true" className="h-4 w-4" />Reintentar búsqueda</button>
@@ -161,8 +162,8 @@ export const NativeStoreSearch139 = ({ onSelect, onManualEntry, onAsk, query, on
     {current && named198.length > 0 && current.phase !== 'error' && <ul aria-label="Resultados de vinos" className="min-w-0 space-y-2">
       {named198.map(row198)}
     </ul>}
-    {/* 202: under the wines, so that when it goes no wine changes place. */}
-    {current?.phase === 'more' && !waiting198 && <p role="status" data-testid="search-more202" className="flex min-h-11 items-center gap-2 text-sm text-stone-600"><Loader2 aria-hidden="true" className="h-5 w-5 shrink-0 animate-spin" />Buscando más vinos…</p>}
+    {/* 202: under the wines, so that when it goes no wine changes place. 203: also while someone goes on typing with wines on screen: the line above them pushed the list down and let it up again with each letter. */}
+    {(current?.phase === 'more' || (current?.phase === 'loading' && !alone203)) && !waiting198 && <p role="status" data-testid="search-more202" className="flex min-h-11 items-center gap-2 text-sm text-stone-600"><Loader2 aria-hidden="true" className="h-5 w-5 shrink-0 animate-spin" />Buscando más vinos…</p>}
     {onManualEntry && (current?.phase === 'ready' || current?.phase === 'error') && current.query.length >= 2 && <button type="button" className="flex min-h-11 w-full items-center justify-center rounded-md border border-stone-300 bg-white px-3 py-2 text-sm font-medium text-stone-800" onClick={() => onManualEntry(current.query)}>
       {current.wines.length === 0 ? `Añadir «${current.query}» a mano` : '¿No está en la lista? Añadirlo a mano'}
     </button>}
