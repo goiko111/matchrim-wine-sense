@@ -30,4 +30,29 @@ ok('a photo that came out badly offers another one, above the photo, only on the
 const hub = readFileSync(new URL('../src/components/NativeScanHub99.tsx', import.meta.url), 'utf8');
 ok('«Escanear» shows the way back to the list just read, and it opens at once', /menu203 && <LastReadingCard198 \{\.\.\.keptMenuWords203\(menu203\)\} onOpen=\{\(\) => onOpenRecent\(KEPT_MENU_ROUTE203\)\}/.test(hub) && KEPT_MENU_ROUTE203.endsWith('?seguir=1') && scanner.includes("asked.has('seguir')"));
 ok('it says whether the list was left half-way', /medias/.test(keptMenuWords203({ at: Date.now(), data: [{}], half: { left: 1, rows: [0], touched: [] } }).title) && !/medias/.test(keptMenuWords203({ at: Date.now(), data: [{}] }).title));
+// What is on the phone: a full store, and signing in.
+const store = new Map<string, string>(); let noRoom = ''; const phone = { get length() { return store.size; }, key: (index: number) => [...store.keys()][index] ?? null, getItem: (key: string) => store.get(key) ?? null, removeItem: (key: string) => { store.delete(key); },
+  setItem: (key: string, value: string) => { if (noRoom && key.includes(noRoom)) throw new Error('QuotaExceededError'); store.set(key, String(value)); } }; Object.assign(globalThis, { localStorage: phone });
+const { keepReading198 } = await import('../src/utils/lastReading198'), { keptMenu203, photoLost203 } = await import('../src/utils/halfMenu203'), { keepPendingMenu166, readPendingMenu166 } = await import('../src/utils/pendingMenu166'), { reconcileMatchrimLocalOwner: enters } = await import('../src/utils/matchrimLocalOwner');
+const now = Date.now(), list = (nombre: string) => [{ nombre }], left = { left: now, rows: [0], touched: [] }, read203 = (owner: string | null) => keptMenu203(owner)?.data[0].nombre, quiz = (owner: string) => `matchrim.quiz_progress198.${owner}`;
+ok('a list says that it was kept', keepReading198('wine-menu', 'ana', list('A'), now - 5000, left) === true && read203('ana') === 'A');
+noRoom = 'last_reading198.wine-menu';
+ok('with no room, the same list stays as it was before', keepReading198('wine-menu', 'ana', list('A2'), now - 4000, left, now - 5000) === false && read203('ana') === 'A');
+ok('with no room, another list is not left in its place', keepReading198('wine-menu', 'ana', list('B'), now) === false && keptMenu203('ana') === null); noRoom = '';
+ok('the photos are not touched when the list was not kept', /if \(!keepReading198\('wine-menu', owner, lines, at, rows, wrote203\.current \?\? at\)\) return;/.test(scanner));
+keepReading198('wine-menu', 'ana', list('A'), now, left); photoLost203('ana', now - 1); const before = keptMenu203('ana'); photoLost203('ana', now); const after = keptMenu203('ana');
+ok('without its photo, the card does not promise to go on', before && after && !before.half?.lost && after.half?.lost && /Seguir/.test(keptMenuWords203(before).title) && !/Seguir/.test(keptMenuWords203(after).title) && /otra foto/.test(keptMenuWords203(after).detail) && scanner.includes('data-testid="native-menu-again203"'));
+ok('the photos of an earlier list go when these cannot be kept', /lost = true; return dropFiles198\(kind, owner\)/.test(scanner));
+ok('a list saved half-way is still offered, and says so before', /if \(!half203\) dropReading198\('wine-menu'/.test(scanner) && scanner.indexOf('native-menu-save-half203') < scanner.indexOf('<SaveMenu162 key'));
+const fresh = () => { store.clear(); enters(null); }; fresh();
+keepPendingMenu166(null, list('Espera'), now); keepReading198('wine-menu', null, list('A medias'), now, left); store.set(quiz('anon'), JSON.stringify({ at: now, index: 3, answers: { 1: 'x' } })); enters('ana');
+ok('the list and the test half done before signing in go with the person', readPendingMenu166('ana')?.[0].nombre === 'Espera' && read203('ana') === 'A medias' && keptMenu203('ana')?.half && store.has(quiz('ana')) && ![...store.keys()].some(key => key.endsWith('.anon')));
+enters('bea'); ok('what an account has never goes to another', readPendingMenu166('bea') === null && keptMenu203('bea') === null && !store.has(quiz('bea')));
+fresh(); enters('ana'); keepPendingMenu166('ana', list('De Ana'), now); keepReading198('wine-menu', 'ana', list('De Ana'), now, left); store.set(quiz('ana'), JSON.stringify({ at: now, answers: {} })); enters(null, false, true); enters('bea');
+ok('nor when her session ended by itself', readPendingMenu166('bea') === null && readPendingMenu166(null) === null && keptMenu203('bea') === null && !store.has(quiz('bea')) && !store.has(quiz('anon')));
+fresh(); enters('ana'); keepReading198('wine-menu', 'ana', list('De Ana'), now, left); keepPendingMenu166('ana', list('Vieja'), now - 9000); store.set(quiz('ana'), JSON.stringify({ at: now, index: 9 })); enters(null, false, true);
+keepReading198('wine-menu', null, list('Suelta'), now); keepPendingMenu166(null, list('Suelta'), now); store.set(quiz('anon'), JSON.stringify({ at: now, index: 1 })); enters('ana');
+ok('nothing takes the place of what the account has, except the list it is going back to', read203('ana') === 'De Ana' && /"index":9/.test(store.get(quiz('ana')) ?? '') && readPendingMenu166('ana')?.[0].nombre === 'Suelta');
+fresh(); store.set('matchrim.pending_save203', 'x'); keepReading198('wine-menu', null, list('Suelta'), now); enters(null, true); ok('signing out leaves nothing half done', !store.has('matchrim.pending_save203') && keptMenu203(null) === null);
+ok('whoever did the test before signing in is asked, not told that it is missing', (scanner.match(/<AnonymousTest196 onDone=\{loadProfile203\}/g) ?? []).length === 2);
 console.log(`carta 203: ${done} comprobaciones`);

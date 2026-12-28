@@ -4,9 +4,11 @@
 export type LastReading198<T> = { at: number; data: T; half?: unknown };
 export type ReadingKind198 = 'wine-menu' | 'food-menu' | 'dish' | 'home-dinner';
 const HOURS = 24, KEY = (kind: ReadingKind198, owner: string | null) => `matchrim.last_reading198.${kind}.${owner ?? 'anon'}`;
-/** `at` is when it was read: opening it or correcting it later does not make it newer. */
-export const keepReading198 = (kind: ReadingKind198, owner: string | null, data: unknown, at = Date.now(), half?: unknown) => {
-  try { globalThis.localStorage?.setItem(KEY(kind, owner), JSON.stringify({ at, data, half })); } catch { /* No room: the reading stays on screen as always. */ } };
+/** `at` is when it was read: opening it or correcting it later does not make it newer. 203: it says whether it was kept. With no room,
+ *  what was there is another list, and would come back as if it were this one: it goes, unless it is this same one as it was before (`same`). */
+export const keepReading198 = (kind: ReadingKind198, owner: string | null, data: unknown, at = Date.now(), half?: unknown, same = at): boolean => {
+  try { globalThis.localStorage?.setItem(KEY(kind, owner), JSON.stringify({ at, data, half })); return true; }
+  catch { if (readReading198(kind, owner, () => true)?.at !== same) dropReading198(kind, owner); return false; } };
 export const readReading198 = <T,>(kind: ReadingKind198, owner: string | null, valid: (data: unknown) => boolean, now = Date.now()): LastReading198<T> | null => {
   try { const kept = JSON.parse(globalThis.localStorage?.getItem(KEY(kind, owner)) || 'null') as LastReading198<T> | null;
     return kept && typeof kept.at === 'number' && now - kept.at < HOURS * 3_600_000 && valid(kept.data) ? kept : null; } catch { return null; } };

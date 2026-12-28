@@ -127,7 +127,9 @@ import { clearPendingMenu166, keepPendingMenu166, PENDING_MENU_ID166, PENDING_ME
 import { MapLinks163, MenuKept198, SaveMenu162, SavedMenus162 } from '@/components/SavedMenus162';
 import { LastReadingCard198 } from '@/components/LastReading198';
 import { dropReading198, keepReading198 } from '@/utils/lastReading198';
-import { areHalf203, HALF_OPEN_MS203, halfPhoto203, halfRows203, keptMenu203, keptMenuWords203, restoreRows203, type HalfPhoto203, type HalfRows203, type KeptMenu203 } from '@/utils/halfMenu203';
+import { AnonymousTest196 } from '@/components/AnonymousTest196';
+import { readAnonymousTest196 } from '@/utils/anonymousTest196';
+import { areHalf203, HALF_OPEN_MS203, halfPhoto203, halfRows203, keptMenu203, keptMenuWords203, photoLost203, restoreRows203, type HalfPhoto203, type HalfRows203, type KeptMenu203 } from '@/utils/halfMenu203';
 import { useWineLevel188 } from '@/utils/wineLevel188';
 import { askWaiter189, levelPhrase189, levelPhrases189 } from '@/utils/affinityLevel189';
 import { listSavedMenus162, saveMenu162, type SavedMenu162 } from '@/utils/savedMenus162';
@@ -396,7 +398,7 @@ const WineMenuScannerSession = ({
   const live202 = isNative && loading && scannedWines.length > 0 && !isMatchrimFixtureQaEnabled;
   // 203: the photo being read with what has answered of it, the photos after it, and a list opened again that was left half-way.
   const reading203 = useRef<{ page: number; file: File; before: MenuTileResult[]; parts: { tile: MenuScanTile; response: WineMenuScanResponse | null }[] } | null>(null), rest203 = useRef<File[]>([]);
-  const keptHalf203 = useRef<string | null>(null), [left203, setLeft203] = useState(false), half203 = left203 && !loading;
+  const keptHalf203 = useRef<string | null>(null), wrote203 = useRef<number | null>(null), lost203 = useRef(false), [left203, setLeft203] = useState(false), half203 = left203 && !loading;
   // The finger on the list: while it is there, and a moment after, nothing changes place.
   const finger202 = useRef({ down: false, until: 0, used: false }), order202 = useRef<{ keys: string[]; by: string }>({ keys: [], by: '' }), [, settle202] = useState(0);
   const resting202 = () => !finger202.current.down && performance.now() >= finger202.current.until;
@@ -718,12 +720,14 @@ const WineMenuScannerSession = ({
     const chosen = said.flatMap(({ key, choice }): [string, StoreEstimate138][] => 'none' in choice ? [] : [[key, choice.estimate]]);
     setRejected178(new Set(said.filter(({ choice }) => 'none' in choice).map(({ key }) => key))); setHand197(new Map(chosen));
     setEstimates139(new Map(chosen.map(([key, estimate]) => [key, { kind: 'exact', estimate }]))); chosen.forEach(([key]) => estimateRequested139.current.add(key));
-    if (scanProfile?.profile) return;
-    void loadMatchrimScanProfile(user?.id ?? null, new AbortController().signal).then(snapshot => {
-      setScanProfile(snapshot); setHasProfile(Boolean(snapshot.profile));
-      setScannedWines(current => current.map(wine => refreshMenuProfileAffinity(wine, snapshot.profile)));
-    }).catch(() => { setHasProfile(false); setScanProfile({ profile: null, source: 'unavailable', samples: null, status: 'base-error', note: 'No se pudo cargar tu perfil; afinidad pendiente.' }); });
+    if (!scanProfile?.profile) loadProfile203();
   };
+  const loadProfile203 = () => void loadMatchrimScanProfile(user?.id ?? null, new AbortController().signal).then(snapshot => {
+    setNoQuiz166(snapshot.status === 'missing'); setScanProfile(snapshot); setHasProfile(Boolean(snapshot.profile));
+    setScannedWines(current => current.map(wine => refreshMenuProfileAffinity(wine, snapshot.profile)));
+  }).catch(() => { setHasProfile(false); setScanProfile({ profile: null, source: 'unavailable', samples: null, status: 'base-error', note: 'No se pudo cargar tu perfil; afinidad pendiente.' }); });
+  // 203: whoever did the test and then signed in was told here that they had not done it.
+  const here203 = useMemo(() => Boolean(isNative && user?.id && readAnonymousTest196()), [isNative, user?.id]), test203 = noQuiz166 && here203;
   const askedMenu163 = useRef(false);
   useEffect(() => {
     if (askedMenu163.current || !isNative) return;
@@ -784,6 +788,7 @@ const WineMenuScannerSession = ({
   // 198: a list read and not saved waits on this phone for a day, corrections included.
   const owner198 = useRef(user?.id ?? null), readAt198 = useRef<number | null>(null), write198 = useRef<(() => void) | null>(null);
   if (!scannedWines.length || loading) readAt198.current = null;
+  if (!scannedWines.length) { wrote203.current = null; lost203.current = false; }
   const lines198 = () => said197.slice(0, 300).map(wine => { const { posicion: _p, pagina141: _g, ...line } = wine as ScannedWine & { pagina141?: number }; return line; });
   // 203: what is still missing of this list, in the order its photos were taken: photos read in part and photos not read.
   const missing203 = () => {
@@ -794,25 +799,30 @@ const WineMenuScannerSession = ({
     return { pages, rest };
   };
   const keepList203 = () => {
-    const { pages, rest } = missing203(), owner = owner198.current, order = [...pages.keys()], half = loading || order.length > 0 || (left203 && rest.length > 0);
+    const { pages, rest } = missing203(), owner = owner198.current, order = [...pages.keys()], half = loading || order.length > 0 || (left203 && (rest.length > 0 || lost203.current));
     // Its sheets are looked for when it is opened again, as when «Parar» is pressed.
     const lines = lines198().map((line, index) => loading && wantsSheet202(scannedWines[index]) && !scannedWines[index].canonicalId ? { ...line, pendiente202: true as const } : line);
-    keepReading198('wine-menu', owner, lines, readAt198.current ??= Date.now(), half ? halfRows203(scannedWines.slice(0, 300), order, wine => touched202.current.get(rowKey202(wine) ?? -1)) : undefined);
+    const at = readAt198.current ??= Date.now(), rows = half ? { ...halfRows203(scannedWines.slice(0, 300), order, wine => touched202.current.get(rowKey202(wine) ?? -1)), ...(lost203.current ? { lost: true } : {}), ...(menu198 ? { saved: menu198.id } : {}) } : undefined;
+    // With no room for the list, its photos stay where they are: the tray still has them on coming back.
+    if (!keepReading198('wine-menu', owner, lines, at, rows, wrote203.current ?? at)) return; wrote203.current = at;
     const what = JSON.stringify([[...pages.values()].map(({ file, failed }) => [file.name, file.size, failed.map(tile => tile.id)]), loading ? rest.map(file => [file.name, file.size]) : null]);
     if (what === keptHalf203.current) return; keptHalf203.current = what;
-    const kept = pages.size ? keepFiles198('menu-half', owner, [...pages.values()]) : dropFiles198('menu-half', owner);
+    // With no room for its photos, those of an earlier list are not left under this one: «Leer lo que falta» read the photo of another restaurant.
+    let lost = false; const photos = (kind: 'menu-half' | 'menu-unread', files: unknown[]) => !files.length ? dropFiles198(kind, owner) : keepFiles198(kind, owner, files).then(done => { if (done) return true; lost = true; return dropFiles198(kind, owner).then(() => false); });
     // The photos that were waiting are kept here, with their list: they no longer go back to the tray to be read all over again.
-    if (loading) void Promise.all([kept, rest.length ? keepFiles198('menu-unread', owner, rest) : dropFiles198('menu-unread', owner)]).then(done => done.every(Boolean) ? dropFiles198('menu-photos', owner) : null);
+    void Promise.all([photos('menu-half', [...pages.values()]), loading ? photos('menu-unread', rest) : true]).then(done => {
+      if (lost) photoLost203(owner, wrote203.current ?? at); if (keptHalf203.current === what && (pages.size || (loading && rest.length))) lost203.current = lost;
+      return loading && done.every(Boolean) ? dropFiles198('menu-photos', owner) : null; });
   };
-  write198.current = loading ? live202 && !menu198 && owner198.current === (user?.id ?? null) ? keepList203 : null : !signed198 || owner198.current !== (user?.id ?? null) || isMatchrimFixtureQaEnabled ? null : menu198 ? !stale198 || added198 || failed198 ? null : () => {
+  write198.current = loading ? live202 && !menu198 && owner198.current === (user?.id ?? null) ? keepList203 : null : !signed198 || owner198.current !== (user?.id ?? null) || isMatchrimFixtureQaEnabled ? null : menu198 ? half203 && !opened163 && (!stale198 || added198 || failed198) ? keepList203 : !stale198 || added198 || failed198 ? null : () => {
     const done = saveMenu162(owner198.current, menu198.place, said197 as unknown as Record<string, unknown>[], menu198.at, menu198.id);
     if (!done) { setFailed198(true); return; }
     // 202: a sheet that arrives after saving goes into the saved list too, but it is not a change of the person's.
     const own202 = (wines: readonly unknown[]) => menuSignature197((wines as ScannedWine[]).map(wine => ({ ...wine, canonicalId: null })));
     if (own202(menu198.wines) !== own202(said197.slice(0, 300))) setChanged198(true);
-    if (opened163) setOpened163(done); else setKept198(done);
+    if (opened163) setOpened163(done); else { setKept198(done); if (half203) keepList203(); }
   } : keepList203;
-  useEffect(() => { const timer = window.setTimeout(() => write198.current?.(), editingWineIndex === null ? 0 : 900); return () => window.clearTimeout(timer); }, [signed198, stale198, added198, failed198, loading, editingWineIndex]);
+  useEffect(() => { const timer = window.setTimeout(() => write198.current?.(), editingWineIndex === null ? 0 : 900); return () => window.clearTimeout(timer); }, [signed198, stale198, added198, failed198, loading, editingWineIndex, kept198?.id]);
   useEffect(() => () => write198.current?.(), []); // leaving while still typing
   const lastMenu198 = useMemo(() => isNative && scannedWines.length === 0 ? keptMenu203(user?.id ?? null) : null, [isNative, scannedWines.length, user?.id]);
   // 203: the list with the photos that were missing. Nothing is read again until the person asks.
@@ -822,6 +832,8 @@ const WineMenuScannerSession = ({
     partials141.current = (parts?.data ?? []).map(part => ({ ...part, ownerId: owner })); pageCount141.current = partials141.current.length;
     kept.half?.touched.forEach(([index]) => edited141.current.add(kept.half!.rows[index]));
     openSaved163({ id: 'ultima198', at: kept.at, place: { name: 'Carta' } as SavedMenu162['place'], wines: kept.data }, false, kept.half ?? null);
+    const saved = kept.half?.saved ? listSavedMenus162(owner).find(item => item.id === kept.half!.saved) : undefined; if (saved) setKept198(saved); // saved half-way: what is read now goes into that one
+    wrote203.current = kept.at; lost203.current = Boolean(kept.half) && !partials141.current.length && !rest?.data.length;
     setMissing141(pendingPages141()); setUnread198(rest?.data ?? []); return true;
   };
   const verdict139 = (wine: ScannedWine): MenuVerdict139 => {
@@ -1619,6 +1631,7 @@ const WineMenuScannerSession = ({
       if (stopped141(generation)) return;
       const total = wines141.current.length, added = total - before;
       setUnread198(unread); setBlurred198(count => total ? (append ? count : 0) + blurred : 0); trayReading198.current = false;
+      if (added > 0 && !unread.length && !blurred) setLeft203(left => left && (pendingPages141().length > 0 || unread198.length > 0)); // 203: the photo that was missing has been taken again
       if (!isMatchrimFixtureQaEnabled) { // with nothing read they go back to the tray; with something, they come back with the list
         void (unread.length && !total ? keepFiles198('menu-photos', owner198.current, unread) : dropFiles198('menu-photos', owner198.current));
         if (total) void (unread.length ? keepFiles198('menu-unread', owner198.current, unread) : dropFiles198('menu-unread', owner198.current)); }
@@ -2919,8 +2932,9 @@ const WineMenuScannerSession = ({
                       Buscaré vinos parecidos a {similarWineContext} dentro de esta carta, priorizando los que encajen con tu Matchrim.
                     </p>
                   )}
-                  {noQuiz166 && <div className="mt-3 rounded-xl border border-amber-200 bg-amber-50 px-3 py-3 text-sm leading-5 text-amber-950" data-testid="menu-quiz-first166">
-                    <p><span className="font-semibold">Aún no has hecho el test de paladar.</span> Podemos leer la carta, pero no decirte cuál te gustará.</p>
+                  {test203 && !scannedWines.length && <div className="mt-3"><AnonymousTest196 onDone={loadProfile203} /></div>}
+                  {noQuiz166 && !scannedWines.length && <div className="mt-3 rounded-xl border border-amber-200 bg-amber-50 px-3 py-3 text-sm leading-5 text-amber-950" data-testid="menu-quiz-first166">
+                    {test203 ? <p>Si no es tuyo, haz el test: sin él podemos leer la carta, pero no decirte cuál te gustará.</p> : <p><span className="font-semibold">Aún no has hecho el test de paladar.</span> Podemos leer la carta, pero no decirte cuál te gustará.</p>}
                     <Button type="button" variant="outline" className="mt-2 h-auto min-h-11 w-full whitespace-normal border-amber-300 bg-white py-2 text-amber-950" onClick={() => navigate(`/matchrim?returnTo=${encodeURIComponent('/escanear/carta')}`)}>Hacer el test · 2 min</Button>
                   </div>}
                 <div className="mt-4 grid gap-3 sm:grid-cols-2">
@@ -3010,9 +3024,10 @@ const WineMenuScannerSession = ({
           {/* 203: a list left half-way says so before the answer: it is the best of what was read, not of the whole list. */}
           {half203 && <div className="min-w-0 space-y-3 rounded-2xl bg-white p-4 text-left ring-1 ring-stone-200" data-testid="native-menu-half203">
             <p role="status" className="text-sm leading-5 text-stone-700"><span className="block text-base font-semibold text-stone-950">Esta carta quedó a medias</span>
-              {scannedWines.length === 1 ? 'Está el vino que ya habíamos leído' : `Están los ${scannedWines.length} vinos que ya habíamos leído`}.{missing141.length || unread198.length ? ' Faltan más.' : ' Si faltan más, añade otra página al final.'}</p>
+              {scannedWines.length === 1 ? 'Está el vino que ya habíamos leído' : `Están los ${scannedWines.length} vinos que ya habíamos leído`}.{missing141.length || unread198.length ? ' Faltan más.' : ' Faltan más, pero ya no tenemos la foto: hazla otra vez y añadimos los que falten.'}</p>
             <div className="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-2">
               {(missing141.length > 0 || unread198.length > 0) && <Button type="button" disabled={Boolean(savingWineKey)} className="h-auto min-h-[44px] max-w-full whitespace-normal px-[16px]" data-testid="native-menu-finish203" onClick={() => void finishHalf203()}>Leer lo que falta</Button>}
+              {!missing141.length && !unread198.length && <Button type="button" disabled={Boolean(savingWineKey)} className="h-auto min-h-[44px] max-w-full gap-2 whitespace-normal px-[16px]" data-testid="native-menu-again203" onClick={() => void openCamera133(addCameraInputRef139.current)}><Camera aria-hidden="true" className="shrink-0" style={{ width: 18, height: 18 }} />Hacer la foto otra vez</Button>}
               <button type="button" disabled={Boolean(savingWineKey)} className="min-h-11 text-sm font-semibold text-red-900 underline underline-offset-4" data-testid="native-menu-other203" onClick={clearScan}>Leer otra carta</button>
             </div>
           </div>}
@@ -3065,9 +3080,11 @@ const WineMenuScannerSession = ({
                 : hasProfile ? <p role="status" className="text-sm leading-6 text-stone-700">Hemos leído la carta, pero no hemos encontrado ninguno de estos vinos en Winerim para compararlo con tus gustos.</p>
                 // 166: without the test the person waited for the list and then read «haz el test» on every wine. Said once, with the way to do it.
                 : <div role="status" className="space-y-2" data-testid="menu-no-quiz166">
-                  <p className="text-base font-semibold leading-6 text-stone-950">Falta tu test de paladar</p>
-                  <p className="text-sm leading-6 text-stone-700">Hemos leído la carta, pero sin el test no podemos decirte cuál te gustará. Son 2 minutos: al terminar vuelves a esta carta, ya con sus notas, sin repetir la foto.</p>
-                  <Button type="button" className="h-auto min-h-11 w-full whitespace-normal py-2" onClick={() => {
+                  {test203 ? <><AnonymousTest196 onDone={loadProfile203} />
+                    <p className="text-sm leading-6 text-stone-700">Si no es tuyo, haz el test: son 2 minutos y vuelves a esta carta, ya con sus notas, sin repetir la foto.</p></> : <>
+                    <p className="text-base font-semibold leading-6 text-stone-950">Falta tu test de paladar</p>
+                    <p className="text-sm leading-6 text-stone-700">Hemos leído la carta, pero sin el test no podemos decirte cuál te gustará. Son 2 minutos: al terminar vuelves a esta carta, ya con sus notas, sin repetir la foto.</p></>}
+                  <Button type="button" variant={test203 ? 'outline' : 'default'} className="h-auto min-h-11 w-full whitespace-normal py-2" onClick={() => {
                     const kept = keepPendingMenu166(user?.id ?? null, scannedWines as unknown as Record<string, unknown>[]);
                     navigate(`/matchrim?returnTo=${encodeURIComponent(kept ? PENDING_MENU_RETURN166 : '/escanear/carta')}`); }}>Hacer el test · 2 min</Button>
                 </div>}
@@ -3145,8 +3162,10 @@ const WineMenuScannerSession = ({
               }}>
                 <ChefHat className="mr-2 h-4 w-4 shrink-0" />Maridar con la carta de comida
               </Button>}
+              {/* 203: a list left half-way was saved as if it were whole. What is missing can still be read afterwards, from «Escanear». */}
+              {half203 && !menu198 && <p className="w-full text-sm leading-5 text-stone-700" data-testid="native-menu-save-half203">Faltan vinos por leer. Si la guardas ahora, {scannedWines.length === 1 ? 'se guarda solo el que ya está leído' : `se guardan solo los ${scannedWines.length} que ya están leídos`}.</p>}
               {isNative && !live202 && (!menu198 || (stale198 && (added198 || failed198))) && <SaveMenu162 key={menu198 ? `${menu198.id}:${scannedWines.length}` : 'nueva'} ownerId={user?.id ?? null} wines={said197 as unknown as Record<string, unknown>[]} restaurantName={restaurantName || menu198?.place.name} place={menu198?.place ?? null} replaceId={menu198?.id}
-                onSaved={done => { dropReading198('wine-menu', user?.id ?? null); setFailed198(false); setChanged198(Boolean(menu198)); if (opened163) setOpened163(done); else setKept198(done); }} />}
+                onSaved={done => { if (!half203) dropReading198('wine-menu', user?.id ?? null); setFailed198(false); setChanged198(Boolean(menu198)); if (opened163) setOpened163(done); else setKept198(done); }} />}
               {isNative && menu198 && !stale198 && (kept198 || changed198) && <MenuKept198 menu={menu198} changed={changed198} links={!opened163} />}
               {!hasProfile && !isNative && (
                 <Badge variant="outline" className="gap-1">

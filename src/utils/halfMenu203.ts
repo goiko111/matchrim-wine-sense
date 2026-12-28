@@ -1,6 +1,6 @@
 import type { MenuScanTile, MenuScanWine, MenuTileResult } from './wineMenuScan';
 import { menuLines199 } from './savedMenus162';
-import { readingAge198, readReading198, type LastReading198 } from './lastReading198';
+import { keepReading198, readingAge198, readReading198, type LastReading198 } from './lastReading198';
 import { ROW202, rowPage202, rowRead202, tagRows202, type LiveWine202 } from './menuLive202';
 
 // 203: a wine list left while it was being read (a call, another tab) lost the wines already on screen: coming back showed
@@ -20,8 +20,8 @@ export const halfPhoto203 = (file: File, before: readonly MenuTileResult[], part
   return successful.length && failed.length ? { file, successful, failed } : null;
 };
 
-/** Which rows belong to each unfinished photo (-1: none), and what the person had changed on them. */
-export type HalfRows203 = { left: number; rows: number[]; touched: [number, MenuScanWine, Partial<MenuScanWine>][] };
+/** Which rows belong to each unfinished photo (-1: none), and what the person had changed on them. `lost`: the photo could not be kept. `saved`: the saved list it already is, half-way. */
+export type HalfRows203 = { left: number; rows: number[]; touched: [number, MenuScanWine, Partial<MenuScanWine>][]; lost?: boolean; saved?: string };
 export const halfRows203 = (wines: readonly MenuScanWine[], pages: readonly number[], touched: (wine: MenuScanWine) => Partial<MenuScanWine> | undefined, now = Date.now()): HalfRows203 => {
   const rows = wines.map(wine => { const page = rowPage202(wine); return page === null ? -1 : pages.indexOf(page); });
   return { left: now, rows, touched: wines.flatMap((wine, index): HalfRows203['touched'] => { const change = rows[index] >= 0 ? touched(wine) : undefined, read = rowRead202(wine); return change && read ? [[index, read, change]] : []; }) };
@@ -42,7 +42,11 @@ export const keptMenu203 = (owner: string | null): KeptMenu203 | null => {
   const kept = readReading198<Record<string, unknown>[]>('wine-menu', owner, data => Array.isArray(data) && data.length > 0 && menuLines199(data).length === data.length);
   return kept && { ...kept, half: validHalf203(kept.half, kept.data.length) ? kept.half : undefined };
 };
-export const keptMenuWords203 = ({ at, data, half }: KeptMenu203) => half
+/** The photo of that list could not be kept: its card must not promise to go on with it. */
+export const photoLost203 = (owner: string | null, at: number) => { const kept = keptMenu203(owner); if (kept?.half && kept.at === at) keepReading198('wine-menu', owner, kept.data, at, { ...kept.half, lost: true }); };
+export const keptMenuWords203 = ({ at, data, half }: KeptMenu203) => half?.lost
+  ? { title: 'Volver a la carta que quedó a medias', detail: `${data.length === 1 ? '1 vino leído' : `${data.length} vinos leídos`} ${readingAge198(at)}. Para leer los que faltan hay que hacer otra foto.` }
+  : half
   ? { title: 'Seguir con la carta que quedó a medias', detail: `${data.length === 1 ? '1 vino leído' : `${data.length} vinos leídos`} ${readingAge198(at)}. Faltan más por leer.` }
   : { title: `Volver a la carta que leíste ${readingAge198(at)}`, detail: `${data.length === 1 ? '1 vino' : `${data.length} vinos`}, con lo que hayas corregido. No la has guardado.` };
 /** Opens it at once, whatever its age: the way back from «Escanear». */

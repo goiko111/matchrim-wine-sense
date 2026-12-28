@@ -1,6 +1,6 @@
 import { adoptMenus196 } from './savedMenus162';
 import { DRAFT_PREFIXES198 } from './privateDraft198';
-import { dropAllFiles198 } from './keptFiles198';
+import { adoptFiles198, dropAllFiles198 } from './keptFiles198';
 import { dropAnonymousTest196, keepAnonymousTest196 } from './anonymousTest196';
 
 const OWNER_KEY = 'matchrim.local_profile_owner.v1';
@@ -28,6 +28,15 @@ const bringBack198 = (userId: string | null, now: number) => { for (const key of
   if (key !== `${ASIDE198}${userId}` || old) continue;
   try {
     for (const [name, value] of Object.entries(aside?.kept ?? {})) if ((PRIVATE_KEYS.includes(name) || loose198(name)) && typeof value === 'string') localStorage.setItem(name, value); } catch { /* nothing to bring back */ } } };
+// 203: what was half done without an account was erased on signing in: a wine list (the one waiting for the test, and the last one read), and the test.
+// It follows the person, as the saved lists do (196), and never takes the place of what the account has of its own; only the list that is waiting does,
+// when it is newer: they are going back to it. From one account to another nothing goes: only what is under nobody's name is looked at.
+const at203 = (key: string, hours: number, now: number): number | null => { try { const at = (JSON.parse(localStorage.getItem(key) || 'null') as { at?: unknown } | null)?.at; return typeof at === 'number' && now - at < hours * 3_600_000 ? at : null; } catch { return null; } };
+const follow203 = (name: string, owner: string, hours: number, now: number, newer = false): boolean => {
+  const from = `${name}.anon`, to = `${name}.${owner}`, loose = at203(from, hours, now), mine = at203(to, hours, now);
+  if (mine !== null && !(newer && loose !== null && loose > mine)) return false;
+  if (loose !== null) try { localStorage.setItem(to, localStorage.getItem(from)!); localStorage.removeItem(from); } catch { return false; }
+  return true; };
 /** The account this phone keeps things for, if any. */
 export const localAccount198 = (): string | null => { try { const owner = localStorage.getItem(OWNER_KEY); return owner && owner !== 'anonymous' ? owner : null; } catch { return null; } };
 
@@ -52,8 +61,13 @@ export const reconcileMatchrimLocalOwner = (userId: string | null, signedOut = f
     // Never silently import another account's cached taste or scan history.
     // 196: a test done on this phone before signing in was erased here without a word. It is set aside for the person who
     // signs in next, who is asked (Home) before it is used; the lists kept without an account follow them.
-    if (!signedOut && owner === 'anonymous' && userId) { keepAnonymousTest196(); adoptMenus196(userId); }
-    if (signedOut) dropAnonymousTest196();
+    let photos203 = false;
+    if (!signedOut && owner === 'anonymous' && userId) { keepAnonymousTest196(); adoptMenus196(userId);
+      follow203('matchrim.pending_menu166', userId, 6, now, true);
+      // Whoever is known to have their profile is not told that they left the test half-way.
+      if (!localStorage.getItem(`${ASIDE198}${userId}`)?.includes('matchrim_quiz_result')) follow203('matchrim.quiz_progress198', userId, 7 * 24, now);
+      photos203 = follow203('matchrim.last_reading198.wine-menu', userId, 24, now); }
+    if (signedOut) { dropAnonymousTest196(); localStorage.removeItem('matchrim.pending_save203'); }
     if (signedOut || (owner !== null && owner !== next) || (owner === null && userId)) {
       PRIVATE_KEYS.forEach(key => localStorage.removeItem(key));
       const feedbackKeys: string[] = [];
@@ -64,7 +78,8 @@ export const reconcileMatchrimLocalOwner = (userId: string | null, signedOut = f
         if (signedOut && key?.startsWith(ASIDE198)) feedbackKeys.push(key);
       }
       feedbackKeys.forEach(key => localStorage.removeItem(key));
-      if (signedOut || (userId && localStorage.getItem(`${ASIDE198}${userId}`) === null)) void dropAllFiles198();
+      if (photos203 && userId) void adoptFiles198(userId).then(done => done || dropAllFiles198());
+      else if (signedOut || (userId && localStorage.getItem(`${ASIDE198}${userId}`) === null)) void dropAllFiles198();
       if (typeof window !== 'undefined') window.dispatchEvent(new Event('matchrim:scan-history-updated'));
     }
     if (!signedOut) bringBack198(userId, now);
