@@ -53,14 +53,21 @@ export const namedWines197 = (wines: readonly OwnWine197[], answer: string): Own
 const KIND202 = /^(?:(?:vino|tinto|blanco|rosado|clarete|espumoso|cava|champan|champagne|brut|nature|crianza|reserva|gran|joven|roble|barrica|seleccion|cosecha|verdejo|albarino|godello|mencia|garnacha|tempranillo|syrah|merlot|cabernet|sauvignon|chardonnay|riesling|malbec|monastrell|rioja|ribera|rueda|jerez|fino|manzanilla|amontillado|oloroso|cream|vermut|de|del|la|el|los|las|y) ?)+$/;
 // What may stand between the kind and the winery after it: the year and the words every winery has. Before it, nothing: «el Torre Muga y el Crianza de Pesquera».
 const BETWEEN204 = '(?: (?:[0-9]{4}|de|del|la|el|los|las|bodegas?|vinas?|vinedos|casa|familia|hijos|finca|dominio|pago|grupo))*';
+const HOUSE204 = /^(?:bodegas?|vinedos|vinas?|grupo|hijos|familia|finca|dominio|pago|casa|de|del|la|el|los|las|y|s|a|l|sl|sa)$/;
 /** 204: the wines an ANSWER names. «Abre el Torre Muga: es un reserva con buena crianza» also brought up the ones saved as «Reserva» and «Crianza»:
  *  a wine called only by its kind counts when its winery is next to it («el crianza de Pesquera», «el Verdejo 2022 de Bodegas José Pariente») or its own year is. */
-export const namedInAnswer204 = (wines: readonly OwnWine197[], answer: string): OwnWine197[] => { const parts = answer.split(/[.,;:!?¡¿\n]+/).map(part => ` ${fold(part)} `);
+export const namedInAnswer204 = (wines: readonly OwnWine197[], answer: string): OwnWine197[] => {
+  // «El Verdejo, de José Pariente» and «R. López de Heredia» are one name.
+  const parts = answer.replace(/,\s+(?=(?:del?|bodegas?)\s)/gi, ' ').replace(/\b([A-Z])\.\s+(?=[A-ZÁÉÍÓÚÑ])/g, '$1 ').split(/[.,;:!?¡¿\n]+/).map(part => ` ${fold(part)} `);
   return namedWines197(wines.filter(wine => { const name = fold(wine.name); if (!KIND202.test(name)) return true;
-    // «Tu Crianza 2019»: its year alone, if it is not the end of a longer name («Viña Ardanza Reserva 2016»), nor of another winery, nor of two of theirs.
+    const house = fold(wine.producer).split(' '); while (house.length && HOUSE204.test(house[0])) house.shift();
+    // The whole winery, also a short one («LAN») or one that begins like a word of any other («La Rioja Alta»).
+    const whole = house.join(' '), zone = fold(wine.region).replace(/^(?:d ?o ?(?:ca|c)?|v ?t) /, ''), theirs = [whole, zone].filter(word => word.length >= 3);
+    if (whole.length >= 3 && parts.some(part => new RegExp(` ${name}${BETWEEN204} ${whole} `).test(part))) return true;
+    // «Tu Crianza 2019»: its year alone, if it is not the end of a longer name («Viña Ardanza Reserva 2016»), nor of two of theirs, nor followed by another winery; its own, or its region, may follow.
     if (wine.vintage && wines.filter(other => fold(other.name) === name && other.vintage === wine.vintage).length === 1
-      && parts.some(part => new RegExp(`(?:^| (?:el|la|un|una|tu|su|ese|este|o|y|al|del|abre|abriria)) ${name} ${wine.vintage} (?!del? |bodegas? )`).test(part))) return true;
-    return fold(wine.producer).split(' ').filter(word => word.length >= 4 && !KIND202.test(word) && !/^(?:bodegas?|vinedos|vinas?|grupo|hijos|familia|finca|dominio|pago)$/.test(word))
+      && parts.some(part => new RegExp(`(?:^| (?:el|la|un|una|tu|tus|mi|su|ese|este|o|y|al|de|del|es|seria|con|por|abre|abrir|abriria|elige|elegiria|saca|sacaria|descorcha|prueba|recomiendo|propongo)) ${name} ${wine.vintage} (?:(?!del? |bodegas? )${theirs.length ? `|(?:(?:del?|la|el|los|las|bodegas?) )+(?:${theirs.join('|')}) ` : ''})`).test(part))) return true;
+    return house.filter(word => word.length >= 4 && !KIND202.test(word) && !HOUSE204.test(word))
       .some(word => parts.some(part => part.includes(` ${word} ${name} `) || new RegExp(` ${name}${BETWEEN204} ${word} `).test(part))); }), answer); };
 /** 202: «¿me gustará el Jarrarte?», when they gave it a 95, was answered without knowing it. What they said of the wines a question names goes
  *  with it: name, winery and opinion, nothing else. Empty if it names none of them. */
