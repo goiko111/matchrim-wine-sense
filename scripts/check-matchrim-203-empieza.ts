@@ -1,5 +1,7 @@
 // 203, quien empieza: el test hecho sin cuenta no se pierde (al repetirlo, al salir, al crear la cuenta) y el vino elegido espera aunque iOS cierre la app.
-import assert from 'node:assert/strict'; import { readFileSync } from 'node:fs';
+import assert from 'node:assert/strict'; import { readFileSync } from 'node:fs'; import { register } from 'node:module';
+// Las fotos de las preguntas no hacen falta aquí.
+register('data:text/javascript,' + encodeURIComponent("export const load = (url, context, next) => /\\.(jpe?g|png|webp)$/.test(url) ? { format: 'module', source: 'export default 0', shortCircuit: true } : next(url, context);"));
 const box = () => { const kept = new Map<string, string>(); return { getItem: (key: string) => kept.get(key) ?? null, setItem: (key: string, value: string) => void kept.set(key, String(value)), removeItem: (key: string) => void kept.delete(key),
   clear: () => kept.clear(), key: (index: number) => [...kept.keys()][index] ?? null, get length() { return kept.size; } }; };
 const g = globalThis as Record<string, unknown>, local = box(), session = box();
