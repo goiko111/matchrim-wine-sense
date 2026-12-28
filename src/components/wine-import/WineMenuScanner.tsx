@@ -1035,7 +1035,10 @@ const WineMenuScannerSession = ({
   // 191: a list without a currency says so once, above its wines, and each price is only the figure.
   const noCurrency191 = isNative && withoutCurrency191(scannedWines.map(listPriceText));
   // 204: the missing prices are looked for on the photo by the phone, a second or two after the list is on screen: until then nobody can say that there is none.
-  const pricesComing204 = isNative && (loading || pagePhotos141.some((src, page) => Boolean(src) && pageLines143[page]?.src !== src && scannedWines.some(wine => menuPage141(wine) === page && lacksPrice197(wine))));
+  // It needs three prices already read to know the column (devicePrices197): in a list without them there is nothing to wait for.
+  const pricesComing204 = isNative && (loading || pagePhotos141.some((src, page) => { if (!src || pageLines143[page]?.src === src) return false;
+    const rows = scannedWines.filter(wine => menuPage141(wine) === page && (!opened163 || (wine as ScannedWine & { pagina141?: number }).pagina141 !== undefined));
+    return rows.some(lacksPrice197) && rows.filter(wine => Object.values(rowPrices197(wine)).some(value => value !== null)).length >= 3; }));
   // 204: «Precio pendiente» on every row of a list without prices, as if they were to come.
   const noPrices204 = isNative && !pricesComing204 && scannedWines.length > 0 && scannedWines.every(wine => { const { price, prices } = menuWinePriceEvidence(wine); return !wine.precio_manual_pendiente && ![price, prices?.glass, prices?.bottle].some(value => typeof value === 'number'); });
   const rowPrice191 = (wine: ScannedWine, index: number) => isNative && listPriceText(wine, index) === 'Precio pendiente' ? pricesComing204 ? 'Precio pendiente' : noPrices204 ? '' : 'Sin precio' : noCurrency191 ? plainPrice191(listPriceText(wine, index)) : listPriceText(wine, index);
@@ -3397,7 +3400,7 @@ const WineMenuScannerSession = ({
 		                <h3 className="font-semibold text-slate-950">Lista de la carta</h3>
 		                <span role="status" aria-live="polite" aria-atomic="true" className="text-xs text-slate-500">{visibleScannedWines.length} {visibleScannedWines.length === 1 ? 'resultado' : 'resultados'}</span>
 		              </div>}
-		              <SteadyRows202 native={isNative} live={live202 || late202 || (isNative && (scannedWines as LiveWine202[]).some(wine => wine.pendiente202))} used={() => finger202.current.used}>
+		              <SteadyRows202 native={isNative} live={live202 || late202 || pricesComing204 || (isNative && (scannedWines as LiveWine202[]).some(wine => wine.pendiente202))} used={() => finger202.current.used}>
 	                        {listRows202.map(({ wine, index }, at162) => isNative ? (() => {
                         // 139: one tappable row per wine: name, price and the answer to «¿me gustará?».
                         // 140: three short lines. An exact or likely wine shows its Winerim name and bottle, with the
