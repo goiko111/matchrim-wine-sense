@@ -11,6 +11,7 @@ import { RateOwn202, type Unsaved202 } from '@/components/OwnScore202';
 import { movedBy202 } from '@/utils/movedBy202';
 import { sayAgain202 } from '@/services/sayAgain202';
 import { ownOpinion202, savedLine202 } from '@/utils/ownShow202';
+import { AnonymousTest196 } from '@/components/AnonymousTest196';
 import { CellarOrder203 } from '@/components/CellarOrder203';
 import { drawn203, inOrder203, keepOrders203, readOrders203 } from '@/utils/cellarOrder203';
 import { holdPlace203, leavePlace203, placeLeft203 } from '@/utils/cellarPlace203';
@@ -1977,6 +1978,8 @@ const MyWinesForOwner = () => {
             menus={menus163} menusOpen={menusOpen163} onMenus={() => setMenusOpen163(open => !open)}
             onImport={user ? () => openImport199(user.id) : undefined}
             search={<NativeCellarSearch187 ownerId={user?.id ?? null} profile={cellarProfile?.profile ?? null} onChanged={() => void loadWines()} onOpenMine199={openMine199} />} />}
+          {/* 203: whoever makes the account by saving their first wine lands here, and the wine had no figure until they were asked in Inicio. */}
+          {isNative && user && cellarProfile?.status === 'missing' && <AnonymousTest196 onDone={() => void loadCellarProfile()} />}
           {isNative && user && <ImportWines199 key={`import-${user.id}`} ownerId={user.id} onChanged={() => reload198.current()} />}
           {/* 163 (owner: «si he guardado la carta, no sé dónde está»): the lists kept on this phone, also here. */}
           {isNative && menusOpen163 && <SavedMenus162 ownerId={user?.id ?? null} title="Cartas de restaurantes" onChanged={() => setMenusTurn197(turn => turn + 1)}
