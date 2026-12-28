@@ -10,6 +10,7 @@ import { askedName197, searchWines193 } from '@/utils/searchWines193';
 import { tapsAfterMove202 } from '@/utils/listTaps202';
 import { backPlace203, keepAsOpened203, keepList203, listOf203, openedFrom203, sameRows203, seenKinds203, takeBack203, type Back203 } from '@/utils/searchBack203';
 import { wineTitle193 } from '@/utils/storeName192';
+import { askedYear203, otherYears203 } from '@/utils/yearApart203';
 import { browseAsk198, browseIdeas198, browseStore198, chooseBrowse198 } from '@/utils/storeBrowse198';
 import { grapeOrder194, groupStoreRows139, wineKey202 } from '@/utils/storeGroup198';
 import { usableStoreSensory138 } from '@/utils/storeEstimate138';
@@ -100,8 +101,10 @@ export const NativeStoreSearch139 = ({ onSelect, onManualEntry, onAsk, query, on
   const shown198 = new Set(chosen198.map(wine => wine.id)), named198 = (current?.wines ?? []).filter(wine => !shown198.has(wine.id)).slice(0, chosen198.length ? 8 : 20);
   // 202: the second search can bring another year of a wine already shown: it is the same wine in the same place, and its tap counts.
   const id202 = (wine: PublicGlobalRow103) => `${shown198.has(wine.id) ? 'kind' : 'name'}|${wineKey202(wine)}`;
+  // 203: with a year written, each wine says its own, and a line says when none is of that one. While more wines can still come its room is kept, so the list does not go down.
+  const year203 = askedYear203(trimmed), others203 = current && !waiting198 && (current.phase === 'ready' || current.phase === 'more') ? otherYears203(trimmed, [...chosen198, ...current.wines]) : null;
   // 198: the wines of a kind arrive above the others; 202: and the second search adds its own. A tap meant for a wine that has just moved is not taken for the one now in its place.
-  const own202 = own199 ? mine199.slice(0, allMine199 === trimmed ? 60 : 3) : [], alone203 = current?.phase === 'loading' && !waiting198 && !named198.length, above202 = `${alone203}|${waiting198}|${own202.length}|${chosen198.length > 0}`, rows202 = [...chosen198, ...named198].map(id202);
+  const own202 = own199 ? mine199.slice(0, allMine199 === trimmed ? 60 : 3) : [], alone203 = current?.phase === 'loading' && !waiting198 && !named198.length, above202 = `${alone203}|${waiting198}|${own202.length}|${chosen198.length > 0}|${others203 !== null}`, rows202 = [...chosen198, ...named198].map(id202);
   const [taps202] = useState(() => tapsAfterMove202()); useLayoutEffect(() => { taps202.shown(above202, rows202); });
   // 203: the wines keep the place they had, also when a bottle just saved makes the section above them longer, until the person moves the list.
   useLayoutEffect(() => { if (back203.place) backPlace203(root203.current, back203.place); });
@@ -118,6 +121,7 @@ export const NativeStoreSearch139 = ({ onSelect, onManualEntry, onAsk, query, on
             <span className="block text-base font-semibold leading-6">{wineTitle193(wine)}</span>
             <span className="block text-sm leading-5 text-stone-600">{wine.winery}</span>
             <span className="flex min-w-0 items-center gap-1.5 text-xs leading-5 text-stone-500"><TypeDot150 type={wine.type} /><span className="min-w-0">{[wine.type ? formatWineType(wine.type) : '', wine.region].filter(Boolean).join(' · ')}</span></span>
+            {year203 && <span className={`block text-sm leading-5 text-stone-700 ${whole202 ? '' : 'invisible'}`} data-testid="search-year203">{wine.vintage ? `Añada ${wine.vintage}` : 'Añada sin indicar'}</span>}
             {/* 172: the search listed the wines without the one thing the app is for; the same estimate the wine's sheet gives is on the row. */}
             {mine202?.state ? <span className={`mt-1.5 block ${whole202 ? '' : 'invisible'}`}><OwnChip202 own={mine202} />{mine202.score && matchrimLine202(mine202, note172) && <span className="mt-1 block text-xs leading-5 text-stone-600">{matchrimLine202(mine202, note172)}</span>}</span> : note172 !== null && <span className={`mt-1.5 flex items-center gap-2 ${whole202 ? '' : 'invisible'}`} data-testid="search-note172"><ScorePill150 score={Math.round(note172)} estimate /><span className="sr-only">Afinidad estimada: {Math.round(note172)} de 100</span></span>}
           </span>
@@ -154,6 +158,7 @@ export const NativeStoreSearch139 = ({ onSelect, onManualEntry, onAsk, query, on
       <button type="button" className="flex min-h-11 items-center gap-2 text-sm font-semibold text-red-900" onClick={() => setRetry(value => value + 1)}><RefreshCw aria-hidden="true" className="h-4 w-4" />Reintentar búsqueda</button>
     </div>}
     {waiting198 && <p role="status" data-testid="search-kind-wait198" className="flex min-h-11 items-center gap-2 text-sm text-stone-600"><Loader2 aria-hidden="true" className="h-5 w-5 shrink-0 animate-spin" /><span className="min-w-0">{ask198!.label}: eligiendo {profile ? 'los que encajan contigo' : 'los más conocidos'}. La primera vez tarda unos segundos.</span></p>}
+    {others203 && <p role="status" data-testid="search-other-years203" className={`text-sm leading-5 text-stone-700 [overflow-wrap:anywhere] ${current?.phase === 'ready' ? '' : 'invisible'}`}>{others203}</p>}
     {chosen198.length > 0 && <section data-testid="search-kind198" aria-labelledby="search-kind-title198" className="min-w-0 space-y-2">
       <h3 id="search-kind-title198" className="break-words pt-1 text-base font-semibold leading-6 text-stone-950">{ask198!.label}{profile ? ', para tu paladar' : ''}</h3>
       <ul aria-label={`Vinos: ${ask198!.label}`} className="min-w-0 space-y-2">{chosen198.map(row198)}</ul>
@@ -168,7 +173,7 @@ export const NativeStoreSearch139 = ({ onSelect, onManualEntry, onAsk, query, on
     {/* 202: under the wines, so that when it goes no wine changes place. 203: also while someone goes on typing with wines on screen: the line above them pushed the list down and let it up again with each letter. */}
     {(current?.phase === 'more' || (current?.phase === 'loading' && !alone203)) && !waiting198 && <p role="status" data-testid="search-more202" className="flex min-h-11 items-center gap-2 text-sm text-stone-600"><Loader2 aria-hidden="true" className="h-5 w-5 shrink-0 animate-spin" />Buscando más vinos…</p>}
     {onManualEntry && (current?.phase === 'ready' || current?.phase === 'error') && current.query.length >= 2 && <button type="button" className="flex min-h-11 w-full items-center justify-center rounded-md border border-stone-300 bg-white px-3 py-2 text-sm font-medium text-stone-800" onClick={() => onManualEntry(current.query)}>
-      {current.wines.length === 0 ? `Añadir «${current.query}» a mano` : '¿No está en la lista? Añadirlo a mano'}
+      {current.wines.length === 0 || others203 ? `Añadir «${current.query}» a mano` : '¿No está en la lista? Añadirlo a mano'}
     </button>}
   </div>;
 };

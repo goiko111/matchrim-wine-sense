@@ -26,11 +26,12 @@ const movedOf203 = (from: { base: MatchrimProfileLike; training: readonly Traina
 
 // 203: that was told once, in a notice of a few seconds. Who went to Perfil afterwards to see what their 95 had done found the circles in
 // another place and nothing that said why.
-const LOOK203 = 5, LONG203 = 150;
-/** The last wine that has moved their tastes, among the last ones they rated, and where to: «Barón de Ley (tu nota: 95), hacia vinos con más
- *  tanino». Null if none has. With a long history no single wine moves it, and it is not even looked for. */
-export const lastMove203 = (base: MatchrimProfileLike, training: readonly TrainableWine[], now: MatchrimProfileLike): string | null => { if (training.length > LONG203) return null;
-  const rated = training.flatMap(wine => { const at = dayOf(wine.place_details); return at && wine.rating ? [{ wine, at: Date.parse(at) }] : []; }).sort((one, two) => two.at - one.at).slice(0, LOOK203);
-  for (const { wine } of rated) { const moved = movedOf203({ base, training }, now, wine, null), name = (wine as { name?: string | null }).name?.trim(); if (!moved || !name) continue;
-    const { state, score } = opinion202(wine), said = score ? `tu nota: ${score.value}` : `«${STATES202.find(item => item.state === state)?.label}»`; return `${name} (${said}), ${moved.slice(moved.indexOf('hacia'))}`; }
-  return null; };
+const LONG203 = 150;
+/** The last wine they rated, if it moves their tastes, and where to: «Barón de Ley (tu nota: 95), hacia vinos con más tanino». If it does not,
+ *  nothing: another one of two months ago, right after rating this one, is not what they came to see; `rated` are all the rated ones, as the last may be of unknown taste. Nor if the test in force (`test`, its day)
+ *  came after it: the circles are where the test put them. With a long history no single wine moves them, and it is not even looked for. */
+export const lastMove203 = (base: MatchrimProfileLike, training: readonly TrainableWine[], now: MatchrimProfileLike, test: string | null = null, rated: ReadonlyArray<{ place_details?: unknown }> = []): string | null => { if (training.length > LONG203) return null;
+  const last = training.flatMap(wine => { const at = dayOf(wine.place_details); return at && wine.rating ? [{ wine, at: Date.parse(at) }] : []; }).sort((one, two) => two.at - one.at)[0];
+  if (!last || (test && Date.parse(test) > last.at) || rated.some(wine => Date.parse(dayOf(wine.place_details) ?? '') > last.at)) return null;
+  const moved = movedOf203({ base, training }, now, last.wine, null), name = (last.wine as { name?: string | null }).name?.trim(); if (!moved || !name) return null;
+  const { state, score } = opinion202(last.wine), said = score ? `tu nota: ${score.value}` : `«${STATES202.find(item => item.state === state)?.label}»`; return `${name} (${said}), ${moved.slice(moved.indexOf('hacia'))}`; };

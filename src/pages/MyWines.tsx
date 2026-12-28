@@ -6,6 +6,7 @@ import { ratedWinesChanged168 } from '@/hooks/useRatedWines157';
 import { WRITTEN199 } from '@/utils/ratedEvent168';
 import { readSoon200, saveOnRow200, TAUGHT200, teachFromRating200, tellTaught200 } from '@/services/teach200';
 import { brought200, clearlyOther200, COLOUR200, colour200, counted200, flavour200, keptOut200, onRequest200, ONREQUEST200, rated202, rejected200, settled200, switched200, type Taught200 } from '@/utils/teach200';
+import { movedFrom202 } from '@/utils/listTaps202';
 import { lostScore202, marks202, opinion202, ownScore202, ratingAfter202, saidText202, undone202, webRated202, type Opinion202, type Said202 } from '@/utils/ownScore202';
 import { RateOwn202, type Unsaved202 } from '@/components/OwnScore202';
 import { movedBy202 } from '@/utils/movedBy202';
@@ -362,9 +363,14 @@ const MyWinesForOwner = () => {
     window.scrollTo({ top: 0, behavior: window.scrollY > 4000 ? 'instant' : 'smooth' }); }, [isNative, location, isAddWineRoute]);
   const [opened199, setOpened199] = useState<{ id: string; turn: number } | null>(null), [shown199, setShown199] = useState(back203?.shown ?? STEP199), more199 = useCallback(() => setShown199(count => count + MORE202), []), at202 = openOwn197.current ?? sheet202.current, asked199 = at202 ? filteredWines.findIndex(wine => wine.id === at202) + 1 : 0;
   const shownRef203 = useRef(shown199); shownRef203.current = shown199;
-  // The cards are drawn from here: only once its card is on screen, already open, is the errand done.
-  useEffect(() => { if (openOwn197.current && filteredWines.some(wine => wine.id === openOwn197.current)) { openOwn197.current = null; if (location.state) navigate(location.pathname, { replace: true, state: null }); } }, [filteredWines, navigate, location.pathname, location.state, opened199]);
   const [loading, setLoading] = useState(true);
+  const waiting203 = isNative && Boolean(user) && loading && loadedSection134.current !== `${user?.id}:${statusFilter}`; // another tab on its way: its wheel instead of the cards, which are still those of the one before
+  // The cards are drawn from here: only once its card is on screen, already open, is the errand done. 203: nor is it while another tab arrives.
+  useEffect(() => { if (!waiting203 && openOwn197.current && filteredWines.some(wine => wine.id === openOwn197.current)) { openOwn197.current = null; if (location.state) navigate(location.pathname, { replace: true, state: null }); } }, [filteredWines, navigate, location.pathname, location.state, opened199, waiting203]);
+  // 203 (iOS): with an order chosen, the whole list puts other wines where those of this phone were: for four tenths of a second a tap on it does nothing, as it was meant for the one that was there.
+  const places203 = useRef<{ ids: string[]; order: string }>({ ids: [], order: order203 }), arriving203 = useRef(false), moved203 = useRef(-Infinity);
+  useLayoutEffect(() => { if (!isNative) return; const before = places203.current, ids = filteredWines.slice(0, shown199).map(wine => wine.id); places203.current = { ids, order: order203 };
+    if (arriving203.current && order203 !== 'recent' && before.order === order203 && movedFrom202(before.ids, ids) < Infinity) moved203.current = Date.now(); arriving203.current = false; }, [isNative, filteredWines, shown199, order203]);
   const [wineLoadFailed, setWineLoadFailed] = useState(false);
   // 198: the list on screen comes from this phone (nothing can be changed on it) until the server answers.
   const disk198 = useRef<{ at: number; total: number } | null>(start202?.disk ?? null), seenAt198 = useRef<number | null>(start202?.disk?.at ?? null);
@@ -516,7 +522,7 @@ const MyWinesForOwner = () => {
   };
 
   // 199: a wine of the person's found by its name. In the list on screen it opens where it is; if not, in its own section.
-  const openMine199 = (wine: Found199) => { openOwn197.current = wine.id; if (filteredWines.some(item => item.id === wine.id)) { setOpened199(now => ({ id: wine.id, turn: (now?.turn ?? 0) + 1 })); return; }
+  const openMine199 = (wine: Found199) => { openOwn197.current = wine.id; if (!waiting203 && filteredWines.some(item => item.id === wine.id)) { setOpened199(now => ({ id: wine.id, turn: (now?.turn ?? 0) + 1 })); return; }
     setFilterType('all'); setMenusOpen163(false); navigate(mineRoute199(wine)); };
 
   const closeAddDialog = () => {
@@ -750,10 +756,10 @@ const MyWinesForOwner = () => {
       if (isNative && settling202.current && fresh174.length === 0 && loadedSection134.current !== sectionKey174) { held202.current = true; return; }
       // 199: nor does a longer list shrink to its first thousand while the rest is asked for: the wine open in it would close.
       const whole199 = !(isNative && fresh174.length === 1000), same199 = loadedSection134.current === `${ownerId}:${section200}`;
-      setWines(now => whole199 || !same199 || now.length <= 1000 ? fresh174 : now); disk198.current = null;
+      arriving203.current = same199; setWines(now => whole199 || !same199 || now.length <= 1000 ? fresh174 : now); disk198.current = null;
       // 199: the server answers a thousand lines at most. The first ones are on screen already; now, all of them.
       if (!whole199) { loadedSection134.current = `${ownerId}:${section200}`; fresh174 = (await allRows199<UserWine>((from, to) => section199().order('created_at', { ascending: false }).order('id').range(from, to).abortSignal(controller.signal))).map(normalizeUserWine); if (!isCurrent()) return;
-        if (said201.current !== before201) { window.clearTimeout(deadline); void loadWines(attempt); return; } setWines(fresh174); }
+        if (said201.current !== before201) { window.clearTimeout(deadline); void loadWines(attempt); return; } arriving203.current = true; setWines(fresh174); }
       if (isNative) seenAt198.current = Date.now();
       if (isNative) { lastSeenWines174.set(sectionKey174, fresh174); if (lastSeenWines174.size > 12) lastSeenWines174.delete(lastSeenWines174.keys().next().value as string); }
       loadedSection134.current = `${ownerId}:${section200}`;
@@ -1945,7 +1951,6 @@ const MyWinesForOwner = () => {
   const fromDisk198 = isNative && wineLoadFailed && wines.length > 0 && loadedSection134.current === `${user?.id}:${statusFilter}`;
   // 203 (iOS): going to a tab not seen yet took the whole screen away, tabs and search too, and what they were looking for was gone when they
   // closed the wine they had found there. Only the list waits.
-  const waiting203 = isNative && Boolean(user) && loading && loadedSection134.current !== `${user?.id}:${statusFilter}`;
   if (loading && !waiting203 && !(isNative && loadedSection134.current === `${user?.id}:${statusFilter}`)) {
     return (
       <div className="min-h-screen bg-gradient-to-br from-background to-secondary/20">
@@ -2411,6 +2416,7 @@ const MyWinesForOwner = () => {
                     <Link to="/restaurante" state={{ place198: 'home' }} data-testid="dinner198" className="flex min-h-[48px] items-center justify-center gap-2 rounded-2xl border border-stone-300 bg-white px-3 py-2 text-sm font-semibold text-stone-900 only:col-span-full"><Utensils aria-hidden="true" className="shrink-0" style={{ width: 18, height: 18 }} />¿Qué abro con la comida?</Link></div>}
                   {isNative && user && filteredWines.length >= 5 && <CellarOrder203 order={order203} rated={statusFilter !== 'wishlist'} onOrder={order => { const next = { ...orders203, [statusFilter]: order }; setOrders203(next); keepOrders203(user.id, next); setShown199(STEP199); sheet202.current = null; }} />}
                   <div className={isNative ? 'grid grid-cols-1 gap-3' : 'grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6'}
+                    onClickCapture={isNative ? event => { if (Date.now() - moved203.current < 400 && event.currentTarget.contains(event.target as Node)) { event.preventDefault(); event.stopPropagation(); } } : undefined}
                     style={isNative ? { gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 20rem), 1fr))' } : undefined}>
                     {(isNative ? drawn203(filteredWines, shown199, asked199) : filteredWines).map((wine, index) => (
                       <NativeCellarItem98 key={opened199?.id === wine.id ? `${wine.id}-${opened199.turn}` : wine.id} native={isNative} wine={wine} elsewhere202={elsewhere202(wine)} snapshot={cellarProfile} resolveImage={index < 4} sheet={isNative ? () => { sheet202.current = wine.id; return nativeSheet141(wine); } : undefined} startOpen197={isNative && wine.id === openOwn197.current}

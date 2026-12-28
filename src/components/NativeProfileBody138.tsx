@@ -9,6 +9,7 @@ interface TasteRow { key: string; label: string; value: number; description: str
 import { WineLevelQuestion188 } from '@/components/WineLevel188';
 import { useAuth } from '@/contexts/AuthContext';
 import { useWineLevel188 } from '@/utils/wineLevel188';
+import { plainMove203 } from '@/utils/ownShow202';
 import { scaleEnds190 } from '@/utils/levelWords190';
 interface Props {
   /** The sentence that says what this person likes; it carries its own test id. */
@@ -26,7 +27,7 @@ interface Props {
   passport: ReactNode;
   profileName: string;
   evolutionNote?: string | null;
-  /** 203: the last wine that moved the circles, and where to (movedBy202). */
+  /** 203: the last wine rated, if it moves the circles, and where to (movedBy202). */
   lastMove?: string | null;
   ratedZones?: Array<{ region?: string | null; country?: string | null; rating?: string | null; place_details?: unknown }>;
   onStyle: (name: string) => void;
@@ -74,7 +75,7 @@ export const NativeProfileBody138 = ({ sentence, mainStyle, rows, baseValues, le
           </div>; })}
       </dl>
       {learnedSamples > 0 && <p className="mt-2 text-xs leading-5 text-stone-500">El círculo son tus gustos de hoy, ajustados con {learnedSamples} vino{learnedSamples !== 1 ? 's' : ''} valorado{learnedSamples !== 1 ? 's de los que' : ' del que'} conocemos el sabor a fondo. El punto gris es tu test inicial.</p>}
-      {learnedSamples > 0 && lastMove && <p className="mt-1 text-sm leading-6 text-stone-800" data-testid="profile-last-move203">Lo último que los ha movido: {lastMove}</p>}
+      {learnedSamples > 0 && lastMove && <p className="mt-1 text-sm leading-6 text-stone-800" data-testid="profile-last-move203">El último vino que los mueve: {level190 === 'starting' ? plainMove203(lastMove) : lastMove}</p>}
       {older}
     </section>}
 

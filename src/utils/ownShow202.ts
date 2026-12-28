@@ -83,6 +83,9 @@ export const moved202 = (before: object | null | undefined, after: object | null
   const told = steps.filter((step, index) => index === 0 || index === 1 && step.by >= steps[0].by / 2);
   return told.length ? `Tu perfil se ha movido hacia vinos ${told.map(step => step.text).join(' y ')}.` : null; };
 
+/** 203: for whoever is starting, the tannin of that sentence in the words of the rest of their Perfil («Áspero», «Aspereza en boca»). */
+export const plainMove203 = (text: string): string => text.replace(/con (más|menos) tanino/, (_, step) => step === 'más' ? 'más ásperos en boca' : 'más suaves en boca');
+
 /** What is said on saving: what was understood, what was lost with it («Hemos quitado tu 95») and where the wine has gone. `unsaved`: the number they had in the box when they touched a state that is not its own. */
 export const savedLine202 = (said: Said202, state: State202 | null, lost: number | null, where: string | null = null, unsaved: number | null = null): string => { const label = STATES202.find(item => item.state === state)?.label ?? '', score = said && typeof said === 'object' ? cleanScore202(said.score) : null;
   return [score !== null ? `Guardado: tu nota es ${score}.` : said && typeof said === 'object' ? `Hemos quitado tu número.${label ? ` Se queda en «${label}».` : ''}` : said === null ? `Valoración quitada${lost === null ? '' : `, y con ella tu ${lost}`}.` : `Guardado: «${label}».${lost === null ? '' : ` Hemos quitado tu ${lost}${unsaved === null ? why203(state) : ''}.`}${unsavedText202(unsaved, ' ', state)}`, where].filter(Boolean).join(' '); };

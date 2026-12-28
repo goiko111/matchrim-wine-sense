@@ -1,7 +1,7 @@
 // 203, buscar: volver de un vino a la lista, la añada que se abrió, lo escrito con prisa y lo que ya se buscó.
 import assert from 'node:assert/strict'; import { readFileSync } from 'node:fs';
 const store = new Map<string, string>(); Object.assign(globalThis, { localStorage: { getItem: (k: string) => store.get(k) ?? null, setItem: (k: string, v: string) => { store.set(k, v); }, removeItem: (k: string) => { store.delete(k); } } });
-const { findMine199 } = await import('../src/utils/mineSearch199'), { yearApart203 } = await import('../src/utils/yearApart203'), { askedName197, searchWines193, spellings193 } = await import('../src/utils/searchWines193'), { asked203 } = await import('../src/utils/storeListing139');
+const { findMine199 } = await import('../src/utils/mineSearch199'), { yearApart203, askedYear203, otherYears203 } = await import('../src/utils/yearApart203'), { askedName197, searchWines193, spellings193 } = await import('../src/utils/searchWines193'), { asked203 } = await import('../src/utils/storeListing139');
 const { groupStoreRows139, wineKey202 } = await import('../src/utils/storeGroup198'), back = await import('../src/utils/searchBack203');
 type Store = Parameters<typeof wineKey202>[0]; type Mine = Parameters<typeof findMine199>[0][number]; const ok = (text: string) => console.log(`  ok ${text}`);
 
@@ -27,6 +27,12 @@ type Store = Parameters<typeof wineKey202>[0]; type Mine = Parameters<typeof fin
   assert.deepEqual((await searchWines193('pintia 1998')).map(row => row.id), [9]); assert.deepEqual(asked, ['pintia 1998', 'pintia'], 'sin esa añada, el mismo vino de otra'); asked.length = 0; assert.deepEqual(await searchWines193('2018'), []); assert.deepEqual(asked, ['2018']);
   ok('Winerim: «imperial2018» se pregunta como «imperial 2018», una vez; y sin esa añada, el vino de otra'); }
 
+// 2b. Y se dice: «imperial 2011» enseñaba el 2018 sin avisar, y se guardaba como 2018.
+{ assert.deepEqual(['imperial 2011', 'imperial2011', 'imperial', '1891', 'R2015', ''].map(askedYear203), ['2011', '2011', null, null, null, null]);
+  const wine = (vintage: string | null, name = 'Imperial Reserva') => ({ name, vintage }); assert.equal(otherYears203('imperial 2011', [wine('2018'), wine('2015')]), 'De 2011 no lo tenemos; estos son de otras añadas.'); assert.equal(otherYears203('imperial2011', [wine('2018'), wine(null)]), 'Ninguno pone 2011: son de otras añadas o no dicen cuál.'); assert.equal(otherYears203('imperial 2011', [wine(null), wine('')]), 'Estos no dicen su añada; no sabemos si alguno es de 2011.');
+  assert.equal(otherYears203('imperial 2011', [wine('2018'), wine('2011')]), null, 'si hay uno de ese año, nada'); assert.equal(otherYears203('imperial 2011', [wine(null, 'Imperial Reserva 2011')]), null, 'el año en el nombre también vale'); assert.equal(otherYears203('imperial 2011', []), null); assert.equal(otherYears203('imperial', [wine('2018')]), null);
+  const search = readFileSync(new URL('../src/components/NativeStoreSearch139.tsx', import.meta.url), 'utf8'); assert.match(search, /current\.wines\.length === 0 \|\| others203 \? `Añadir «/); assert.match(search, /chosen198\.length > 0\}\|\$\{others203 !== null\}`/, 'la línea no mueve la lista bajo el dedo');
+  ok('sin esa añada se dice encima, y se puede añadir a mano la suya'); }
 // 3. Lo encontrado, a la vuelta de un vino; y la añada que se abrió, con respuestas de verdad de la tienda.
 { const row = (id: number, name = `Vino ${id}`, vintage: string | null = null) => ({ id, name, winery: 'Casa', slugname: '_', vintage, subname: null, type: null, region: null, country: null, photo: null, grapes: [] }) as unknown as Store;
   back.keepList203('muga', [row(1), row(2)]); assert.deepEqual(back.listOf203('muga')?.map(item => item.id), [1, 2]); back.listOf203('muga')!.pop(); assert.equal(back.listOf203('muga')!.length, 2, 'nadie cambia lo guardado'); back.keepList203('muga', []); assert.equal(back.listOf203('muga'), null, 'lo que no tuvo respuesta se vuelve a pedir');
@@ -53,4 +59,9 @@ type Store = Parameters<typeof wineKey202>[0]; type Mine = Parameters<typeof fin
 { const search = readFileSync(new URL('../src/components/NativeStoreSearch139.tsx', import.meta.url), 'utf8');
   assert.match(search, /useLayoutEffect\(\(\) => \{\n {4}if \(trimmed\.length < 2\)/, 'antes de pintar'); assert.match(search, /alone203 = current\?\.phase === 'loading' && !waiting198 && !named198\.length/); assert.match(search, /wines = found\.length \|\| before\.query !== trimmed \? found : before\.wines/);
   ok('pantalla: sin parpadeo, sin saltos y sin perder lo que ya se veía'); }
+// 6. Mis vinos: el toque de mientras llega otra pestaña no se pierde, y el de cuando la lista entera sustituye a la del teléfono no da en otro vino.
+{ const mine = readFileSync(new URL('../src/pages/MyWines.tsx', import.meta.url), 'utf8'), airim = readFileSync(new URL('../src/components/AiRimConversation.tsx', import.meta.url), 'utf8');
+  assert.match(mine, /if \(!waiting203 && filteredWines\.some\(item => item\.id === wine\.id\)\)/); assert.match(mine, /if \(!waiting203 && openOwn197\.current && filteredWines/, 'ni se da por hecho antes de pintar su tarjeta'); assert.match(mine, /arriving203\.current && order203 !== 'recent'/); assert.match(mine, /event\.currentTarget\.contains\(event\.target as Node\)/, 'la ficha abierta sigue respondiendo');
+  assert.match(airim, /none203 \? 'No los tienes en casa: son ideas para comprar\. No sabemos su precio\.'/);
+  ok('Mis vinos: ni toques perdidos ni en otro vino; aiRIM dice que son para comprar'); }
 console.log('ok 203: buscar');
