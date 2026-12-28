@@ -308,7 +308,7 @@ test('141 wiring: tray before the read, one wait, silent retry, plain line, numb
   assert.match(menu, /\{preview && scannedWines\.length > 0 && \(!isNative \|\| scannedWines\.some\(\(wine\) => menuPage141\(wine\) === previewPage141 && getWinePosition\(wine\)\)\) && \(/);
   assert.match(menu, /const position = menuPage141\(wine\) === previewPage141 \? getWinePosition\(wine\) : null;/);
   const photos = menu.indexOf('data-testid="native-menu-photos141"'), decision = menu.indexOf('data-testid="native-menu-decision"');
-  assert(photos > 0 && photos < decision, 'the photo with its numbers is the first thing in the results');
+  assert(photos > decision && decision > 0, '203: the answer to «¿cuál pido?» stays at the top; the photo with its numbers goes under it');
   // Web is untouched: every 141 block is behind isNative.
   assert.match(menu, /const photoPages141 = !isNative \? \[\] :/); assert.match(menu, /\{isNative && photosOpen141 && <section/); assert.match(menu, /\{isNative && missing141\.length > 0 && !loading && <div/);
 });

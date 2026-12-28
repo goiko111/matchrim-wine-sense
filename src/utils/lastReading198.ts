@@ -1,12 +1,12 @@
 // 198: a wine list or a menu that had been read (and corrected) was lost by going to aiRIM, to «Mis vinos» or to the
 // wine list for a dish: coming back showed an empty screen and the photo had to be taken and read again. The last
 // reading of each kind stays on this phone for a day, for that account, and is offered where a new photo is taken.
-export type LastReading198<T> = { at: number; data: T };
+export type LastReading198<T> = { at: number; data: T; half?: unknown };
 export type ReadingKind198 = 'wine-menu' | 'food-menu' | 'dish' | 'home-dinner';
 const HOURS = 24, KEY = (kind: ReadingKind198, owner: string | null) => `matchrim.last_reading198.${kind}.${owner ?? 'anon'}`;
 /** `at` is when it was read: opening it or correcting it later does not make it newer. */
-export const keepReading198 = (kind: ReadingKind198, owner: string | null, data: unknown, at = Date.now()) => {
-  try { globalThis.localStorage?.setItem(KEY(kind, owner), JSON.stringify({ at, data })); } catch { /* No room: the reading stays on screen as always. */ } };
+export const keepReading198 = (kind: ReadingKind198, owner: string | null, data: unknown, at = Date.now(), half?: unknown) => {
+  try { globalThis.localStorage?.setItem(KEY(kind, owner), JSON.stringify({ at, data, half })); } catch { /* No room: the reading stays on screen as always. */ } };
 export const readReading198 = <T,>(kind: ReadingKind198, owner: string | null, valid: (data: unknown) => boolean, now = Date.now()): LastReading198<T> | null => {
   try { const kept = JSON.parse(globalThis.localStorage?.getItem(KEY(kind, owner)) || 'null') as LastReading198<T> | null;
     return kept && typeof kept.at === 'number' && now - kept.at < HOURS * 3_600_000 && valid(kept.data) ? kept : null; } catch { return null; } };

@@ -2,9 +2,9 @@
 // the page to give the camera room, lost them. They are too big for the store of the drafts (privateDraft198), so they go
 // to the phone's file store, for that account and for a few hours. They are erased when the account changes.
 const NAME = 'matchrim.kept198', STORE = 'kept';
-/** `menu-photos`: still to be read. `menu-unread`: the ones that could not be, of a list whose other photos were. */
-export type KeptKind198 = 'shelf' | 'menu-photos' | 'menu-unread';
-const HOURS: Record<KeptKind198, number> = { shelf: 24, 'menu-photos': 2, 'menu-unread': 24 };
+/** `menu-photos`: still to be read. `menu-unread`: the ones that could not be, of a list whose other photos were. `menu-half` (203): photos read in part, with what was read. */
+export type KeptKind198 = 'shelf' | 'menu-photos' | 'menu-unread' | 'menu-half';
+const HOURS: Record<KeptKind198, number> = { shelf: 24, 'menu-photos': 2, 'menu-unread': 24, 'menu-half': 24 };
 export const arePhotos198 = (data: unknown): boolean => Array.isArray(data) && data.length > 0 && data.every(file => file instanceof Blob);
 const KEY = (kind: KeptKind198, owner: string | null) => `${kind}.${owner ?? 'anon'}`;
 const run = <T,>(mode: IDBTransactionMode, work: (store: IDBObjectStore) => IDBRequest<T>) => new Promise<T>((resolve, reject) => {

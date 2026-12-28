@@ -1,9 +1,11 @@
-import { useEffect, useLayoutEffect, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useState } from 'react';
 import { ChevronDown, ChevronRight, ExternalLink, Utensils, type LucideIcon } from 'lucide-react';
 import type { ScanMode, scanOptions } from '@/components/wine-import/ScanHub';
 import { trackAppEvent } from '@/lib/analytics';
 import { getScanHistory, SCAN_HISTORY_UPDATED_EVENT } from '@/utils/scanHistory';
 import { card150, title150 } from '@/components/Relief150';
+import { LastReadingCard198 } from '@/components/LastReading198';
+import { KEPT_MENU_ROUTE203, keptMenu203, keptMenuWords203 } from '@/utils/halfMenu203';
 
 interface Props {
   ownerId: string | null;
@@ -61,6 +63,8 @@ export const NativeScanHub99 = ({ ownerId, options, onSelectMode, onOpenRestaura
 
   const bottles = options.find(option => option.id === 'label');
   const more = options.filter(option => option.id !== 'label');
+  // 203: «Escanear» in the bar comes here, not to the list: the one just read, or left half-way, had no way back in sight.
+  const menu203 = useMemo(() => keptMenu203(ownerId), [ownerId]);
 
   return <div className="min-w-0 [overflow-wrap:anywhere]" data-testid="native-scan-hub99">
     <header className="mb-[24px]">
@@ -76,6 +80,7 @@ export const NativeScanHub99 = ({ ownerId, options, onSelectMode, onOpenRestaura
       <Entry title="Comida y vino" subtitle="¿Qué vino va con mi plato? Carta de platos y de vinos"
         label="Comida y vinos del restaurante · Comida y vino" icon={Utensils} tone="bg-red-50 text-red-900" look="card"
         onClick={onOpenRestaurant} />
+      {menu203 && <LastReadingCard198 {...keptMenuWords203(menu203)} onOpen={() => onOpenRecent(KEPT_MENU_ROUTE203)} />}
     </div>
 
     <details className={`group mt-[12px] px-4 ${card150}`} data-testid="native-scan-more99">

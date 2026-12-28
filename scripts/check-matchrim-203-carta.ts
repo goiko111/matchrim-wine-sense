@@ -1,0 +1,33 @@
+// 203: a wine list left while it was being read is there on coming back, and only what was missing is read when asked.
+import assert from 'node:assert/strict'; import { readFileSync } from 'node:fs';
+import { areHalf203, halfPhoto203, halfRows203, KEPT_MENU_ROUTE203, keptMenuWords203, restoreRows203, validHalf203 } from '../src/utils/halfMenu203';
+import { placeRows202, ROW202, rowKey202, rowPage202, tagRows202, type LiveWine202 } from '../src/utils/menuLive202';
+import type { MenuScanResponse, MenuScanTile, MenuScanWine } from '../src/utils/wineMenuScan';
+let done = 0; const ok = (label: string, pass: unknown) => { assert.ok(pass, label); done += 1; console.log('  ok', label); };
+const wine = (nombre: string, precio: number) => ({ nombre, productor: 'Bodega', anada: 2020, tipo: 'tinto', precio }) as unknown as MenuScanWine;
+const tile = (id: string) => ({ id, box: { x: 0, y: 0, width: 100, height: 100 } }) as unknown as MenuScanTile, answer = (...vinos: MenuScanWine[]) => ({ vinos }) as unknown as MenuScanResponse;
+const file = new File(['x'], 'carta.jpg'), [full, top, bottom] = ['full', 'top', 'bottom'].map(tile), read = answer(wine('A', 1));
+const half = halfPhoto203(file, [], [{ tile: full, response: null }, { tile: top, response: read }, { tile: bottom, response: null }]);
+ok('only the parts that did not answer are asked for', half?.failed.map(item => item.id).join() === 'full,bottom' && half.successful.length === 1 && half.successful[0].tile === top);
+ok('a photo of which nothing was read is read whole', halfPhoto203(file, [], [{ tile: full, response: null }]) === null && halfPhoto203(file, [], []) === null);
+ok('the last answer, not joined to the list yet, is asked for again', halfPhoto203(file, [], [{ tile: top, response: read }, { tile: full, response: read }])?.failed[0] === full);
+ok('what an earlier attempt had read is kept', halfPhoto203(file, [{ tile: top, response: read }], [{ tile: bottom, response: null }])?.successful[0].tile === top);
+ok('what is kept is checked before it is used', areHalf203([half]) && !areHalf203([]) && !areHalf203([{ file, successful: [], failed: [] }]) && !areHalf203([{ successful: [], failed: [full] }]) && !areHalf203(null));
+// Two photos: the first one read, the second half-way, with a name corrected on it.
+const first = tagRows202([wine('Uno', 10), wine('Dos', 20)], 0), second = tagRows202([wine('Tres', 30), wine('Cuatro', 40)], 1);
+const fixed: LiveWine202 = { ...second[0], nombre: 'Tres Reserva' }, shown = [...first, fixed, second[1]];
+const kept = halfRows203(shown, [1], row => row === fixed ? { nombre: 'Tres Reserva' } : undefined, 5), saved = JSON.parse(JSON.stringify({ lines: shown, kept })) as { lines: MenuScanWine[]; kept: unknown };
+ok('it survives being written down', validHalf203(saved.kept, 4) && !validHalf203(saved.kept, 3) && !validHalf203(undefined, 4) && !validHalf203({ left: 1, rows: ['x'], touched: [] }, 1));
+assert.ok(validHalf203(saved.kept, 4)); const back = restoreRows203(saved.lines, saved.kept);
+ok('only the rows of the unfinished photo go back to it', back.wines.map(rowPage202).join() === '-1,-1,0,0' && new Set(back.wines.map(rowKey202)).size === 4 && back.touched.size === 1);
+const whole = tagRows202([wine('Tres', 30), wine('Cuatro', 40), wine('Cinco', 50)], 0).map(row => ({ ...row, pagina141: 0 }));
+const joined = placeRows202(back.wines, whole, { page: 0, append: true, touched: back.touched, merge: { preserveNumericReferences: true, preserveServingFormats: true, preserveReadingAlternatives: true } });
+ok('reading what was missing adds it, repeats nothing and keeps the correction', joined.map(row => row.nombre).join() === 'Uno,Dos,Tres Reserva,Cuatro,Cinco' && joined[2][ROW202]?.key === back.wines[2][ROW202]?.key);
+const scanner = readFileSync(new URL('../src/components/wine-import/WineMenuScanner.tsx', import.meta.url), 'utf8');
+ok('coming back reads nothing: only the button does', /onClick=\{\(\) => void finishHalf203\(\)\}>Leer lo que falta/.test(scanner) && (scanner.match(/finishHalf203\(\)/g) ?? []).length === 1);
+ok('the photo goes under the answer', scanner.indexOf('data-testid="native-menu-photos141"') > scanner.indexOf('data-testid="native-menu-decision"'));
+ok('a photo that came out badly offers another one, above the photo, only on the iPhone', /\{isNative && scanFeedback && scannedWines\.length === 0/.test(scanner) && scanner.indexOf('menu-photo-again203') < scanner.indexOf('{/* Scanner Section */}') && /\{!isNative && scanFeedback && scannedWines\.length === 0/.test(scanner));
+const hub = readFileSync(new URL('../src/components/NativeScanHub99.tsx', import.meta.url), 'utf8');
+ok('«Escanear» shows the way back to the list just read, and it opens at once', /menu203 && <LastReadingCard198 \{\.\.\.keptMenuWords203\(menu203\)\} onOpen=\{\(\) => onOpenRecent\(KEPT_MENU_ROUTE203\)\}/.test(hub) && KEPT_MENU_ROUTE203.endsWith('?seguir=1') && scanner.includes("asked.has('seguir')"));
+ok('it says whether the list was left half-way', /medias/.test(keptMenuWords203({ at: Date.now(), data: [{}], half: { left: 1, rows: [0], touched: [] } }).title) && !/medias/.test(keptMenuWords203({ at: Date.now(), data: [{}] }).title));
+console.log(`carta 203: ${done} comprobaciones`);
