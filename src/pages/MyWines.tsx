@@ -575,10 +575,10 @@ const MyWinesForOwner = () => {
 	    // 202 (iOS): the list, the one kept on the phone too, waited for that save. Now it comes at once, and is read again once that save
 	    // ends, badly too: it may have been saved and only the answer lost.
 	    if (isNative) { const turn = settleTurn202.current += 1; settling202.current = isSettling202(user.id); void loadWines();
-	      if (settling202.current) void settlePendingSave160(user.id, savePending160).then(done => { if (turn !== settleTurn202.current) return;
+	      if (settling202.current) void settlePendingSave160(user.id, savePending160, user.email).then(done => { if (turn !== settleTurn202.current) return;
 	        settling202.current = false; if (done) toast.success(savedLine201(done), { id: 'settled202' }); const waits = pendingLine196(user.id); if (waits) toast.error(waits, { id: 'waits202' });
 	        void loadWines(); });
-	    } else void settlePendingSave160(user.id, savePending160).then(done => { if (done) toast.success(savedLine201(done)); const waits = pendingLine196(user.id); if (waits) toast.error(waits); loadWines(); });
+	    } else void settlePendingSave160(user.id, savePending160, user.email).then(done => { if (done) toast.success(savedLine201(done)); const waits = pendingLine196(user.id); if (waits) toast.error(waits); loadWines(); });
 	    return () => {
         wineLoadController.current?.abort();
         countLoadController.current?.abort();
