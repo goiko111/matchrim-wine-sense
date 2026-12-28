@@ -502,8 +502,11 @@ html.matchrim-native-platform {
 }
 
 /* 204: the strip behind the clock was bluish white over the warm page. The sheets and the header of aiRIM are white and keep it white. */
-html.matchrim-native-platform:not(.matchrim-white-top204) body:not([data-scroll-locked]) .matchrim-safe-area-top-guard {
+html.matchrim-native-platform body:not([data-scroll-locked]) .matchrim-safe-area-top-guard {
   background: #f3efe9;
+}
+html.matchrim-white-top204 body:not([data-scroll-locked]) .matchrim-safe-area-top-guard {
+  background: #fff;
 }
 
 [data-sonner-toaster].matchrim-notices [data-sonner-toast] {

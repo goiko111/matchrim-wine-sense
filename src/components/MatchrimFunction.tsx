@@ -55,7 +55,7 @@ const MatchrimFunction: React.FC<MatchrimFunctionProps> = ({ functionType, onBac
   const [advice, setAdvice] = useState<RestaurantAdvice | null>(null);
   const [requestNotice, setRequestNotice] = useState('');
   const noticeRef204 = useRef<HTMLParagraphElement>(null);
-  useEffect(() => { const box = requestNotice ? noticeRef204.current : null; if (box && box.getBoundingClientRect().bottom > window.innerHeight - 110) box.scrollIntoView({ block: 'center' }); }, [requestNotice]);
+  useEffect(() => { const box = requestNotice ? noticeRef204.current : null; if (!box) return; const at = box.getBoundingClientRect(); if (at.top < 80 || at.bottom > window.innerHeight - 110) box.scrollIntoView({ block: 'center' }); }, [requestNotice]);
   const requestController = useRef<AbortController | null>(null);
   const requestGeneration = useRef(0);
   const previousOwner = useRef(user?.id);
