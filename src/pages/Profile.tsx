@@ -991,6 +991,7 @@ const Profile = () => {
               learnedSamples={learnedProfile?.samples ?? 0}
               styles={styleDetails}
               topStyle205={pickStyles205(activeClassifierProfile, said205).clear}
+              stylesReady205={settled205 || styleDetails.length > 0}
               grapes={grapesForStyle168(winerimGrapeRecommendations.length > 0 ? winerimGrapeRecommendations.map(grape => grape.name) : recommendedGrapes,
                 profileWinerimWines, (styleDetails.length ? styleDetails.map(style => style.name) : wineStyles)[0] ?? null)}
               regions={[...new Set([...winerimRegionRecommendations.map(region => region.region), ...recommendedRegions.map(region => region.split('(')[0].trim())])].slice(0, 10)}

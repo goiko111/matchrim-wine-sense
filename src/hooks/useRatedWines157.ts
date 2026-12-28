@@ -33,11 +33,12 @@ export const useRatedWines157 = (enabled = true) => {
   const { user } = useAuth();
   const owner = user?.id ?? null;
   const [rows, setRows] = useState<RatedWine157[]>(() => owner && enabled && known205(owner) || UNREAD205);
-  const [turn168, setTurn168] = useState(0), of205 = useRef(owner);
+  const [turn168, setTurn168] = useState(0), of205 = useRef(owner), here205 = useRef<string | null>(null), shown205 = useRef(-1);
   useEffect(() => { const again = () => { cache = null; setTurn168(value => value + 1); };
     const reread = () => setTurn168(value => value + 1); if (native205) window.addEventListener(REREAD205, reread); // one request for all the screens (readCache174), or none if it is already known
-    window.addEventListener(RATED_EVENT168, again); return () => { window.removeEventListener(RATED_EVENT168, again); window.removeEventListener(REREAD205, reread); }; }, []);
+    window.addEventListener(RATED_EVENT168, again); return () => { window.removeEventListener(RATED_EVENT168, again); window.removeEventListener(REREAD205, reread); here205.current = null; }; }, []);
   useEffect(() => {
+    here205.current = enabled ? owner : null;
     if (!owner || !enabled) { setRows(UNREAD205); return; }
     if (of205.current !== owner) { of205.current = owner; setRows(known205(owner) ?? UNREAD205); } // never the ones of another account while these arrive
     if (cache?.owner === owner && Date.now() - cache.at < 60_000) { setRows(cache.rows); return; }
@@ -48,7 +49,9 @@ export const useRatedWines157 = (enabled = true) => {
     void (async () => { try {
       const { data, error } = await supabase.from('user_wines').select((native205 ? 'id,region,grape_varieties,rating,name,producer,place_details,vintage,created_at,consumption_date' // 202: which of two entries holds
         : 'id,region,grape_varieties,rating,name,producer,place_details') as 'id,region,grape_varieties,rating,name,producer,place_details').eq('user_id', owner).not('rating', 'is', null).order('created_at', { ascending: false }).limit(1000); // 199: the latest thousand, in a big cellar
-      if (error) kept205(); if (error || !live) return;
+      if (error) kept205();
+      // 205: asked for again meanwhile (REREAD205), and this one is good: nothing has been written since. With a slow network the old score stayed for as long as the second one took.
+      if (error || !live && !(native205 && here205.current === owner && asked205 === writes205 && turn168 > shown205.current)) return; shown205.current = turn168;
       const rated = (data ?? []).filter(row => row.rating) as RatedWine157[];
       const old = native205 && (asked205 !== writes205 || open205 > 0); // 205: asked for before a change, or with one on its way: shown until it is read again, and not kept
       cache = { owner, at: old ? 0 : Date.now(), rows: rated }; setRows(rated); if (native205 && !old) keepRated205(owner, rated);

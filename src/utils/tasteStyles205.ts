@@ -20,16 +20,16 @@ const other = ({ P, A, D, Af }: Taste): PublicWineStyle => D >= 4 ? P <= 2 ? 'Du
   : Af >= 3 ? P <= 2 ? 'Rosado Ligero' : 'Rosado Gastronómico' : 'Oxidativo/Maduro';
 export const KIND205: Record<PublicWineStyle, WineKind195 | null> = { 'Tinto Versátil': 'tinto', 'Tinto de Estructura': 'tinto', 'Tinto Goloso': 'tinto', 'Tinto Ligero': 'tinto', 'Vino de Terruño': 'tinto', 'Blanco Goloso': 'blanco', 'Blanco Vital': 'blanco',
   'Blanco de Carácter': 'blanco', 'Brut Elegante': 'espumoso', 'Burbuja Fresca': 'espumoso', 'Rosado Ligero': 'rosado', 'Rosado Gastronómico': 'rosado', 'Dulce Ligero': 'dulce', 'Dulce Intenso': 'dulce', 'Oxidativo/Maduro': 'generoso', Experimental: null };
-/** The one of each kind that is not a red nor a white, for who has said that it is their kind. */
+/** The one of each kind that is not a red nor a white, for who has said that it is their kind. A port and a fino are the same kind for Winerim: the sweetness tells them apart. */
 const OF: Partial<Record<WineKind195, (taste: Taste) => PublicWineStyle>> = { espumoso: ({ D }) => D >= 3 ? 'Burbuja Fresca' : 'Brut Elegante', rosado: ({ P }) => P <= 2 ? 'Rosado Ligero' : 'Rosado Gastronómico',
-  dulce: ({ P }) => P <= 2 ? 'Dulce Ligero' : 'Dulce Intenso', generoso: () => 'Oxidativo/Maduro' };
+  dulce: ({ P }) => P <= 2 ? 'Dulce Ligero' : 'Dulce Intenso', generoso: ({ P, D, Af }) => D >= 4 || (D >= 3 && Af >= 4) ? P <= 2 ? 'Dulce Ligero' : 'Dulce Intenso' : 'Oxidativo/Maduro' };
 /** What their ratings say in Perfil: the kinds they have rejected (195) and the one they have loved the most, which goes first. */
 export type Said205 = { without?: readonly WineKind195[]; loved?: WineKind195 | null };
 /** A red, a white and one more, the closest to the taste first. `clear`: whether the first one really is ahead of the second. */
 export const pickStyles205 = (profile: MatchrimProfileLike | null | undefined, { without = [], loved = null }: Said205 = {}): { styles: PublicWineStyle[]; clear: boolean } => { if (!profile) return { styles: [], clear: false };
   const taste: Taste = { P: whole(profile.potente), A: whole(profile.acidez), D: whole(profile.dulce), T: whole(profile.tanico), Af: whole(profile.afrutado) };
   const three = [REDS.filter(fits(taste)).sort((one, two) => off(taste, one) - off(taste, two) || wide(one) - wide(two))[0], white(taste), (loved && OF[loved] || other)(taste)];
-  const order = three.map((style, at) => ({ style, at, far: KIND205[style] === loved ? -1 : off(taste, style) })).sort((one, two) => one.far - two.far || one.at - two.at).filter(({ style }) => { const kind = KIND205[style]; return !kind || !without.includes(kind); });
+  const order = three.map((style, at) => ({ style, at, far: KIND205[style] === loved || at === 2 && loved && OF[loved] ? -1 : off(taste, style) })).sort((one, two) => one.far - two.far || one.at - two.at).filter(({ style }) => { const kind = KIND205[style]; return !kind || !without.includes(kind); });
   return { styles: order.map(({ style }) => style), clear: order.length > 0 && (order.length === 1 || order[0].far < order[1].far) }; };
 export const tasteStyles205 = (profile: MatchrimProfileLike | null | undefined, said?: Said205): PublicWineStyle[] => pickStyles205(profile, said).styles;
 

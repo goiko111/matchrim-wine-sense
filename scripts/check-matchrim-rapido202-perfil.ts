@@ -180,9 +180,10 @@ await test('perfil, web: cada petición, cada espera y cada pantalla, igual que 
 await test('perfil, iPhone: acaba en la misma pantalla que la 201, con los mismos vinos y en el mismo orden', async () => {
   for (const [name, net] of NETS) { const [was, is] = [await run(OLD, true, net), await run(NEW, true, net)];
     // 205: los estilos ya no son los de la 201 (un tinto, un blanco y otro, los mismos que el resultado del test), ni la uva que va primero, que sale de ellos.
-    const rest205 = (tree: any) => JSON.stringify(shape(tree), (key, value) => key === 'styles' || key === 'mainStyle' || key === 'topStyle205' ? undefined : key === 'grapes' && Array.isArray(value) ? [...value].sort() : value);
+    const rest205 = (tree: any) => JSON.stringify(shape(tree), (key, value) => key === 'styles' || key === 'mainStyle' || key === 'topStyle205' || key === 'stylesReady205' ? undefined : key === 'grapes' && Array.isArray(value) ? [...value].sort() : value);
     assert.deepEqual(is.last.list, was.last.list, name); assert.equal(rest205(is.last.tree), rest205(was.last.tree), name);
-    const said = is.last.body?.props; if (said) { assert.equal(said.styles.length, 3, name); assert.equal(said.mainStyle, said.styles.map((style: any) => style.name).join(', '), name); assert.ok(said.styles.every((style: any) => style.name !== 'Experimental' && styleFacts.STYLE_WORDS204[style.name as 'Tinto Ligero'] === style.description), name); } }
+    const said = is.last.body?.props; if (said) { assert.equal(said.styles.length, 3, name); assert.equal(said.stylesReady205, true, name); // y su línea acaba a la vista
+      assert.equal(said.mainStyle, said.styles.map((style: any) => style.name).join(', '), name); assert.ok(said.styles.every((style: any) => style.name !== 'Experimental' && styleFacts.STYLE_WORDS204[style.name as 'Tinto Ligero'] === style.description), name); } }
 });
 await test('perfil, iPhone: lo que enseña se lee a la vez que el test, y los vinos se piden en cuanto ha contestado', async () => {
   const [was, is] = [await run(OLD, true, { rows: TASTED }), await run(NEW, true, { rows: TASTED })];

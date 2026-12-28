@@ -22,19 +22,21 @@ export const savedKind195 = (wine: RatedWine157): WineKind195 | null => { const 
   const words = kindOf195(guessWineType154(wine.name)), grapes = kindOf195(guessWineType154('', [...(wine.grape_varieties ?? []), wine.name ?? '']));
   // «Reserva» or «crianza» say red, and a Rioja white can carry them: the grapes decide between red and white.
   return words && words !== 'tinto' ? words : grapes ?? words; };
-/** `loved`: also the ones they said «Me gustó» of (202): a kind they like is never one they reject. */
-export type KindRatings195 = { kind: WineKind195; total: number; loved: number; disliked: number };
+/** `loved`: also the ones they said «Me gustó» of (202): a kind they like is never one they reject. `adored`: only «Me encantó» (205). */
+export type KindRatings195 = { kind: WineKind195; total: number; loved: number; adored: number; disliked: number };
 /** `points` (205): what is added to the numbers of whoever scores low (lowScale205), so that a kind is not taken as rejected for a 45 that is learnt as liked. */
 export const kindRatings195 = (rated: readonly RatedWine157[], points = 0): KindRatings195[] => { const all = new Map<WineKind195, KindRatings195>();
   for (const wine of rated) { if (wine.rating !== 'love' && wine.rating !== 'ok' && wine.rating !== 'not_for_me') continue; const kind = savedKind195(wine); if (!kind) continue;
-    const item = all.get(kind) ?? { kind, total: 0, loved: 0, disliked: 0 }; item.total += 1; const own = opinion202(wine), state = points > 0 && own.score ? stateOfScore202(Math.min(100, own.score.value + points)) : own.state; if (state === 'love' || state === 'liked') item.loved += 1; if (state === 'not_for_me') item.disliked += 1; all.set(kind, item); }
+    const item = all.get(kind) ?? { kind, total: 0, loved: 0, adored: 0, disliked: 0 }; item.total += 1; const own = opinion202(wine), state = points > 0 && own.score ? stateOfScore202(Math.min(100, own.score.value + points)) : own.state; if (state === 'love' || state === 'liked') item.loved += 1; if (state === 'love') item.adored += 1; if (state === 'not_for_me') item.disliked += 1; all.set(kind, item); }
   return [...all.values()]; };
 /** Rejected at least twice, never loved, and most of the times it was tried. */
 const rejected = (item: KindRatings195) => item.disliked >= 2 && item.loved === 0 && item.disliked / item.total >= 0.6;
 /** 205: the kinds they have rejected, for the styles of Perfil. */
 export const rejectedKinds205 = (rated: readonly RatedWine157[], points = 0): WineKind195[] => kindRatings195(rated, points).filter(rejected).map(item => item.kind);
-/** 205: the kind they have loved the most, when it is clear: three at least, and more than any other. */
-export const lovedKind205 = (rated: readonly RatedWine157[], points = 0): WineKind195 | null => { const [first, second] = kindRatings195(rated, points).sort((one, two) => two.loved - one.loved); return first && first.loved >= 3 && first.loved > (second?.loved ?? 0) ? first.kind : null; };
+/** 205: the kind they have loved the most, not the one they drink the most: three at least and most of the ones tried, and the best part of them, where
+ *  «Me encantó» counts twice as «Me gustó». The `+ 2` is so that three whites, all of them loved, do not go before twenty-five loved reds out of thirty. */
+export const lovedKind205 = (rated: readonly RatedWine157[], points = 0): WineKind195 | null => { const part = (item: KindRatings195) => (item.loved + item.adored + 1.6) / (item.total + 2);
+  const [first, second] = kindRatings195(rated, points).filter(item => item.loved >= 3 && item.loved / item.total >= 0.6).sort((one, two) => part(two) - part(one)); return first && (!second || part(first) > part(second)) ? first.kind : null; };
 /** The wines Home proposes without the kinds the person has rejected, while three remain, and which kinds were left out. */
 export const withoutRejected195 = <T extends { type?: string | null }>(wines: T[], rated: readonly RatedWine157[]): { wines: T[]; note: string | null } => {
   const out = kindRatings195(rated).filter(rejected); if (!out.length) return { wines, note: null };

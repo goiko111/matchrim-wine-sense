@@ -82,7 +82,8 @@ const ownHabit202 = (point: readonly number[], noted: readonly MatchrimFitEviden
 // they love. Before learning, their numbers go up to our scale; what is saved and what is shown is theirs, untouched.
 // Low numbers may also say that they have not found their wine. It has to be both things: that their three best are under what a wine they
 // love is for us, and that in the middle they give clearly less than was to be expected of those wines: by their test or, if they also use the
-// buttons, by the profile that the buttons alone give, which are on our scale already. Ten «Me encantó» and a number only for the
+// buttons, by the profile that the buttons alone give, which are on our scale already (not «No me gustó»: it says what to go away from, not
+// where to). Ten «Me encantó» and a number only for the
 // disappointments is somebody who uses the whole scale. And if not even their best ones pass of «No me gustó», there is no scale to tell, only
 // wines they do not like. It begins at nothing and grows, so no single wine makes the profile jump. Simulated, who scores as we do keeps what
 // they learned, unless their test was very wrong AND they only try what it recommends: with forty of those, an error of 1.0 instead of 0.9.
@@ -102,7 +103,7 @@ export const lowScale205 = (base: readonly number[], evidence: readonly Matchrim
   if (noted.length < LOW_FROM) return 0;
   const best = noted.map(({ score }) => score).sort((one, two) => two - one).slice(0, LOW_BEST), good = best.reduce((sum, score) => sum + score, 0) / best.length, room = Math.min(LOW_LOVED - good, 2 * (LOW_LOVED - best[0]));
   if (room <= 0) return 0;
-  const stated = evidence.filter(({ score }) => score === undefined), from = stated.length ? fitMatchrimProfileToRatings(base, stated) : base;
+  const stated = evidence.filter(({ score, rating }) => score === undefined && rating !== 'not_for_me'), from = stated.length ? fitMatchrimProfileToRatings(base, stated) : base;
   const under = middle205(noted.map(({ score, values }) => Math.max(0, FIT_SCALE[0] - FIT_SCALE[1] * Math.sqrt(from.reduce((sum, value, index) => sum + (value - values[index]) ** 2, 0) / from.length)) - score));
   const sure = Math.min(1, (noted.length - LOW_FROM + 1) / (LOW_WHOLE - LOW_FROM + 1)) * clamp((good - LOW_POOR) / 10, 0, 1);
   return Math.round(Math.max(0, Math.min(LOW_MOST, room, (under - (stated.length ? LOW_APART_STATED : LOW_APART)) * LOW_FASTER)) * sure);

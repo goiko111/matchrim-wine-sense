@@ -30,7 +30,7 @@ export const STYLE_WORDS204: Record<PublicWineStyle, string> = {
   'Tinto Goloso': 'Tinto muy afrutado y fácil de beber, sin ser pesado.',
   'Tinto Ligero': 'Tinto de poco cuerpo, fácil de beber.',
   'Blanco Goloso': 'Blanco con mucha fruta y un punto dulce.',
-  'Blanco Vital': 'Blanco seco y muy fresco, de los que hacen salivar.',
+  'Blanco Vital': 'Blanco seco y fresco, de los que hacen salivar.',
   'Blanco de Carácter': 'Blanco seco y con personalidad, en el que la fruta no manda.',
   'Brut Elegante': 'Espumoso seco y muy fresco, como un champán o un buen cava.',
   'Burbuja Fresca': 'Espumoso afrutado y fresco, con un punto dulce.',

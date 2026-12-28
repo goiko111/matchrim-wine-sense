@@ -21,6 +21,8 @@ interface Props {
   styles: Array<{ id: string | number; name: string; description?: string | null }>;
   /** 205: whether the first of them is really ahead of the second; with a tie no one is «El que más». */
   topStyle205?: boolean;
+  /** 205: whether those styles are the last word (Profile waits a little for what has been rated). Until then their line keeps its place, unseen. */
+  stylesReady205?: boolean;
   grapes: string[];
   regions: string[];
   wines: ReactNode;
@@ -44,7 +46,7 @@ const heading = 'text-[20px] font-bold leading-7 tracking-tight text-stone-950';
 
 // 138: the iOS profile was seven screens of pastel cards, emoji and «RANGO WINERIM · Pot. Ac. Dul.» scales. It now
 // follows Home: what you like in one sentence, five plain traits, and short lists for styles, grapes and regions.
-export const NativeProfileBody138 = ({ sentence, mainStyle, rows, baseValues, learnedSamples, styles, topStyle205 = true, grapes, regions,
+export const NativeProfileBody138 = ({ sentence, mainStyle, rows, baseValues, learnedSamples, styles, topStyle205 = true, stylesReady205 = true, grapes, regions,
   wines, learning, older, passport, profileName, evolutionNote, lastMove, ratedZones, onStyle, onAllStyles, onRetake }: Props) => {
   const { user: user190 } = useAuth(); const level190 = useWineLevel188(user190?.id); // 190: the ends of the scales follow the level
   return (
@@ -55,7 +57,7 @@ export const NativeProfileBody138 = ({ sentence, mainStyle, rows, baseValues, le
     <section className="rounded-2xl bg-red-950 px-5 py-6 text-white shadow-[0_10px_22px_-12px_rgba(69,10,10,.7)]" aria-label="Tu paladar" data-hero153>
       <p className="text-xs font-semibold uppercase tracking-wide text-red-200">Tu paladar</p>
       <div className="matchrim-syllables mt-2 text-xl font-semibold leading-7 text-white">{sentence}</div>
-      {mainStyle && <p className="matchrim-syllables mt-3 text-sm leading-6 text-white/80">Estilos que más te van: <span className="font-semibold text-white">{mainStyle}</span></p>}
+      {mainStyle && <p className={`matchrim-syllables mt-3 text-sm leading-6 text-white/80${stylesReady205 ? '' : ' invisible'}`}>Estilos que más te van: <span className="font-semibold text-white">{mainStyle}</span></p>}
       {evolutionNote && <p className="mt-3 text-sm leading-6 text-white/80" data-testid="profile-evolution164">{evolutionNote}</p>}
     </section>
 
