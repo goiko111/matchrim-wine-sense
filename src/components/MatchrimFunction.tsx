@@ -537,7 +537,7 @@ IMPORTANTE: Habla en primera persona. "En mi opinión", "Te sugiero".`
           <Button
             onClick={handleSubmit}
             disabled={isLoading || !input1.trim() || (config.showSecondInput && !input2.trim()) || (isNative && !nativeCanSend)}
-            className="matchrim-pressable min-h-12 flex-1 bg-red-900 text-white hover:bg-red-950"
+            className={`matchrim-pressable min-h-12 flex-1 bg-red-900 text-white hover:bg-red-950${isNative ? ' [html.matchrim-accessibility-text_&]:min-w-fit [html.matchrim-accessibility-text_&]:[overflow-wrap:normal]' : ''}`}
           >
             {isLoading ? (
               <>

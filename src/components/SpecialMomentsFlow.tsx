@@ -8,6 +8,7 @@ import { Card, CardContent } from '@/components/ui/card';
 import { useAuth } from '@/contexts/AuthContext';
 import { streamAiRimResponse } from '@/lib/aiRimStream';
 import { emptySpecialMomentAnswers, isCompleteSpecialMoment, specialMomentPlainText, SPECIAL_MOMENT_LABELS, SPECIAL_MOMENT_OPTIONS, GIFT_NOT_ASKED204, giftLevel204, type SpecialMomentType, type SpecialMomentAnswers } from '@/utils/specialMomentsRequest';
+import { offline198 } from '@/utils/keptSession198';
 import WineRecommendationCard from './WineRecommendationCard';
 
 interface SpecialMomentsFlowProps {
@@ -45,6 +46,9 @@ const SpecialMomentsSession: React.FC<SpecialMomentsFlowProps & { ownerId: strin
       requestController.current = null;
     };
   }, []);
+
+  // 204: each question from its top: with large text the page kept the place of the one before and its title was cut.
+  useLayoutEffect(() => { if (isNative && step !== 'select-moment') window.scrollTo({ top: 0 }); }, [isNative, step, currentQuestion]);
 
   const invalidateRequest = () => {
     requestGeneration.current += 1;
@@ -187,7 +191,8 @@ const SpecialMomentsSession: React.FC<SpecialMomentsFlowProps & { ownerId: strin
       } else {
         setError(errorName === 'TimeoutError'
           ? 'La consulta ha tardado demasiado. Puedes reintentar o cambiar de ocasión.'
-          : 'No se pudo completar la recomendación. Puedes reintentar o cambiar de ocasión.');
+          : isNative && offline198() ? 'No hay conexión. Lo que has contestado sigue aquí: pulsa «Reintentar consulta» cuando vuelvas a tener red.'
+            : 'No se pudo completar la recomendación. Puedes reintentar o cambiar de ocasión.');
       }
     } finally {
       if (isCurrent()) {

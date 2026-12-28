@@ -490,7 +490,15 @@ html.matchrim-native-platform.matchrim-accessibility-text .matchrim-question204 
 /* 204: over an open sheet the notice covered its header, with its own X exactly where the sheet has the one that closes it.
    Radix marks the body while a sheet is open. */
 html.matchrim-native-platform body[data-scroll-locked] [data-sonner-toaster].matchrim-notices[data-y-position="top"] {
-  top: calc(var(--matchrim-safe-top) + 76px) !important;
+  top: max(calc(var(--matchrim-safe-top) + 76px), calc(6vh + 62px)) !important;
+}
+html.matchrim-native-platform body[data-scroll-locked] [role="region"][aria-label="Avisos"] > ol {
+  top: max(calc(var(--matchrim-safe-top) + 66px), calc(6vh + 52px));
+}
+
+/* 204: white letters over that red were hard to read (3.6 to 1): the same red, darker. */
+html.matchrim-native-platform {
+  --destructive: 0 74% 42%;
 }
 
 /* 204: the strip behind the clock was bluish white over the warm page. The sheets are white and keep it white. */
