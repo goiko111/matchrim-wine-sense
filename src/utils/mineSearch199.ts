@@ -11,9 +11,9 @@ const EMPTY = new Set(['de', 'del', 'la', 'el', 'los', 'las', 'y', 'vino', 'vino
 const bottles = (wine: Found199) => wine.status === 'collection' ? wine.quantity ?? 1 : 0;
 // 203: typed in a hurry in a shop, «reserba», «resreva» or «ardansa» found none of the person's own wines, and the one they did not like was there.
 const sounds = new Map<string, string>(); // each word once: with 1,200 wines they are the same few hundred words at every letter
-const sound = (word: string): string => { let said = sounds.get(word); if (said === undefined) { said = word.replace(/h/g, '').replace(/v/g, 'b').replace(/c(?=[ei])|z/g, 's').replace(/ll/g, 'y').replace(/(.)\1/g, '$1'); if (sounds.size > 5000) sounds.clear(); sounds.set(word, said); } return said; };
-/** One letter wrong, missing, repeated or changed of place, in a word written whole. Only in long ones: «luna» is not «lana». */
-const slip = (word: string, meant: string): boolean => { if (word.length < 6 || word[0] !== meant[0] || Math.abs(word.length - meant.length) > 1 || /\d/.test(word + meant)) return false; let at = 0; while (at < word.length && word[at] === meant[at]) at += 1;
+const sound = (word: string): string => { let said = sounds.get(word); if (said === undefined) { said = word.replace(/h/g, '').replace(/v/g, 'b').replace(/c(?=[ei])|z/g, 's').replace(/ll/g, 'y').replace(/([b-df-hj-np-tv-z])\1/g, '$1'); if (sounds.size > 5000) sounds.clear(); sounds.set(word, said); } return said; };
+/** One letter wrong, missing, repeated or changed of place, in a word written whole. Only in long ones: «luna» is not «lana», nor «barolo» a Barroso. */
+const slip = (word: string, meant: string): boolean => { if (word.length < 7 || word[0] !== meant[0] || Math.abs(word.length - meant.length) > 1 || /\d/.test(word + meant)) return false; let at = 0; while (at < word.length && word[at] === meant[at]) at += 1;
   const rest = word.slice(at), other = meant.slice(at); return rest.slice(1) === other.slice(1) || rest.slice(1) === other || rest === other.slice(1) || (rest[0] === other[1] && rest[1] === other[0] && rest.slice(2) === other.slice(2)); };
 const heard = (text: string, word: string): boolean => { const said = sound(word); return text.split(' ').some(meant => { const other = sound(meant); return (said.length >= 4 && other.startsWith(said)) || slip(said, other); }); };
 /** Every word typed begins a word of the wine: name, winery, year, zone, grape or kind. The ones that begin like it first.
