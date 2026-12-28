@@ -6,6 +6,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { buildAuthRedirectPath } from '@/utils/navigation';
 import { useI18n } from '@/i18n';
 import AiRimMark from '@/components/AiRimMark';
+import { testHere203 } from '@/utils/anonymousTest196';
 
 type BottomNavLink = {
   path: string;
@@ -69,6 +70,8 @@ const MobileBottomNav = () => {
   };
 
   const getLinkTarget = (link: BottomNavLink) => {
+    // 203: without an account, the profile of the test done on this iPhone is what «Perfil» opens; it asked to sign in instead.
+    if (isNative && !user && link.path === '/profile' && testHere203()) return '/matchrim';
     if (!user && link.requiresAuth) return buildAuthRedirectPath(link.path);
     return link.path;
   };

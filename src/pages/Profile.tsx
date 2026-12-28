@@ -10,6 +10,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Progress } from '@/components/ui/progress';
 import { useAuth } from '@/contexts/AuthContext';
 import { useQuizResults } from '@/hooks/useQuizResults';
+import { AnonymousTest196 } from '@/components/AnonymousTest196';
 import { Wine, User, History, Droplet, Diamond, Zap, Grape, Flame, Clock, Beaker, Mountain, Shield, Sword, Heart, Feather, Sun, Utensils, Leaf, MapPin, Loader2, RefreshCw, ArrowRight, type LucideIcon } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import AppNav from '@/components/AppNav';
@@ -1340,11 +1341,12 @@ const Profile = () => {
             </div>
           ) : isNative ? (
             // 139: the empty iOS profile still used the old card; it now matches the Home taste card.
+            <><AnonymousTest196 onDone={() => setNativeHistoryRetry(value => value + 1)} />
             <div className="rounded-xl bg-red-950 p-5 text-white" data-testid="native-profile-empty139">
               <p className="text-xl font-semibold leading-7">Aún no conocemos tus gustos</p>
               <p className="mt-2 text-base leading-6 text-red-100">Son 20 preguntas sobre sabores que ya conoces, como el café, el limón o el picante. Con eso podemos decirte si un vino te va a gustar.</p>
               <button type="button" className="mt-4 flex min-h-12 w-full items-center justify-center rounded-md bg-white px-4 py-3 font-semibold text-red-950" onClick={() => navigate('/matchrim')}>Conocer mis gustos · 2 min</button>
-            </div>
+            </div></>
           ) : (
             <Card>
               <CardHeader>

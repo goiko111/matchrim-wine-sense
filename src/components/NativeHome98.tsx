@@ -1,5 +1,6 @@
 import { localAccount198 } from '@/utils/matchrimLocalOwner';
 import { AnonymousTest196 } from '@/components/AnonymousTest196';
+import { readAnonymousTest196 } from '@/utils/anonymousTest196';
 import { toast } from 'sonner';
 import { askAiRim197 } from '@/utils/airimDraft194';
 import { cleanName192 } from '@/utils/storeName192';
@@ -142,12 +143,17 @@ export const NativeHome98 = ({ ownerId, hasProfile, loading, unavailable, exhaus
       </span>
     </button>;
   };
+  // 203: with the test done, what it was done for (the wines) comes before the list of what is left to do.
+  const steps203 = guideReady158 && !readError && <div className="mb-7"><NativeFirstSteps158 key={ownerId ?? 'anonymous'} ownerId={ownerId} hasQuiz={hasProfile}
+    hasScan={recent.length > 0 || scanned.length > 0} hasSaved={hasSaved158} hasRated={hasRated158} /></div>;
   return <div className="matchrim-app-shell matchrim-native-home-shell min-h-screen bg-[#f3efe9] text-stone-950" data-testid="native-home98">
     <main className="matchrim-native-home-main matchrim-native-safe-x mx-auto w-full max-w-xl pb-[calc(7rem+var(--matchrim-safe-bottom))] pt-[calc(1rem+var(--matchrim-safe-top))]">
       <header className="mb-5 flex min-h-11 items-center justify-between gap-3">
         <h1 className="flex items-center gap-2 whitespace-nowrap text-[24px] font-bold" style={{ WebkitTextSizeAdjust: '100%' }}><img src="/lovable-uploads/cf98d0b7-f33d-40fe-bd49-d139d0354da1.png" className="h-[32px] w-[32px] object-contain" alt="" />Matchrim</h1>
         <button type="button" aria-label={ownerId ? 'Abrir perfil' : 'Entrar en Matchrim'} className="flex h-[44px] w-[44px] shrink-0 items-center justify-center rounded-full border border-stone-200 bg-white" onClick={() => navigate(ownerId ? '/profile' : buildAuthRedirectPath('/profile'))}><UserRound className="h-5 w-5" /></button>
       </header>
+      {/* 203: it was the last block of Home, under «Haz el test de paladar»: whoever had just done it was sent to do it again. */}
+      {ownerId && !hasProfile && !loading && !readError && <AnonymousTest196 onDone={onRetry} />}
       {!hasProfile && !loading && !readError && <div className="mb-5" data-testid="native-home-hero137">
         <h2 className="text-[26px] font-bold leading-8 tracking-tight">¿Te va a gustar ese vino?</h2>
         <p className="mt-2 text-base leading-6 text-stone-600">Haz una foto a la botella o a la carta y te decimos cuánto encaja contigo antes de pedirlo.</p>
@@ -166,10 +172,9 @@ export const NativeHome98 = ({ ownerId, hasProfile, loading, unavailable, exhaus
       {/* 158: the tour of the app (opens by itself only for someone who has done nothing yet) and the first steps. */}
       {!readError && <div className="-mt-4 mb-3 flex justify-end" data-testid="native-home-guide158">
         <MatchrimQuickGuide key={ownerId ?? 'anonymous'} ownerId={ownerId} ready={guideReady158} hasProfile={hasProfile}
-          existing={Boolean(hasProfile || hasSaved158 || recent.length || scanned.length)} />
+          existing={Boolean(hasProfile || hasSaved158 || recent.length || scanned.length || (ownerId && readAnonymousTest196()))} />
       </div>}
-      {guideReady158 && !readError && <div className="mb-7"><NativeFirstSteps158 key={ownerId ?? 'anonymous'} ownerId={ownerId} hasQuiz={hasProfile}
-        hasScan={recent.length > 0 || scanned.length > 0} hasSaved={hasSaved158} hasRated={hasRated158} /></div>}
+      {!hasProfile && steps203}
 
       {/* 142: the wine just scanned is the first thing on Home. 143: with «¿Te gustó?» right there, as the owner saw in Vivino. */}
       {scanned.length > 0 && <div className={`mb-7 overflow-hidden ${card150}`} data-testid="native-home-last-scan142">
@@ -214,7 +219,6 @@ export const NativeHome98 = ({ ownerId, hasProfile, loading, unavailable, exhaus
           {recommendations.slice(0, 3).map(wine => renderWine(wine))}
           {leftOut195 && <p className="text-sm leading-6 text-stone-600" data-testid="home-left-out195">{leftOut195} Si cambias de opinión, valóralos otra vez en Mis vinos.</p>}
         </div> : !hasProfile ? <div className="rounded-xl bg-red-950 p-5 text-white" data-testid="native-home-taste137">
-          {ownerId && <AnonymousTest196 onDone={onRetry} />}
           <p className="text-base leading-6">Para decirte si un vino te va a gustar necesitamos conocer tu paladar. No hace falta saber de vino: son 20 preguntas sobre sabores que ya conoces, como el café, el limón o el picante.</p>
           <button type="button" className="mt-4 flex min-h-12 w-full items-center justify-center gap-2 rounded-md bg-white px-4 py-3 font-semibold text-red-950" aria-label="Conocer mis gustos" onClick={() => navigate('/matchrim')}>
             Conocer mis gustos · 2 min<ArrowRight className="h-5 w-5" aria-hidden="true" />
@@ -228,6 +232,7 @@ export const NativeHome98 = ({ ownerId, hasProfile, loading, unavailable, exhaus
         </div>}
       </section>
 
+      {hasProfile && steps203 && <div className="mt-7">{steps203}</div>}
       {level189 === 'starting' && hasProfile && !loading && !readError && <FirstWines191 key={ownerId ?? 'guest'} ownerId={ownerId} profile={profile} onSearch={query => { setSearchQuery(query); setSearchOpen(true); }} />}
 
       {scanned.length > 1 && <section className="mt-7" aria-labelledby="home-scanned139-title" data-testid="native-home-scanned139">
