@@ -1,3 +1,4 @@
+import { Capacitor } from '@capacitor/core';
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 
 export type Locale = 'ES' | 'EN' | 'FR';
@@ -176,6 +177,8 @@ const STORAGE_KEY = 'matchrim.locale';
 
 const detectInitialLocale = (): Locale => {
   if (typeof window === 'undefined') return 'ES';
+  // 204: on the iPhone only the sign-in had other languages; the rest is in Spanish, and «English» left a screen half and half.
+  if (Capacitor.isNativePlatform()) return 'ES';
   const stored = window.localStorage.getItem(STORAGE_KEY) as Locale | null;
   if (stored && (stored === 'ES' || stored === 'EN' || stored === 'FR')) return stored;
   return 'ES';

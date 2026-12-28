@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button';
 const sections = [
   {
     title: 'Uso de la app',
-    body: 'Winerim te ayuda a crear un perfil sensorial Matchrim, filtrar cartas Winerim, analizar cartas escaneadas y guardar vinos. Las recomendaciones son orientativas y no sustituyen el criterio personal, médico o profesional.',
+    body: 'Matchrim te ayuda a crear tu perfil de gustos, filtrar cartas Winerim, analizar cartas escaneadas y guardar vinos. Las recomendaciones son orientativas y no sustituyen el criterio personal, médico o profesional.',
   },
   {
     title: 'Edad legal',
@@ -26,7 +26,7 @@ const sections = [
   },
   {
     title: 'Disponibilidad',
-    body: 'Winerim puede depender de servicios externos como Supabase, APIs de Winerim y servicios de análisis. El servicio puede interrumpirse por mantenimiento, incidencias técnicas o cambios de proveedores.',
+    body: 'Matchrim puede depender de servicios externos como Supabase, APIs de Winerim y servicios de análisis. El servicio puede interrumpirse por mantenimiento, incidencias técnicas o cambios de proveedores.',
   },
   {
     title: 'Cambios',
@@ -57,7 +57,7 @@ const Terms = ({ embedded = false, onOpenPrivacy }: { embedded?: boolean; onOpen
         </p>
         <h1 className="mt-3 text-3xl font-bold [html.matchrim-accessibility-text_&]:text-[1.15rem] [html.matchrim-accessibility-text_&]:leading-tight">Términos de uso</h1>
         <p className="mt-4 max-w-3xl text-sm leading-6 text-white/80">
-          Estos términos resumen las condiciones de uso de la app Winerim y de sus funciones
+          Estos términos resumen las condiciones de uso de Matchrim, la app de Winerim, y de sus funciones
           para perfil sensorial, cartas de vino, escaneo y colección personal.
         </p>
       </section>

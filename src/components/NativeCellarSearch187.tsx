@@ -16,17 +16,20 @@ interface Props {
   onChanged: () => void;
   /** 199: one of the person's own, found by its name. */
   onOpenMine199?: (wine: Found199) => void;
+  /** 204: something is written: the list under it waits. */
+  onSearching204?: (searching: boolean) => void;
 }
 
 // 187 (the 186 on the owner's iPhone): «Buscar en el catálogo» in Mis vinos answered «No se encontraron vinos» for a
 // wine that the search of Inicio found three times. They were two searches over two catalogues. Mis vinos now uses the
 // search of Inicio (Winerim's store) and opens the same sheet, where the wine is saved or rated.
-export const NativeCellarSearch187 = ({ ownerId, profile, onChanged, onOpenMine199 }: Props) => {
+export const NativeCellarSearch187 = ({ ownerId, profile, onChanged, onOpenMine199, onSearching204 }: Props) => {
   const [query, setQuery] = useState(''), rated202 = useRatedWines157();
   const [wine, setWine] = useState<PublicGlobalRow103 | null>(null);
   const navigate = useNavigate(); const location = useLocation();
   const open = useRef(false); open.current = Boolean(wine);
   const changed = useRef(onChanged); changed.current = onChanged;
+  const searching = query.trim().length >= 2; useEffect(() => { onSearching204?.(searching); return () => onSearching204?.(false); }, [searching, onSearching204]);
   // «Ver mis vinos» inside the sheet navigates to a section of this same page: the sheet closes and the list is read.
   useEffect(() => { if (open.current) { setWine(null); changed.current(); } }, [location.key]);
   return <div data-testid="cellar-search187">

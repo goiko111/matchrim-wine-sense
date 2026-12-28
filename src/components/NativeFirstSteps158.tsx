@@ -10,7 +10,7 @@ import { halfTest203 } from '@/utils/halfTest203';
 const key = (ownerId: string | null) => `matchrim.first_steps158:${ownerId ?? 'anonymous'}`;
 const hidden = (ownerId: string | null) => { try { return localStorage.getItem(key(ownerId)) === 'hidden'; } catch { return false; } };
 
-export const NativeFirstSteps158 = ({ ownerId, hasQuiz, hasScan, hasSaved, hasRated }: { ownerId: string | null; hasQuiz: boolean; hasScan: boolean; hasSaved: boolean; hasRated: boolean }) => {
+export const NativeFirstSteps158 = ({ ownerId, hasQuiz, hasScan, hasSaved, hasRated, unratedIn204 }: { ownerId: string | null; hasQuiz: boolean; hasScan: boolean; hasSaved: boolean; hasRated: boolean; unratedIn204?: string }) => {
   const navigate = useNavigate();
   const [off, setOff] = useState(() => hidden(ownerId));
   const half203 = hasQuiz ? null : halfTest203(ownerId);
@@ -19,7 +19,7 @@ export const NativeFirstSteps158 = ({ ownerId, hasQuiz, hasScan, hasSaved, hasRa
       : { title: 'Haz el test de paladar', why: 'Dos minutos. Sin él no sabemos cuánto te gustará un vino.' }), to: '/matchrim' },
     { done: hasScan || hasSaved, ...firstScan159(readIntent159(ownerId).goal) },
     { done: hasSaved, title: 'Guarda un vino', why: 'Lo que quieres probar o lo que tienes en casa.', to: '/escanear/etiqueta' },
-    { done: hasRated, title: 'Valora uno que hayas probado', why: 'Cada valoración afina tu perfil.', to: '/my-wines' },
+    { done: hasRated, title: 'Valora uno que hayas probado', why: 'Cada valoración afina tu perfil.', to: unratedIn204 ? `/my-wines/${unratedIn204}` : '/my-wines' },
   ];
   const left = steps.filter(step => !step.done).length;
   if (off || left === 0) return null;
@@ -39,7 +39,7 @@ export const NativeFirstSteps158 = ({ ownerId, hasQuiz, hasScan, hasSaved, hasRa
         <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-sm font-bold ${step.done ? 'bg-emerald-700 text-white' : index === next ? 'bg-red-950 text-white' : 'bg-stone-200 text-stone-700'}`}>
           {step.done ? <Check className="h-4 w-4" aria-hidden="true" /> : index + 1}</span>
         <span className="min-w-0 flex-1">
-          <span className={`block text-[15px] font-semibold leading-5 ${step.done ? 'text-stone-500 line-through' : 'text-stone-950'}`}>{step.title}</span>
+          <span className={`block text-[0.9375rem] font-semibold leading-5 ${step.done ? 'text-stone-500 line-through' : 'text-stone-950'}`}>{step.title}</span>
           {!step.done && <span className="block text-sm leading-5 text-stone-600">{step.why}</span>}
           {step.done && <span className="sr-only">Hecho</span>}
         </span>

@@ -42,7 +42,7 @@ const Auth = () => {
     return () => { live = false; };
   }, [user, navigate, redirectPath]);
   const [pending160] = useState(() => Capacitor.isNativePlatform() ? peekPendingSave160() : null);
-  const [made203] = useState(() => waitsForNewAccount203()); // 203: back from Mail, with the app closed in between
+  const [made203] = useState(() => waitsForNewAccount203()), madeNow204 = made203 && (!pending160 || pending160.wine.name === made203.wine.name); // 204: just registered, the old notice went on asking for the account // 203: back from Mail, with the app closed in between
 
   const location203 = useLocation(); // 203: the address of the account just made comes written
   const [loginForm, setLoginForm] = useState({
@@ -88,7 +88,7 @@ const Auth = () => {
             <ArrowLeft className="h-4 w-4" />
             {t('common.back')}
           </Button>
-          <LanguageSwitcher className={isNative ? 'h-auto min-h-[44px] min-w-[44px]' : undefined} />
+          {!isNative && <LanguageSwitcher />}
         </div>
         {/* 162 (owner's video of the 159: «a la página de Bienvenido le falta el diseño nuevo»): on the iPhone the
             access screen now looks like the rest of the app and says what the account is for before asking for it. */}
@@ -115,11 +115,11 @@ const Auth = () => {
           <p className="text-red-600">{t('auth.tagline')}</p>
         </div>}
 
-        {pending160 && <div role="status" data-testid="auth-why160" className="mb-5 rounded-2xl bg-red-950 p-4 text-white">
+        {pending160 && !madeNow204 && <div role="status" data-testid="auth-why160" className="mb-5 rounded-2xl bg-red-950 p-4 text-white">
           <p className="text-base font-bold leading-6 [overflow-wrap:anywhere]">Para guardar «{pending160.wine.name}» necesitas una cuenta</p>
           <p className="mt-1 text-sm leading-6 text-white/85">Así tus vinos, tus valoraciones y tu perfil se quedan contigo aunque cambies de móvil. Si ya tienes cuenta, inicia sesión y lo guardamos solo. Si no, créala: es gratis y tarda un minuto.</p>
         </div>}
-        {!pending160 && made203 && <p role="status" data-testid="auth-made203" className="mb-5 rounded-2xl bg-red-950 p-4 text-base font-semibold leading-6 text-white [overflow-wrap:anywhere]">Entra con el correo de tu cuenta nueva y guardamos «{made203.wine.name}» en tus vinos.</p>}
+        {madeNow204 && <p role="status" data-testid="auth-made203" className="mb-5 rounded-2xl bg-red-950 p-4 text-base font-semibold leading-6 text-white [overflow-wrap:anywhere]">Entra con el correo de tu cuenta nueva y guardamos «{made203.wine.name}» en tus vinos.</p>}
         <Card className={isNative ? 'rounded-3xl border-0 bg-white p-4 shadow-sm ring-1 ring-stone-200 [&_input]:min-h-12 [&_input]:rounded-xl [&_input]:text-base' : undefined}>
           <CardHeader className={isNative ? 'sr-only' : undefined}>
             <CardTitle className="text-center text-red-900">{t('auth.title')}</CardTitle>
@@ -130,7 +130,7 @@ const Auth = () => {
           <CardContent className={isNative ? 'min-w-0 p-0' : undefined}>
             {/* 203: «Registrarse» opened a screen with one button, «Crear cuenta»; on the iPhone it opens the form itself. */}
             <Tabs defaultValue="login" className="w-full" {...(isNative ? { activationMode: 'manual' as const, onValueChange: (tab: string) => { if (tab === 'signup') handleRegisterRedirect(); } } : {})}>
-              <TabsList className={isNative ? 'mb-4 grid h-auto w-full min-w-0 grid-cols-2 gap-[4px] rounded-full bg-stone-100 p-[4px] [&>button]:rounded-full [.matchrim-accessibility-text_&]:grid-cols-1 [.matchrim-accessibility-text_&]:md:grid-cols-2' : 'grid w-full grid-cols-2'}>
+              <TabsList className={isNative ? 'mb-4 grid h-auto w-full min-w-0 grid-cols-2 gap-[4px] rounded-full bg-stone-100 p-[4px] [&>button]:rounded-full [.matchrim-accessibility-text_&]:rounded-[30px] [.matchrim-accessibility-text_&]:grid-cols-1 [.matchrim-accessibility-text_&]:md:grid-cols-2' : 'grid w-full grid-cols-2'}>
                 <TabsTrigger value="login" className={isNative ? 'h-auto min-h-[44px] min-w-0 whitespace-normal break-words px-[8px] py-[8px]' : undefined}>{t('auth.login')}</TabsTrigger>
                 <TabsTrigger value="signup" className={isNative ? 'h-auto min-h-[44px] min-w-0 whitespace-normal break-words px-[8px] py-[8px]' : undefined}>{t('auth.register')}</TabsTrigger>
               </TabsList>

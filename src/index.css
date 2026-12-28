@@ -468,6 +468,36 @@ body {
   top: calc(var(--matchrim-safe-top) + 12px);
 }
 
+/* 204: «¿Te gusta la man-/zana verde?»: the whole word fits on the next line. Only a really long one is split. */
+html.matchrim-native-platform.matchrim-accessibility-text .matchrim-question204 {
+  -webkit-hyphenate-limit-before: 5;
+  -webkit-hyphenate-limit-after: 4;
+  hyphenate-limit-chars: 10 5 4;
+}
+
+/* 204: a small iPhone (SE, 667 pt high): the card uses the height there is. */
+@media (orientation: portrait) and (max-height: 700px) {
+  html.matchrim-native-platform:not(.matchrim-accessibility-text) .matchrim-quick-guide {
+    max-height: calc(100dvh - 1.5rem - var(--matchrim-safe-top) - var(--matchrim-safe-bottom));
+    gap: 0.5rem;
+    padding: 1rem;
+  }
+  html.matchrim-native-platform:not(.matchrim-accessibility-text) .matchrim-guide-hint204 {
+    display: none;
+  }
+}
+
+/* 204: over an open sheet the notice covered its header, with its own X exactly where the sheet has the one that closes it.
+   Radix marks the body while a sheet is open. */
+html.matchrim-native-platform body[data-scroll-locked] [data-sonner-toaster].matchrim-notices[data-y-position="top"] {
+  top: calc(var(--matchrim-safe-top) + 76px) !important;
+}
+
+/* 204: the strip behind the clock was bluish white over the warm page. The sheets are white and keep it white. */
+html.matchrim-native-platform body:not([data-scroll-locked]) .matchrim-safe-area-top-guard {
+  background: #f3efe9;
+}
+
 [data-sonner-toaster].matchrim-notices [data-sonner-toast] {
   font-size: 0.875rem;
   max-height: calc(100dvh - var(--matchrim-safe-top) - var(--matchrim-safe-bottom) - 8rem);

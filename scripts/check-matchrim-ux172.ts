@@ -45,7 +45,8 @@ test('aiRIM shows catalogue wines of the colour asked for, only for questions ab
   assert.equal(askedColour172('Quiero un blanco fresco por menos de 25 €'), 'blanco'); assert.equal(askedColour172('¿Un cava para brindar?'), 'espumoso');
   assert.equal(askedColour172('¿Qué vino pido con un entrecot?'), null);
   assert.deepEqual(picksFor172('ana', 'Quiero un blanco fresco por menos de 25 €').map(item => item.id), ['5', '2', '3']);
-  assert.deepEqual(picksFor172('ana', '¿Qué vino pido con un entrecot?').map(item => item.id), ['5', '1', '2']);
+  assert.deepEqual(picksFor172('ana', '¿Qué vino pido con un entrecot?').map(item => item.id), []); // 204: with a dish and no colour known, no wine at random (a white under the entrecôte)
+  assert.deepEqual(picksFor172('ana', '¿Qué vino me recomiendas?').map(item => item.id), ['5', '1', '2']);
   assert.deepEqual(picksFor172('ana', '¿Qué es un tanino?'), []);
   assert.deepEqual(picksFor172('luis', 'Quiero un blanco'), []);
 });

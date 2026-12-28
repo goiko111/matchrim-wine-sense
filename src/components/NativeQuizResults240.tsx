@@ -64,7 +64,7 @@ const NativeQuizResults240: React.FC<Props> = ({ result, onRestart, returnTo, re
     {styles162.length > 0 && <section aria-labelledby="styles162-heading" data-testid="profile-styles162">
       <h2 id="styles162-heading" className="text-base font-semibold">Por dónde empezar</h2>
       <p className="mt-1 text-sm leading-6 text-stone-600">Estilos que suelen encajar con un perfil como el tuyo. Son ejemplos: la nota de cada vino te lo confirma.</p>
-      <ul className="-mx-4 mt-3 flex snap-x gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] [html.matchrim-accessibility-text_&]:flex-wrap">
+      <ul className="-mx-4 mt-3 flex snap-x scroll-pl-4 gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] [html.matchrim-accessibility-text_&]:flex-wrap">
         {styles162.map(style => <li key={style.id} className="relative h-44 w-40 shrink-0 snap-start overflow-hidden rounded-2xl bg-stone-900 [html.matchrim-accessibility-text_&]:h-auto [html.matchrim-accessibility-text_&]:w-full">
           <QuizPhoto157 id={style.photo} className="absolute inset-0 h-full w-full [html.matchrim-accessibility-text_&]:hidden" />
           <span className="absolute inset-0 bg-gradient-to-b from-black/10 via-black/30 to-black/85" aria-hidden="true" />

@@ -39,12 +39,13 @@ export const OwnChip202 = ({ own }: { own: Opinion202 }) => { if (own.score) ret
   return <span className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-semibold ${chip}`} data-testid="own-chip202"><Icon className="h-4 w-4 shrink-0" aria-hidden="true" />{WORDS202[own.state]}{own.year ? ` el ${own.year}` : ''}</span>; };
 
 /** What they said, large, where the verdict goes: their number with what Matchrim calculated under it, or the face. */
-export const OwnFigure202 = ({ own, calculated }: { own: Opinion202; calculated: number | null }) => { if (!own.state) return null;
+export const OwnFigure202 = ({ own, calculated, other204 = false }: { own: Opinion202; calculated: number | null; /** 204: said of the other entry of the same wine, not of this one. */ other204?: boolean }) => { if (!own.state) return null;
   const { Icon, round } = FACES202[own.state], beside = matchrimLine202(own, calculated);
   if (!own.score) return <><span className={`mx-auto flex h-16 w-16 items-center justify-center rounded-full ${round}`}><Icon className="h-10 w-10" aria-hidden="true" /></span>
-    <p className="mt-3 text-lg font-semibold leading-6 text-stone-950">{WORDS202[own.state]}</p><p className="mt-1 text-xs text-stone-600">Tu valoración{ofYear202(own)}</p></>;
+    <p className="mt-3 text-lg font-semibold leading-6 text-stone-950">{WORDS202[own.state]}</p><p className="mt-1 text-xs text-stone-600">Tu valoración{other204 ? ' de la otra vez que lo guardaste' : ofYear202(own)}</p></>;
   return <div data-testid="own-figure202"><p className={`text-5xl font-bold tabular-nums leading-none ${own.score.value >= 70 ? 'text-emerald-800' : 'text-stone-800'}`} aria-label={ownTitle202(own) ?? undefined}><span aria-hidden="true">{own.score.value}<span className="text-lg font-semibold text-stone-500">/100</span></span></p>
     <p className="mt-2 text-lg font-semibold leading-6 text-stone-950"><span aria-hidden="true">{yours202(own)}</span><span className="sr-only">{WORDS202[own.state]}</span></p>
+    {other204 && <p className="mt-1 text-xs leading-5 text-stone-600">De la otra vez que lo guardaste</p>}
     {beside && <p className="mt-1 text-xs leading-5 text-stone-600" data-testid="own-beside202">{beside}</p>}</div>; };
 
 /** In the middle of the stretch of a state, where the bar waits. */

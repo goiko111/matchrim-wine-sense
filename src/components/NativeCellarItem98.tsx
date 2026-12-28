@@ -174,7 +174,7 @@ export const NativeCellarItem98 = ({ native, wine: saved198, snapshot, resolveIm
           {/* 157: the bottle always stands beside the answer; without a photo it is the drawn one in the wine's colour. */}
           <NativeWinePhoto98 src={photo} ownedCapture name={wine.name} type={type198 ?? storeHit?.type ?? rememberedWineType154(identityKey) ?? guessWineType154(wine.name, (wine as { grape_varieties?: string[] | null }).grape_varieties)} className={`mx-auto !bg-transparent ${photo ? 'h-[260px] w-[130px]' : 'h-[200px] w-[100px]'}`} />
           <div className="min-w-0 text-center" data-testid="native-cellar-verdict141">
-            {rated ? <><div role="status"><OwnFigure202 own={own202} calculated={calculated202} /></div>
+            {rated ? <><div role="status"><OwnFigure202 own={own202} calculated={calculated202} other204={!said202.state && !own202.year} /></div>
               {/* 156: a rated wine still says how it fitted the person's taste on paper («no te gustó» next to a 77 is what teaches the profile). */}
               {fit156 !== null && !own202.score && <p className="mt-3 flex flex-wrap items-center justify-center gap-2 text-xs text-stone-600" data-testid="native-cellar-fit156"><span>{displayScore === null ? 'Por tus gustos encajaba' : 'Con tus gustos de hoy encaja'}</span><ScorePill150 score={fit156} estimate={displayScore === null} />{' '}<span className="sr-only">{`${displayScore === null ? 'unos ' : ''}${fit156} de 100`}</span></p>}</>
               : score !== null ? <><p className={`text-5xl font-bold tabular-nums leading-none ${score >= 65 ? 'text-emerald-800' : 'text-stone-800'}`} aria-label={`Afinidad orientativa: ${score} de 100`}>{score}<span className="text-lg font-semibold text-stone-500">/100</span></p>

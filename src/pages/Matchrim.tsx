@@ -420,7 +420,7 @@ const MatchrimSession = () => {
           <AlertDialogContent>
             <AlertDialogHeader>
               <AlertDialogTitle>¿Salir del test?</AlertDialogTitle>
-              <AlertDialogDescription>Tus respuestas se quedan en este iPhone una semana: podrás seguir por donde ibas. Tu perfil guardado no cambia.</AlertDialogDescription>
+              <AlertDialogDescription>Tus respuestas se quedan en este iPhone una semana: podrás seguir por donde ibas.{!isNative || nativeRetake ? ' Tu perfil guardado no cambia.' : ''}</AlertDialogDescription>
             </AlertDialogHeader>
             <AlertDialogFooter>
               <AlertDialogCancel className="min-h-11">Seguir con el test</AlertDialogCancel>

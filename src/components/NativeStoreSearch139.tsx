@@ -163,7 +163,7 @@ export const NativeStoreSearch139 = ({ onSelect, onManualEntry, onAsk, query, on
       <h3 id="search-kind-title198" className="break-words pt-1 text-base font-semibold leading-6 text-stone-950">{ask198!.label}{profile ? ', para tu paladar' : ''}</h3>
       <ul aria-label={`Vinos: ${ask198!.label}`} className="min-w-0 space-y-2">{chosen198.map(row198)}</ul>
     </section>}
-    {current?.phase === 'ready' && current.wines.length === 0 && !waiting198 && !chosen198.length && <p role="status" className="text-sm text-stone-600">No lo encontramos en Winerim. Prueba con menos palabras o con el nombre de la bodega.</p>}
+    {current?.phase === 'ready' && current.wines.length === 0 && !waiting198 && !chosen198.length && <p role="status" className="text-sm text-stone-600">{own199?.ownerId && !mine199.length ? 'No lo encontramos ni en tus vinos ni en Winerim.' : 'No lo encontramos en Winerim.'} Prueba con menos palabras o con el nombre de la bodega.</p>}
     {/* 194: «vino barato» or «tinto para carne» are not names of wines; aiRIM can answer them. It opens with the text written, not sent. */}
     {onAsk && current?.phase === 'ready' && current.wines.length === 0 && !waiting198 && !chosen198.length && <button type="button" data-testid="search-ask194" onClick={() => onAsk(trimmed)} className="min-h-11 w-full whitespace-normal rounded-md border border-red-900 bg-white px-4 py-3 text-sm font-medium text-red-900 [overflow-wrap:anywhere]">¿No es un nombre de vino? Pregúntaselo a aiRIM</button>}
     {current && named198.length > 0 && current.phase !== 'error' && (chosen198.length > 0 || waiting198) && <h3 className="break-words pt-3 text-base font-semibold leading-6 text-stone-950">Con «{trimmed}» en el nombre</h3>}

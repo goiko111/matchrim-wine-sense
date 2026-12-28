@@ -117,7 +117,7 @@ const MatchrimPassport: React.FC<MatchrimPassportProps> = ({
             {native ? <details className="min-w-0 border-y border-stone-200 py-2">
               <summary className="flex min-h-[44px] cursor-pointer items-center justify-between gap-2 text-sm font-medium text-slate-800">Rasgos del test<ChevronDown aria-hidden="true" className="h-[20px] w-[20px] shrink-0" /></summary>
               <dl className="min-w-0 divide-y divide-stone-100 text-sm">
-                {[['Potencia', profile.potente], ['Acidez', profile.acidez], ['Dulzor', profile.dulce], ['Tanino', profile.tanico], ['Fruta', profile.afrutado]].map(([label, value]) =>
+                {[['Cuerpo', profile.potente], ['Frescura', profile.acidez], ['Dulzor', profile.dulce], ['Taninos', profile.tanico], ['Fruta', profile.afrutado]].map(([label, value]) =>
                   <div className="flex min-w-0 flex-wrap justify-between gap-2 py-2" key={label}><dt>{label}</dt><dd className="tabular-nums text-stone-600">{value}/5</dd></div>)}
               </dl>
             </details> : <div className="grid grid-cols-5 gap-2 text-center text-xs">

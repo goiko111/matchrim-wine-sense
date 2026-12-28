@@ -612,10 +612,10 @@ const Profile = () => {
   const hasLearnedAdjustments = hasLearnedProfile && chartData.some((item) => item.baseValue !== item.activeValue);
   const confidenceCopy = learnedProfile
     ? learnedProfile.samples < 3
-      ? 'Señal temprana: útil para ajustar, todavía no definitiva.'
+      ? isNative ? 'De momento manda tu test: con tan pocos vinos solo lo ajustamos un poco.' : 'Señal temprana: útil para ajustar, todavía no definitiva.'
       : learnedProfile.samples < 12
-        ? 'Personalización en progreso: cada valoración afina el mapa.'
-        : 'Personalización fuerte: tu historial ya pesa bastante en las recomendaciones.'
+        ? isNative ? 'Tus vinos ya cuentan: cada uno que valoras ajusta un poco más tus gustos.' : 'Personalización en progreso: cada valoración afina el mapa.'
+        : isNative ? 'Tus vinos ya pesan bastante en lo que te recomendamos.' : 'Personalización fuerte: tu historial ya pesa bastante en las recomendaciones.'
     : '';
 
   const getCardConfig = (styleName: string) => {
@@ -821,9 +821,9 @@ const Profile = () => {
                     <Loader2 className="h-5 w-5 animate-spin" />
                   </div>
                   <div>
-                    <h1 className="font-semibold text-slate-950">Cargando tu perfil Matchrim</h1>
+                    <h1 className="font-semibold text-slate-950">{isNative ? 'Cargando tu perfil…' : 'Cargando tu perfil Matchrim'}</h1>
                     <p className="mt-1 text-sm leading-6 text-slate-500">
-                      Estoy recuperando tu test, aprendizaje y recomendaciones Winerim.
+                      {isNative ? 'Traemos tu test y lo que nos has dicho de tus vinos.' : 'Estoy recuperando tu test, aprendizaje y recomendaciones Winerim.'}
                     </p>
                   </div>
                 </div>
@@ -849,7 +849,7 @@ const Profile = () => {
     <NativeProfileLayout133 />
     <main className="matchrim-native-page-top matchrim-native-page-x matchrim-profile133 container mx-auto max-w-6xl pb-[calc(6rem+env(safe-area-inset-bottom))]">
       <NativeAccountActions />
-      <h1 className="mb-4 text-2xl font-bold text-stone-950">Mi Perfil</h1>
+      <h1 className="mb-4 text-2xl font-bold text-stone-950">Mi perfil</h1>
       <div role="alert" className="space-y-3 border-y border-stone-200 py-4">
         <h2 className="font-semibold">No hemos podido cargar tu test</h2>
         <p className="text-sm leading-6 text-stone-700">No necesitas repetirlo. Comprueba la conexión y vuelve a intentarlo.</p>
@@ -867,8 +867,8 @@ const Profile = () => {
                     <span aria-hidden="true">Aprendizaje: {learnedProfile.samples} vino{learnedProfile.samples !== 1 ? 's' : ''} valorado{learnedProfile.samples !== 1 ? 's' : ''} con datos de sabor</span>{/* 172: with 12 wines rated the line said «1 vino valorado»: only the ones whose flavour we know teach the profile. */}
                   </summary>
                   <p className="mt-2 text-sm text-stone-700">{confidenceCopy}</p>
-                  <p className="mt-2 text-sm text-stone-700">Confianza del aprendizaje: {learnedProfile.confidence}%.</p>
-                  <p className="mt-2 text-sm text-stone-700">Tu test inicial se conserva; estas valoraciones ajustan el perfil activo.</p>
+                  {!isNative && <p className="mt-2 text-sm text-stone-700">Confianza del aprendizaje: {learnedProfile.confidence}%.</p>}
+                  <p className="mt-2 text-sm text-stone-700">{isNative ? 'Las respuestas de tu test no se borran: lo que dices de cada vino se suma a ellas.' : 'Tu test inicial se conserva; estas valoraciones ajustan el perfil activo.'}</p>
                 </details>
   ) : null;
   const passportDetails138 = passportProfile ? (
@@ -1383,7 +1383,7 @@ const Profile = () => {
                 {isNative ? 'Tus tests de paladar' : 'Historial de Tests'}
               </CardTitle>
               <CardDescription>
-                {isNative ? 'Cada vez que has hecho el test y lo que salió, de 1 (poco) a 5 (mucho).' : 'Revisa todos los tests que has realizado'}
+                {isNative ? 'Cada vez que has hecho el test y lo que salió, de 0 (nada) a 5 (mucho).' : 'Revisa todos los tests que has realizado'}
               </CardDescription>
             </CardHeader>
             <CardContent>

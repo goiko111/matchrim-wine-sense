@@ -12,5 +12,8 @@ export const phoneCountry193 = (languages: readonly string[] | undefined = typeo
 const weight = (wine: Wine, country: string | null, now: number): number => {
   const year = Number(wine.vintage), old = year > 1900 && year < now - 12 && !/postre|fortific|generos/i.test(wine.type ?? '');
   return (old || NO_ALCOHOL.test(wine.name ?? '') ? -2 : 0) + (country && wine.country === country ? 1 : 0); };
+// 204: the store has the same wine several times, with other numbers: three equal cards, «Las Sabias · 85/100», in Perfil. The first of each stays.
+const same204 = (wine: Wine) => [wine.name, wine.winery].map(text => (text ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\b(?:19|20)\d\d\b/g, '').replace(/[^a-z0-9]+/g, ' ').trim());
+const once204 = <T extends Wine>(wines: T[]): T[] => { const seen = new Set<string>(); return wines.filter(wine => { const [name, winery] = same204(wine); if (!name) return true; const key = `${name}|${winery}|${wine.type ?? ''}`; if (seen.has(key)) return false; seen.add(key); return true; }); };
 export const homeWines193 = <T extends Wine>(wines: readonly T[], country = phoneCountry193(), now = new Date().getFullYear()): T[] =>
-  orderByLeaning172(wines.filter(wine => !isNonWineIdentity(wine.name, wine.type)), wine => wine.matchPercentage ?? null, wine => weight(wine, country, now));
+  once204(orderByLeaning172(wines.filter(wine => !isNonWineIdentity(wine.name, wine.type)), wine => wine.matchPercentage ?? null, wine => weight(wine, country, now)));

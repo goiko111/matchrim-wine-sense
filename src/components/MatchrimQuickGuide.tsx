@@ -1,7 +1,7 @@
 import type React from 'react';
 import { useEffect, useRef, useState } from 'react';
 import { Capacitor } from '@capacitor/core';
-import { ArrowLeft, ArrowRight, Bookmark, Check, CircleHelp, Gauge, MessageCircleMore, ScanLine, Sparkles, UtensilsCrossed, Wine } from 'lucide-react';
+import { ChevronDown, ArrowLeft, ArrowRight, Bookmark, Check, CircleHelp, Gauge, MessageCircleMore, ScanLine, Sparkles, UtensilsCrossed, Wine } from 'lucide-react';
 import { TourScene162 } from '@/components/NativeTour162';
 import { WineLevelTour189 } from '@/components/WineLevel188';
 import { useNavigate } from 'react-router-dom';
@@ -63,6 +63,11 @@ export default function MatchrimQuickGuide({ existing, ownerId = null, ready = t
     setOpen(shouldShowMatchrimOnboarding(existing, ownerId));
   }, [ready, existing, ownerId]);
   useEffect(() => { contentRef.current?.scrollTo({ top: 0 }); }, [step, open]);
+  // 204: on a small iPhone the explanation and «¿Cuánto sabes de vino?» were under the edge of the card and nothing said so.
+  const [more204, setMore204] = useState(false);
+  useEffect(() => { if (!native158 || !open) return; const look = () => { const box = contentRef.current; setMore204(Boolean(box && box.scrollHeight - box.scrollTop - box.clientHeight > 20)); };
+    const timers = [60, 400].map(wait => window.setTimeout(look, wait)); const root = document; root.addEventListener('scroll', look, true); window.addEventListener('resize', look);
+    return () => { timers.forEach(timer => window.clearTimeout(timer)); root.removeEventListener('scroll', look, true); window.removeEventListener('resize', look); }; }, [native158, open, step]);
   // 162: the owner did not like the back/next arrows. On the iPhone the tour is moved with the finger (or the dots);
   // the one button left says where it goes.
   const touch162 = useRef<{ x: number; y: number } | null>(null);
@@ -128,6 +133,8 @@ export default function MatchrimQuickGuide({ existing, ownerId = null, ready = t
           {!native158 && step === 4 && <div className="flex items-start gap-3 border-l-2 border-amber-500 pl-3 text-sm leading-6 text-slate-700"><ScanLine className="mt-1 h-5 w-5 shrink-0" /><p>{Capacitor.isNativePlatform() ? 'El análisis con IA envía la foto y sus recortes. El modo local Una etiqueta mantiene la foto en el iPhone y busca solo el texto en Winerim. Puedes cancelar o reintentar.' : 'Antes de analizar, el escáner pide consentimiento para enviar la foto y sus recortes. Si cancelas o falla la conexión, puedes reintentar cuando estés listo.'}</p></div>}
           {!native158 && step === 5 && <div className="flex items-start gap-3 border-l-2 border-red-800 pl-3 text-sm leading-6 text-slate-700"><MessageCircleMore className="mt-1 h-5 w-5 shrink-0" /><p>Si aún no tienes vinos, empieza con una etiqueta o una carta. Revisa la identificación antes de guardar tu primera selección.</p></div>}
           </div>
+          {native158 && more204 && <div className="pointer-events-none relative h-0 shrink-0" aria-hidden="true"><div className="absolute inset-x-0 bottom-0 flex h-16 items-end justify-center bg-gradient-to-t from-white via-white/90 to-transparent">
+            <button type="button" tabIndex={-1} data-testid="tour-more204" className="pointer-events-auto flex min-h-[44px] items-center gap-1 px-4 text-sm font-semibold text-red-900" onClick={() => contentRef.current?.scrollBy({ top: contentRef.current.clientHeight * 0.8, behavior: 'smooth' })}>Sigue leyendo<ChevronDown className="h-4 w-4" /></button></div></div>}
           <div className={`matchrim-guide-footer shrink-0 space-y-3 border-t border-slate-200 pt-3 ${AX189.footer}`}>
           <div className={`matchrim-guide-primary flex flex-wrap items-center justify-between gap-2 ${AX189.row}`}>
             <Button variant="ghost" className={`min-h-11 ${AX189.button}`} onClick={close}>Saltar guía</Button>
@@ -142,7 +149,7 @@ export default function MatchrimQuickGuide({ existing, ownerId = null, ready = t
           {native158 && <div className="flex flex-col items-center gap-1" data-testid="tour-dots158">
             <div className="flex justify-center">{steps.map((item, index) => <button key={item.title} type="button" aria-label={`Paso ${index + 1} de ${steps.length}: ${item.title}`} aria-current={index === step ? 'step' : undefined}
               onClick={() => move162(index)} className="flex h-11 w-7 items-center justify-center [html.matchrim-accessibility-text_&]:h-[44px] [html.matchrim-accessibility-text_&]:w-[32px]"><span className={`h-2 rounded-full [html.matchrim-accessibility-text_&]:h-[10px] ${index === step ? 'w-5 bg-red-900 [html.matchrim-accessibility-text_&]:w-[24px]' : 'w-2 bg-stone-300 [html.matchrim-accessibility-text_&]:w-[10px]'}`} /></button>)}</div>
-            <p className="text-xs text-stone-500 [html.matchrim-accessibility-text_&]:text-center" aria-hidden="true">Desliza para pasar de pantalla</p>
+            <p className="matchrim-guide-hint204 text-xs text-stone-500 [html.matchrim-accessibility-text_&]:text-center" aria-hidden="true">Desliza para pasar de pantalla</p>
           </div>}
           {!native158 && step === steps.length - 1 && <Button variant="outline" className="min-h-11" onClick={() => complete('/matchrim')}>Crear mi perfil primero</Button>}
           {native158 && !hasProfile && step === steps.length - 1 && <Button variant="outline" className={`min-h-11 ${AX189.button}`} onClick={() => complete('/escanear/etiqueta')}>Ahora no: escanear un vino</Button>}

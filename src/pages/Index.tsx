@@ -90,7 +90,7 @@ const Index = () => {
           .limit(1);
       const winesQuery = supabase
           .from('user_wines')
-          .select('id, name, producer, vintage, region, country, place_details, rating, sensory_attributes, use_for_profile_training, created_at, updated_at')
+          .select('id, name, producer, vintage, region, country, place_details, rating, status, sensory_attributes, use_for_profile_training, created_at, updated_at')
           .eq('user_id', user.id);
       const read198 = () => Promise.all([
         (nativeRead ? quizQuery.abortSignal(nativeRead.signal) : quizQuery).maybeSingle(),
@@ -151,6 +151,7 @@ const Index = () => {
           name: wine.name,
           producer: wine.producer,
           vintage: wine.vintage,
+          rating: (wine as { rating?: string | null }).rating, status: (wine as { status?: string | null }).status,
         })));
         setSavedWineOwnerId(user.id);
         setHasQuizResults(true);
@@ -164,7 +165,7 @@ const Index = () => {
         setActiveProfile(localProfile);
         setLearningInfo(null);
         setSavedWines(((userWinesError ? [] : userWines) || []).map((wine) => ({
-          name: wine.name, producer: wine.producer, vintage: wine.vintage,
+          name: wine.name, producer: wine.producer, vintage: wine.vintage, rating: wine.rating, status: wine.status,
         })));
         setSavedWineOwnerId(user.id);
         setHasQuizResults(Boolean(localProfile));
@@ -234,6 +235,8 @@ const Index = () => {
     <NativeAppHome
       onboardingReady={!authLoading && savedWineOwnerId === (user?.id ?? 'anonymous')}
       hasSavedWines={savedWineOwnerId === user?.id && savedWines.length > 0}
+      unratedIn204={savedWineOwnerId === user?.id ? ['tasted', 'collection', 'wishlist'].find(section => savedWines.some(wine => (wine as { status?: string | null }).status === section)) : undefined}
+      hasRatedWines={savedWineOwnerId === user?.id && savedWines.some(wine => Boolean((wine as { rating?: string | null }).rating))}
       hasQuizResults={Capacitor.isNativePlatform() && (authLoading || loadingHomeProfile
         || savedWineOwnerId !== (user?.id ?? 'anonymous')) ? false : hasQuizResults}
       matchrimCode={Capacitor.isNativePlatform() && (authLoading || loadingHomeProfile

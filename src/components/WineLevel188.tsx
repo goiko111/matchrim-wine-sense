@@ -13,7 +13,7 @@ export const WineLevelQuestion188 = () => {
       {WINE_LEVELS188.map(item => <button key={item.id} type="button" aria-pressed={level === item.id} onClick={() => level === item.id ? clearLevel190(user?.id) : saveLevel188(user?.id, item.id)}
         className={`matchrim-pressable min-h-11 rounded-full border px-2 py-2 text-sm font-semibold leading-5 ${level === item.id ? 'border-red-900 bg-red-900 text-white' : 'border-stone-300 bg-white text-stone-800'}`}>{item.label}</button>)}
     </div>
-    <p role="status" className="mt-3 text-sm leading-6 text-stone-700">{chosen ? `${chosen.detail} Para quitarla, tócala otra vez.` : 'Sin elegir, te hablamos como a quien se defiende.'} <span className="text-stone-500">Se guarda en este teléfono.</span></p>
+    <p role="status" className="mt-3 text-sm leading-6 text-stone-700">{chosen ? `${chosen.detail} Si prefieres no elegir, toca otra vez «${chosen.label}».` : 'Sin elegir, te hablamos como a quien se defiende.'} <span className="text-stone-500">Se guarda en este teléfono.</span></p>
   </section>;
 };
 

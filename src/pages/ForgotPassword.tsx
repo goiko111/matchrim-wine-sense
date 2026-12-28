@@ -51,7 +51,7 @@ const ForgotPassword = () => {
             <ArrowLeft className="h-4 w-4" />
             {t('common.back')}
           </Button>
-          <LanguageSwitcher className={isNative ? 'h-auto min-h-[44px] min-w-[44px]' : undefined} />
+          {!isNative && <LanguageSwitcher />}
         </div>
         <Card className={isNative ? 'min-w-0 border-0 bg-transparent shadow-none' : undefined}>
           <CardHeader className={isNative ? 'min-w-0 p-0 pb-[16px] [overflow-wrap:anywhere]' : undefined}>

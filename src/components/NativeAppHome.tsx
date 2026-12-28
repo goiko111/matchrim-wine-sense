@@ -53,6 +53,10 @@ const HOME_DISK148 = 'matchrim.home_wines.v1';
 interface NativeAppHomeProps {
   onboardingReady?: boolean;
   hasSavedWines?: boolean;
+  /** 204: one wine rated is enough, also when we do not know how it tastes and it teaches nothing. */
+  hasRatedWines?: boolean;
+  /** 204: the section of Mis vinos where there is a wine to rate. */
+  unratedIn204?: string;
   hasQuizResults: boolean;
   matchrimCode?: string;
   loadingCode?: boolean;
@@ -87,6 +91,8 @@ const formatScanTime = (timestamp: number) => {
 const NativeAppHome = ({
   onboardingReady = true,
   hasSavedWines = false,
+  hasRatedWines = false,
+  unratedIn204,
   hasQuizResults,
   matchrimCode = '',
   loadingCode = false,
@@ -173,7 +179,7 @@ const NativeAppHome = ({
 
   if (isNative) return <NativeHome98 key={ownerId ?? 'anonymous'} ownerId={ownerId} hasProfile={hasCode || fromDisk148}
     offline192={nativeHomeOffline192} readError={nativeHomeReadError} onRetry={onRetryNativeHome}
-    guideReady158={onboardingReady && !loadingCode} hasSaved158={hasSavedWines} hasRated158={(learningInfo?.samples ?? 0) > 0}
+    guideReady158={onboardingReady && !loadingCode} hasSaved158={hasSavedWines} unratedIn204={unratedIn204} hasRated158={hasRatedWines || (learningInfo?.samples ?? 0) > 0}
     loading={waiting148 && !fromDisk148} unavailable={recommendationsUnavailable}
     exhausted={recommendationsExhausted} recommendations={shownWines148} leftOut195={note195} profile={shownProfile148}
     recent={recentScans} onSelect={(wine, trigger) => setSelection({ wine, ownerId, open: true, trigger, profile202: shownProfile148 })}

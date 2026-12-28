@@ -78,7 +78,7 @@ const QuizQuestion: React.FC<QuizQuestionProps> = ({
             </div>
             <progress aria-label="Progreso del test" value={currentQuestionIndex + 1} max={totalQuestions} className="block h-1.5 w-full overflow-hidden rounded-full accent-white [&::-webkit-progress-bar]:bg-white/35 [&::-webkit-progress-value]:bg-white" />
           </div>
-          <h1 ref={title} tabIndex={-1} className="relative px-4 pb-4 pt-10 text-3xl font-bold leading-tight text-white outline-none [overflow-wrap:anywhere]">{question.text}</h1>
+          <h1 ref={title} tabIndex={-1} className="matchrim-question204 relative px-4 pb-4 pt-10 text-3xl font-bold leading-tight text-white outline-none [overflow-wrap:anywhere]">{question.text}</h1>
         </div>
         <RadioGroup value={currentAnswer} onValueChange={handleAnswerChange} className="mt-4 grid grid-cols-3 gap-2 [html.matchrim-accessibility-text_&]:grid-cols-1" aria-label={question.text}>
           {([['si', 'Me gusta', ThumbsUp], ['indiferente', 'Me da igual', Meh], ['no', 'No me gusta', ThumbsDown]] as const).map(([value, label, Icon]) => (

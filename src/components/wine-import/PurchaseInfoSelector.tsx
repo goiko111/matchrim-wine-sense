@@ -24,6 +24,8 @@ interface PurchaseInfoSelectorProps {
   mode: 'collection' | 'wishlist' | 'tasted';
   onConfirm: (data: PurchaseData) => void;
   onCancel: () => void;
+  /** 204: only on the iPhone. */
+  onSkip?: () => void;
   busy?: boolean;
 }
 

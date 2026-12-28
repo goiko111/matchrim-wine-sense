@@ -110,7 +110,7 @@ await test('Spanish and accessibility polish', () => {
   assert.match(master, /stashSignedOutWineDraft134\(\{ name: candidate\.name, producer: candidate\.producer, vintage: candidate\.vintage \}\)/);
   assert.doesNotMatch(master, /tendrás que volver a hacer la foto/);
   const css = read('src/index.css');
-  assert.match(css, /matchrim-accessibility-text :is\(h1, h2, h3\) \{\n  -webkit-hyphens: auto;\n  hyphens: auto;/, 'titles hyphenate at large text');
+  assert.match(css, /matchrim-accessibility-text :is\(h1, h2, h3(?:, \.matchrim-syllables)?\) \{\n  -webkit-hyphens: auto;\n  hyphens: auto;/, 'titles hyphenate at large text');
   assert.doesNotMatch(css, /matchrim-accessibility-text :is\([^)]*button[^)]*\) \{\n  -webkit-hyphens/, 'buttons keep whole words');
 });
 

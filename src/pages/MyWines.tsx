@@ -102,7 +102,10 @@ import {
   Sparkles,
   CheckCircle,
   AlertCircle,
-  Utensils, Undo2 } from "lucide-react";
+  Utensils, Undo2,
+  ChevronDown,
+  ChevronRight,
+} from "lucide-react";
 import {
   Dialog,
   DialogContent,
@@ -306,8 +309,8 @@ const getStoredAffinityTrace = (wine: UserWine) => {
 // 178 (first-time walk): «Con el nombre basta; el resto es opcional» stood over nine fields. On iOS the ones nobody
 // knows by heart (region, country, grapes, alcohol, tasting notes) wait folded, open when they already hold something.
 const MoreWineFields178 = ({ native, filled, children }: { native: boolean; filled: boolean; children: ReactNode }) => native
-  ? <details data-testid="add-more178" open={filled || undefined} className="border-y border-stone-200">
-      <summary className="flex min-h-[44px] cursor-pointer items-center text-sm font-medium text-stone-800">Más datos del vino (opcional)</summary>
+  ? <details data-testid="add-more178" open={filled || undefined} className="group border-y border-stone-200">
+      <summary className="flex min-h-[44px] cursor-pointer items-center justify-between gap-2 text-sm font-medium text-stone-800">Más datos del vino (opcional)<ChevronDown className="h-5 w-5 shrink-0 text-stone-500 group-open:rotate-180" aria-hidden="true" /></summary>
       <div className="space-y-4 pb-4">{children}</div>
     </details>
   : <>{children}</>;
@@ -330,6 +333,8 @@ const MyWinesForOwner = () => {
   const search204 = useRef(((state: { openOwn197?: string; search204?: string } | null) => state?.openOwn197 && state.search204 ? { id: state.openOwn197, query: state.search204 } : null)(location.state as { openOwn197?: string; search204?: string } | null));
   // 204: the wine they have just rated goes to another section; it is shown there, not left eighteen places down.
   const rated204 = useRef<{ id: string; section: WineSection } | null>(null);
+  // 204: with something written in the search of this page, the whole list went on under the results as if it were part of them.
+  const [searching204, setSearching204] = useState(false);
   const [learningWines, setLearningWines] = useState<LearningWine[]>([]);
   const [cellarProfile, setCellarProfile] = useState<ScanProfileSnapshot | null>(null);
   const cellarProfileController = useRef<AbortController | null>(null);
@@ -1258,7 +1263,7 @@ const MyWinesForOwner = () => {
       loadWines();
     } catch (error) {
       console.error('Error updating bottles:', error);
-      notSaved200(action, wine.id, 'No se pudo confirmar el cambio de botellas');
+      notSaved200(action, wine.id, 'No sabemos si se han guardado las botellas. Comprueba la conexión y vuelve a mirarlo.');
     } finally {
       action.finish();
     }
@@ -1435,7 +1440,7 @@ const MyWinesForOwner = () => {
 	    } catch (error) {
       if (!isNative && !action.isCurrent()) return;
       console.error("Error toggling profile training:", error);
-      notSaved200(action, wineId, "No se pudo confirmar el cambio de entrenamiento del perfil");
+      notSaved200(action, wineId, "No sabemos si se ha guardado. Comprueba la conexión y vuelve a mirarlo.");
     } finally {
       action.finish();
     }
@@ -1581,7 +1586,7 @@ const MyWinesForOwner = () => {
       if (!isNative && !action.isCurrent()) return;
       console.error("Error rating wine:", error);
       if (gone201(error, action.isCurrent())) return;
-      notSaved200(action, wineId, "No se pudo confirmar la valoración", saidText202(said) ? `No se pudo confirmar «${saidText202(said)}»` : undefined);
+      notSaved200(action, wineId, "No sabemos si se ha guardado tu valoración. Comprueba la conexión y vuelve a mirarlo.", saidText202(said) ? `No sabemos si se ha guardado «${saidText202(said)}». Vuelve a mirarlo.` : undefined);
     } finally {
       action.finish(listed201);
     }
@@ -1613,7 +1618,7 @@ const MyWinesForOwner = () => {
       console.error("Error deleting wine:", error);
       if (isNative && !action.isCurrent() && isNoteGone198(id)) return; // deleted since, with a second try
       if (gone201(error, action.isCurrent())) return;
-      notSaved200(action, id, "No se pudo confirmar la eliminación del vino", "No se pudo confirmar que se haya eliminado");
+      notSaved200(action, id, "No sabemos si se ha eliminado. Comprueba la conexión y vuelve a mirarlo.", "No sabemos si se ha eliminado. Vuelve a mirarlo.");
     } finally {
       action.finish();
     }
@@ -1991,7 +1996,7 @@ const MyWinesForOwner = () => {
             onAddManually={() => navigate('/my-wines/add')}
             menus={menus163} menusOpen={menusOpen163} onMenus={() => setMenusOpen163(open => !open)}
             onImport={user ? () => openImport199(user.id) : undefined}
-            search={<NativeCellarSearch187 ownerId={user?.id ?? null} profile={cellarProfile?.profile ?? null} onChanged={() => void loadWines()} onOpenMine199={openMine199} />} />}
+            search={<NativeCellarSearch187 ownerId={user?.id ?? null} profile={cellarProfile?.profile ?? null} onChanged={() => void loadWines()} onOpenMine199={openMine199} onSearching204={setSearching204} />} />}
           {/* 203: whoever makes the account by saving their first wine lands here, and the wine had no figure until they were asked in Inicio. */}
           {isNative && user && cellarProfile?.status === 'missing' && <AnonymousTest196 onDone={() => void loadCellarProfile()} />}
           {isNative && user && <ImportWines199 key={`import-${user.id}`} ownerId={user.id} onChanged={() => reload198.current()} />}
@@ -2267,7 +2272,7 @@ const MyWinesForOwner = () => {
               </TabsList>}
 
               {/* 197: under the restaurants' lists the wines of the tab before them were still there. */}
-              <div className={isNative ? 'mt-2 space-y-3' : 'mt-6 space-y-6'} hidden={isNative && menusOpen163}>
+              <div className={isNative ? 'mt-2 space-y-3' : 'mt-6 space-y-6'} hidden={isNative && (menusOpen163 || searching204)}>
                 {statusFilter === 'tasted' && !isNative && (
                   <Card className="border-green-200 bg-green-50/80">
                     <CardHeader>
@@ -2365,23 +2370,23 @@ const MyWinesForOwner = () => {
                       </div>
                       <h3 className="text-lg font-semibold text-foreground">
                         {statusFilter === 'collection' && 'Tu bodega empieza con la primera botella'}
-                        {statusFilter === 'wishlist' && 'Guarda aquí los vinos que te recomienda Winerim'}
-                        {statusFilter === 'tasted' && 'Puntúa vinos para que Matchrim aprenda contigo'}
+                        {statusFilter === 'wishlist' && (isNative ? 'Aquí van los vinos que quieres probar' : 'Guarda aquí los vinos que te recomienda Winerim')}
+                        {statusFilter === 'tasted' && (isNative ? 'Aquí van los vinos que ya has probado' : 'Puntúa vinos para que Matchrim aprenda contigo')}
                         {statusFilter === 'favorites' && 'Tus favoritos aparecerán aquí'}
                         {statusFilter === 'rejected' && 'Aquí van los vinos que no quieres repetir'}
                       </h3>
                       <p className="mt-2 max-w-md text-sm leading-6 text-muted-foreground">
                         {statusFilter === 'collection' && 'Escanea una etiqueta, busca un vino o añádelo manualmente para recordar qué tienes en casa.'}
-                        {statusFilter === 'wishlist' && 'Cuando filtres una carta o escanees un restaurante sin Winerim, podrás guardar candidatos para probarlos después.'}
-                        {statusFilter === 'tasted' && 'Los vinos puntuados con atributos sensoriales afinan tus recomendaciones futuras sin cambiar tu código público.'}
-                        {statusFilter === 'favorites' && (isNative ? 'Toca el corazón de cualquier vino en En bodega, Por probar o Probados para verlo en esta sección.' : 'Toca el corazón de cualquier vino en Bodega, Quiero Probar o Ya Probados para verlo en esta sección.')}
-                        {statusFilter === 'rejected' && 'Cuando marques “No va”, Matchrim aprende qué estilos, uvas o estructuras alejar de tus recomendaciones.'}
+                        {statusFilter === 'wishlist' && (isNative ? 'Cuando uno te apetezca, en Inicio, en una carta o al buscarlo, guárdalo y elige «Por probar».' : 'Cuando filtres una carta o escanees un restaurante sin Winerim, podrás guardar candidatos para probarlos después.')}
+                        {statusFilter === 'tasted' && (isNative ? 'Di qué te pareció cada uno y te recomendaremos mejor los siguientes.' : 'Los vinos puntuados con atributos sensoriales afinan tus recomendaciones futuras sin cambiar tu código público.')}
+                        {statusFilter === 'favorites' && (isNative ? 'Abre cualquiera de tus vinos, toca «Más opciones» y luego «Añadir favorito».' : 'Toca el corazón de cualquier vino en Bodega, Quiero Probar o Ya Probados para verlo en esta sección.')}
+                        {statusFilter === 'rejected' && (isNative ? 'Cuando digas «No me gustó» de un vino, lo verás aquí y te recomendaremos menos como ese.' : 'Cuando marques “No va”, Matchrim aprende qué estilos, uvas o estructuras alejar de tus recomendaciones.')}
                       </p>
                       <div className="mt-5 flex w-full max-w-sm flex-col gap-2 sm:flex-row sm:justify-center">
                         {statusFilter === 'wishlist' ? (
                           <Button onClick={() => navigate('/escanear/carta-vinos')} className="gap-2 bg-red-800 hover:bg-red-900">
                             <ScanLine className="h-4 w-4" />
-                            Usar mi código
+                            {isNative ? 'Leer una carta de vinos' : 'Usar mi código'}
                           </Button>
                         ) : statusFilter === 'favorites' ? (
                           <Button onClick={() => navigateToWineSection('wishlist')} className="gap-2 bg-red-800 hover:bg-red-900">
@@ -2421,7 +2426,7 @@ const MyWinesForOwner = () => {
                 ) : (
                   // 143: on iOS the wines are cards with their own border, so they sit closer together than the web cards.
                   <>
-                  {isNative && statusFilter === 'collection' && filterType === 'all' && <div className="mb-3 grid grid-cols-2 gap-2 [html.matchrim-accessibility-text_&]:grid-cols-1"><CellarOpenSoon191 key={user?.id} wines={filteredWines.filter(wine => (wine.quantity ?? 1) > 0)} onOpen={wine => openMine199(wine as unknown as Found199)} />
+                  {isNative && statusFilter === 'collection' && filterType === 'all' && <div className="mb-3 grid grid-cols-2 gap-2 [&>section+*]:col-span-full [html.matchrim-accessibility-text_&]:grid-cols-1"><CellarOpenSoon191 key={user?.id} wines={filteredWines.filter(wine => (wine.quantity ?? 1) > 0)} onOpen={wine => openMine199(wine as unknown as Found199)} />
                     <Link to="/restaurante" state={{ place198: 'home' }} data-testid="dinner198" className="flex min-h-[48px] items-center justify-center gap-2 rounded-2xl border border-stone-300 bg-white px-3 py-2 text-sm font-semibold text-stone-900 only:col-span-full"><Utensils aria-hidden="true" className="shrink-0" style={{ width: 18, height: 18 }} />¿Qué abro con la comida?</Link></div>}
                   {isNative && user && filteredWines.length >= 5 && <CellarOrder203 order={order203} rated={statusFilter !== 'wishlist'} onOrder={order => { const next = { ...orders203, [statusFilter]: order }; setOrders203(next); keepOrders203(user.id, next); setShown199(STEP199); sheet202.current = null; }} />}
                   <div className={isNative ? 'grid grid-cols-1 gap-3' : 'grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6'}
@@ -2697,8 +2702,11 @@ const MyWinesForOwner = () => {
               mode={purchaseDialogMode}
               onConfirm={handlePurchaseInfoConfirm}
               busy={isNative && saving}
+              onSkip={isNative ? () => void handlePurchaseInfoConfirm(null) : undefined}
               onCancel={() => {
                 setShowPurchaseDialog(false);
+                // 204: «Cancelar» threw away the wine that had just been typed; it goes back to it, as the X does.
+                if (isNative && isAddWineRoute) { setShowAddDialog(true); return; }
                 if (isAddWineRoute) navigate(isNative ? back201.current : '/my-wines');
                 resetForm();
               }}
@@ -2729,7 +2737,7 @@ const MyWinesForOwner = () => {
               </DialogDescription>
             </DialogHeader>
 
-            <div ref={isNative ? manualEditorBody : undefined} className={isNative ? 'matchrim-native-cellar-editor-body min-h-0 min-w-0 flex-1 space-y-[16px] overflow-y-auto overscroll-contain py-[8px]' : 'space-y-4 py-4'}>
+            <div ref={isNative ? manualEditorBody : undefined} className={isNative ? 'matchrim-native-cellar-editor-body mx-[-3px] min-h-0 min-w-0 flex-1 space-y-[16px] overflow-y-auto overscroll-contain px-[3px] py-[8px]' : 'space-y-4 py-4'}>
               <div className="grid gap-4">
                 <div>
                   <Label htmlFor="name">{isNative ? "Nombre del vino" : "Nombre del Vino *"}</Label>
@@ -2777,7 +2785,8 @@ const MyWinesForOwner = () => {
                                       {wine.tipo && <Badge variant="secondary">{wine.tipo}</Badge>}
                                     </div>
                                   </div>
-                                  <CheckCircle className="mt-0.5 h-4 w-4 shrink-0 text-green-600" />
+                                  {/* 204: a green tick on each one said they were all chosen already. */}
+                                  {isNative ? <ChevronRight className="mt-0.5 h-5 w-5 shrink-0 text-stone-400" aria-hidden="true" /> : <CheckCircle className="mt-0.5 h-4 w-4 shrink-0 text-green-600" />}
                                 </div>
                               </button>
                             ))}
@@ -2793,16 +2802,16 @@ const MyWinesForOwner = () => {
                             )}
                             <div>
                               <p className="font-medium">
-                                {manualWineLookupStatus === 'error'
+                                {isNative && manualWineNameConfirmed ? 'Nombre confirmado' : manualWineLookupStatus === 'error'
                                   ? 'No he podido verificarlo ahora'
                                   : 'No encuentro coincidencias claras'}
                               </p>
                               <p className="text-muted-foreground">
-                                Revisa nombre, bodega y añada. Si el vino está bien escrito, confírmalo para guardarlo manualmente.
+                                {isNative ? manualWineNameConfirmed ? 'Ya puedes guardarlo con los botones de abajo.' : 'No lo encontramos en Winerim. Si está bien escrito, confírmalo y lo guardamos igual.' : 'Revisa nombre, bodega y añada. Si el vino está bien escrito, confírmalo para guardarlo manualmente.'}
                               </p>
                             </div>
                           </div>
-                          <Button
+                          {!(isNative && manualWineNameConfirmed) && <Button
                             type="button"
                             variant={manualWineNameConfirmed ? "secondary" : "outline"}
                             size="sm"
@@ -2814,7 +2823,7 @@ const MyWinesForOwner = () => {
                           >
                             <CheckCircle className="h-4 w-4" />
                             {manualWineNameConfirmed ? 'Nombre confirmado' : 'He revisado el nombre'}
-                          </Button>
+                          </Button>}
                         </div>
                       ) : null}
                     </div>
@@ -2939,6 +2948,11 @@ const MyWinesForOwner = () => {
                   Cancelar
                 </Button>
                 
+                {/* 204: the three buttons were off with no word of why: what was missing is above, out of sight. */}
+                {isNative && !saving && !canContinueManualWine && <div className="min-w-0 space-y-2 text-sm leading-5 text-stone-700" data-testid="add-missing204">
+                  <p>{manualWineName.length < 2 ? 'Escribe el nombre del vino para poder guardarlo.' : manualWineLookupPending ? 'Buscando el vino en Winerim…' : 'Antes de guardarlo, mira que el nombre esté bien escrito.'}</p>
+                  {manualWineLookupNeedsConfirmation && <Button type="button" variant="outline" className="h-auto min-h-[44px] w-full whitespace-normal py-2" onClick={() => { setManualWineNameConfirmed(true); setManualWineSelectedFromResults(false); }}>Está bien escrito</Button>}
+                </div>}
                 {/* Status Selection Buttons */}
                 <div className={isNative ? 'grid min-w-0 grid-cols-[repeat(auto-fit,minmax(min(100%,6rem),1fr))] gap-2 [&_button]:h-auto [&_button]:min-h-11 [&_button]:whitespace-normal [&_button]:px-2' : 'flex gap-2'}>
                   <Button

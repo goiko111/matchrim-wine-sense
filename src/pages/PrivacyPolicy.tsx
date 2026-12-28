@@ -33,7 +33,7 @@ const sections = [
   {
     title: 'Servicios y encargados',
     items: [
-      'Supabase se usa para autenticación, base de datos, almacenamiento operativo y funciones edge.',
+      'Supabase se usa para autenticación, base de datos, almacenamiento operativo y funciones del servidor.',
       'Las funciones de visión usan actualmente Lovable AI Gateway y modelos Google Gemini para detectar regiones, leer texto y proponer candidatos. El proveedor o modelo puede cambiar y esta política se actualizará antes de usar uno nuevo en producción.',
       'Las imágenes y recortes necesarios se transmiten cifrados a esos servicios cuando pulsas analizar.',
       'No vendemos tus datos personales a terceros.',
@@ -47,7 +47,7 @@ const sections = [
       'Los vinos guardados y puntuaciones permanecen en tu cuenta hasta que los elimines o solicites la eliminación.',
       'Matchrim no guarda por defecto la imagen original en tu cuenta. Se mantiene en memoria durante el análisis y puede permanecer localmente mientras reintentas o revisas el resultado.',
       'Los vinos y correcciones que confirmes sí pueden guardarse en tu cuenta e historial hasta que los elimines.',
-      'La retención máxima aplicable en los proveedores de IA debe quedar validada y publicada antes de abrir el reconocimiento visual a usuarios externos.',
+      'Los proveedores de IA que leen la imagen aplican sus propios plazos de conservación. Si quieres saber cuáles son, escribe a hola@winerim.com.',
       'Podemos conservar registros técnicos durante el tiempo necesario para seguridad, soporte y cumplimiento legal.',
     ],
   },

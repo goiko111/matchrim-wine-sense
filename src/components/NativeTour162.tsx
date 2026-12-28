@@ -41,14 +41,15 @@ const Scan = () => { const [picked, setPicked] = useState(0);
     <div className="grid grid-cols-3 gap-1.5">{SCAN.map((item, index) => <button key={item.label} type="button" aria-pressed={picked === index} onClick={() => setPicked(index)}
       className={`flex min-h-[4.5rem] flex-col items-center justify-center gap-1 rounded-xl px-1 text-xs font-semibold leading-4 ${picked === index ? 'bg-red-900 text-white' : 'bg-stone-100 text-stone-800'}`}><item.icon className="h-5 w-5" aria-hidden="true" />{item.label}</button>)}</div>
     <p className="text-sm leading-5 text-stone-700" role="status">{SCAN[picked].text}</p>
-    <p className={hint}>El botón rojo «Escanear» está siempre abajo, en el centro.</p>
+    <p className={hint}>El botón redondo «Escanear» está siempre abajo, en el centro.</p>
   </div>; };
 
 const Score = () => { const [open, setOpen] = useState(false);
   return <div className={frame} data-testid="tour-scene162-3">
     <button type="button" aria-expanded={open} onClick={() => setOpen(value => !value)} className="flex min-h-11 items-center justify-between gap-3 text-left">
       <span className="min-w-0 text-base font-bold leading-5 text-stone-950">Un rioja crianza<span className="block text-xs font-medium text-stone-500">Tinto · Rioja</span></span>
-      <span className="shrink-0 rounded-full bg-emerald-700 px-3 py-1 text-lg font-bold text-white">86<span className="text-xs font-semibold text-white/80">/100</span></span></button>
+      {/* 204: the note it has in the other steps; here it said 86. */}
+      <span className="shrink-0 rounded-full bg-emerald-50 px-3 py-1 text-lg font-bold text-emerald-900">{WINES[1].plain}<span className="text-xs font-semibold opacity-80">/100</span></span></button>
     {open ? <ul className="space-y-1 text-xs leading-4 text-stone-700" data-testid="tour-why162">
       <li className="flex items-center gap-1.5"><Check className="h-3.5 w-3.5 shrink-0 text-emerald-700" aria-hidden="true" />El cuerpo es como te gusta</li>
       <li className="flex items-center gap-1.5"><Check className="h-3.5 w-3.5 shrink-0 text-emerald-700" aria-hidden="true" />Sabe a fruta roja y vainilla, que te van</li>

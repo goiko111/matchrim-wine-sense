@@ -21,6 +21,9 @@ const QuickRegistration138: React.FC<QuickRegistration138Props> = ({ data, onUpd
   const [done203] = React.useState(testHere203); // 203: the test done without an account
   const emailValid = /^\S+@\S+\.\S+$/.test(data.email.trim());
   const isValid = emailValid && data.password.length >= 6 && accepted;
+  // 204: the button stayed pale and nothing said what was missing (an e-mail without its ending, the box not ticked).
+  const missing204 = [!emailValid && (data.email.trim() ? 'el correo completo, como nombre@correo.com' : 'tu correo'), data.password.length < 6 && 'una contraseña de 6 caracteres o más', !accepted && 'aceptar las condiciones'].filter(Boolean) as string[];
+  const begun204 = Boolean(data.email.trim() || data.password || accepted);
   const legalClass = 'inline-flex min-h-[44px] items-center font-medium text-red-700 underline underline-offset-2';
   return (
     <form className="min-w-0 space-y-5 [&_input]:min-w-0" data-testid="quick-registration138"
@@ -42,9 +45,9 @@ const QuickRegistration138: React.FC<QuickRegistration138Props> = ({ data, onUpd
       </div>
       <div className="min-w-0">
         <div className="relative min-w-0">
-          <Checkbox id="legal138" className="absolute left-[12px] top-[14px] z-10 h-[16px] w-[16px]" checked={accepted}
+          <Checkbox id="legal138" className="absolute left-[12px] top-[14px] z-10 h-[16px] w-[16px] rounded-[4px] [html.matchrim-accessibility-text_&]:h-[26px] [html.matchrim-accessibility-text_&]:w-[26px] [html.matchrim-accessibility-text_&]:rounded-[6px]" checked={accepted}
             onCheckedChange={checked => onUpdate({ termsAccepted: checked === true, privacyAccepted: checked === true })} />
-          <Label htmlFor="legal138" className="block min-h-[44px] w-full min-w-0 cursor-pointer py-[10px] pl-[40px] pr-[12px] text-sm leading-relaxed">
+          <Label htmlFor="legal138" className="block min-h-[44px] w-full min-w-0 cursor-pointer py-[10px] pl-[40px] pr-[12px] text-sm leading-relaxed [html.matchrim-accessibility-text_&]:pl-[50px]">
             Acepto las condiciones de uso y de privacidad
           </Label>
         </div>
@@ -53,6 +56,7 @@ const QuickRegistration138: React.FC<QuickRegistration138Props> = ({ data, onUpd
           <LegalLink136 doc="privacy" className={legalClass}>Leer la política de privacidad</LegalLink136>
         </p>
       </div>
+      {begun204 && missing204.length > 0 && <p role="status" data-testid="register-missing204" className="text-sm leading-5 text-stone-700">Falta {missing204.length > 1 ? `${missing204.slice(0, -1).join(', ')} y ${missing204[missing204.length - 1]}` : missing204[0]}.</p>}
       <Button type="submit" disabled={!isValid || isSaving}
         className="h-auto min-h-[48px] w-full min-w-0 whitespace-normal bg-red-700 px-[12px] py-[12px] text-base hover:bg-red-800">
         {isSaving ? 'Creando cuenta...' : 'Crear mi cuenta'}

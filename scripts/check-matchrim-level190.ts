@@ -26,7 +26,7 @@ const read = (file: string) => fs.readFileSync(file, 'utf8');
     assert.equal(store.size, 0);
     const source = read('src/components/WineLevel188.tsx');
     assert.equal((source.match(/level === item\.id \? clearLevel190\(/g) ?? []).length, 2, 'Perfil and the tour both toggle');
-    assert.match(source, /Para quitarla, tócala otra vez\./);
+    assert.match(source, /Si prefieres no elegir, toca otra vez/);
   });
   await test('scales: every level keeps the five traits and their direction; only acidity and tannin change words', () => {
     const base: Record<string, [string, string]> = { potente: ['Ligero', 'Con cuerpo'], dulce: ['Seco', 'Dulce'], acidez: ['Suave', 'Fresco y ácido'], tanico: ['Sedoso', 'Tánico'], afrutado: ['Sobrio', 'Afrutado'] };

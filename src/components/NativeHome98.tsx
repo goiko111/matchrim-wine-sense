@@ -56,11 +56,11 @@ interface Props {
   offline192?: boolean;
   onRetry?: () => void;
   /** 158: the guided tour and the first steps need to know what the person has already done. */
-  guideReady158?: boolean; hasSaved158?: boolean; hasRated158?: boolean;
+  guideReady158?: boolean; hasSaved158?: boolean; hasRated158?: boolean; unratedIn204?: string;
 }
 
 export const NativeHome98 = ({ ownerId, hasProfile, loading, unavailable, exhausted,
-  recommendations: given172, profile, recent, onSelect, detail, readError, offline192 = false, leftOut195 = null, onRetry, guideReady158 = false, hasSaved158 = false, hasRated158 = false }: Props) => {
+  recommendations: given172, profile, recent, onSelect, detail, readError, offline192 = false, leftOut195 = null, onRetry, guideReady158 = false, hasSaved158 = false, hasRated158 = false, unratedIn204 }: Props) => {
   const navigate = useNavigate();
   // 191: coming back from «Añadir un vino a mano» without adding it opens the search it was opened from, with its text.
   const back191 = (useLocation().state as { openSearch191?: unknown } | null)?.openSearch191;
@@ -147,8 +147,9 @@ export const NativeHome98 = ({ ownerId, hasProfile, loading, unavailable, exhaus
   const asks203 = Boolean(ownerId && !hasProfile && readAnonymousTest196());
   const half203 = hasProfile ? null : halfTest203(ownerId);
   // 203: with the test done, what it was done for (the wines) comes before the list of what is left to do.
-  const steps203 = guideReady158 && !readError && <div className="mb-7"><NativeFirstSteps158 key={ownerId ?? 'anonymous'} ownerId={ownerId} hasQuiz={hasProfile}
-    hasScan={recent.length > 0 || scanned.length > 0} hasSaved={hasSaved158} hasRated={hasRated158} /></div>;
+  // 204: without network Inicio shows what it kept, and the wines are not in it: the card asked to save the first one to who has a full cellar.
+  const steps203 = guideReady158 && !readError && !offline192 && <div className="mb-7"><NativeFirstSteps158 key={ownerId ?? 'anonymous'} ownerId={ownerId} hasQuiz={hasProfile}
+    hasScan={recent.length > 0 || scanned.length > 0} hasSaved={hasSaved158} hasRated={hasRated158} unratedIn204={unratedIn204} /></div>;
   return <div className="matchrim-app-shell matchrim-native-home-shell min-h-screen bg-[#f3efe9] text-stone-950" data-testid="native-home98">
     <main className="matchrim-native-home-main matchrim-native-safe-x mx-auto w-full max-w-xl pb-[calc(7rem+var(--matchrim-safe-bottom))] pt-[calc(1rem+var(--matchrim-safe-top))]">
       <header className="mb-5 flex min-h-11 items-center justify-between gap-3">

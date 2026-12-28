@@ -70,7 +70,7 @@ const main = async () => {
 
 // 6. Una ficha abierta sigue entre las que se pintan aunque la lista nueva la baje de puesto.
 { const [, at, asked] = file('pages/MyWines.tsx').match(/at202 = ([^,]+), asked199 = ([^;]+);/) ?? []; assert.ok(at && asked);
-  const drawn = new Function('openOwn197', 'sheet202', 'filteredWines', 'shown199', `const at202 = ${at}, asked199 = ${asked}; return Math.max(shown199, asked199);`) as (own: { current: string | null }, sheet: { current: string | null }, list: { id: string }[], shown: number) => number;
+  const drawn = new Function('openOwn197', 'sheet202', 'filteredWines', 'shown199', 'rated204 = { current: null }', `const at202 = ${at}, asked199 = ${asked}; return Math.max(shown199, asked199);`) as (own: { current: string | null }, sheet: { current: string | null }, list: { id: string }[], shown: number) => number;
   const list = Array.from({ length: 180 }, (_, id) => ({ id: `w${id + 1}` })), more = (n: number) => [...Array.from({ length: n }, (_, id) => ({ id: `n${id}` })), ...list], none = { current: null };
   for (const place of [10, 24, 25, 50, 180]) for (const added of [0, 1, 30]) { const id = { current: `w${place}` }, shown = Math.max(24, place);
     assert.ok(drawn(id, none, list, 24) >= place, 'al llegar'); assert.ok(drawn(none, id, more(added), shown) >= place + added, `puesto ${place} y ${added} nuevos`); }
