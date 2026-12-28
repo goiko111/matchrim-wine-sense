@@ -53,7 +53,7 @@ const Terms = ({ embedded = false, onOpenPrivacy }: { embedded?: boolean; onOpen
           <FileText className="h-6 w-6" />
         </div>
         <p className="text-sm font-semibold uppercase tracking-wide text-white/60">
-          Última actualización: 9 de junio de 2026
+          Última actualización: 28 de diciembre de 2026
         </p>
         <h1 className="mt-3 text-3xl font-bold [html.matchrim-accessibility-text_&]:text-[1.15rem] [html.matchrim-accessibility-text_&]:leading-tight">Términos de uso</h1>
         <p className="mt-4 max-w-3xl text-sm leading-6 text-white/80">

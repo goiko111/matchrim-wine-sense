@@ -255,7 +255,7 @@ const MultiWineLabelScannerSession = ({ onExtractComplete }: MultiWineLabelScann
   const [confirmed, setConfirmed] = useState(false);
   const [saving, setSaving] = useState(false);
   const [batchLocked, setBatchLocked] = useState(false);
-  const [rowSpoken172, setRowSpoken172] = useState<Record<string, string | undefined>>({}), [rowFigure204, setRowFigure204] = useState<Record<string, { affinity: number; shown: string } | undefined>>({});
+  const [rowSpoken172, setRowSpoken172] = useState<Record<string, string | undefined>>({}), [rowFigure204, setRowFigure204] = useState<Record<string, { affinity: number; shown: string; sure: boolean } | undefined>>({});
   const [saveResults, setSaveResults] = useState<Array<LabelSaveResult | undefined>>([]);
   const savingRef = useRef(false);
   const saveLifetime = useRef({ active: false, generation: 0 });
@@ -1285,7 +1285,9 @@ const MultiWineLabelScannerSession = ({ onExtractComplete }: MultiWineLabelScann
   };
 
   // 204: a bottle that could not be read was «Lectura terminada», with «Ver si me gustará», «Vinos (0)» and «Comparar», and no way to take another photo.
-  const unread204 = isNative && phase === 'ready' && regions.length > 0 && rankedGroups.length === 0;
+  const unread204 = isNative && phase === 'ready' && rankedGroups.length === 0 && regions.some(region => region.status !== 'discarded');
+  // The reader did not answer (no connection, or the service): it is not the photo, and asking for a closer one does not help.
+  const failed204 = unread204 && regions.every(region => region.status === 'discarded' || Boolean(region.error));
   const scanDiagnostics = <>
     <div className="mt-1 text-xs matchrim-muted">
       {quality ? `${quality.megapixels} MP · brillo ${quality.brightness ?? '-'} · contraste ${quality.contrast ?? '-'}` : 'Preparando imagen'}
@@ -1555,7 +1557,7 @@ const MultiWineLabelScannerSession = ({ onExtractComplete }: MultiWineLabelScann
           {(!(isNative && loading) || isMatchrimFixtureQaEnabled) && <div className="matchrim-surface flex flex-wrap items-center justify-between gap-3 rounded-lg p-4">
             <div>
               {/* 139: while it works, the shared wait below names the real step; megapixels, brightness and region counts are QA data. */}
-              {!(isNative && loading) && <div className="text-sm font-semibold text-slate-950" aria-live="polite">{unread204 ? 'No hemos podido leer la etiqueta' : PHASE_LABELS[phase]}</div>}
+              {!(isNative && loading) && <div className="text-sm font-semibold text-slate-950" aria-live="polite">{unread204 ? failed204 ? 'No hemos podido mirar la foto' : 'No hemos podido leer la etiqueta' : PHASE_LABELS[phase]}</div>}
               {isNative ? isMatchrimFixtureQaEnabled && <details data-testid="native-scan-diagnostics">
                 <summary className="min-h-11 cursor-pointer py-3 text-sm text-stone-600">Detalles del análisis</summary>
                 {scanDiagnostics}
@@ -1587,9 +1589,10 @@ const MultiWineLabelScannerSession = ({ onExtractComplete }: MultiWineLabelScann
             : (loading || phase === 'ready') && <Progress value={progress} aria-label="Progreso estimado del escaneo de etiquetas" className="h-2" />}
 
           {unread204 && <section className="min-w-0 space-y-2 break-words" aria-label="Qué puedes hacer" data-testid="label-unread204">
-            <p role="status" className="text-sm leading-6 text-stone-700">Acércate hasta que la etiqueta llene la pantalla, busca luz sin reflejos y espera a que enfoque. Si la etiqueta tiene poco texto, prueba con la de detrás.</p>
-            <Button type="button" disabled={saving} className="h-auto min-h-12 w-full gap-2 whitespace-normal bg-red-900 py-3 text-white hover:bg-red-950" onClick={() => void openCamera133(cameraInputRef.current)}><Camera aria-hidden="true" className="h-5 w-5 shrink-0" />Hacer otra foto</Button>
-            <Button type="button" variant="outline" disabled={saving} className="h-auto min-h-12 w-full whitespace-normal bg-white py-3" onClick={() => { setNativeResultView('wines'); setSelectedRegionId((nativeReviewTarget ?? regions[0]).id); }}>Escribir el nombre</Button>
+            <p role="status" className="text-sm leading-6 text-stone-700">{failed204 ? `${offline198() ? 'No hay conexión.' : 'El lector no ha contestado.'} La foto sigue aquí: vuelve a intentarlo.` : 'Acércate hasta que la etiqueta llene la pantalla, busca luz sin reflejos y espera a que enfoque. Si la etiqueta tiene poco texto, prueba con la de detrás.'}</p>
+            {failed204 && <Button type="button" disabled={saving} className="h-auto min-h-12 w-full gap-2 whitespace-normal bg-red-900 py-3 text-white hover:bg-red-950" onClick={retryScan}><RefreshCw aria-hidden="true" className="h-5 w-5 shrink-0" />Reintentar esta foto</Button>}
+            <Button type="button" disabled={saving} variant={failed204 ? 'outline' : 'default'} className={`h-auto min-h-12 w-full gap-2 whitespace-normal py-3 ${failed204 ? 'bg-white' : 'bg-red-900 text-white hover:bg-red-950'}`} onClick={() => void openCamera133(cameraInputRef.current)}><Camera aria-hidden="true" className="h-5 w-5 shrink-0" />Hacer otra foto</Button>
+            <Button type="button" variant="outline" disabled={saving} className="h-auto min-h-12 w-full whitespace-normal bg-white py-3" onClick={() => { setNativeResultView('wines'); setSelectedRegionId((nativeReviewTarget ?? regions.find(region => region.status !== 'discarded') ?? regions[0]).id); }}>Escribir el nombre</Button>
           </section>}
           {isNative && phase === 'ready' && !unread204 && <section className="min-w-0 space-y-2 break-words" aria-label="Revisión de vinos">
             <p role="status" className="text-sm text-stone-700">{nativeReviewTarget
@@ -1712,7 +1715,8 @@ const MultiWineLabelScannerSession = ({ onExtractComplete }: MultiWineLabelScann
                   personalRating: isNative ? ratingOfState202(own202(group.candidate)?.state ?? null) : undefined, ...(isNative ? { personal202: own202(group.candidate) } : {}),
                   affinity: isNative && !consumer?.canExplainAffinity ? rowFigure204[group.key]?.affinity ?? null : group.candidate.affinity,
                   ...(isNative ? { shown204: own202(group.candidate)?.score ? String(own202(group.candidate)!.score!.value) : consumer?.canExplainAffinity ? consumer.affinityValue.replace('/100', '') : rowFigure204[group.key]?.shown ?? null,
-                    known204: Boolean(consumer?.canExplainAffinity || rowFigure204[group.key]) } : {}),
+                    known204: Boolean(consumer?.canExplainAffinity || rowFigure204[group.key]?.sure),
+                    ...(!consumer?.canExplainAffinity && rowFigure204[group.key]?.sure === false && !own202(group.candidate)?.state ? { place204: rowFigure204[group.key]!.affinity - 1000 } : {}) /* «64–79», one of several wines: behind the sure ones, as in a menu */ } : {}),
                   confidence: group.candidate.confidence,
                   identityReviewedByUser: group.candidate.source === 'manual',
                   identityConfirmed: isNative ? consumer?.catalogIdentityLinked
@@ -1792,7 +1796,7 @@ const MultiWineLabelScannerSession = ({ onExtractComplete }: MultiWineLabelScann
                       <span className="block text-[11px] text-slate-500">{isNative ? consumer?.affinityLabel : group.candidate.affinity == null ? 'Sin datos' : identityConfirmed ? 'Afinidad' : 'Estimación'}</span>
                       {isNative && consumer?.pending && <span className="mt-1 block text-xs leading-5 text-stone-700" data-testid="native-affinity-gap-summary">{consumer.pending.summary}</span>}</>;
                         return mine202 && !consumer?.pending ? <OwnRow202 own={mine202} calculated={group.candidate.affinity ?? null} /> : isNative && consumer?.pending && !isPendingLocalIdentity109(group.candidate)
-                          ? <RowEstimate156 own={personalVerdict} identity={group.candidate} profile={scanProfile?.profile ?? null} onFigure204={figure => setRowFigure204(current => current[group.key]?.shown === figure?.shown ? current : { ...current, [group.key]: figure ?? undefined })} onSpoken172={spoken => setRowSpoken172(current => current[group.key] === (spoken ?? undefined) ? current : { ...current, [group.key]: spoken ?? undefined })}>{words}</RowEstimate156> : words; })()}
+                          ? <RowEstimate156 own={personalVerdict} identity={group.candidate} profile={scanProfile?.profile ?? null} onFigure204={figure => setRowFigure204(current => current[group.key]?.shown === figure?.shown && current[group.key]?.sure === figure?.sure ? current : { ...current, [group.key]: figure ?? undefined })} onSpoken172={spoken => setRowSpoken172(current => current[group.key] === (spoken ?? undefined) ? current : { ...current, [group.key]: spoken ?? undefined })}>{words}</RowEstimate156> : words; })()}
                       {personalVerdict && !mine202 && <span className="mt-1 block font-semibold text-stone-900" data-testid="native-rescan-personal-verdict">{ownTitle202(personalVerdict)}</span>}
                       {personalVerdict && evolutionAdvice164(resolveNativeRescanEvolution164(user?.id ?? null, nativeVerdicts, group.candidate)) && <span className="mt-1 block text-stone-700" data-testid="native-rescan-evolution164">{evolutionAdvice164(resolveNativeRescanEvolution164(user?.id ?? null, nativeVerdicts, group.candidate))}</span>}
                     </span>

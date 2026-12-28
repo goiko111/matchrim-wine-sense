@@ -32,7 +32,7 @@ import { ScorePill150 } from '@/components/Relief150';
 import { NativeAffinitySummary } from '@/components/NativeAffinitySummary';
 import { nativeLiteralMenuEvidence95, nativeMenuWineAffinity } from '@/utils/menuWineConsumer95';
 import { isLiteralWineStyle95, isNativeWineMenuItem95 } from '@/utils/menuLiteralStyle95';
-import { nativeMenuScanFailure } from '@/utils/menuScanFailure95';
+import { nativeMenuScanFailure, severalPhotosFailure204 } from '@/utils/menuScanFailure95';
 import { watchAway198 } from '@/utils/away198';
 import { arePhotos198, dropFiles198, keepFiles198, readFiles198 } from '@/utils/keptFiles198';
 import { menuRecoveryTiles95, type MenuRecoveryLayout } from '@/utils/menuRecovery95';
@@ -71,7 +71,7 @@ import { confirmsMenuInsert, menuFinancialPrice, menuPriceSnapshot, menuSaveEvid
 import { labelInsertErrorResult } from '@/utils/labelScanSave';
 import { confirmsMenuAction, menuCardIdentity, menuIntentChanges, type SavedMenuCard } from '@/utils/menuWineActions';
 import { presentMenuAffinity } from '@/utils/menuAffinityPresentation';
-import { wineComparisonPrice, wineComparisonPriceFormat, type WineServiceFormat } from '@/utils/wineComparison';
+import { bothFormats204, wineComparisonPrice, wineComparisonPriceFormat, type WineServiceFormat } from '@/utils/wineComparison';
 import { findWinerimWineForLabel, type WinerimWine } from '@/services/winerimApi';
 import { WinerimOriginalSheet } from '@/components/WinerimOriginalSheet';
 import { WinerimSheetLookup } from '@/components/WinerimSheetLookup';
@@ -869,6 +869,8 @@ const WineMenuScannerSession = ({
   const figure204 = useMemo(() => said202.map(verdict => { const own = verdict.own202, score = menuVerdictScore140(verdict);
     return { score, affinity: own ? verdict.matchrim202 ?? (own.score ? null : score) : score, place: saidRank202(verdict), known: menuVerdictCertain140(verdict),
       shown: own?.score ? String(own.score.value) : verdict.kind === 'range' && verdict.low !== verdict.high ? `${verdict.low}–${verdict.high}` : score === null ? null : `≈${Math.round(score)}` }; }), [said202]);
+  // 204: the group keeps places in the list: with another menu, or a page more, they are other wines.
+  useEffect(() => { setGroup204([]); }, [scannedWines.length, loading]);
   const selectedPinWine = selectedPinIndex === null ? null : scannedWines[selectedPinIndex] ?? null;
   const requestedServiceFormat: WineServiceFormat = scanServiceFilter === 'copa' ? 'glass'
     : scanServiceFilter === 'botella' ? 'bottle' : 'any';
@@ -2300,7 +2302,7 @@ const WineMenuScannerSession = ({
 	                </Select>
 	              </div>}
 	              <div className="space-y-2">
-                <Label htmlFor="scan-max-price">Precio máximo{menuCurrency ? ` (${menuCurrency})` : isNative ? (noPrices204 ? ' (la carta no los trae)' : listPriceFormat ? ' (no vemos la moneda)' : ' (elige antes copa o botella)') : listPriceFormat ? ' (moneda pendiente)' : ' (formato pendiente)'}</Label>
+                <Label htmlFor="scan-max-price">Precio máximo{menuCurrency ? ` (${menuCurrency})` : isNative ? (noPrices204 ? ' (la carta no los trae)' : listPriceFormat ? ' (no vemos la moneda)' : bothFormats204(scannedWines.map(menuWinePriceEvidence)) ? ' (elige antes copa o botella)' : ' (la carta no dice si es por copa o por botella)') : listPriceFormat ? ' (moneda pendiente)' : ' (formato pendiente)'}</Label>
                 <Input
                   id="scan-max-price"
                   value={menuCurrency ? scanMaxPrice : ''}
@@ -2716,7 +2718,7 @@ const WineMenuScannerSession = ({
             <div role="status">
               <p className="text-lg font-semibold leading-6 text-amber-950">{how === 'blurred' ? 'La foto ha salido desenfocada' : how === 'completed' ? `No vemos vinos en ${fileType === 'pdf' ? 'el PDF' : 'la foto'}` : how === 'cancelled' ? 'Has parado la lectura' : unread198.length > 1 ? 'No hemos podido leer las fotos' : 'No hemos podido leer la carta'}</p>
               <p className="mt-1 text-sm leading-5 text-amber-900">{how === 'blurred' ? 'No se lee la letra. Acércate, espera a que enfoque y hazla otra vez. Si la carta es grande, hazla en varias fotos.'
-                : how === 'cancelled' ? `${fileType === 'pdf' ? 'El PDF' : 'La foto'} sigue aquí: puedes leerl${fileType === 'pdf' ? 'o' : 'a'} cuando quieras.` : unread198.length > 1 ? `Guardamos las ${unread198.length}. Puedes volver a intentarlo ahora o más tarde, o hacer otra más de cerca.` : scanFeedback}</p>
+                : how === 'cancelled' ? `${fileType === 'pdf' ? 'El PDF' : 'La foto'} sigue aquí: puedes leerl${fileType === 'pdf' ? 'o' : 'a'} cuando quieras.` : unread198.length > 1 ? severalPhotosFailure204(scanFeedback, unread198.length) : scanFeedback}</p>
             </div>
             <div className="flex min-w-0 flex-col gap-2" data-testid="native-menu-retry-actions">
               {(how === 'blurred' || how === 'completed') && again}

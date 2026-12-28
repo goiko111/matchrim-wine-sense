@@ -127,6 +127,7 @@ function mount(componentName: 'AiRimConversation' | 'MatchrimFunction', native: 
   };
   for (const name of ['ArrowLeft', 'BrainCircuit', 'LoaderCircle', 'ScanLine', 'Send', 'Sparkles', 'UserRound', 'ShoppingBag', 'ScorePill150', 'Loader', 'Wine', 'ChefHat', 'Scale', 'X',
     'Button', 'Input', 'Textarea', 'AiRimMark', 'WineRecommendationCard', 'DishRecommendationCard', 'PairingAnalysisCard', 'ChevronRight', 'FileText']) globals[name] = name;
+  globals.document ??= { documentElement: { classList: { add: () => undefined, remove: () => undefined, contains: () => false } } }; // 204: the white strip of the clock
   const context = vm.createContext(globals);
   if (!baseline && componentName === 'AiRimConversation') {
     const nativeSource = readFileSync(new URL('src/components/NativeAiRimChat99.tsx', root), 'utf8');

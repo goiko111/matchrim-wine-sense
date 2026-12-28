@@ -6,6 +6,10 @@ export type WineDecisionMode = 'personal' | 'service';
 export type WineDecisionPriority = 'affinity' | 'certainty' | 'value';
 export type WineServiceFormat = 'any' | 'glass' | 'bottle';
 
+/** 204: whether some wine has a price by the glass and some (it or another) one by the bottle; a list with prices alone does not say which they are. */
+export const bothFormats204 = (wines: readonly { prices?: { glass?: number | null; bottle?: number | null } | null; service?: string | null }[]): boolean => (['glass', 'bottle'] as const)
+  .every(kind => wines.some(wine => typeof wine.prices?.[kind] === 'number' || wine.service === kind));
+
 export interface ComparableWine {
   id: string;
   name: string;

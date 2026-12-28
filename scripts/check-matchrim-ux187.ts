@@ -12,11 +12,11 @@ const read = (file: string) => fs.readFileSync(file, 'utf8');
 console.log('Matchrim 187');
 test('Mis vinos searches the same catalogue as Inicio and opens the same sheet', () => {
   const page = read('src/pages/MyWines.tsx'), search = read('src/components/NativeCellarSearch187.tsx');
-  assert.match(page, /search=\{<NativeCellarSearch187 ownerId=\{user\?\.id \?\? null\} profile=\{cellarProfile\?\.profile \?\? null\} onChanged=\{\(\) => void loadWines\(\)\}(?: onOpenMine199=\{openMine199\})?(?: onSearching204=\{setSearching204\})? \/>\}/);
+  assert.match(page, /search=\{<NativeCellarSearch187 ownerId=\{user\?\.id \?\? null\} profile=\{cellarProfile\?\.profile \?\? null\} onChanged=\{\(\) => void loadWines\(\)\}(?: onOpenMine199=\{openMine199\})?(?: onSearching204=\{setSearching204\} onLeave204=\{leaveSearch204\})? \/>\}/);
   assert.doesNotMatch(page, /NativeCellarToolbar98[^\n]*\n(?:[^\n]*\n){0,8}[^\n]*search=\{<WineSearchBar/);
   assert.match(search, /<NativeStoreSearch139 profile=\{profile\} query=\{query\} onQuery=\{setQuery\} onSelect=\{setWine\}/);
   assert.match(search, /<NativeSearchWine138 wine=\{wine\} profile=\{profile\} backLabel="Volver a la búsqueda" onClose=\{\(\) => \{ setWine\(null\); onChanged\(\); \}\} \/>/);
-  assert.match(search, /useEffect\(\(\) => \{ if \(open\.current\) \{ setWine\(null\); changed\.current\(\); \} \}, \[location\.key\]\);/, '«Ver mis vinos» closes the sheet and reads the list');
+  assert.match(search, /useEffect\(\(\) => \{ if \(open\.current\) \{ setWine\(null\); (?:left\.current\?\.\(\); )?changed\.current\(\); \} \}, \[location\.key\]\);/, '«Ver mis vinos» closes the sheet and reads the list');
 });
 test('the vintage of a saved wine can be corrected', () => {
   assert.equal(validVintage187('2019', 2026), 2019); assert.equal(validVintage187(' 1900 ', 2026), 1900);

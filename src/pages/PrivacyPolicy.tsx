@@ -92,7 +92,7 @@ const PrivacyPolicy = ({ embedded = false }: { embedded?: boolean } = {}) => {
           <ShieldCheck className="h-6 w-6" />
         </div>
         <p className="text-sm font-semibold uppercase tracking-wide text-white/60">
-          {isNative ? 'Última actualización: 21 de octubre de 2026' : 'Última actualización: 26 de agosto de 2026'}
+          Última actualización: 28 de diciembre de 2026
         </p>
         <h1 className="mt-3 text-3xl font-bold [html.matchrim-accessibility-text_&]:text-[1.15rem] [html.matchrim-accessibility-text_&]:leading-tight">Política de privacidad</h1>
         <p className="mt-4 max-w-3xl text-sm leading-6 text-white/80">

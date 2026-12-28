@@ -9,6 +9,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import {
+  bothFormats204,
   buildWineComparisonDecision,
   comparedScore202,
   wineComparisonPrice,
@@ -68,7 +69,7 @@ export const WineComparisonWorkspace = ({ wines }: WineComparisonWorkspaceProps)
   const [selectedIds, setSelectedIds] = useState<string[]>(() => wines.slice(0, 3).map((wine) => wine.id));
   const selectionEditedRef = useRef(false);
   const [mode, setMode] = useState<WineDecisionMode>('personal');
-  const [priority, setPriority] = useState<WineDecisionPriority>('affinity');
+  const [picked204, setPriority] = useState<WineDecisionPriority>('affinity');
   const [budget, setBudget] = useState('');
   const [serviceFormat, setServiceFormat] = useState<WineServiceFormat>('any');
   const hasPrices = wines.some((wine) => [wine.price, wine.prices?.glass, wine.prices?.bottle]
@@ -84,9 +85,11 @@ export const WineComparisonWorkspace = ({ wines }: WineComparisonWorkspaceProps)
     });
   }, [wines]);
 
+  // 204: with the scores arriving after the wines it stayed for good in «El que mejor hemos reconocido», and the first was not the one of the list.
+  const priority: WineDecisionPriority = isNative && picked204 === 'affinity' && !hasAffinities ? 'certainty' : picked204;
   useEffect(() => {
-    if (wines.length > 0 && !hasAffinities && priority === 'affinity') setPriority('certainty');
-  }, [hasAffinities, priority, wines.length]);
+    if (!isNative && wines.length > 0 && !hasAffinities && priority === 'affinity') setPriority('certainty');
+  }, [hasAffinities, isNative, priority, wines.length]);
 
   const selectedWines = useMemo(
     () => selectedIds.flatMap((id) => {
@@ -205,7 +208,7 @@ export const WineComparisonWorkspace = ({ wines }: WineComparisonWorkspaceProps)
 
             {hasPrices && (
               <div>
-                <Label htmlFor="comparison-budget">Presupuesto máximo{priceCurrency ? ` (${priceCurrency})` : isNative ? (priceFormat ? ' (no vemos la moneda)' : ' (hay precios de copa y de botella)') : priceFormat ? ' (moneda pendiente)' : ' (formato pendiente)'}</Label>
+                <Label htmlFor="comparison-budget">Presupuesto máximo{priceCurrency ? ` (${priceCurrency})` : isNative ? (priceFormat ? ' (no vemos la moneda)' : bothFormats204(selectedWines) ? ' (hay precios de copa y de botella)' : ' (la carta no dice si es por copa o por botella)') : priceFormat ? ' (moneda pendiente)' : ' (formato pendiente)'}</Label>
                 <div className="relative mt-2">
                   <Coins className="pointer-events-none absolute left-3 top-3.5 h-4 w-4 text-slate-400" />
                   <Input id="comparison-budget" style={nativeScrollStyle} inputMode="decimal" value={budget} disabled={!priceCurrency} onChange={(event) => setBudget(event.target.value)} className="min-h-11 pl-9" placeholder="Sin límite" />

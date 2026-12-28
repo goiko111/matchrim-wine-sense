@@ -51,12 +51,15 @@ export const namedWines197 = (wines: readonly OwnWine197[], answer: string): Own
     .filter(item => !seen.has(item.name) && Boolean(seen.add(item.name))).slice(0, 3).map(item => item.wine); };
 // A wine called only by its kind («Crianza», «Verdejo») is not named by a question about that kind, unless its winery is there too.
 const KIND202 = /^(?:(?:vino|tinto|blanco|rosado|clarete|espumoso|cava|champan|champagne|brut|nature|crianza|reserva|gran|joven|roble|barrica|seleccion|cosecha|verdejo|albarino|godello|mencia|garnacha|tempranillo|syrah|merlot|cabernet|sauvignon|chardonnay|riesling|malbec|monastrell|rioja|ribera|rueda|jerez|fino|manzanilla|amontillado|oloroso|cream|vermut|de|del|la|el|los|las|y) ?)+$/;
+// What may stand between the kind and the winery: the year and the words every winery has.
+const BETWEEN204 = '(?: (?:[0-9]{4}|un|una|el|la|los|las|de|del|y|bodegas?|vinas?|vinedos|casa|familia|hijos|finca|dominio|pago|grupo))*';
 /** 204: the wines an ANSWER names. «Abre el Torre Muga: es un reserva con buena crianza» also brought up the ones saved as «Reserva» and «Crianza»:
- *  a wine called only by its kind counts when its winery is next to it («el crianza de Pesquera»). */
+ *  a wine called only by its kind counts when its winery is next to it («el crianza de Pesquera», «el Verdejo 2022 de Bodegas José Pariente») or its own year is. */
 export const namedInAnswer204 = (wines: readonly OwnWine197[], answer: string): OwnWine197[] => { const text = ` ${fold(answer)} `;
   return namedWines197(wines.filter(wine => { const name = fold(wine.name); if (!KIND202.test(name)) return true;
+    if (wine.vintage && text.includes(` ${name} ${wine.vintage} `)) return true;
     return fold(wine.producer).split(' ').filter(word => word.length >= 4 && !KIND202.test(word) && !/^(?:bodegas?|vinedos|vinas?|grupo|hijos|familia|finca|dominio|pago)$/.test(word))
-      .some(word => [`${name} ${word}`, `${name} de ${word}`, `${name} del ${word}`, `${word} ${name}`].some(both => text.includes(` ${both} `))); }), answer); };
+      .some(word => new RegExp(` ${name}${BETWEEN204} ${word} | ${word}${BETWEEN204} ${name} `).test(text)); }), answer); };
 /** 202: «¿me gustará el Jarrarte?», when they gave it a 95, was answered without knowing it. What they said of the wines a question names goes
  *  with it: name, winery and opinion, nothing else. Empty if it names none of them. */
 export const saidOfNamed202 = (rated: readonly RatedWine157[], question: string): string => { const text = ` ${fold(question)} `, house = (wine: RatedWine157) => { const name = fold(wine.producer); return name.length >= 3 && text.includes(` ${name} `); };

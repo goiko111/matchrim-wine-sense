@@ -12,6 +12,8 @@ import { WRITTEN199 } from '@/utils/ratedEvent168';
 let cache: { owner: string; wines: Found199[] } | null = null, changed203 = false;
 if (typeof window !== 'undefined') window.addEventListener(WRITTEN199, () => { cache = null; changed203 = true; });
 const fromPhone = (owner: string): Found199[] => { const all = new Map<string, Found199>(); for (const section of ['collection', 'tasted', 'wishlist']) for (const row of readCellar198<Found199>(owner, section)?.rows ?? []) all.set(row.id, row); return [...all.values()]; };
+/** 204: whether all their wines have been read; until then nobody can say that one is not among them. */
+export const mineRead204 = (owner: string | null | undefined): boolean => Boolean(owner && cache?.owner === owner);
 export const useFoundMine199 = (owner: string | null, query: string): Found199[] => { const [held, setHeld] = useState(() => cache?.owner === owner ? cache : null), [turn, setTurn] = useState(0), typing = query.trim().length >= 2;
   useEffect(() => { const again = () => setTurn(value => value + 1); window.addEventListener(WRITTEN199, again); return () => window.removeEventListener(WRITTEN199, again); }, []);
   useEffect(() => { if (!owner) return; let live = true;

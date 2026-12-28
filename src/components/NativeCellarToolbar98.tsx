@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { Camera, ChevronDown, FileUp, MoreHorizontal, Plus, Search, Type } from 'lucide-react';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import type { NativeCellarSection97 } from '@/components/NativeCellarToolbar97';
@@ -13,6 +13,8 @@ interface Props {
   onScanMenu: () => void;
   onAddManually: () => void;
   search: ReactNode;
+  /** 204: when it changes, the search is put away: a list was asked for and it is under the results. */
+  searchTurn204?: number;
   /** 163: wine lists kept on this phone, as one more pill. */
   menus?: number; menusOpen?: boolean; onMenus?: () => void;
   /** 199: the wines the person keeps in another app. */
@@ -20,8 +22,9 @@ interface Props {
 }
 const tabs = [['collection', 'En bodega'], ['wishlist', 'Por probar'], ['tasted', 'Probados']] as const;
 
-export const NativeCellarToolbar98 = ({ section, counts, countsUnknown = false, onSectionChange, onScanLabel, onAddManually, search, menus = 0, menusOpen = false, onMenus, onImport }: Props) => {
+export const NativeCellarToolbar98 = ({ section, counts, countsUnknown = false, onSectionChange, onScanLabel, onAddManually, search, searchTurn204 = 0, menus = 0, menusOpen = false, onMenus, onImport }: Props) => {
   const [searchOpen, setSearchOpen] = useState(false);
+  useEffect(() => { if (searchTurn204) setSearchOpen(false); }, [searchTurn204]);
   return <header className="min-w-0 space-y-4" data-testid="native-cellar-toolbar98">
     <div className="flex min-w-0 flex-wrap items-center justify-between gap-3">
       <h1 className="min-w-0 text-2xl font-bold text-stone-950 [overflow-wrap:normal]">Mis vinos</h1>

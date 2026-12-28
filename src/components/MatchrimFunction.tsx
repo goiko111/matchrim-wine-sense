@@ -54,6 +54,8 @@ const MatchrimFunction: React.FC<MatchrimFunctionProps> = ({ functionType, onBac
   const [restaurant, setRestaurant] = useState(initialRestaurantContext ?? emptyRestaurantContext());
   const [advice, setAdvice] = useState<RestaurantAdvice | null>(null);
   const [requestNotice, setRequestNotice] = useState('');
+  const noticeRef204 = useRef<HTMLParagraphElement>(null);
+  useEffect(() => { const box = requestNotice ? noticeRef204.current : null; if (box && box.getBoundingClientRect().bottom > window.innerHeight - 110) box.scrollIntoView({ block: 'center' }); }, [requestNotice]);
   const requestController = useRef<AbortController | null>(null);
   const requestGeneration = useRef(0);
   const previousOwner = useRef(user?.id);
@@ -565,6 +567,9 @@ IMPORTANTE: Habla en primera persona. "En mi opinión", "Te sugiero".`
           )}
         </div>
 
+        {/* 204: under the button that was pressed; at the foot of the page, with the restaurant open, it was off the screen. */}
+        {isNative && requestNotice && <p ref={noticeRef204} role="alert" className="rounded-2xl bg-amber-50 p-4 text-sm leading-6 text-amber-950">{requestNotice}</p>}
+
         {isNative && (
           /* 178 (first-time walk): the optional restaurant fields stood between the question and «Analizar», which
              started below the fold. They now follow the button, folded until the person opens or has filled them. */
@@ -612,7 +617,6 @@ IMPORTANTE: Habla en primera persona. "En mi opinión", "Te sugiero".`
       {/* 177 (the 176 on the owner's iPhone): coming from a corrected dish, the person landed on a long form and had to
           scroll to find «Analizar», then scroll again to find the answer, which was titled «Hipótesis de maridaje, sin
           puntuación personal» with «Idea fuera de carta; disponibilidad no comprobada» twice. */}
-      {isNative && requestNotice && <p role="alert" className="mt-4 rounded-2xl bg-amber-50 p-4 text-sm leading-6 text-amber-950">{requestNotice}</p>}
       {isNative && sentNativeContext && advice && (
         <section ref={adviceRef177} data-testid="airim-advice177" aria-label="Ideas de maridaje contextual" className="mt-7 scroll-mt-[calc(16px+var(--matchrim-safe-top,0px))] space-y-4 [overflow-wrap:anywhere]">
           <h2 className="text-base font-semibold text-slate-950">{functionType === 'wine-for-dish' ? 'Ideas de vino para tu plato, sin nota para ti'

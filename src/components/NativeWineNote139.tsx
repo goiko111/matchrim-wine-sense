@@ -46,7 +46,12 @@ export const NativeWineNote139 = ({ wineId, initial, onSaved }: { wineId: string
   useEffect(() => { live.current = true; return () => { live.current = false; leave198.current?.(); }; }, []);
   // 204: `rows` counted the line breaks, not the lines the text takes: a note of five lines showed two and a half and nothing said there was more.
   const box204 = useRef<HTMLTextAreaElement>(null);
-  useLayoutEffect(() => { const box = box204.current; if (!box) return; const fit = () => { box.style.height = 'auto'; if (box.scrollHeight) box.style.height = `${box.scrollHeight + 2}px`; }; fit(); const later = requestAnimationFrame(fit); return () => cancelAnimationFrame(later); }, [text]);
+  useLayoutEffect(() => { const box = box204.current; if (!box) return; const fit = () => {
+    // Measuring it makes it short for an instant and the sheet jumped with each letter: its place is put back, and the line being written stays in sight.
+    let sheet = box.parentElement; while (sheet && !/auto|scroll/.test(getComputedStyle(sheet).overflowY)) sheet = sheet.parentElement; const at = sheet?.scrollTop ?? 0, tall = box.offsetHeight;
+    box.style.height = 'auto'; if (box.scrollHeight) box.style.height = `${box.scrollHeight + 2}px`; if (!sheet) return; if (sheet.scrollTop !== at) sheet.scrollTop = at;
+    if (document.activeElement !== box || box.offsetHeight <= tall || box.selectionEnd !== box.value.length) return;
+    const view = window.visualViewport, under = box.getBoundingClientRect().bottom + 12 - (view ? view.offsetTop + view.height : window.innerHeight); if (under > 0) sheet.scrollTop = at + under; }; fit(); const later = requestAnimationFrame(fit); return () => cancelAnimationFrame(later); }, [text]);
   return <section className="border-b border-stone-200 px-4 py-3" aria-labelledby={`note139-${wineId}`} data-testid="native-wine-note139">
     {/* 202: «tu nota» is now their number for the wine; their words are «mis apuntes». */}
     <h3 id={`note139-${wineId}`} className="text-sm font-semibold">Mis apuntes</h3>

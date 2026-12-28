@@ -20,7 +20,7 @@ export const askedColour172 = (question: string): 'espumoso' | 'rosado' | 'blanc
 export const firstColour179 = (answer: string): ReturnType<typeof askedColour172> => { const text = plain(answer);
   const found = [...text.matchAll(/\b(espumosos?|cavas?|champan|champagne|rosados?|blancos?|tintos?)\b/g)][0]?.[1];
   return found ? askedColour172(found) ?? (/^(espumoso|cava)/.test(found) ? 'espumoso' : null) : null; };
-const WITH_FOOD204 = /\b(?:con|marid\w*|acompan\w*)\b(?! (?:(?:mis?|unos?|unas?|los|las|la|el) )?(?:amig|familia|gente|pareja|padres|suegr|compan|menos|mas|poc|much))/;
+const WITH_FOOD204 = /\b(?:marid(?:a|e|en|an|ar|aje|ajes)|acompan\w*)\b|\bcon\b(?! (?:(?:mis?|tus?|sus?|unos?|unas?|un|una|los|las|la|el|algo de|buena?) )?(?:amig|familia|gente|pareja|padres|suegr|compan|menos|mas\b|poc|much|buen|gust|perfil|paladar|estilo|cuerpo|crianza|barrica|burbuja|alcohol|acidez|tanino|caracter|personalidad|presupuesto|precio|nota|anada|historia|mujer|marido|novi|jef|hij|herman|abuel|prim[oa]|niet|client|invitad|vecin|sabor|aroma|[0-9]))/;
 /** Up to three of the remembered wines for a question about choosing a wine; none for any other question. */
 export const picksFor172 = (ownerId: string | null, question: string, answer = '', rated: Parameters<typeof ownOpinion202>[0] = []): AiRimPick172[] => {
   if (!kept || kept.ownerId !== ownerId) return [];

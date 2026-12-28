@@ -69,6 +69,8 @@ export const richParts169 = (text: string): Array<{ bold: boolean; text: string 
 const rich169 = (text: string) => richParts169(text).map((part, index) => part.bold ? <strong key={index} className="font-semibold">{part.text}</strong> : <span key={index}>{part.text}</span>);
 
 export const NativeAiRimChat99 = (props: Props) => {
+  // 204: its header is white: so is the strip behind the clock while it is on screen.
+  useEffect(() => { document.documentElement.classList.add('matchrim-white-top204'); return () => document.documentElement.classList.remove('matchrim-white-top204'); }, []);
   const messageBody = useRef<HTMLDivElement>(null);
   const followsLatest = useRef(true);
   // 202: an answer that arrives by sentences is read from its beginning and nothing moves under the eyes. With its first sentence the

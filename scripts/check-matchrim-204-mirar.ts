@@ -2,8 +2,8 @@
 import assert from 'node:assert/strict'; import { readFileSync } from 'node:fs';
 import { namedInAnswer204, type OwnWine197 } from '../src/utils/ownWines197'; import { otherYears203 } from '../src/utils/yearApart203'; import { kindWord204 } from '../src/utils/wineFormatters'; import { plainContext178 } from '../src/utils/aiRimGrounding';
 import { nativeFoodScanFailure } from '../src/utils/foodScanRecovery95'; import { GIFT_NOT_ASKED204, giftLevel204, isCompleteSpecialMoment, SPECIAL_MOMENT_OPTIONS } from '../src/utils/specialMomentsRequest'; import { savedSaid198 } from '../src/utils/beforeSaving198';
-import { STYLE_WORDS204, styleExamples204, styleFoods204 } from '../src/utils/styleFacts175'; import { STYLE_RANGES, type PublicWineStyle } from '../src/lib/winerimClassifier'; import { buildWineComparisonDecision, type ComparableWine } from '../src/utils/wineComparison';
-import { canBe204 } from '../src/utils/places162'; import { waitingMenuWords204 } from '../src/utils/halfMenu203'; import { picksFor172, rememberPicks172 } from '../src/utils/airimPicks172'; import { matchRegion164, type Region164 } from '../src/utils/wineMap164';
+import { STYLE_WORDS204, styleExamples204, styleFoods204 } from '../src/utils/styleFacts175'; import { STYLE_RANGES, type PublicWineStyle } from '../src/lib/winerimClassifier'; import { bothFormats204, buildWineComparisonDecision, type ComparableWine } from '../src/utils/wineComparison';
+import { nativeMenuScanFailure, severalPhotosFailure204 } from '../src/utils/menuScanFailure95'; import { canBe204 } from '../src/utils/places162'; import { waitingMenuWords204 } from '../src/utils/halfMenu203'; import { picksFor172, rememberPicks172 } from '../src/utils/airimPicks172'; import { matchRegion164, type Region164 } from '../src/utils/wineMap164';
 let done = 0; const ok = (value: unknown, what: string) => { assert.ok(value, what); done += 1; };
 // What Apple's maps answered on 28-dec-2026, and what a person types.
 const places: [string, string, string, boolean][] = [
@@ -48,4 +48,16 @@ const source = (file: string) => readFileSync(new URL(`../src/${file}`, import.m
 ok(/data-testid="native-menu-unfilter204"/.test(menu) && /data-hold204/.test(source('components/wine-import/SteadyList202.tsx')) && /Esta carta quedó a medias/.test(menu), 'la carta: filtros que se quitan, ficha quieta y lo que falta, arriba');
 ok(/\{!landed204 && waiting\}/.test(dinner) && /\{landed204 && waiting\}/.test(dinner) && /data-dish204=\{about\}/.test(dinner), 'en casa: se para en el plato pedido');
 ok(/Math\.abs\(window\.scrollY - from204\) < 60/.test(source('pages/Restaurant.tsx')), 'en un restaurante: lo leído se enseña si la persona no se ha movido');
+// What three readers of the whole change found before it was built.
+const kinds = [{ ...bottle('6', 'Verdejo', 'José Pariente'), vintage: 2022 }, { ...bottle('7', 'Reserva', 'Bodegas Muga'), vintage: 2018 }, { ...bottle('8', 'Crianza', ''), vintage: 2019 }] as OwnWine197[], called = (answer: string) => namedInAnswer204(kinds, answer).map(item => item.id).join('');
+ok(called('Abre el Verdejo 2022 de José Pariente.') === '6' && called('El Reserva de Bodegas Muga va perfecto.') === '7' && called('Yo abriría el Crianza 2019.') === '8', 'con su añada o con «Bodegas» en medio, sigue siendo el suyo');
+ok(called('Un verdejo joven, o un reserva de Ribera.') === '' && called('Un crianza con fruta.') === '', 'una clase cualquiera, no');
+for (const question of ['¿Qué vino me recomiendas con mis gustos?', '¿Qué vino compro con 20 euros?', 'Recomiéndame un vino con cuerpo', '¿Qué vino bebo con mi mujer?', '¿Qué botella le regalo a mi marido?', '¿Qué vino abro con unos amigos?', 'un vino con más cuerpo'])
+  ok(under(question, 'Un Ribera crianza o un Toro.') !== '', `${question}: no hay plato, salen los que encajan`);
+for (const question of ['¿Qué vino marida con cordero?', '¿Qué vino pido con el pescado?', '¿Qué vino abro con masa madre?', 'un vino para maridar con queso']) ok(under(question, 'Un Ribera crianza.') === '', `${question}: hay plato y no se sabe el color`);
+for (const [query, name, address] of [['Supermercado Dia', 'Dia', 'Bilbao'], ['Tienda Lavinia', 'Lavinia', 'Madrid'], ['Pizzería Grosso', 'Grosso Napoletano', 'Madrid'], ['Arrocería Casa Carmela', 'Casa Carmela', 'Valencia'], ['La Cervecería', 'La Cervecería', 'Madrid'], ['Ibéricos Lucía', 'Lucía', 'Huelva'], ['Galería Kitchen', 'Galería', 'Madrid']]) ok(canBe204(query, { name, address }), `${query} → ${name}`);
+ok(!canBe204('Tienda Lavinia', { name: 'Tienda de campaña', address: 'Lugo' }), 'solo el tipo de sitio no basta');
+ok(bothFormats204([{ prices: { glass: 4, bottle: null } }, { service: 'bottle' }]) && !bothFormats204([{ prices: null, service: null }, { prices: { bottle: 20 } }]) && !bothFormats204([]), 'copa y botella, solo si hay de las dos');
+for (const [failure, wanted] of [[new TypeError('Load failed'), /conectar.*2 fotos.*conexión/], [new Error('timeout'), /tardado demasiado/], [new Error('otra cosa'), /más de cerca/]] as [Error, RegExp][]) ok(wanted.test(severalPhotosFailure204(nativeMenuScanFailure(failure), 2)), `varias fotos: ${failure.message}`);
+const cellarPage = source('pages/MyWines.tsx'); ok(/searchTurn204=\{searchTurn204\}/.test(cellarPage) && /searching204 && !waiting203/.test(cellarPage), 'la búsqueda de Mis vinos no esconde la lista que se pide');
 console.log(`204 mirar: ${done} bien`);

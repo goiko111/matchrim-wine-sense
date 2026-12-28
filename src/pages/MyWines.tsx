@@ -334,7 +334,9 @@ const MyWinesForOwner = () => {
   // 204: the wine they have just rated goes to another section; it is shown there, not left eighteen places down.
   const rated204 = useRef<{ id: string; section: WineSection } | null>(null);
   // 204: with something written in the search of this page, the whole list went on under the results as if it were part of them.
-  const [searching204, setSearching204] = useState(false);
+  const [searching204, setSearching204] = useState(false), [searchTurn204, setSearchTurn204] = useState(0);
+  // The search is put away: the list they ask for was hidden under its results.
+  const leaveSearch204 = () => setSearchTurn204(turn => turn + 1);
   const [learningWines, setLearningWines] = useState<LearningWine[]>([]);
   const [cellarProfile, setCellarProfile] = useState<ScanProfileSnapshot | null>(null);
   const cellarProfileController = useRef<AbortController | null>(null);
@@ -530,6 +532,7 @@ const MyWinesForOwner = () => {
 
   const navigateToWineSection = (nextSection: WineSection) => {
     openOwn197.current = null; search204.current = null; // 199: they are going somewhere else; the wine they looked for does not open there by surprise
+    if (isNative) leaveSearch204();
     navigate(routeForWineSection(nextSection));
   };
 
@@ -1280,7 +1283,7 @@ const MyWinesForOwner = () => {
       if (error || data?.id !== wineId) throw error ?? new Error('Where update not confirmed');
       if (!action.isCurrent()) return false;
       setWines(current => current.map(item => item.id === wineId ? { ...item, ...update } : item));
-      toast.success(where.location_type || where.place_name ? 'Guardado' : 'Quitado');
+      toast.success(where.location_type || where.place_name || (isNative && (where.price != null || where.purchase_date)) ? 'Guardado' : 'Quitado');
       return true;
     } catch (error) {
       console.error("Error saving where:", error);
@@ -1440,7 +1443,7 @@ const MyWinesForOwner = () => {
 	    } catch (error) {
       if (!isNative && !action.isCurrent()) return;
       console.error("Error toggling profile training:", error);
-      notSaved200(action, wineId, "No sabemos si se ha guardado. Comprueba la conexión y vuelve a mirarlo.");
+      notSaved200(action, wineId, isNative ? "No sabemos si se ha guardado. Comprueba la conexión y vuelve a mirarlo." : "No se pudo confirmar el cambio de entrenamiento del perfil");
     } finally {
       action.finish();
     }
@@ -1586,7 +1589,7 @@ const MyWinesForOwner = () => {
       if (!isNative && !action.isCurrent()) return;
       console.error("Error rating wine:", error);
       if (gone201(error, action.isCurrent())) return;
-      notSaved200(action, wineId, "No sabemos si se ha guardado tu valoración. Comprueba la conexión y vuelve a mirarlo.", saidText202(said) ? `No sabemos si se ha guardado «${saidText202(said)}». Vuelve a mirarlo.` : undefined);
+      notSaved200(action, wineId, isNative ? "No sabemos si se ha guardado tu valoración. Comprueba la conexión y vuelve a mirarlo." : "No se pudo confirmar la valoración", saidText202(said) ? `No sabemos si se ha guardado «${saidText202(said)}». Vuelve a mirarlo.` : undefined);
     } finally {
       action.finish(listed201);
     }
@@ -1618,7 +1621,7 @@ const MyWinesForOwner = () => {
       console.error("Error deleting wine:", error);
       if (isNative && !action.isCurrent() && isNoteGone198(id)) return; // deleted since, with a second try
       if (gone201(error, action.isCurrent())) return;
-      notSaved200(action, id, "No sabemos si se ha eliminado. Comprueba la conexión y vuelve a mirarlo.", "No sabemos si se ha eliminado. Vuelve a mirarlo.");
+      notSaved200(action, id, isNative ? "No sabemos si se ha eliminado. Comprueba la conexión y vuelve a mirarlo." : "No se pudo confirmar la eliminación del vino", "No sabemos si se ha eliminado. Vuelve a mirarlo.");
     } finally {
       action.finish();
     }
@@ -1989,14 +1992,14 @@ const MyWinesForOwner = () => {
         </div>}
 
         <div className="space-y-6">
-          {isNative && <NativeCellarToolbar98 section={statusFilter} counts={sectionCounts} countsUnknown={wineLoadFailed || !countsRead186}
+          {isNative && <NativeCellarToolbar98 searchTurn204={searchTurn204} section={statusFilter} counts={sectionCounts} countsUnknown={wineLoadFailed || !countsRead186}
             onSectionChange={section => { setMenusOpen163(false); navigateToWineSection(section); setFilterType('all'); }}
             onScanLabel={() => navigate('/escanear/etiqueta')}
             onScanMenu={() => navigate('/escanear/carta-vinos')}
             onAddManually={() => navigate('/my-wines/add')}
             menus={menus163} menusOpen={menusOpen163} onMenus={() => setMenusOpen163(open => !open)}
             onImport={user ? () => openImport199(user.id) : undefined}
-            search={<NativeCellarSearch187 ownerId={user?.id ?? null} profile={cellarProfile?.profile ?? null} onChanged={() => void loadWines()} onOpenMine199={openMine199} onSearching204={setSearching204} />} />}
+            search={<NativeCellarSearch187 ownerId={user?.id ?? null} profile={cellarProfile?.profile ?? null} onChanged={() => void loadWines()} onOpenMine199={openMine199} onSearching204={setSearching204} onLeave204={leaveSearch204} />} />}
           {/* 203: whoever makes the account by saving their first wine lands here, and the wine had no figure until they were asked in Inicio. */}
           {isNative && user && cellarProfile?.status === 'missing' && <AnonymousTest196 onDone={() => void loadCellarProfile()} />}
           {isNative && user && <ImportWines199 key={`import-${user.id}`} ownerId={user.id} onChanged={() => reload198.current()} />}
@@ -2272,7 +2275,7 @@ const MyWinesForOwner = () => {
               </TabsList>}
 
               {/* 197: under the restaurants' lists the wines of the tab before them were still there. */}
-              <div className={isNative ? 'mt-2 space-y-3' : 'mt-6 space-y-6'} hidden={isNative && (menusOpen163 || searching204)}>
+              <div className={isNative ? 'mt-2 space-y-3' : 'mt-6 space-y-6'} hidden={isNative && (menusOpen163 || (searching204 && !waiting203 && !(wineLoadFailed && !fromDisk198)))}>
                 {statusFilter === 'tasted' && !isNative && (
                   <Card className="border-green-200 bg-green-50/80">
                     <CardHeader>
@@ -2377,7 +2380,7 @@ const MyWinesForOwner = () => {
                       </h3>
                       <p className="mt-2 max-w-md text-sm leading-6 text-muted-foreground">
                         {statusFilter === 'collection' && 'Escanea una etiqueta, busca un vino o añádelo manualmente para recordar qué tienes en casa.'}
-                        {statusFilter === 'wishlist' && (isNative ? 'Cuando uno te apetezca, en Inicio, en una carta o al buscarlo, guárdalo y elige «Por probar».' : 'Cuando filtres una carta o escanees un restaurante sin Winerim, podrás guardar candidatos para probarlos después.')}
+                        {statusFilter === 'wishlist' && (isNative ? 'Cuando uno te apetezca, en Inicio, en una carta o al buscarlo, guárdalo para probarlo y lo verás aquí.' : 'Cuando filtres una carta o escanees un restaurante sin Winerim, podrás guardar candidatos para probarlos después.')}
                         {statusFilter === 'tasted' && (isNative ? 'Di qué te pareció cada uno y te recomendaremos mejor los siguientes.' : 'Los vinos puntuados con atributos sensoriales afinan tus recomendaciones futuras sin cambiar tu código público.')}
                         {statusFilter === 'favorites' && (isNative ? 'Abre cualquiera de tus vinos, toca «Más opciones» y luego «Añadir favorito».' : 'Toca el corazón de cualquier vino en Bodega, Quiero Probar o Ya Probados para verlo en esta sección.')}
                         {statusFilter === 'rejected' && (isNative ? 'Cuando digas «No me gustó» de un vino, lo verás aquí y te recomendaremos menos como ese.' : 'Cuando marques “No va”, Matchrim aprende qué estilos, uvas o estructuras alejar de tus recomendaciones.')}
