@@ -3005,36 +3005,6 @@ const WineMenuScannerSession = ({
               <button type="button" disabled={Boolean(savingWineKey)} className="min-h-11 text-sm font-semibold text-red-900 underline underline-offset-4" data-testid="native-menu-other203" onClick={clearScan}>Leer otra carta</button>
             </div>
           </div>}
-          {/* 141: the photo with each wine's number where the list prints it. Only when the reader placed the wines:
-              a number next to the wrong line is worse than none, and then the photo stays closed in «Ver carta». */}
-          {isNative && photosOpen141 && <section aria-label="La carta con tu afinidad" className="min-w-0 space-y-2" data-testid="native-menu-photos141">
-            <div className="flex min-w-0 snap-x snap-mandatory gap-2 overflow-x-auto">
-              {photoPages141.map((photo, order) => <figure key={photo.page} className={`min-w-0 shrink-0 snap-center ${photoPages141.length > 1 ? 'w-[92%]' : 'w-full'}`}>
-                <div className="max-h-[62vh] overflow-y-auto rounded-lg border border-stone-200 bg-stone-100">
-                  <div className="relative">
-                    {/* 143: the photo's height on screen tells how much of it a 28 pt badge takes. */}
-                    <img src={photo.src} alt={`Foto ${order + 1} de la carta`} className="block h-auto w-full" onLoad={(event) => {
-                      const height = event.currentTarget.clientHeight;
-                      if (height > 0) setPhotoHeights143(current => current[photo.page] === height ? current : { ...current, [photo.page]: height });
-                    }} />
-                    {photo.reliable && photo.rows.map(({ wine, index }, row) => {
-                      const badge = said202[index]?.kind === 'range' ? null : menuBadge141(said202[index]);
-                      // The badge ends where the leader ends (before the price), so the wine's name stays readable.
-                      // 143: large enough to read over paper at arm's length: 28 pt, white ring, soft shadow.
-                      const place = badge && photo.places143[row];
-                      return badge && place ? <button key={`${wine.nombre}-${index}-badge141`} type="button" data-testid="native-menu-badge141"
-                        aria-label={`${shownName140(wine, verdicts139[index]).name}: ${badge.text} sobre 100`}
-                        className={`absolute flex h-[28px] -translate-y-1/2 items-center rounded-full px-[8px] text-[13px] font-bold leading-none tabular-nums text-white shadow-md ring-2 ring-white ${badge.tone === 'good' ? 'bg-emerald-700' : 'bg-stone-700'}`}
-                        style={{ right: `${place.right}%`, top: `${place.top}%`, ...(photo.compact145 ? { height: photo.badgeHeight145, fontSize: Math.max(11, Math.min(13, photo.badgeHeight145 - 6)), paddingLeft: 5, paddingRight: 5, boxShadow: '0 0 0 1px #fff' } : {}) }}
-                        onClick={(event) => openWineDetail(index, event.currentTarget)}>{badge.text}</button> : null;
-                    })}
-                  </div>
-                </div>
-                {photoPages141.length > 1 && <figcaption className="mt-1 text-center text-xs text-stone-500">Foto {order + 1} de {photoPages141.length}</figcaption>}
-              </figure>)}
-            </div>
-            <p className="text-xs text-stone-500">Toca un número para ver ese vino.</p>
-          </section>}
           {/* 137: the answer first; reading details and tools follow. */}
               {/* 154: the answer to «¿cuál pido?» is the one dark block of the wine list; it was a line of red text between two rules. */}
               {isNative && menuDecision && (!live202 || menuDecision.best) && <section className={`min-w-0 space-y-3 ${menuDecision.best ? 'rounded-2xl bg-red-950 p-4 [html.matchrim-accessibility-text_&]:p-[14px] shadow-[0_10px_22px_-12px_rgba(69,10,10,.7)]' : 'border-y border-stone-200 py-4'}`} aria-label="Tu elección en esta carta" data-testid="native-menu-decision" data-best154={menuDecision.best ? '' : undefined}>
@@ -3091,6 +3061,37 @@ const WineMenuScannerSession = ({
                     navigate(`/matchrim?returnTo=${encodeURIComponent(kept ? PENDING_MENU_RETURN166 : '/escanear/carta')}`); }}>Hacer el test · 2 min</Button>
                 </div>}
               </section>}
+          {/* 203: under the answer. While the list was read the answer was at the top, and the photo pushed it off the screen when the last part arrived. */}
+          {/* 141: the photo with each wine's number where the list prints it. Only when the reader placed the wines:
+              a number next to the wrong line is worse than none, and then the photo stays closed in «Ver carta». */}
+          {isNative && photosOpen141 && <section aria-label="La carta con tu afinidad" className="min-w-0 space-y-2" data-testid="native-menu-photos141">
+            <div className="flex min-w-0 snap-x snap-mandatory gap-2 overflow-x-auto">
+              {photoPages141.map((photo, order) => <figure key={photo.page} className={`min-w-0 shrink-0 snap-center ${photoPages141.length > 1 ? 'w-[92%]' : 'w-full'}`}>
+                <div className="max-h-[62vh] overflow-y-auto rounded-lg border border-stone-200 bg-stone-100">
+                  <div className="relative">
+                    {/* 143: the photo's height on screen tells how much of it a 28 pt badge takes. */}
+                    <img src={photo.src} alt={`Foto ${order + 1} de la carta`} className="block h-auto w-full" onLoad={(event) => {
+                      const height = event.currentTarget.clientHeight;
+                      if (height > 0) setPhotoHeights143(current => current[photo.page] === height ? current : { ...current, [photo.page]: height });
+                    }} />
+                    {photo.reliable && photo.rows.map(({ wine, index }, row) => {
+                      const badge = said202[index]?.kind === 'range' ? null : menuBadge141(said202[index]);
+                      // The badge ends where the leader ends (before the price), so the wine's name stays readable.
+                      // 143: large enough to read over paper at arm's length: 28 pt, white ring, soft shadow.
+                      const place = badge && photo.places143[row];
+                      return badge && place ? <button key={`${wine.nombre}-${index}-badge141`} type="button" data-testid="native-menu-badge141"
+                        aria-label={`${shownName140(wine, verdicts139[index]).name}: ${badge.text} sobre 100`}
+                        className={`absolute flex h-[28px] -translate-y-1/2 items-center rounded-full px-[8px] text-[13px] font-bold leading-none tabular-nums text-white shadow-md ring-2 ring-white ${badge.tone === 'good' ? 'bg-emerald-700' : 'bg-stone-700'}`}
+                        style={{ right: `${place.right}%`, top: `${place.top}%`, ...(photo.compact145 ? { height: photo.badgeHeight145, fontSize: Math.max(11, Math.min(13, photo.badgeHeight145 - 6)), paddingLeft: 5, paddingRight: 5, boxShadow: '0 0 0 1px #fff' } : {}) }}
+                        onClick={(event) => openWineDetail(index, event.currentTarget)}>{badge.text}</button> : null;
+                    })}
+                  </div>
+                </div>
+                {photoPages141.length > 1 && <figcaption className="mt-1 text-center text-xs text-stone-500">Foto {order + 1} de {photoPages141.length}</figcaption>}
+              </figure>)}
+            </div>
+            <p className="text-xs text-stone-500">Toca un número para ver ese vino.</p>
+          </section>}
           {isNative && nativeScanMetrics?.outcome === 'completed' && <p className="sr-only" aria-hidden="true" data-testid="menu-scan-metrics">
             {Math.round(nativeScanMetrics.elapsedMs / 1000)} s · {nativeScanMetrics.requests} {nativeScanMetrics.requests === 1 ? 'solicitud' : 'solicitudes'} de lectura
           </p>}
