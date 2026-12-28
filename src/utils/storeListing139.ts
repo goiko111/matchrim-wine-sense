@@ -182,6 +182,8 @@ export const readPage140 = async (query: string, page: number, signal?: AbortSig
   const body = await response.json() as { count?: unknown; results?: unknown };
   return { count: typeof body.count === 'number' ? body.count : 0, rows: Array.isArray(body.results) ? body.results.slice(0, 20).flatMap(row => parseRow140(row) ?? []) : [] };
 };
+/** 203: this text was already asked (in this session, or within the week that the phone keeps): the answer is here, so there is nothing to wait for. */
+export const asked203 = (query: string): boolean => { const id = key(query); return id.length >= 2 && (cache.has(id) || Array.isArray(diskGet145(STORE_SEARCH_DISK145, id))); };
 export const searchStore139 = (query: string, signal?: AbortSignal): Promise<readonly StoreRow140[]> => {
   const id = key(query); if (id.length < 2 || query.length > 120) return Promise.resolve([]);
   const cached = cache.get(id); if (cached) return cached;
