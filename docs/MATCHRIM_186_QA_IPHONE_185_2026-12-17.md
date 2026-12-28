@@ -919,6 +919,37 @@ La 204 se compiló tres veces. En la primera, `ux197` dio dentro de la app 29 de
 Servidor: sin cambios; las funciones publicadas siguen siendo las de `main` 9fabf07.
 Prueba fija: `check-matchrim-204-mirar.ts`. Capturas y guiones de los revisores en `~/ClaudeCode/matchrim-build203/sim/ojos`; herramientas en `~/ClaudeCode/matchrim-build204`.
 
+### La 205 (subida a TestFlight el 28/12 a las 19:21)
+
+Pedido de Goiko: «continua», después de leer las tres cosas que la 204 dejó apuntadas. Son esas tres y nada más.
+
+**El test y Perfil dicen los mismos estilos**
+- Los dos eligen con `src/utils/tasteStyles205.ts`. Antes había dos caminos y el mismo test podía dar nombres distintos. `profileStyles162.ts` se ha borrado.
+- A quien lee «Seco» no se le propone nada dulce (antes le pasaba a uno de cada cuatro tests simulados). A quien le gustan con cuerpo no se le propone un tinto ligero, ni uno que seque la boca a quien le gustan suaves.
+- Perfil quita los tipos de vino que la persona ha rechazado, pone delante el que más le gusta (no el que más bebe) y solo dice «El que más» si no hay empate.
+
+**Sin conexión recuerda lo ya valorado**
+- Un vino valorado en otra botella o añada dice «Te encantó el 2008» también sin red. El teléfono guarda una copia de lo valorado, de una sola cuenta.
+- La copia se borra antes de enviar una nota que cambia y se rehace después. Quitar una botella o marcar un favorito no la toca. Una nota cambiada en otro teléfono se ve como estaba hasta que contesta el servidor.
+
+**Aprende bien de quien puntúa bajo**
+- Con cinco notas con número o más, si sus tres mejores se quedan por debajo de lo que aquí es un vino que encanta y además puntúa claramente menos de lo esperable, el perfil aprende en su escala. Su nota se guarda y se enseña tal cual, y Perfil lo dice en una frase.
+- Medido con personas simuladas (error del perfil; menos es mejor). Quien da 25 puntos menos: de 1,46 a 0,57 con 8 vinos y de 1,51 a 0,40 con 40. Quien da 17 menos: de 1,06 a 0,63 y de 0,73 a 0,41. Quien puntúa como nosotros se queda igual.
+- Coste conocido: con el test muy equivocado y solo vinos que el test recomienda, aprende algo menos (0,99 en vez de 0,88 con 40 vinos). La guarda que lo evitaba quitaba casi toda la mejora a quien puntúa bajo.
+- Si mezcla botones y números, los números se comparan con el perfil que dan los botones solos. Si ni sus mejores notas pasan de «No me gustó», no se toca nada. Los «No me gustó» con botón no entran en esa comparación: dicen de qué alejarse, no dónde está su gusto.
+- Queda, para decidir aparte: a quien puntúa bajo, tocar «Correcto» o «Me gustó» le mueve las notas de los demás vinos unos 3 puntos, y un 95 de repente devuelve su perfil al de la 204. La única variante que lo suaviza empeora algo a quien tiene el test medio equivocado.
+
+**Las relecturas antes de compilar**
+- Tres vueltas de lectores independientes, cada una con otra persona que intentaba desmentir lo encontrado y lo repetía con el código real: catorce fallos, luego siete y luego uno. Los de la segunda y la tercera los habían metido los arreglos anteriores.
+- Los más serios de la primera: a quien lee «Dulzor: Seco» le salía un vino «con un punto dulce»; cualquier gesto en Mis vinos borraba lo recordado; y quien solo pone número a los vinos que le decepcionan pasaba por alguien que puntúa bajo.
+- De la segunda: «El que más» se lo llevaba el tipo que más se bebe; a quien puntúa bajo, un «No me gustó» con el botón le deshacía lo aprendido; y a quien le encantan los oportos se le decía «como un amontillado».
+- De la tercera: a quien le encantan los oportos y rechaza los moscateles, «El que más» se lo llevaba un blanco sin probar. Se recorrieron las 800.000 combinaciones de gustos y opiniones: solo cambia ese caso.
+- Prueba nueva dentro de la app, `harness/headless/ux205.mjs`: 12 de 12 con la 205 y 5 de 12 con la 204. `check-matchrim-205.ts`: 86.
+
+**Estado:** compilada y firmada desde 8cacee5 (`candidate205-r1`, `compile205-r1`, `archive205-r1`), con las cuatro pasadas nativas (r469–r472) bien. Dentro de la app compilada, en el simulador y a los dos tamaños de letra, pasan todas las pruebas de la 204 y la nueva `ux205` (12 de 12). La primera pasada de `buscar`, con la app recién instalada, se paró en el tercer paso, como en la 204; repetida, 18 de 18. No se ha visto en un iPhone.
+Servidor: `ai-wine-chat` y `scan-food-pairing` publicadas el 28/12 a las 19:03 desde `main` c05abf7; solo cambia `_shared/matchrim-fit-v4.ts`, el mismo archivo que lleva la app. Huella comprobada, y las dos siguen respondiendo. La web no se ha publicado.
+Prueba fija: `check-matchrim-205.ts`. Capturas y guiones de los revisores en `~/ClaudeCode/matchrim-build203/sim/ojos`; herramientas en `~/ClaudeCode/matchrim-build205`.
+
 **Funciones del servidor: las publicadas son las de `main`, no las de esta rama.** **Trampa**: `supabase/functions/_shared/matchrim-master194.ts`
 de la rama rechaza `includeUnlisted`, que la app manda siempre: no publicar nunca `matchrim-master-catalog` desde aquí. Para publicar una función se lleva a
 `main` solo su archivo, después de compararlo. Si cambia `matchrim-fit-v4.ts` hay que publicar también `ai-wine-chat` y `scan-food-pairing`, que lo usan.
