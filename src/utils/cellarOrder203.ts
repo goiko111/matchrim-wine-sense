@@ -31,3 +31,9 @@ export const inOrder203 = <W extends Wine203>(wines: readonly W[], order: Order2
   const byHouse = (a: typeof rows[number], b: typeof rows[number]) => words.compare(a.house, b.house) || words.compare(a.wine.name, b.wine.name);
   const byYear = (a: typeof rows[number], b: typeof rows[number], way: number) => a.year === b.year ? 0 : a.year === null ? 1 : b.year === null ? -1 : (a.year - b.year) * way; // without a harvest, at the end
   return rows.sort(order === 'house' ? (a, b) => byHouse(a, b) || byYear(a, b, 1) : (a, b) => byYear(a, b, order === 'old' ? 1 : -1) || byHouse(a, b)).map(({ wine }) => wine); };
+
+/** The wines that are drawn: the first ones and, if the one to open is further down, that one too. All of them down to it were drawn, up to
+ *  seven hundred cards to open one sheet. */
+export const drawn203 = <W>(wines: readonly W[], shown: number, asked: number): W[] => asked > shown ? [...wines.slice(0, shown), wines[asked - 1]] : wines.slice(0, shown);
+/** Past this many cards, coming back to the same place would take longer than it is worth on an old phone. */
+export const drawnMost203 = 520;

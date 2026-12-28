@@ -12,7 +12,8 @@ import { movedBy202 } from '@/utils/movedBy202';
 import { sayAgain202 } from '@/services/sayAgain202';
 import { ownOpinion202, savedLine202 } from '@/utils/ownShow202';
 import { CellarOrder203 } from '@/components/CellarOrder203';
-import { inOrder203, keepOrders203, readOrders203 } from '@/utils/cellarOrder203';
+import { drawn203, inOrder203, keepOrders203, readOrders203 } from '@/utils/cellarOrder203';
+import { holdPlace203, leavePlace203, placeLeft203 } from '@/utils/cellarPlace203';
 import { useCallback, useState, useEffect, useLayoutEffect, useMemo, useRef, type ReactNode } from "react";
 import { confirm135 } from '@/utils/nativeConfirm135';
 import { CellarOpenSoon191 } from '@/components/CellarOpenSoon191';
@@ -351,9 +352,14 @@ const MyWinesForOwner = () => {
   // 199: only so many cards are drawn at first; the wine to open is always among them. 202: and so is the one whose sheet was last open,
   // wherever a newer list puts it: out of the drawn ones, its sheet closed by itself and took the note being written with it.
   const sheet202 = useRef<string | null>(null);
-  const [opened199, setOpened199] = useState<{ id: string; turn: number } | null>(null), [shown199, setShown199] = useState(STEP199), more199 = useCallback(() => setShown199(count => count + MORE202), []), at202 = openOwn197.current ?? sheet202.current, asked199 = at202 ? filteredWines.findIndex(wine => wine.id === at202) + 1 : 0;
+  // 203: back from another screen, the list is where it was left; only with the list still in memory, which is all of it.
+  const [back203] = useState(() => start202 && !start202.disk && !openOwn197.current ? placeLeft203(start202.key) : null), arrived203 = useRef(Boolean(back203));
+  useLayoutEffect(() => { if (!back203) return; let stop: (() => void) | undefined, live = true; queueMicrotask(() => { if (live) stop = holdPlace203(back203); }); return () => { live = false; stop?.(); }; }, [back203]); // after the router, which goes to the top
+  useLayoutEffect(() => () => { if (isNative && loadedSection134.current === `${user?.id}:${statusFilterRef198.current}`) leavePlace203(loadedSection134.current, shownRef203.current); }, []); // eslint-disable-line react-hooks/exhaustive-deps -- on leaving
+  const [opened199, setOpened199] = useState<{ id: string; turn: number } | null>(null), [shown199, setShown199] = useState(back203?.shown ?? STEP199), more199 = useCallback(() => setShown199(count => count + MORE202), []), at202 = openOwn197.current ?? sheet202.current, asked199 = at202 ? filteredWines.findIndex(wine => wine.id === at202) + 1 : 0;
+  const shownRef203 = useRef(shown199); shownRef203.current = shown199;
   // The cards are drawn from here: only once its card is on screen, already open, is the errand done.
-  useEffect(() => { if (openOwn197.current && filteredWines.some(wine => wine.id === openOwn197.current)) { const at199 = filteredWines.findIndex(wine => wine.id === openOwn197.current) + 1; setShown199(count => Math.max(count, at199)); openOwn197.current = null; if (location.state) navigate(location.pathname, { replace: true, state: null }); } }, [filteredWines, navigate, location.pathname, location.state, opened199]);
+  useEffect(() => { if (openOwn197.current && filteredWines.some(wine => wine.id === openOwn197.current)) { openOwn197.current = null; if (location.state) navigate(location.pathname, { replace: true, state: null }); } }, [filteredWines, navigate, location.pathname, location.state, opened199]);
   const [loading, setLoading] = useState(true);
   const [wineLoadFailed, setWineLoadFailed] = useState(false);
   // 198: the list on screen comes from this phone (nothing can be changed on it) until the server answers.
@@ -577,6 +583,7 @@ const MyWinesForOwner = () => {
 
   useEffect(() => {
     if (isAddWineRoute) return;
+    if (arrived203.current) { arrived203.current = false; return; }
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }, [isAddWineRoute, statusFilter]);
 
@@ -2395,7 +2402,7 @@ const MyWinesForOwner = () => {
                   {isNative && user && filteredWines.length >= 8 && <CellarOrder203 order={order203} rated={statusFilter !== 'wishlist'} onOrder={order => { const next = { ...orders203, [statusFilter]: order }; setOrders203(next); keepOrders203(user.id, next); setShown199(STEP199); sheet202.current = null; }} />}
                   <div className={isNative ? 'grid grid-cols-1 gap-3' : 'grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6'}
                     style={isNative ? { gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 20rem), 1fr))' } : undefined}>
-                    {(isNative ? filteredWines.slice(0, Math.max(shown199, asked199)) : filteredWines).map((wine, index) => (
+                    {(isNative ? drawn203(filteredWines, shown199, asked199) : filteredWines).map((wine, index) => (
                       <NativeCellarItem98 key={opened199?.id === wine.id ? `${wine.id}-${opened199.turn}` : wine.id} native={isNative} wine={wine} elsewhere202={elsewhere202(wine)} snapshot={cellarProfile} resolveImage={index < 4} sheet={isNative ? () => { sheet202.current = wine.id; return nativeSheet141(wine); } : undefined} startOpen197={isNative && wine.id === openOwn197.current}
                         onRate={isNative ? rating => { void handleRating(wine.id, rating); } : undefined} rateBusy={savingWineActions.has(wine.id)} onNote196={note => { said201.current += 1; setWines(current => current.map(item => item.id === wine.id ? { ...item, personal_note: note } : item)); }}>
                       {/* 141: this card is the web view. On iOS NativeCellarItem98 shows its own sheet built from `sheet`
@@ -2630,7 +2637,7 @@ const MyWinesForOwner = () => {
                       </NativeCellarItem98>
                     ))}
                   </div>
-                  {isNative && filteredWines.length > Math.max(shown199, asked199) && <MoreWines199 left={filteredWines.length - Math.max(shown199, asked199)} onMore={more199} />}
+                  {isNative && filteredWines.length > shown199 && <MoreWines199 left={filteredWines.length - shown199} onMore={more199} />}
                   </>
                 )}
               </div>

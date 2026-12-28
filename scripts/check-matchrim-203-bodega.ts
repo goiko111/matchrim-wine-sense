@@ -1,7 +1,7 @@
 // 203: una bodega de cientos de vinos se ordena por la nota propia, la añada o la bodega. Desde el repo: node --import tsx scripts/check-matchrim-203-bodega.ts
 import assert from 'node:assert/strict'; import { readFileSync } from 'node:fs';
 import { DRAFT_PREFIXES198, dropCellar198 } from '../src/utils/privateDraft198'; import { opinion202, stateOfScore202 } from '../src/utils/ownScore202';
-import { harvest203, inOrder203, keepOrders203, ORDERS203, readOrders203, weight203 } from '../src/utils/cellarOrder203';
+import { drawn203, harvest203, inOrder203, keepOrders203, ORDERS203, readOrders203, weight203 } from '../src/utils/cellarOrder203';
 const kept = new Map<string, string>(); Object.defineProperty(globalThis, 'localStorage', { configurable: true, value: { getItem: (key: string) => kept.get(key) ?? null, setItem: (key: string, value: string) => { kept.set(key, value); }, removeItem: (key: string) => { kept.delete(key); } } });
 let seed = 203; const rnd = (n: number) => { seed = (seed * 48271) % 2147483647; return seed % n; }, one = <X,>(list: readonly X[]): X => list[rnd(list.length)];
 const ok = (text: string) => console.log(`  ok ${text}`), file = (path: string) => readFileSync(new URL(`../src/${path}`, import.meta.url), 'utf8');
@@ -32,3 +32,13 @@ assert.ok(weight203({ state: 'love', score: { value: 95, at: null, estimate: nul
 { const page = file('pages/MyWines.tsx'), soon = file('components/CellarOpenSoon191.tsx');
   assert.ok(page.includes('{isNative && user && filteredWines.length >= 8 && <CellarOrder203')); assert.ok(page.includes("isNative ? orders203[statusFilter] ?? 'recent' : 'recent'"), 'la web, como estaba');
   assert.ok(soon.includes('.sort((a, b) => Number(a.vintage) - Number(b.vintage))') && soon.includes('waiting = dated.filter(wine => !seen.has(key203(wine)))'), 'primero las añadas más antiguas, y las que no se han mirado'); assert.ok(page.includes('onOpen={wine => openMine199(')); ok('la pantalla'); }
+
+// 5. El vino que se abre se pinta, él solo aunque esté abajo del todo; y al volver a la pantalla, el sitio es el de esa lista y solo si no se ha guardado nada.
+{ const list = Array.from({ length: 700 }, (_, id) => id); assert.deepEqual(drawn203(list, 24, 0), list.slice(0, 24)); assert.deepEqual(drawn203(list, 24, 24), list.slice(0, 24)); assert.deepEqual(drawn203(list, 24, 25), list.slice(0, 25)); assert.deepEqual(drawn203(list, 24, 700), [...list.slice(0, 24), 699]);
+  const events = new EventTarget(), node = (id: string, top: number) => ({ dataset: { wine203: id }, getBoundingClientRect: () => ({ top, bottom: top + 130 }) });
+  Object.defineProperty(globalThis, 'window', { configurable: true, value: Object.assign(events, { scrollY: 9000 }) }); Object.defineProperty(globalThis, 'document', { configurable: true, value: { querySelectorAll: () => [node('a', -900), node('b', -100), node('c', 40)] } });
+  const { leavePlace203, placeLeft203 } = await import('../src/utils/cellarPlace203'), now = 1_000_000;
+  leavePlace203('u1:collection', 184, now); assert.deepEqual(placeLeft203('u1:collection', now + 60_000), { key: 'u1:collection', id: 'c', top: 40, shown: 184, at: now }); assert.equal(placeLeft203('u1:tasted', now), null); assert.equal(placeLeft203('u2:collection', now), null); assert.equal(placeLeft203('u1:collection', now + 31 * 60_000), null);
+  events.dispatchEvent(new Event('matchrim:written199')); assert.equal(placeLeft203('u1:collection', now), null, 'con un vino recién guardado se vuelve arriba, que es donde está');
+  leavePlace203('u1:collection', 600, now); assert.equal(placeLeft203('u1:collection', now), null, 'ni con más vinos de los que se pintan deprisa'); (window as unknown as { scrollY: number }).scrollY = 300; leavePlace203('u1:collection', 24, now); assert.equal(placeLeft203('u1:collection', now), null); ok('el sitio de la lista'); }
+console.log('Bodega 203: todo bien');

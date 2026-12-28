@@ -136,7 +136,7 @@ export const NativeCellarItem98 = ({ native, wine: saved198, snapshot, resolveIm
   const identity = { name: wine.name, producer: wine.producer, vintage: wine.vintage };
   return <>
     {/* 143: each wine is a card (bottle on a soft tile, winery, name, vintage · region, verdict chip) instead of a ruled row. */}
-    <div className={`min-w-0 overflow-hidden ${card143}`} data-testid="native-cellar-card157">
+    <div className={`min-w-0 overflow-hidden ${card143}`} data-testid="native-cellar-card157" data-wine203={wine.id}>
     <button ref={rowRef} type="button" className="flex w-full min-w-0 items-center gap-3 p-3 text-left [html.matchrim-accessibility-text_&]:flex-col [html.matchrim-accessibility-text_&]:items-start [html.matchrim-accessibility-text_&]:p-[12px]" aria-label={rowLabel} onClick={() => setOpen(true)} data-testid="native-cellar-item98">
       <NativeWinePhoto98 src={photo} ownedCapture name={wine.name} identity={identity} resolveMissing={!photo && open && storeSettled} onResolved={url => setResolved({ key: identityKey, url })} type={type198 ?? storeHit?.type ?? rememberedWineType154(identityKey) ?? guessWineType154(wine.name, (wine as { grape_varieties?: string[] | null }).grape_varieties)} className="h-[104px] w-[72px] !rounded-xl !bg-stone-100" />
       <span className="min-w-0 flex-1 [html.matchrim-accessibility-text_&]:w-full [html.matchrim-accessibility-text_&]:flex-none">{wine.producer && <span className="block break-words text-[11px] font-semibold uppercase tracking-wide leading-5 text-stone-500">{wine.producer}</span>}
