@@ -13,6 +13,7 @@ import { useRegistrationData } from '@/hooks/useRegistrationData';
 import { buildAuthRedirectPath, getSafeRedirectPath } from '@/utils/navigation';
 import { useI18n } from '@/i18n';
 import { Capacitor } from '@capacitor/core';
+import { keepForNewAccount203 } from '@/utils/pendingSave160';
 
 const Registration = () => {
   const navigate = useNavigate();
@@ -53,7 +54,7 @@ const Registration = () => {
   const handleComplete = async () => {
     const result = await saveRegistrationData();
     if (result.success && result.requiresEmailConfirmation) {
-      setEmailConfirmationAddress(registrationData.email);
+      setEmailConfirmationAddress(registrationData.email); keepForNewAccount203(registrationData.email); // 203: iOS may close the app while they are in Mail
       return;
     }
 

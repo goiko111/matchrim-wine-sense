@@ -25,30 +25,43 @@ let memory160: PendingSave160[] = [];
 // The one of the 160 and the 196 was a single wine: it is read as a list of one.
 const read = (store: Storage | undefined, key: string): PendingSave160[] => { try { const raw = JSON.parse(store?.getItem(key) ?? '[]') as PendingSave160 | PendingSave160[]; return ([] as PendingSave160[]).concat(raw).flatMap(item => fresh(item) ? [{ ...item, rating: savedSaid202(item.rating) }] : []); } catch { return []; } };
 // 203: on the iPhone what is kept for the session goes away when iOS closes the app, and making an account sends the person to
-// Mail to confirm it: the wine they made it for could be gone on the way back. It waits on the phone, for the same half hour.
+// Mail to confirm it: the wine they made it for could be gone on the way back. Only once the account is made, a copy waits on the
+// phone for half an hour, and only whoever signs in with that same address gets it (a short mark is kept, never the address).
 const KEY203 = 'matchrim.pending_save203', phone203 = () => (globalThis as { Capacitor?: { isNativePlatform?: () => boolean } }).Capacitor?.isNativePlatform?.() === true;
-const all = () => [...memory160.flatMap(item => fresh(item) ?? []), ...read(globalThis.sessionStorage, KEY160), ...(phone203() ? read(globalThis.localStorage, KEY203) : []), ...read(globalThis.localStorage, KEY196)].filter((item, index, list) => list.findIndex(other => same(other, item)) === index);
-const write = (list: PendingSave160[]) => { memory160 = list; const bare = (items: PendingSave160[]) => JSON.stringify(items.map(item => ({ ...item, wine: { ...item.wine, labelPhoto: null } })));
-  for (const [store, key, items] of [[globalThis.sessionStorage, KEY160, list.filter(item => !item.owner)], [globalThis.localStorage, KEY196, list.filter(item => item.owner)], ...(phone203() ? [[globalThis.localStorage, KEY203, list.filter(item => !item.owner)] as const] : [])] as const) try { if (items.length) store.setItem(key, bare(items)); else store.removeItem(key); } catch { /* memory is enough */ } };
+type Made203 = PendingSave160 & { to: string };
+const mark203 = (email?: string | null) => { const text = email?.trim().toLowerCase(); if (!text) return ''; let sum = 0x811c9dc5; for (let at = 0; at < text.length; at += 1) sum = Math.imul(sum ^ text.charCodeAt(at), 0x01000193) >>> 0; return sum.toString(16).padStart(8, '0'); };
+const bare = (items: PendingSave160[]) => JSON.stringify(items.map(item => ({ ...item, wine: { ...item.wine, labelPhoto: null } })));
+const write203 = (items: Made203[]) => { try { if (items.length) localStorage.setItem(KEY203, bare(items)); else localStorage.removeItem(KEY203); } catch { /* the one of the session is enough */ } };
+// What is over its time, or of no address, does not stay on the phone.
+const read203 = (): Made203[] => { if (!phone203()) return []; const items = (read(globalThis.localStorage, KEY203) as Made203[]).filter(item => typeof item.to === 'string' && item.to); write203(items); return items; };
+read203();
+const all = () => [...memory160.flatMap(item => fresh(item) ?? []), ...read(globalThis.sessionStorage, KEY160), ...read(globalThis.localStorage, KEY196)].filter((item, index, list) => list.findIndex(other => same(other, item)) === index);
+const write = (list: PendingSave160[]) => { memory160 = list;
+  for (const [store, key, items] of [[globalThis.sessionStorage, KEY160, list.filter(item => !item.owner)], [globalThis.localStorage, KEY196, list.filter(item => item.owner)]] as const) try { if (items.length) store.setItem(key, bare(items)); else store.removeItem(key); } catch { /* memory is enough */ } };
 const keep = (item: PendingSave160) => write([item, ...all().filter(other => !same(other, item))].slice(0, MOST));
 const drop = (item: PendingSave160) => write(all().filter(other => !same(other, item)));
-const waiting = (userId: string) => all().filter(item => !item.owner || item.owner === userId).reverse().sort((a, b) => a.at - b.at);
+const waiting = (userId: string, to = '') => [...all().filter(item => !item.owner || item.owner === userId), ...read203().filter(item => item.to === to)].reverse().sort((a, b) => a.at - b.at);
 export const pendingLine196 = (userId: string): string | null => { const items = waiting(userId).filter(item => item.owner); return !items.length ? null : items.length === 1 ? `«${items[0].wine.name}» aún no se ha guardado. Lo volveremos a intentar al abrir Mis vinos.` : `${items.length} vinos aún no se han guardado. Lo volveremos a intentar al abrir Mis vinos.`; };
 export const stashPendingSave160 = (wine: QuickSaveWine141, place: PendingPlace160, rating: PendingRating160) => {
   const now: PendingSave160 = { wine, place, rating, at: Date.now() }, old = all().find(item => !item.owner && same(item, now)); keep(old ? joined(old, now) : now); };
-export const peekPendingSave160 = (): PendingSave160 | null => all().filter(item => !item.owner).sort((a, b) => b.at - a.at)[0] ?? null;
+export const peekPendingSave160 = (email?: string): PendingSave160 | null => [...all().filter(item => !item.owner), ...read203().filter(item => item.to === mark203(email))].sort((a, b) => b.at - a.at)[0] ?? null;
+/** 203: the account is made and its address has to be confirmed in Mail. */
+export const keepForNewAccount203 = (email: string) => { const to = mark203(email), now = all().filter(item => !item.owner); if (!phone203() || !to || !now.length) return;
+  write203([...now.map(item => ({ ...item, to, at: Date.now() })), ...read203().filter(other => other.to !== to || !now.some(item => same(item, other)))].slice(0, MOST)); };
+/** 203: the wine that waits for an account made on this phone, for the sign-in screen to say so. */
+export const waitsForNewAccount203 = (): PendingSave160 | null => read203()[0] ?? null;
 
 let running160: Promise<PendingSave160 | null> | null = null;
-export const settlePendingSave160 = (userId: string | null | undefined, save: (userId: string, item: PendingSave160) => Promise<boolean>): Promise<PendingSave160 | null> => {
+export const settlePendingSave160 = (userId: string | null | undefined, save: (userId: string, item: PendingSave160) => Promise<boolean>, email?: string | null): Promise<PendingSave160 | null> => {
   if (!userId) return Promise.resolve(null);
   if (running160) return running160;
-  const items = waiting(userId);
+  const items = waiting(userId, mark203(email));
   if (!items.length) return Promise.resolve(null);
   // From now on they are this person's, and wait on the phone until it is known that they are saved.
   const mine: PendingSave160[] = [];
-  for (const item of items) { const own = { ...item, owner: userId, at: item.owner ? item.at : Date.now() }, at = mine.findIndex(other => same(other, own));
+  for (const item of items) { const own: PendingSave160 & { to?: string } = { ...item, to: undefined, owner: userId, at: item.owner ? item.at : Date.now() }, at = mine.findIndex(other => same(other, own));
     if (at < 0) mine.push(own); else mine[at] = joined(mine[at], own); }
-  items.forEach(drop); mine.forEach(keep);
+  items.forEach(drop); mine.forEach(keep); write203(read203().filter(other => !items.some(item => same({ ...item, owner: undefined }, other))));
   running160 = (async () => { let last: PendingSave160 | null = null;
     let more = 0; const done: PendingSave160[] = []; // the same wine, with and without its colour, is one
     for (const item of mine) { if (await save(userId, item).catch(() => false)) { drop(item); if (last && !done.some(other => maybeSame(other, item))) more += 1; done.push(item); last = { ...item, more }; } }

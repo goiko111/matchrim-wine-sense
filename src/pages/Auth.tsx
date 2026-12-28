@@ -12,7 +12,7 @@ import { useI18n } from '@/i18n';
 import LanguageSwitcher from '@/components/LanguageSwitcher';
 import { Capacitor } from '@capacitor/core';
 import { toast } from 'sonner';
-import { peekPendingSave160, pendingLine196, savedLine201, settlePendingSave160 } from '@/utils/pendingSave160';
+import { peekPendingSave160, pendingLine196, savedLine201, settlePendingSave160, waitsForNewAccount203 } from '@/utils/pendingSave160';
 import { savePending160 } from '@/components/NativeSaveChoice142';
 import { SESSION_EXPIRED198 } from '@/components/SessionExpired198';
 
@@ -35,13 +35,14 @@ const Auth = () => {
     if (!user) return;
     // 160: a wine chosen before signing in is saved first, so the list it lands on already has it.
     let live = true;
-    void settlePendingSave160(user.id, savePending160).then(done => {
+    void settlePendingSave160(user.id, savePending160, user.email).then(done => {
       if (done) toast.success(savedLine201(done)); const waits = pendingLine196(user.id); if (waits) toast.error(waits);
       if (live) navigate(redirectPath, { replace: true });
     });
     return () => { live = false; };
   }, [user, navigate, redirectPath]);
   const [pending160] = useState(() => Capacitor.isNativePlatform() ? peekPendingSave160() : null);
+  const [made203] = useState(() => waitsForNewAccount203()); // 203: back from Mail, with the app closed in between
 
   const location203 = useLocation(); // 203: the address of the account just made comes written
   const [loginForm, setLoginForm] = useState({
@@ -55,7 +56,7 @@ const Auth = () => {
     
     const { error } = await signIn(loginForm.email, loginForm.password);
     
-    if (!error && !(isNative && peekPendingSave160())) {
+    if (!error && !(isNative && peekPendingSave160(loginForm.email))) {
       // 135: replace, so Back from the destination does not land on /auth and bounce forward again.
       // 160: with a wine waiting to be saved, the effect above saves it and then leaves.
       navigate(redirectPath, isNative ? { replace: true } : undefined);
@@ -97,7 +98,7 @@ const Auth = () => {
             <h1 className="text-3xl font-bold leading-9 text-stone-950">Matchrim</h1>
           </div>
           {expired198 && !pending160 && <p role="status" data-testid="auth-expired198" className="mt-4 rounded-2xl bg-red-950 p-4 text-base font-semibold leading-6 text-white">{SESSION_EXPIRED198}</p>}
-          {!pending160 && !expired198 && <>
+          {!pending160 && !made203 && !expired198 && <>
             <p className="mt-4 text-xl font-bold leading-7 text-stone-950">Tu gusto, guardado contigo</p>
             <ul className="mt-3 space-y-2 text-base leading-6 text-stone-700">
               {['Tus vinos y tus valoraciones no se pierden', 'Tu perfil te sigue si cambias de móvil', 'Cuanto más valoras, mejor acierta tu nota'].map(line => <li key={line} className="flex items-start gap-2">
@@ -118,6 +119,7 @@ const Auth = () => {
           <p className="text-base font-bold leading-6 [overflow-wrap:anywhere]">Para guardar «{pending160.wine.name}» necesitas una cuenta</p>
           <p className="mt-1 text-sm leading-6 text-white/85">Así tus vinos, tus valoraciones y tu perfil se quedan contigo aunque cambies de móvil. Si ya tienes cuenta, inicia sesión y lo guardamos solo. Si no, créala: es gratis y tarda un minuto.</p>
         </div>}
+        {!pending160 && made203 && <p role="status" data-testid="auth-made203" className="mb-5 rounded-2xl bg-red-950 p-4 text-base font-semibold leading-6 text-white [overflow-wrap:anywhere]">Entra con el correo de tu cuenta nueva y guardamos «{made203.wine.name}» en tus vinos.</p>}
         <Card className={isNative ? 'rounded-3xl border-0 bg-white p-4 shadow-sm ring-1 ring-stone-200 [&_input]:min-h-12 [&_input]:rounded-xl [&_input]:text-base' : undefined}>
           <CardHeader className={isNative ? 'sr-only' : undefined}>
             <CardTitle className="text-center text-red-900">{t('auth.title')}</CardTitle>
