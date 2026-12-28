@@ -14,6 +14,7 @@ import * as profileUtils from '../src/utils/profileUtils';
 import * as classifier from '../src/lib/winerimClassifier';
 import * as learning from '../src/utils/matchrimLearningPlatform';
 import * as aggregation from '../src/utils/winerimDataAggregation';
+import * as moved from '../src/utils/movedBy202';
 import * as evolution from '../src/utils/evolution164';
 import * as grapes from '../src/utils/profileGrapes168';
 import * as home from '../src/utils/homeWines193';
@@ -133,7 +134,7 @@ const run = async (source: string, native: boolean, net: Net, script?: (tools: {
       'react/jsx-runtime': { jsx, jsxs: jsx, Fragment: 'Fragment' }, 'react-router-dom': { useNavigate: () => go }, '@capacitor/core': { Capacitor }, 'lucide-react': names,
       '@/contexts/AuthContext': { useAuth: () => auth }, '@/hooks/useQuizResults': { useQuizResults: () => reader }, '@/integrations/supabase/client': { supabase: { from } },
       '@/services/teach200': { TAUGHT200: 'taught' }, '@/services/winerimApi': { fetchWinesByAttributes: async (profile: any) => { const asked = { ...profile }; calls.push(`${time.now} wines ${asked.potente}`); return after(time, wait(net.wines), () => catalogue(asked)); } },
-      '@/utils/profileUtils': profileUtils, '@/lib/winerimClassifier': classifier, '@/utils/matchrimLearningPlatform': learning, '@/utils/winerimDataAggregation': aggregation, '@/utils/evolution164': evolution, '@/utils/profileGrapes168': grapes,
+      '@/utils/profileUtils': profileUtils, '@/lib/winerimClassifier': classifier, '@/utils/matchrimLearningPlatform': learning, '@/utils/winerimDataAggregation': aggregation, '@/utils/evolution164': evolution, '@/utils/movedBy202': moved, '@/utils/profileGrapes168': grapes,
       '@/utils/homeWines193': home, '@/utils/allRows199': rows199, '@/utils/styleFacts175': styleFacts, '@/utils/nativeTasteSummary240': summary, '@/utils/bodegaAffinity': { cellarTrainingRows }, '@/utils/navigation': { buildAuthRedirectPath: (to: string) => to },
       '@/utils/privateDraft198': { readCellar198: (_owner: string, section: string) => section === 'tasted' && net.kept ? { at: 0, total: net.kept.length, rows: net.kept.map((name, i) => ({ id: `k${i}`, name })) } : null } };
     const sandbox: any = { exports: {}, console, AbortController, navigator: { onLine: true },

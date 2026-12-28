@@ -1,5 +1,6 @@
 import { calculateLearnedMatchrimProfile, type TrainableWine } from './matchrimLearningPlatform';
-import { opinion202, withOpinion202 } from './ownScore202';
+import type { MatchrimProfileLike } from './matchrimPassport';
+import { opinion202, STATES202, withOpinion202 } from './ownScore202';
 import { moved202 } from './ownShow202';
 import { learntFrom202, type ScanProfileSnapshot } from './scanProfile';
 
@@ -13,10 +14,23 @@ const dayOf = (value: unknown): string | null => { const day = value && typeof v
  *  `day`: the one of the new rating. A profile that was read before it has nothing to say. */
 export const movedBy202 = (now: ScanProfileSnapshot | null, wineId: string, was: Was202 | null = null, day: string | null = null): string | null => {
   const from = learntFrom202(now), wine = from?.training.find(row => row.id === wineId); if (!from || !wine || (day !== null && dayOf(wine.place_details) !== day)) return null;
+  return movedOf203(from, now!.profile, wine, was); };
+const movedOf203 = (from: { base: MatchrimProfileLike; training: readonly TrainableWine[] }, now: MatchrimProfileLike | null, wine: TrainableWine, was: Was202 | null): string | null => {
   const said = opinion202(wine), at = dayOf(was?.place_details), days = from.training.flatMap(row => { const time = Date.parse(row.updated_at || row.created_at || ''); return Number.isFinite(time) ? [time] : []; });
   const before = from.training.flatMap((row): TrainableWine[] => row !== wine ? [row] : !was?.rating || !was.use_for_profile_training ? []
     : [{ ...wine, rating: was.rating as TrainableWine['rating'], created_at: at, updated_at: at, place_details: withOpinion202({ ...(wine.place_details as object), matchrim_rating_at: at }, opinion202(was)) }]);
   const profile = calculateLearnedMatchrimProfile(from.base, before, days.length ? { reference: Math.max(...days) } : {}).profile, taste = wine.sensory_attributes;
   // What they liked can only bring them towards it, and what they did not, away from it: the rest is the sum settling.
   const side = said.state === 'not_for_me' ? 'away' as const : said.state === 'love' || said.state === 'liked' ? 'toward' as const : null;
-  return moved202(profile, now!.profile, side && taste ? { side, wine: { potente: taste.potencia, acidez: taste.acidez, dulce: taste.dulzura, tanico: taste.taninos, afrutado: taste.afrutado } } : null); };
+  return moved202(profile, now, side && taste ? { side, wine: { potente: taste.potencia, acidez: taste.acidez, dulce: taste.dulzura, tanico: taste.taninos, afrutado: taste.afrutado } } : null); };
+
+// 203: that was told once, in a notice of a few seconds. Who went to Perfil afterwards to see what their 95 had done found the circles in
+// another place and nothing that said why.
+const LOOK203 = 5, LONG203 = 150;
+/** The last wine that has moved their tastes, among the last ones they rated, and where to: «Barón de Ley (tu nota: 95), hacia vinos con más
+ *  tanino». Null if none has. With a long history no single wine moves it, and it is not even looked for. */
+export const lastMove203 = (base: MatchrimProfileLike, training: readonly TrainableWine[], now: MatchrimProfileLike): string | null => { if (training.length > LONG203) return null;
+  const rated = training.flatMap(wine => { const at = dayOf(wine.place_details); return at && wine.rating ? [{ wine, at: Date.parse(at) }] : []; }).sort((one, two) => two.at - one.at).slice(0, LOOK203);
+  for (const { wine } of rated) { const moved = movedOf203({ base, training }, now, wine, null), name = (wine as { name?: string | null }).name?.trim(); if (!moved || !name) continue;
+    const { state, score } = opinion202(wine), said = score ? `tu nota: ${score.value}` : `«${STATES202.find(item => item.state === state)?.label}»`; return `${name} (${said}), ${moved.slice(moved.indexOf('hacia'))}`; }
+  return null; };

@@ -26,6 +26,8 @@ interface Props {
   passport: ReactNode;
   profileName: string;
   evolutionNote?: string | null;
+  /** 203: the last wine that moved the circles, and where to (movedBy202). */
+  lastMove?: string | null;
   ratedZones?: Array<{ region?: string | null; country?: string | null; rating?: string | null; place_details?: unknown }>;
   onStyle: (name: string) => void;
   onAllStyles: () => void;
@@ -40,7 +42,7 @@ const heading = 'text-[20px] font-bold leading-7 tracking-tight text-stone-950';
 // 138: the iOS profile was seven screens of pastel cards, emoji and «RANGO WINERIM · Pot. Ac. Dul.» scales. It now
 // follows Home: what you like in one sentence, five plain traits, and short lists for styles, grapes and regions.
 export const NativeProfileBody138 = ({ sentence, mainStyle, rows, baseValues, learnedSamples, styles, grapes, regions,
-  wines, learning, older, passport, profileName, evolutionNote, ratedZones, onStyle, onAllStyles, onRetake }: Props) => {
+  wines, learning, older, passport, profileName, evolutionNote, lastMove, ratedZones, onStyle, onAllStyles, onRetake }: Props) => {
   const { user: user190 } = useAuth(); const level190 = useWineLevel188(user190?.id); // 190: the ends of the scales follow the level
   return (
   <div className="space-y-8 text-stone-950" data-testid="native-profile138">
@@ -72,6 +74,7 @@ export const NativeProfileBody138 = ({ sentence, mainStyle, rows, baseValues, le
           </div>; })}
       </dl>
       {learnedSamples > 0 && <p className="mt-2 text-xs leading-5 text-stone-500">El círculo son tus gustos de hoy, ajustados con {learnedSamples} vino{learnedSamples !== 1 ? 's' : ''} valorado{learnedSamples !== 1 ? 's de los que' : ' del que'} conocemos el sabor a fondo. El punto gris es tu test inicial.</p>}
+      {learnedSamples > 0 && lastMove && <p className="mt-1 text-sm leading-6 text-stone-800" data-testid="profile-last-move203">Lo último que los ha movido: {lastMove}</p>}
       {older}
     </section>}
 

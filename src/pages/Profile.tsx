@@ -29,6 +29,7 @@ import {
   generateRegionRecommendations
 } from '@/utils/profileUtils';
 import { calculateLearnedMatchrimProfile, type TrainableWine } from '@/utils/matchrimLearningPlatform';
+import { lastMove203 as tellLastMove203 } from '@/utils/movedBy202';
 import { Capacitor } from '@capacitor/core';
 import { allRows199 } from '@/utils/allRows199';
 import { cellarTrainingRows } from '@/utils/bodegaAffinity';
@@ -416,6 +417,11 @@ const Profile = () => {
     () => baseProfile ? calculateLearnedMatchrimProfile(baseProfile, trainingWines) : null,
     [baseProfile, trainingWines]
   );
+  // 203: worked out once Perfil is on screen; it counts the tastes again without each of the last wines.
+  const [lastMove203, setLastMove203] = useState<string | null>(null);
+  useEffect(() => { if (!isNative || !baseProfile || !learnedProfile?.samples) { setLastMove203(null); return; }
+    const wait = window.setTimeout(() => setLastMove203(tellLastMove203(baseProfile, trainingWines, learnedProfile.profile)), 250); return () => window.clearTimeout(wait);
+  }, [isNative, baseProfile, trainingWines, learnedProfile]);
 
   const activeProfile = learnedProfile && learnedProfile.samples > 0
     ? learnedProfile.profile
@@ -977,6 +983,7 @@ const Profile = () => {
               passport={passportProfile ? passportDetails138 : null}
               profileName={profileName}
               evolutionNote={evolutionNote164}
+              lastMove={lastMove203 ?? undefined}
               ratedZones={ratedZones164}
               onStyle={name => navigate(`/wine-styles/${generateSlug(name)}`)}
               onAllStyles={() => navigate('/wine-styles')}

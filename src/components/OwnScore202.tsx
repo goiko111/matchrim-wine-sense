@@ -31,8 +31,10 @@ export const QuickRate202 = ({ busy = false, onSay }: { busy?: boolean; onSay: (
     return <button key={state} type="button" disabled={busy} aria-busy={busy} aria-label={label} title={label} onClick={() => onSay(state)} className={`flex h-11 w-11 items-center justify-center rounded-full border border-stone-200 bg-white active:bg-stone-100 disabled:opacity-50 [html.matchrim-accessibility-text_&]:h-[56px] [html.matchrim-accessibility-text_&]:w-[56px] ${ink}`}>
       <Icon className="h-6 w-6 [html.matchrim-accessibility-text_&]:h-[32px] [html.matchrim-accessibility-text_&]:w-[32px]" aria-hidden="true" /></button>; })}</span>;
 
+/** 203: the colour of their number is the one of what they said, as on the bar where they put it: a 66 was «Correcto» there and green in the list, and a 47, «No me gustó», amber. */
+const TONE203: Record<State202, number> = { love: 90, liked: 70, ok: 55, not_for_me: 20 };
 /** What they said, small, for a list: their number («95/100 · tu nota») or the face and its words. */
-export const OwnChip202 = ({ own }: { own: Opinion202 }) => { if (own.score) return <span className="inline-flex items-center gap-1.5 [html.matchrim-accessibility-text_&]:max-w-full [html.matchrim-accessibility-text_&]:flex-wrap [html.matchrim-accessibility-text_&]:gap-[6px]" data-testid="own-chip202"><ScorePill150 score={own.score.value} /><span className="text-xs font-semibold text-stone-700 [overflow-wrap:normal] [word-break:normal]"><span className="sr-only">{own.score.value} de 100, </span>tu nota{ofYear202(own)}</span></span>;
+export const OwnChip202 = ({ own }: { own: Opinion202 }) => { if (own.score) return <span className="inline-flex items-center gap-1.5 [html.matchrim-accessibility-text_&]:max-w-full [html.matchrim-accessibility-text_&]:flex-wrap [html.matchrim-accessibility-text_&]:gap-[6px]" data-testid="own-chip202"><ScorePill150 score={own.score.value} tone={TONE203[stateOfScore202(own.score.value)]} /><span className="text-xs font-semibold text-stone-700 [overflow-wrap:normal] [word-break:normal]"><span className="sr-only">{own.score.value} de 100, </span>tu nota{ofYear202(own)}</span></span>;
   if (!own.state) return null; const { Icon, chip } = FACES202[own.state];
   return <span className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-semibold ${chip}`} data-testid="own-chip202"><Icon className="h-4 w-4 shrink-0" aria-hidden="true" />{WORDS202[own.state]}{own.year ? ` el ${own.year}` : ''}</span>; };
 
@@ -41,7 +43,7 @@ export const OwnFigure202 = ({ own, calculated }: { own: Opinion202; calculated:
   const { Icon, round } = FACES202[own.state], beside = matchrimLine202(own, calculated);
   if (!own.score) return <><span className={`mx-auto flex h-16 w-16 items-center justify-center rounded-full ${round}`}><Icon className="h-10 w-10" aria-hidden="true" /></span>
     <p className="mt-3 text-lg font-semibold leading-6 text-stone-950">{WORDS202[own.state]}</p><p className="mt-1 text-xs text-stone-600">Tu valoración{ofYear202(own)}</p></>;
-  return <div data-testid="own-figure202"><p className={`text-5xl font-bold tabular-nums leading-none ${own.score.value >= 65 ? 'text-emerald-800' : 'text-stone-800'}`} aria-label={ownTitle202(own) ?? undefined}><span aria-hidden="true">{own.score.value}<span className="text-lg font-semibold text-stone-500">/100</span></span></p>
+  return <div data-testid="own-figure202"><p className={`text-5xl font-bold tabular-nums leading-none ${own.score.value >= 70 ? 'text-emerald-800' : 'text-stone-800'}`} aria-label={ownTitle202(own) ?? undefined}><span aria-hidden="true">{own.score.value}<span className="text-lg font-semibold text-stone-500">/100</span></span></p>
     <p className="mt-2 text-lg font-semibold leading-6 text-stone-950"><span aria-hidden="true">{yours202(own)}</span><span className="sr-only">{WORDS202[own.state]}</span></p>
     {beside && <p className="mt-1 text-xs leading-5 text-stone-600" data-testid="own-beside202">{beside}</p>}</div>; };
 

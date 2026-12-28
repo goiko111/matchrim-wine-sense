@@ -7,9 +7,9 @@
 export const scoreTone150 = (score: number): string => score >= 80 ? 'bg-emerald-700 text-white'
   : score >= 65 ? 'bg-emerald-100 text-emerald-900' : score >= 45 ? 'bg-amber-100 text-amber-900' : 'bg-stone-200 text-stone-700';
 
-export const ScorePill150 = ({ score, estimate = false, large = false, className = '' }: { score: number; estimate?: boolean; large?: boolean; className?: string }) =>
-  <span aria-hidden="true" data-testid="score-pill150" data-level={score >= 80 ? 'top' : score >= 65 ? 'good' : score >= 45 ? 'maybe' : 'low'}
-    className={`inline-flex shrink-0 items-baseline justify-center rounded-full font-bold tabular-nums leading-none ${large ? 'min-w-14 px-3 py-2 text-lg' : 'min-w-11 px-2.5 py-1.5 text-base'} ${scoreTone150(score)} ${className}`}>
+export const ScorePill150 = ({ score, tone = score, estimate = false, large = false, className = '' }: { score: number; /** 203: the figure whose colour it takes, when it is not its own. */ tone?: number; estimate?: boolean; large?: boolean; className?: string }) =>
+  <span aria-hidden="true" data-testid="score-pill150" data-level={tone >= 80 ? 'top' : tone >= 65 ? 'good' : tone >= 45 ? 'maybe' : 'low'}
+    className={`inline-flex shrink-0 items-baseline justify-center rounded-full font-bold tabular-nums leading-none ${large ? 'min-w-14 px-3 py-2 text-lg' : 'min-w-11 px-2.5 py-1.5 text-base'} ${scoreTone150(tone)} ${className}`}>
     {estimate ? '≈' : ''}{score}<span className={`font-semibold opacity-90 ${large ? 'text-xs' : 'text-[10px]'}`}>/100</span></span>;
 
 type Tone = { glass: string; back: string; label: string };

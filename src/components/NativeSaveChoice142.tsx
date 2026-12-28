@@ -161,7 +161,7 @@ export const NativeSaveChoice142 = ({ wine, onWishlist, onSaved }: { wine: Quick
   };
   if (state.phase === 'saved') return <div className="rounded-2xl bg-emerald-50 px-4 py-3" role="status" data-testid="save-done142">
     <p className="flex items-center gap-2 text-sm font-semibold text-emerald-900"><Check className="h-5 w-5 shrink-0" aria-hidden="true" />{state.already ? already196(state.already) : saved[state.place]}{state.place === 'tasted' && said202?.score ? `. Tu nota es ${said202.score.value}` : ''}</p>
-    {(state.line || state.unsaved) && <p className="mt-1 text-sm leading-5 text-stone-800" data-testid="save-line202">{[state.line, unsavedText202(state.unsaved?.score)].filter(Boolean).join(' ')}</p>}
+    {(state.line || state.unsaved) && <p className="mt-1 text-sm leading-5 text-stone-800" data-testid="save-line202">{[state.line, unsavedText202(state.unsaved?.score, '', said202?.state)].filter(Boolean).join(' ')}</p>}
     <button type="button" className="min-h-11 text-sm font-semibold text-red-900 underline underline-offset-2" onClick={() => { const at = state.already?.status ?? state.place; navigate(at === 'collection' ? '/my-wines' : `/my-wines/${at}`); }}>Ver mis vinos</button>
     {/* 192: to change the answer or write something the person had to leave the sheet and find the wine again. */}
     {user && <span className="flex flex-wrap gap-x-5">

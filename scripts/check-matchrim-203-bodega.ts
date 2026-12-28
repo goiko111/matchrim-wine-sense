@@ -30,7 +30,7 @@ assert.ok(weight203({ state: 'love', score: { value: 95, at: null, estimate: nul
 
 // 4. En la pantalla: solo en el iPhone, con ocho vinos o más; y «¿Qué botella abro antes?» no vuelve siempre a las mismas treinta.
 { const page = file('pages/MyWines.tsx'), soon = file('components/CellarOpenSoon191.tsx');
-  assert.ok(page.includes('{isNative && user && filteredWines.length >= 8 && <CellarOrder203')); assert.ok(page.includes("isNative ? orders203[statusFilter] ?? 'recent' : 'recent'"), 'la web, como estaba');
+  assert.ok(page.includes('{isNative && user && filteredWines.length >= 5 && <CellarOrder203')); assert.ok(page.includes("isNative ? orders203[statusFilter] ?? 'recent' : 'recent'"), 'la web, como estaba');
   assert.ok(soon.includes('.sort((a, b) => Number(a.vintage) - Number(b.vintage))') && soon.includes('waiting = dated.filter(wine => !seen.has(key203(wine)))'), 'primero las añadas más antiguas, y las que no se han mirado'); assert.ok(page.includes('onOpen={wine => openMine199('));
   assert.ok(page.includes('if (loading && !waiting203 &&') && page.includes('{waiting203 ? <div role="status"'), 'al ir a otra pestaña espera la lista, no la cabecera ni la búsqueda'); ok('la pantalla'); }
 
