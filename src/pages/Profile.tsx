@@ -92,7 +92,8 @@ const selectProfileWineQuery = (profile: MatchrimProfileLike, native: boolean): 
   native ? normalizeProfileForDisplay(profile, true) : normalizeProfileForClassifier(profile);
 
 // 205: whoever never gives more than 80 (lowScale205).
-const LOW_SCALE205 = ' Sueles poner notas más bajas que las que calculamos: lo tenemos en cuenta, y las más altas tuyas valen como vinos que te encantan.';
+const lowScaleWords205 = ({ lowScale = 0, lowLoved = false }: { lowScale?: number; lowLoved?: boolean }) => lowScale < 5 ? '' : lowLoved ? ' Sueles poner notas más bajas que las que calculamos: lo tenemos en cuenta, y las más altas tuyas valen como vinos que te encantan.'
+  : ' Sueles poner notas más bajas que las que calculamos: lo vamos teniendo en cuenta.';
 
 const getSafeProfileStyles = (profile: MatchrimProfileLike | null, native = false, said205?: Said205): string[] => {
   if (!profile) return [];
@@ -458,7 +459,7 @@ const Profile = () => {
 
   // Generate profile data
   const profileName = passportProfile ? generateMatchrimName(passportProfile) : "";
-  const rated205 = useRatedWines157(isNative), said205 = useMemo((): Said205 => ({ without: rejectedKinds205(toCount205(rated205)), loved: lovedKind205(toCount205(rated205)) }), [rated205]);
+  const rated205 = useRatedWines157(isNative), points205 = learnedProfile?.lowScale ?? 0, said205 = useMemo((): Said205 => ({ without: rejectedKinds205(toCount205(rated205), points205), loved: lovedKind205(toCount205(rated205), points205) }), [rated205, points205]);
   // The styles wait for what they have said of their wines too, 350 ms at most after the test: none is shown to be taken away a moment later.
   const [late205, setLate205] = useState(!isNative), tested205 = Boolean(baseProfile), settled205 = learned202 && (late205 || ratedKnown205(rated205));
   useEffect(() => { if (late205 || !tested205) return; const late = window.setTimeout(() => setLate205(true), 350); return () => window.clearTimeout(late); }, [late205, tested205]);
@@ -883,7 +884,7 @@ const Profile = () => {
                   </summary>
                   <p className="mt-2 text-sm text-stone-700">{confidenceCopy}</p>
                   {!isNative && <p className="mt-2 text-sm text-stone-700">Confianza del aprendizaje: {learnedProfile.confidence}%.</p>}
-                  <p className="mt-2 text-sm text-stone-700">{isNative ? `Las respuestas de tu test no se borran: lo que dices de cada vino se suma a ellas.${learnedProfile.lowScale ? LOW_SCALE205 : ''}` : 'Tu test inicial se conserva; estas valoraciones ajustan el perfil activo.'}</p>
+                  <p className="mt-2 text-sm text-stone-700">{isNative ? `Las respuestas de tu test no se borran: lo que dices de cada vino se suma a ellas.${lowScaleWords205(learnedProfile)}` : 'Tu test inicial se conserva; estas valoraciones ajustan el perfil activo.'}</p>
                 </details>
   ) : null;
   const passportDetails138 = passportProfile ? (

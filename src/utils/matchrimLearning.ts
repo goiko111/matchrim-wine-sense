@@ -27,6 +27,8 @@ export interface LearnedMatchrimProfile {
   samples: number;
   /** 205: points lower than us that this person scores, only when there are any; the fit already counts with them. */
   lowScale?: number;
+  /** 205: whether with them their best wine counts already as one they love. */
+  lowLoved?: boolean;
   calibration: {
     consistency: number;
     diversity: number;
@@ -318,7 +320,7 @@ export const calculateLearnedMatchrimProfile = (
     profile: learnedProfile,
     confidence,
     samples,
-    ...(lowScale ? { lowScale } : {}),
+    ...(lowScale ? { lowScale, lowLoved: fitEvidence.some(({ score }) => score !== undefined && score + lowScale >= 85) } : {}),
     calibration: {
       consistency: Math.round(consistencyRatio * 100),
       diversity: Math.round(diversityRatio * 100),

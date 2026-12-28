@@ -65,7 +65,7 @@ const saveNow201 = async (userId: string, wine: QuickSaveWine141, place: Place, 
   const keepPhoto = (id: string) => { if (wine.labelPhoto && !wine.photo) void readOwnWinePhoto133(id).then(own => own ? false : saveOwnWinePhoto133(id, wine.labelPhoto)); };
   // 201: the same sheet, corrected after an answer that was lost.
   const said201 = { name: wine.name.slice(0, 200), producer: wine.producer?.slice(0, 160) || null, vintage };
-  if (native && newId && had?.id === newId && (had.vintage ?? null) !== vintage) { const { error } = await supabase.from('user_wines').update({ ...said201, status: place, quantity: place === 'collection' ? 1 : null, ...(rating ? { rating, place_details: withOpinion202({ ...(had.place_details as object | null), matchrim_rating_at: day202 }, now202(had)) as Json } : {}) }).eq('id', newId).eq('user_id', userId); return { ok: !error, id: newId, was: had, own: rating ? now202(had) : undefined }; }
+  if (native && newId && had?.id === newId && (had.vintage ?? null) !== vintage) { const { error } = await supabase.from('user_wines').update({ ...said201, status: place, quantity: place === 'collection' ? 1 : null, ...(rating ? { rating, place_details: withOpinion202({ ...(had.place_details as object | null), matchrim_rating_at: day202 }, now202(had)) as Json } : {}) }).eq('id', newId).eq('user_id', userId); if (!error && rating) ratedWinesChanged168(); return { ok: !error, id: newId, was: had, own: rating ? now202(had) : undefined }; }
   if (had) {
     // 146 (owner's decision): a wine can be tasted and at home at once. «Probados» is every wine with a rating and
     // «En bodega» every wine kept at home, so a bottle at home that is rated keeps its place and takes the rating;

@@ -1,5 +1,5 @@
 import type { RatedWine157 } from './history157';
-import { opinion202 } from './ownScore202';
+import { opinion202, stateOfScore202 } from './ownScore202';
 import { guessWineType154, rememberedWineType154, rememberWineType154 } from './wineTypeGuess154';
 
 // 195: whites and sparkling wines get a high note even from somebody who has said «No me gustó» to every one they
@@ -24,16 +24,17 @@ export const savedKind195 = (wine: RatedWine157): WineKind195 | null => { const 
   return words && words !== 'tinto' ? words : grapes ?? words; };
 /** `loved`: also the ones they said «Me gustó» of (202): a kind they like is never one they reject. */
 export type KindRatings195 = { kind: WineKind195; total: number; loved: number; disliked: number };
-export const kindRatings195 = (rated: readonly RatedWine157[]): KindRatings195[] => { const all = new Map<WineKind195, KindRatings195>();
+/** `points` (205): what is added to the numbers of whoever scores low (lowScale205), so that a kind is not taken as rejected for a 45 that is learnt as liked. */
+export const kindRatings195 = (rated: readonly RatedWine157[], points = 0): KindRatings195[] => { const all = new Map<WineKind195, KindRatings195>();
   for (const wine of rated) { if (wine.rating !== 'love' && wine.rating !== 'ok' && wine.rating !== 'not_for_me') continue; const kind = savedKind195(wine); if (!kind) continue;
-    const item = all.get(kind) ?? { kind, total: 0, loved: 0, disliked: 0 }; item.total += 1; if (wine.rating === 'love' || opinion202(wine).state === 'liked') item.loved += 1; if (wine.rating === 'not_for_me') item.disliked += 1; all.set(kind, item); }
+    const item = all.get(kind) ?? { kind, total: 0, loved: 0, disliked: 0 }; item.total += 1; const own = opinion202(wine), state = points > 0 && own.score ? stateOfScore202(Math.min(100, own.score.value + points)) : own.state; if (state === 'love' || state === 'liked') item.loved += 1; if (state === 'not_for_me') item.disliked += 1; all.set(kind, item); }
   return [...all.values()]; };
 /** Rejected at least twice, never loved, and most of the times it was tried. */
 const rejected = (item: KindRatings195) => item.disliked >= 2 && item.loved === 0 && item.disliked / item.total >= 0.6;
 /** 205: the kinds they have rejected, for the styles of Perfil. */
-export const rejectedKinds205 = (rated: readonly RatedWine157[]): WineKind195[] => kindRatings195(rated).filter(rejected).map(item => item.kind);
+export const rejectedKinds205 = (rated: readonly RatedWine157[], points = 0): WineKind195[] => kindRatings195(rated, points).filter(rejected).map(item => item.kind);
 /** 205: the kind they have loved the most, when it is clear: three at least, and more than any other. */
-export const lovedKind205 = (rated: readonly RatedWine157[]): WineKind195 | null => { const [first, second] = kindRatings195(rated).sort((one, two) => two.loved - one.loved); return first && first.loved >= 3 && first.loved > (second?.loved ?? 0) ? first.kind : null; };
+export const lovedKind205 = (rated: readonly RatedWine157[], points = 0): WineKind195 | null => { const [first, second] = kindRatings195(rated, points).sort((one, two) => two.loved - one.loved); return first && first.loved >= 3 && first.loved > (second?.loved ?? 0) ? first.kind : null; };
 /** The wines Home proposes without the kinds the person has rejected, while three remain, and which kinds were left out. */
 export const withoutRejected195 = <T extends { type?: string | null }>(wines: T[], rated: readonly RatedWine157[]): { wines: T[]; note: string | null } => {
   const out = kindRatings195(rated).filter(rejected); if (!out.length) return { wines, note: null };

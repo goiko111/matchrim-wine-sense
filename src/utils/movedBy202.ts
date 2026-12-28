@@ -15,6 +15,9 @@ const dayOf = (value: unknown): string | null => { const day = value && typeof v
 export const movedBy202 = (now: ScanProfileSnapshot | null, wineId: string, was: Was202 | null = null, day: string | null = null): string | null => {
   const from = learntFrom202(now), wine = from?.training.find(row => row.id === wineId); if (!from || !wine || (day !== null && dayOf(wine.place_details) !== day)) return null;
   return movedOf203(from, now!.profile, wine, was); };
+/** How far a profile is from a wine. */
+const far205 = (from: MatchrimProfileLike | null, taste: NonNullable<TrainableWine['sensory_attributes']>): number => from ? (Number(from.potente) - Number(taste.potencia)) ** 2 + (Number(from.acidez) - Number(taste.acidez)) ** 2
+  + (Number(from.dulce) - Number(taste.dulzura)) ** 2 + (Number(from.tanico) - Number(taste.taninos)) ** 2 + (Number(from.afrutado) - Number(taste.afrutado)) ** 2 : Infinity;
 const movedOf203 = (from: { base: MatchrimProfileLike; training: readonly TrainableWine[] }, now: MatchrimProfileLike | null, wine: TrainableWine, was: Was202 | null): string | null => {
   const said = opinion202(wine), at = dayOf(was?.place_details), days = from.training.flatMap(row => { const time = Date.parse(row.updated_at || row.created_at || ''); return Number.isFinite(time) ? [time] : []; });
   const before = from.training.flatMap((row): TrainableWine[] => row !== wine ? [row] : !was?.rating || !was.use_for_profile_training ? []
@@ -22,6 +25,8 @@ const movedOf203 = (from: { base: MatchrimProfileLike; training: readonly Traina
   const profile = calculateLearnedMatchrimProfile(from.base, before, days.length ? { reference: Math.max(...days) } : {}).profile, taste = wine.sensory_attributes;
   // What they liked can only bring them towards it, and what they did not, away from it: the rest is the sum settling.
   const side = said.state === 'not_for_me' ? 'away' as const : said.state === 'love' || said.state === 'liked' ? 'toward' as const : null;
+  // 205: whoever scores low has their 45 learnt as a wine they liked (lowScale205). The tastes went towards it, and the little that went the other way was told as if it were all.
+  if (side === 'away' && taste && far205(now, taste) < far205(profile, taste)) return null;
   return moved202(profile, now, side && taste ? { side, wine: { potente: taste.potencia, acidez: taste.acidez, dulce: taste.dulzura, tanico: taste.taninos, afrutado: taste.afrutado } } : null); };
 
 // 203: that was told once, in a notice of a few seconds. Who went to Perfil afterwards to see what their 95 had done found the circles in

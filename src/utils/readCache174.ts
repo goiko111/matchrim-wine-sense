@@ -1,5 +1,5 @@
 import { Capacitor } from '@capacitor/core';
-import { WRITTEN199 } from './ratedEvent168';
+import { OPINION205, WRITTEN199 } from './ratedEvent168';
 
 // 174 (speed audit): every tab asked the server for everything again each time it was opened — Home 3 requests,
 // Mis vinos 5, Perfil 15 (measured in the QA simulator) — and over 4G that wait is what the person feels. On iOS,
@@ -19,7 +19,12 @@ const RULES: ReadonlyArray<{ test: RegExp; ttl: number; table?: string }> = [
 ];
 const MAX_ENTRIES = 80;
 
-export const createReadCache174 = (network: typeof fetch, now: () => number = Date.now, written: (table: string, sent: boolean) => void = () => undefined) => {
+/** 205: what is known of a write. `opinion`: whether it can change what is said of a wine (a bottle less does not); `state`: about to leave, done, or `never`,
+ *  tried with no network at all. Only a finished one is told to the rest of the app, as before. */
+export type Written205 = { opinion: boolean; state: 'leaving' | 'done' | 'never' };
+const opinion205 = (method: string, body: unknown): boolean => method === 'DELETE' || typeof body !== 'string' || (method === 'POST' ? /"rating"\s*:\s*"/ : /"(?:rating|place_details|name|producer|vintage|region|grape_varieties|consumption_date)"\s*:/).test(body);
+
+export const createReadCache174 = (network: typeof fetch, now: () => number = Date.now, written: (table: string, told: Written205) => void = () => undefined) => {
   const kept = new Map<string, Kept>();
   const flying = new Map<string, Promise<Kept | Response>>();
   // 199: a list asked for before a save and answered after it brought the old one, and it was kept for half a minute: what
@@ -37,9 +42,9 @@ export const createReadCache174 = (network: typeof fetch, now: () => number = Da
       // person's own tables too.
       const table = url.match(/\/rest\/v1\/([a-z_]+)/)?.[1];
       const changed = () => { if (table) forget(table); else if (/\/functions\/v1\//.test(url)) { forget('user_wines'); forget('quiz_results'); } };
-      // 205: what was tried with no network at all and failed never left the phone; anything else may have been written.
-      const alone = typeof navigator !== 'undefined' && navigator.onLine === false, done = (left: boolean) => { changed(); if (table) written(table, left); };
-      changed(); const sent = network(input, init); void sent.then(() => done(true), () => done(!alone)); // before, and when it is really done
+      const opinion = opinion205(method, init?.body), alone = typeof navigator !== 'undefined' && navigator.onLine === false, done = (state: Written205['state']) => { changed(); if (table) written(table, { opinion, state }); };
+      changed(); if (table && !alone) written(table, { opinion, state: 'leaving' }); // 205: the app may be closed before the answer
+      const sent = network(input, init); void sent.then(() => done('done'), () => done(alone ? 'never' : 'done')); // before, and when it is really done
       return sent;
     }
     const rule = RULES.find(item => item.test.test(url));
@@ -76,7 +81,7 @@ export const installReadCache174 = () => {
   if (typeof window === 'undefined' || !Capacitor.isNativePlatform()) return;
   const marked = window as unknown as { __matchrimReadCache174?: ReturnType<typeof createReadCache174> };
   if (marked.__matchrimReadCache174) return;
-  const cache = createReadCache174(window.fetch.bind(window), Date.now, (table, sent) => { if (table === 'user_wines') window.dispatchEvent(new CustomEvent(WRITTEN199, { detail: { sent } })); });
+  const cache = createReadCache174(window.fetch.bind(window), Date.now, (table, { opinion, state }) => { if (table !== 'user_wines') return; if (opinion && state !== 'never') window.dispatchEvent(new CustomEvent(OPINION205, { detail: state })); if (state !== 'leaving') window.dispatchEvent(new Event(WRITTEN199)); });
   marked.__matchrimReadCache174 = cache;
   window.fetch = cache.fetch;
   // Coming back to the app after a while, or a wine rated from another screen: start from fresh answers.
