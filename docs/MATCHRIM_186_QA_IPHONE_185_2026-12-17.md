@@ -785,6 +785,51 @@ el simulador, solo falla `aprende-max`, igual que en la 200, porque la prueba fu
 Los casos nuevos (red cortada, lotes, reloj) se probaron con la app montada sin pantalla. Subida con la regla del 10/12 (`qa-artifacts/testflight201-20261226`); la espera a que se viera la 200 fue una recomendación de la Torre de control, que ella retiró.
 Pruebas fijas: `check-matchrim-guardar201` y `check-matchrim-lista201`. Bancos en `~/ClaudeCode/matchrim-build201/arreglo` (`repite4.sh` y `ronda4.sh`).
 
+### La 202 (subida a TestFlight el 28/12, 01:20)
+
+Petición: medirlo todo, hacer la lista de lo que más tarda, arreglarlo y medir cada cambio antes y después. Y, a media mañana, que la persona pueda poner su propia nota a un vino.
+**Con una bodega normal el código de la app ya tardaba de 5 a 30 ms**: el «diez veces más rápido» está en las bodegas grandes y en las esperas que ponía la propia app, no en lo que tarda el modelo.
+
+- **176. Velocidad.** Mis vinos calcula lo de cada vino una vez y pinta 24 filas primero; volver a una sección no vuelve a montarla. Una carta sale en cuanto el servidor la ha leído
+  y las fichas de Winerim llegan después a su fila (antes se pedían dos por vino y se esperaba a todas); una foto grande enseña cada zona al llegar, con «Parar». Las notas de los
+  vinos de un plato se piden a la vez. Perfil enseña los vinos para probar sin esperar a la lista guardada más de 350 ms y el mapa se calcula en medio milisegundo. El test no espera
+  a guardar para seguir. Inicio enseña lo último visto también tras días sin abrirla, y la ficha abierta ya no se cierra sola.
+- **177. aiRIM frase a frase.** `ai-wine-chat` acepta `answer_parts: true` y entrega la respuesta según se escribe; un pedido, el mismo modelo. Cada frase pasa por el mismo filtro. Si el proveedor no deja recibirla por partes, contesta entera como antes.
+- **178. Nota propia.** «Para mí es un 95», de 0 a 100, y un cuarto estado, «Me gustó». Desde entonces se enseña «tu nota» y, en pequeño, lo que calculaba Matchrim. Se guarda en
+  `place_details.matchrim_own_score202` y `matchrim_said_day202`, sin tocar la base de datos; la web publicada no lo conoce. Cuenta en el perfil: cuanto más se quedó corta la app, más
+  enseña ese vino, con tope. Con personas inventadas, quien puntúa como la escala ordena mejor los vinos sin probar (con 20 vinos, de 0,78 a 0,93); quien da 25 puntos menos a todo, algo peor (0,73 a 0,69).
+  Decisiones y motivos: `~/ClaudeCode/matchrim-build202/NOTA.md`.
+- **179. Las lecturas.** Cada zona la leyó otro agente y, ya juntas, cuatro más, un corrector y un comprobador: doce hallazgos reales, diez arreglados. El peor perdía un número al tocar
+  «Deshacer» desde otra pantalla. El comprobador encontró que aiRIM podía decir «encaja contigo en un 95» de otro vino si coincidía con una nota de la persona: ahora un número suyo solo pasa donde se habla de lo que ella dijo.
+
+**Antes (201) y después (202)**, mediana en milisegundos, el mismo guion para las dos. «En la app» es la app compilada en el simulador con 1.200 vinos, ocho tandas alternando versiones para que la carga del Mac no engañe; no es un iPhone.
+
+| Paso | Navegador, 1.200 vinos | En la app, 1.200 vinos | Navegador, 24 vinos y red real |
+|---|---|---|---|
+| Abrir Mis vinos | 160 → 61 | 191 → 115 | 396 → 28 |
+| Pasar a Probados | 255 → 20 | 295 → 70 | igual |
+| Volver a En bodega | 315 → 21 | 321 → 63 | igual |
+| Abrir un vino | 16 → 12 | 49 → 32 | igual |
+| Volver a entrar en Mis vinos | 105 → 14 | 148 → 31 | 17 → 8 |
+| Volver a Inicio desde Escanear | 13 → 14 | 58 → 31 | igual |
+| Perfil | 30 → 32 | 86 → 74 | igual |
+| aiRIM | 19 → 20 | 67 → 63 | igual |
+| Buscar «imperial» | 265 → 264 | 285 → 282 | 810 → 263 |
+
+El resto de pantallas queda igual (diferencias de 1 a 7 ms, dentro del ruido). Las esperas que ponía la app, con el servidor simulado: carta de 100 vinos, primera fila 34,8 s → 0,7 s; carta de 20, 7,7 → 0,66 s;
+foto grande por zonas, primeros vinos 48 → 21 s y todos 48 → 29–30 s; restaurante, última nota 19 → 3,8 s; vinos para probar de Perfil 723 → 200 ms; mapa 163 → 0,5 ms; pregunta del test 289 → 188 ms;
+Inicio tras diez días sin abrir 770 → 47 ms; primera frase de aiRIM 12 → 2,7 s (respuesta simulada de 12 s).
+
+Límites: valorar desde el buscador hace dos peticiones más que en la 201 (el tiempo es el mismo); con 400 filas a la vista, abrir un vino tarda unos 10 ms más a un tercio de velocidad;
+un «No va» y luego «Me encanta» en la web publicada devuelve en el iPhone el 95 de antes (se quita publicando la web); al buscar, abrir un vino antes de que conteste la segunda búsqueda puede
+abrir otra añada (3 de 80); salir de una carta a medio leer pierde lo leído, como antes. Lo que queda por ganar está en el servidor: que la función que lee cartas entregue por partes (necesita lecturas de pago para probarla).
+
+**Estado:** compilada y firmada desde 533282d (`candidate202-r1`, `compile202-r1`, `archive202-r1`), con las cuatro pasadas nativas (r449–r452) bien. En las baterías dentro de la app, en el simulador,
+tres resultados explicados: `aprende-max`, que falla igual que en la 200 y la 201 porque la prueba fuerza la letra; `j03`, que buscaba un título que la 202 cambia a propósito; y `cura`, que perdía su respuesta si la app se recargaba
+en ese instante (dieciséis pasadas para comprobar que la app seguía viva; prueba corregida). No se ha visto en un iPhone.
+Servidor: `ai-wine-chat` y `scan-food-pairing` publicadas el 27/12 a las 22:46 desde `main` 9fabf07; la entrega por frases solo se ha probado con un proveedor simulado. Para volver atrás: revertir 9fabf07 en `main` y publicar las dos.
+Pruebas fijas: `check-matchrim-rapido202-*` y `check-matchrim-nota202`. Medidores en `~/ClaudeCode/matchrim-build202/medir` (`final.sh` en el navegador, `sim/alterna.sh` dentro de la app).
+
 **Funciones del servidor: las publicadas son las de `main`, no las de esta rama.** **Trampa**: `supabase/functions/_shared/matchrim-master194.ts`
 de la rama rechaza `includeUnlisted`, que la app manda siempre: no publicar nunca `matchrim-master-catalog` desde aquí. Para publicar una función se lleva a
 `main` solo su archivo, después de compararlo. Si cambia `matchrim-fit-v4.ts` hay que publicar también `ai-wine-chat` y `scan-food-pairing`, que lo usan.
