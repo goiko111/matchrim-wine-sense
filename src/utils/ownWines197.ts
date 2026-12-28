@@ -10,11 +10,15 @@ import { ownOpinion202, WORDS202 } from './ownShow202';
 export interface OwnWine197 { id: string; name: string; producer: string | null; vintage: number | null; region: string | null; grape_varieties: string[] | null;
   rating: 'love' | 'ok' | 'not_for_me' | null; status: 'collection' | 'wishlist' | 'tasted'; quantity: number | null; place_details?: unknown; updated_at?: string | null }
 const fold = (value: string | null | undefined) => (value ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+// 203: also «¿qué me abro?» and «¿qué saco para cenar?».
+const OPEN203 = /\b(?:que|cual|cuales) (?:de (?:ellos|ellas|estos|estas|los|las) )?(?:vino |botella |tinto |blanco )?(?:me |nos )?(?:abro|abrimos|descorcho|descorchamos|saco|sacamos)\b/;
 const OWN = [
   /\b(?:mis|nuestros|nuestras) (?:\w+ )?(?:vinos?|botellas?|tintos?|blancos?|rosados?|espumosos?|favoritos?|valoraciones)\b/, /\bmi (?:bodega|vinoteca|nevera de vinos?|lista de vinos?|coleccion)\b/,
   /\b(?:vinos?|botellas?|tintos?|blancos?) (?:que )?(?:tengo|tenemos|hay|quedan?) (?:guardad\w+ )?(?:en|por) casa\b/, /\b(?:vinos?|botellas?) (?:de|en) casa\b/,
-  /\bde (?:los|las) que (?:ya )?(?:tengo|tenemos|he|hay en casa)\b/, /\b(?:que|cual|cuales) (?:de (?:ellos|ellas|estos|estas|los|las) )?(?:vino |botella |tinto |blanco )?(?:abro|abrimos|descorcho|descorchamos)\b/,
+  /\bde (?:los|las) que (?:ya )?(?:tengo|tenemos|he|hay en casa)\b/, OPEN203,
   /\b(?:vinos? )?que (?:ya )?(?:me (?:ha|han) (?:gustado|encantado)|me (?:gusto|gustaron|encanto|encantaron)|he (?:probado|valorado|guardado|puntuado))\b/, /\btengo por probar\b/];
+/** 203: which bottle to open now. Who has none at home is recommended kinds of wine, and then the wines of that kind are what helps. */
+export const asksToOpen203 = (question: string): boolean => OPEN203.test(fold(question));
 /** Whether a question is about the wines the person has in the app. */
 export const asksOwnWines197 = (question: string): boolean => { const text = fold(question); return OWN.some(rule => rule.test(text)); };
 const RATED = { love: 'le encantó', liked: 'le gustó', ok: 'le pareció correcto', not_for_me: 'no le gustó' } as const;
@@ -60,6 +64,7 @@ export const ownLine197 = (wine: OwnWine197): string => { const count = ownBottl
 /** «Albariño y godello», with the first letter in capitals. */
 export const sentence197 = (names: readonly string[]): string => { const text = names.map(name => name.toLowerCase()).join(' y ').replace(/ y (?=h?i)/, ' e '); return text.charAt(0).toUpperCase() + text.slice(1); };
 // The conversation is kept while the app is open, and the wines under its last answer with it: opening one and coming back lost them.
-let answered: { ownerId: string | null; answer: { id: string; wines: OwnWine197[] } } | null = null;
-export const rememberOwnAnswer197 = (ownerId: string | null, answer: { id: string; wines: OwnWine197[] } | null) => { answered = answer && { ownerId, answer }; };
+export type OwnAnswer197 = { id: string; wines: OwnWine197[]; /** 203: no bottle at home when it was asked. */ noBottles203?: boolean };
+let answered: { ownerId: string | null; answer: OwnAnswer197 } | null = null;
+export const rememberOwnAnswer197 = (ownerId: string | null, answer: OwnAnswer197 | null) => { answered = answer && { ownerId, answer }; };
 export const ownAnswerOf197 = (ownerId: string | null) => answered?.ownerId === ownerId ? answered.answer : null;

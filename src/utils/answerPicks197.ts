@@ -1,6 +1,7 @@
 import { grapeOrder194, groupStoreRows139 } from '@/components/NativeStoreSearch139';
 import { askedColour172, firstColour179, picksFor172, pickOrder202, pickOwn202, type AiRimPick172 } from './airimPicks172';
 import { grapeGroups140, rowHasGrape191 } from './listGrapes191';
+import { asksToOpen203 } from './ownWines197';
 import { searchWines193 } from './searchWines193';
 import { usableStoreSensory138 } from './storeEstimate138';
 import { storeScore139 } from './storeListing139';
@@ -29,7 +30,8 @@ export const recommendedGrapes197 = (answer: string): string[][] => { const out:
 /** Whether the question is about choosing a wine; «¿qué es un tanino?» is not. */
 export const choosesWine197 = (question: string): boolean => { const text = words(question);
   return !/^(?:y )?(?:que (?:es|son|significa|quiere decir)|como se (?:hace|cata|guarda|sirve|elabora))\b/.test(text)
-    && (Boolean(askedColour172(question)) || /\b(?:vinos?|botellas?|pido|pedir|pedimos|llevo|llevar|compro|comprar|regalo|regalar|bebo|beber|tomo|tomar|recomiend\w+|marida\w*|acompan\w+|va con|empiezo|empezar)\b/.test(text)); };
+    // 203: «¿qué abro con cordero?», «¿qué pongo?» or «cordero esta noche» ask for a wine without saying the word.
+    && (Boolean(askedColour172(question)) || asksToOpen203(question) || /\bque (?:me |nos )?(?:pongo|ponemos)\b|\b(?:esta noche|para (?:cenar|la cena)|(?:voy|vamos) a cenar)\b/.test(text) || /\b(?:vinos?|botellas?|pido|pedir|pedimos|llevo|llevar|compro|comprar|regalo|regalar|bebo|beber|tomo|tomar|recomiend\w+|marida\w*|acompan\w+|va con|empiezo|empezar)\b/.test(text)); };
 // Measured on the store, 23-dec-2026: «un tempranillo de Ribera del Duero» showed first two wines of Baja California, a
 // magnum and the same winery twice; «un riesling dulce», a dry one.
 const BIG = /\b(?:magnum|jeroboam|1[.,]5 ?l|3 ?l)\b/, SWEET = /\b(?:dulces?|postres?)\b/, NOT_SWEET = /\b(?:sin|no|nada|poco) (?:\w+ )?dulces?\b/;
@@ -56,7 +58,9 @@ export const answerPicks197 = async (ownerId: string | null, question: string, a
   const sweet = SWEET.test(fold(`${question} ${answer}`)) && !NOT_SWEET.test(fold(`${question} ${answer}`)), ask: GrapeAsk197 = { colour, answer, country, sweet, rated };
   // The store answers «garnacha» with reds only: a rosé or a sparkling wine is asked for by its name.
   const named = colour === 'rosado' || colour === 'espumoso' ? ` ${colour}` : '';
-  const lists = await Promise.all(grapes.map(grape => search(`${grape[0]}${named}`, signal).then(rows => winesOfGrape197(rows, grape, ask, profile)).catch(() => [] as AnswerPick197[])));
+  // 203: «una garnacha» for the lamb brought a rosé under it: when neither the question nor the answer names a colour, a rosé or a sparkling wine only if there is nothing else.
+  const still = (picks: AnswerPick197[]) => { const kept = colour ? picks : picks.filter(pick => !/rosado|espumoso/.test(fold(pick.type))); return kept.length ? kept : picks; };
+  const lists = await Promise.all(grapes.map(grape => search(`${grape[0]}${named}`, signal).then(rows => still(winesOfGrape197(rows, grape, ask, profile))).catch(() => [] as AnswerPick197[])));
   if (signal?.aborted) return { picks: [], grapes: [] };
   // Next to a wine from here, one from the other side of the ocean is no help to buy it tonight.
   if (lists.some(list => list.some(pick => pick.near))) lists.forEach((list, index) => { lists[index] = list.filter(pick => pick.near); });

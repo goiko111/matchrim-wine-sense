@@ -35,4 +35,15 @@ type Store = Parameters<typeof wineKey202>[0]; type Mine = Parameters<typeof fin
   assert.ok(wines >= 80 && other >= 3, `${wines} ${other}`);
   back.openedFrom203('muga 2018', row(5, 'Muga', '2020'), null); assert.equal(back.keepAsOpened203('muga 2018', [row(6, 'Muga', '2018')])[0].id, 6, 'pedida una añada, esa'); assert.equal(back.takeBack203('muga 2018'), null);
   ok(`la añada que se abrió es la que enseña la lista: ${wines} vinos abiertos, ${other} cambiaban`); }
+// 4. aiRIM: qué abrir esta noche. Sin botellas en casa, debajo salen vinos de la uva recomendada; y para «una garnacha» no sale un rosado.
+{ const { asksOwnWines197, asksToOpen203 } = await import('../src/utils/ownWines197'), { answerPicks197, choosesWine197 } = await import('../src/utils/answerPicks197');
+  for (const question of ['¿Qué abro esta noche con cordero?', '¿Qué me abro con el cordero?', '¿Qué saco para cenar?', '¿Cuál descorcho?', '¿Qué botella abrimos?']) assert.ok(asksOwnWines197(question) && asksToOpen203(question) && choosesWine197(question), question);
+  for (const question of ['¿Qué pongo con cordero?', 'cordero esta noche', 'voy a cenar cordero']) assert.ok(choosesWine197(question) && !asksOwnWines197(question), question);
+  for (const question of ['¿Qué es un tanino?', '¿Puedo abrir ya el Contino?', '¿A qué temperatura se sirve?', '¿Qué bodegas visito?']) assert.ok(!asksToOpen203(question) && !choosesWine197(question), question);
+  for (const question of ['¿Cuál de mis vinos es mejor?', '¿Qué tienen en común los vinos que me han gustado?']) assert.ok(asksOwnWines197(question) && !asksToOpen203(question), question);
+  const taste = { power: 3, acidity: 3, sweetness: 1, tannin: 3, fruity: 4 }, wine = (id: number, name: string, type: string) => ({ id, name, winery: `Casa ${id}`, slugname: '_', vintage: null, subname: null, type, region: null, country: null, photo: null, grapes: [{ name: 'Garnacha' }], tastingAttributes: taste, bottlePrice: null }), palate = { potente: 3, acidez: 3, dulce: 1, tanico: 3, afrutado: 4 };
+  const under = async (rows: ReturnType<typeof wine>[], answer: string) => (await answerPicks197('yo', '¿Qué abro esta noche con cordero?', answer, palate as Parameters<typeof answerPicks197>[3], undefined, (async () => rows) as unknown as Parameters<typeof answerPicks197>[5], null)).picks.map(pick => pick.name);
+  const rows = [wine(1, 'Garnacha Rosada', 'rosado'), wine(2, 'Garnacha Vieja', 'tinto'), wine(3, 'Garnacha Brut', 'espumoso')];
+  assert.deepEqual(await under(rows, 'Una garnacha va muy bien.'), ['Garnacha Vieja']); assert.deepEqual(await under(rows, 'Un rosado de garnacha va muy bien.'), ['Garnacha Rosada']); assert.deepEqual(await under([rows[0]], 'Una garnacha va muy bien.'), ['Garnacha Rosada'], 'si no hay otra cosa');
+  ok('aiRIM: qué abro, sin botellas en casa; y ni rosado ni espumoso si nadie los nombra'); }
 console.log('ok 203: buscar');

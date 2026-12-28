@@ -14,7 +14,7 @@ import { airimLevelLine188, readLevel188 } from '@/utils/wineLevel188';
 import { AIRIM_EVIDENCE_GUARDRAILS, AIRIM_PLAIN_STYLE172, previousExchange178, plainContext178, historyTurns179 } from '@/utils/aiRimGrounding';
 import AiRimMark from '@/components/AiRimMark';
 import { answerPicks197, choosesWine197, recommendedGrapes197, type AnswerPicks197 } from '@/utils/answerPicks197';
-import { asksOwnWines197, namedWines197, ownAnswerOf197, ownWinesText197, rememberOwnAnswer197, ownLine197, ownWineRoute197, saidOfNamed202, sentence197, sentScores202, type OwnWine197 } from '@/utils/ownWines197';
+import { asksOwnWines197, asksToOpen203, ownBottles197, namedWines197, ownAnswerOf197, ownWinesText197, rememberOwnAnswer197, ownLine197, ownWineRoute197, saidOfNamed202, sentence197, sentScores202, type OwnAnswer197 } from '@/utils/ownWines197';
 import { ownWines197 } from '@/utils/readOwnWines197';
 import { useRatedWines157 } from '@/hooks/useRatedWines157';
 import { takeAsk197 } from '@/utils/airimDraft194';
@@ -70,7 +70,7 @@ const AiRimConversation = ({ onBack, initialQuestion = '', onSelectFunction }: A
   const [input, setInput] = useState(() => initialQuestion || (isNative ? readAiRimDraft136(ownerId) : ''));
   const [isLoading, setIsLoading] = useState(false);
   const [soFar202, setSoFar202] = useState(''); // 202 (iOS): the sentences of the answer being written. Not a message: it is neither kept nor sent.
-  const [ownAnswer197, setOwnAnswer197] = useState<{ id: string; wines: OwnWine197[] } | null>(() => ownAnswerOf197(ownerId));
+  const [ownAnswer197, setOwnAnswer197] = useState<OwnAnswer197 | null>(() => ownAnswerOf197(ownerId));
   const rated202 = useRef<ReturnType<typeof useRatedWines157>>([]); rated202.current = useRatedWines157(isNative); // 202: what they said of the wines under an answer
   const palate197 = useRef<{ ownerId: string | null; profile: MatchrimProfileLike | null } | null>(null);
   // 186 (owner's iPhone, no connection): the question came back to the box and the only explanation was a message
@@ -259,7 +259,7 @@ const AiRimConversation = ({ onBack, initialQuestion = '', onSelectFunction }: A
         pendingNativeMessage.current = null;
       }
       const answerId = `assistant-${Date.now()}`;
-      if (isNative) { const named = own197 ? { id: answerId, wines: namedWines197(own197.wines, answer) } : null; setOwnAnswer197(named); rememberOwnAnswer197(ownerId, named); }
+      if (isNative) { const named = own197 ? { id: answerId, wines: namedWines197(own197.wines, answer), noBottles203: !own197.wines.some(wine => ownBottles197(wine) > 0) } : null; setOwnAnswer197(named); rememberOwnAnswer197(ownerId, named); }
       setMessages((current) => [...current, {
         id: answerId,
         role: 'assistant',
@@ -292,7 +292,9 @@ const AiRimConversation = ({ onBack, initialQuestion = '', onSelectFunction }: A
   const last197 = messages.at(-1), answered197 = isNative && !isLoading && last197?.role === 'assistant' && last197.id !== 'welcome' ? last197 : null;
   const question197 = answered197 ? [...messages].reverse().find(message => message.role === 'user')?.text ?? '' : '';
   // A question right after one about them may be about something else: then the answer names none of them.
-  const about197 = Boolean(answered197) && ((ownAnswer197?.id === answered197?.id && ownAnswer197!.wines.length > 0) || asksOwnWines197(question197));
+  // 203: «¿qué abro esta noche con cordero?», with no bottle at home, was answered with a grape and no wine under it.
+  const mine203 = answered197 && ownAnswer197?.id === answered197.id ? ownAnswer197 : null, none203 = Boolean(mine203?.noBottles203) && asksToOpen203(question197);
+  const about197 = Boolean(answered197) && (Boolean(mine203?.wines.length) || (asksOwnWines197(question197) && !none203));
   const [found197, setFound197] = useState<{ id: string; picks: AnswerPicks197 | null } | null>(null);
   const answerId197 = answered197?.id ?? null, answerText197 = answered197?.text ?? '';
   useEffect(() => {
