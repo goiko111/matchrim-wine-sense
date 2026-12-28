@@ -356,6 +356,9 @@ const MyWinesForOwner = () => {
   const [back203] = useState(() => start202 && !start202.disk && !openOwn197.current ? placeLeft203(start202.key) : null), arrived203 = useRef(Boolean(back203));
   useLayoutEffect(() => { if (!back203) return; let stop: (() => void) | undefined, live = true; queueMicrotask(() => { if (live) stop = holdPlace203(back203); }); return () => { live = false; stop?.(); }; }, [back203]); // after the router, which goes to the top
   useLayoutEffect(() => () => { if (isNative && loadedSection134.current === `${user?.id}:${statusFilterRef198.current}`) leavePlace203(loadedSection134.current, shownRef203.current); }, []); // eslint-disable-line react-hooks/exhaustive-deps -- on leaving
+  const here203 = useRef(location); // a tap on «Mis vinos» being already there goes up to the first one, as in the other apps of the phone
+  useEffect(() => { const before = here203.current; here203.current = location; if (!isNative || before.key === location.key || before.pathname !== location.pathname || before.state || location.state || isAddWineRoute) return;
+    window.scrollTo({ top: 0, behavior: window.scrollY > 4000 ? 'instant' : 'smooth' }); }, [isNative, location, isAddWineRoute]);
   const [opened199, setOpened199] = useState<{ id: string; turn: number } | null>(null), [shown199, setShown199] = useState(back203?.shown ?? STEP199), more199 = useCallback(() => setShown199(count => count + MORE202), []), at202 = openOwn197.current ?? sheet202.current, asked199 = at202 ? filteredWines.findIndex(wine => wine.id === at202) + 1 : 0;
   const shownRef203 = useRef(shown199); shownRef203.current = shown199;
   // The cards are drawn from here: only once its card is on screen, already open, is the errand done.
