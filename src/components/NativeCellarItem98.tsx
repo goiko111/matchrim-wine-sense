@@ -54,10 +54,12 @@ interface Props {
   elsewhere202?: Opinion202 | null;
   /** 197: opened from an answer of aiRIM. */
   startOpen197?: boolean;
+  /** 204: its sheet has been closed by the person. */
+  onClosed204?: () => void;
   children: ReactNode;
 }
 
-export const NativeCellarItem98 = ({ native, wine: saved198, snapshot, resolveImage, sheet: build202, onRate, onNote196, rateBusy, startOpen197 = false, elsewhere202 = null, children }: Props) => {
+export const NativeCellarItem98 = ({ native, wine: saved198, snapshot, resolveImage, sheet: build202, onRate, onNote196, rateBusy, startOpen197 = false, onClosed204, elsewhere202 = null, children }: Props) => {
   const [open, setOpen] = useState(startOpen197), sheet = open ? build202?.() : undefined;
   // 198: «no es este vino»: nothing that came from that sheet counts, not its photo either.
   const off198 = native && winerimRejected198(saved198 as { name: string; place_details?: unknown }), type198 = savedType198((saved198 as { place_details?: unknown }).place_details);
@@ -125,8 +127,8 @@ export const NativeCellarItem98 = ({ native, wine: saved198, snapshot, resolveIm
   // 202: what the person said of it (one of the four states, or their own number) and what Matchrim calculates, which goes small beside theirs.
   const said202 = opinion202(wine), own202 = said202.state ? said202 : elsewhere202 ?? said202, rated = own202.state, calculated202 = fit156 ?? displayScore ?? estimate;
   // 141: no verdict text at all when there is nothing to say ("Afinidad por calcular" told the person nothing).
-  const verdict = (own202.score ? ownTitle202(own202) : rated && WORDS202[rated]) || (view?.current != null ? `≈${displayScore ?? view.current}/100 para ti` : style?.current != null ? `≈${style.current}/100 por estilo` : estimate !== null ? `≈${estimate}/100 estimado` : null);
-  const score = displayScore ?? estimate;
+  const verdict = (own202.score ? ownTitle202(own202) : rated && `${WORDS202[rated]}${own202.year ? ` el ${own202.year}` : ''}`) || (view?.current != null ? `≈${displayScore ?? view.current}/100 para ti` : style?.current != null ? `≈${style.current}/100 por estilo` : estimate !== null ? `≈${estimate}/100 estimado` : null);
+  const score = displayScore ?? estimate, byStyle204 = view?.current == null && style?.current != null;
   const stock = wine.status === 'collection' && wine.quantity != null ? `${wine.quantity} ${wine.quantity === 1 ? 'botella' : 'botellas'}` : null;
   // 134: the label used to be only "Ver <name>", so VoiceOver skipped vintage, verdict and stock.
   const rowLabel = `Ver ${[wine.name, wine.producer, wine.vintage, verdict, stock].filter(Boolean).join(', ')}`;
@@ -144,18 +146,19 @@ export const NativeCellarItem98 = ({ native, wine: saved198, snapshot, resolveIm
         {(wine.vintage || wine.region) && <span className="block break-words text-xs leading-5 text-stone-500">{[wine.vintage, wine.region].filter(Boolean).join(' · ')}</span>}
         {(rated || score !== null || stock) && <span className="mt-2 flex flex-wrap items-center gap-2">
           {rated ? <OwnChip202 own={own202} />
-            : score !== null && <ScorePill150 score={score} />}
+            // 204: beside «92/100 · tu nota», a figure with no words could be anybody's.
+            : score !== null && <span className="inline-flex items-center gap-1.5 [html.matchrim-accessibility-text_&]:max-w-full [html.matchrim-accessibility-text_&]:flex-wrap" data-testid="cellar-figure204"><ScorePill150 score={score} /><span className="text-xs text-stone-600">{byStyle204 ? 'por estilo' : 'según tus gustos'}</span></span>}
           {stock && <span className="text-xs text-stone-500">{stock}</span>}
         </span>}
       </span>
     </button>
     {/* 157: an unrated wine can be rated without opening it. 202: with the four states, the same faces as in its sheet. */}
     {!wine.rating && !rated && onRate && <div className="flex min-w-0 flex-wrap items-center justify-between gap-x-3 gap-y-1 border-t border-stone-100 py-1.5 pl-4 pr-2 [html.matchrim-accessibility-text_&]:px-[12px] [html.matchrim-accessibility-text_&]:py-[8px]" role="group" aria-label={`Valorar ${wine.name}`} data-testid="native-cellar-quick157">
-      <span className="text-xs font-medium text-stone-600">¿Lo has probado?</span>
+      <span className="text-xs font-medium text-stone-600">{wine.status === 'tasted' ? '¿Qué te pareció?' : '¿Lo has probado?'}</span>
       <QuickRate202 busy={rateBusy} onSay={onRate} />
     </div>}
     </div>
-    <Dialog.Root open={open} onOpenChange={setOpen}>{open && <Dialog.Portal><Dialog.Overlay className="fixed inset-0 z-50 bg-black/40" /><Dialog.Content className="fixed inset-x-0 bottom-0 z-50 mx-auto flex max-h-[min(94dvh,calc(100dvh-var(--matchrim-safe-top)))] w-full max-w-xl flex-col overflow-hidden rounded-t-2xl bg-white text-stone-950">
+    <Dialog.Root open={open} onOpenChange={next => { setOpen(next); if (!next) onClosed204?.(); }}>{open && <Dialog.Portal><Dialog.Overlay className="fixed inset-0 z-50 bg-black/40" /><Dialog.Content className="fixed inset-x-0 bottom-0 z-50 mx-auto flex max-h-[min(94dvh,calc(100dvh-var(--matchrim-safe-top)))] w-full max-w-xl flex-col overflow-hidden rounded-t-2xl bg-white text-stone-950">
       <div className="flex shrink-0 items-center justify-between gap-3 border-b border-stone-200 px-4 py-2"><Dialog.Title className="min-w-0 break-words text-base font-semibold">Tu vino</Dialog.Title>
         {/* 199: closing stays the first thing reached; «Enviar» is drawn before it. */}
         <div className="flex shrink-0 flex-row-reverse items-center gap-1"><Dialog.Close className="flex h-11 w-11 shrink-0 items-center justify-center" aria-label="Cerrar vino"><X className="h-5 w-5" /></Dialog.Close>
@@ -175,7 +178,7 @@ export const NativeCellarItem98 = ({ native, wine: saved198, snapshot, resolveIm
               {/* 156: a rated wine still says how it fitted the person's taste on paper («no te gustó» next to a 77 is what teaches the profile). */}
               {fit156 !== null && !own202.score && <p className="mt-3 flex flex-wrap items-center justify-center gap-2 text-xs text-stone-600" data-testid="native-cellar-fit156"><span>{displayScore === null ? 'Por tus gustos encajaba' : 'Con tus gustos de hoy encaja'}</span><ScorePill150 score={fit156} estimate={displayScore === null} />{' '}<span className="sr-only">{`${displayScore === null ? 'unos ' : ''}${fit156} de 100`}</span></p>}</>
               : score !== null ? <><p className={`text-5xl font-bold tabular-nums leading-none ${score >= 65 ? 'text-emerald-800' : 'text-stone-800'}`} aria-label={`Afinidad orientativa: ${score} de 100`}>{score}<span className="text-lg font-semibold text-stone-500">/100</span></p>
-                <p className="mt-2 text-lg font-semibold leading-6">{ready ? ready.title : scoreWords198(score)}</p>
+                <p className="matchrim-syllables mt-2 text-lg font-semibold leading-6">{ready ? ready.title : scoreWords198(score)}</p>
                 <p className="mt-1 text-xs text-stone-600">{ready ? 'estimación para tu paladar' : view?.current != null ? 'para tu paladar' : 'por estilo'}</p></>
                 : storeSettled && <p className="text-sm leading-6 text-stone-600">Aún no tenemos datos de este vino para decirte cuánto encaja contigo.</p>}
           </div>

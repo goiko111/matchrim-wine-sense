@@ -52,8 +52,8 @@ export const NativeProfileBody138 = ({ sentence, mainStyle, rows, baseValues, le
     {/* 153: the sentence that says who you are as a drinker is the one dark block of the profile; it was one more pale card. */}
     <section className="rounded-2xl bg-red-950 px-5 py-6 text-white shadow-[0_10px_22px_-12px_rgba(69,10,10,.7)]" aria-label="Tu paladar" data-hero153>
       <p className="text-xs font-semibold uppercase tracking-wide text-red-200">Tu paladar</p>
-      <div className="mt-2 text-xl font-semibold leading-7 text-white">{sentence}</div>
-      {mainStyle && <p className="mt-3 text-sm leading-6 text-white/80">Estilos que más te van: <span className="font-semibold text-white">{mainStyle}</span></p>}
+      <div className="matchrim-syllables mt-2 text-xl font-semibold leading-7 text-white">{sentence}</div>
+      {mainStyle && <p className="matchrim-syllables mt-3 text-sm leading-6 text-white/80">Estilos que más te van: <span className="font-semibold text-white">{mainStyle}</span></p>}
       {evolutionNote && <p className="mt-3 text-sm leading-6 text-white/80" data-testid="profile-evolution164">{evolutionNote}</p>}
     </section>
 

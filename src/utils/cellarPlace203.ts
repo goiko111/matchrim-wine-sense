@@ -18,3 +18,7 @@ export const holdPlace203 = (place: Place203): (() => void) => { forget(); let l
   const watch = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(put), stop = () => { live = false; watch?.disconnect(); window.clearTimeout(timer); cancelAnimationFrame(frame); window.removeEventListener('touchstart', stop); window.removeEventListener('wheel', stop); };
   const timer = window.setTimeout(stop, 3000); let frame = requestAnimationFrame(() => { put(); frame = requestAnimationFrame(put); });
   put(); watch?.observe(document.body); window.addEventListener('touchstart', stop, { passive: true }); window.addEventListener('wheel', stop, { passive: true }); return stop; };
+/** 204: a wine rated in «Por probar» goes to «Probados», where the last one saved is the first: it was eighteenth, out of sight, and nothing said where.
+ *  Its card is brought to the upper part of the screen, held as any other place, and outlined for a moment. */
+export const showRated204 = (id: string) => { const node = card(id); if (!node) return; const top = Math.min(node.getBoundingClientRect().top + window.scrollY, Math.round(window.innerHeight * 0.28));
+  holdPlace203({ key: '', id, top, shown: 0, at: 0 }); node.classList.add('matchrim-just-rated'); window.setTimeout(() => card(id)?.classList.remove('matchrim-just-rated'), 2400); };

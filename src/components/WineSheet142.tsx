@@ -204,7 +204,7 @@ export const WineSheet142 = ({ row, profile, photo, vintage, actions, onRelated,
       <NativeWinePhoto98 src={photo || row.photo} ownedCapture={Boolean(photo)} name={name} type={row.type} className="mx-auto h-[260px] w-[130px] !bg-transparent [html.matchrim-accessibility-text_&]:h-[180px] [html.matchrim-accessibility-text_&]:w-[90px]" />
       <div className="min-w-0 text-center" data-testid="wine-verdict142">
         {own184?.score ? <OwnFigure202 own={own184} calculated={ready?.score ?? null} /> : ready ? <><p className={`text-5xl font-bold tabular-nums leading-none ${ready.score >= 65 ? 'text-emerald-800' : 'text-stone-800'}`} aria-label={`Afinidad orientativa: ${ready.score} de 100`}>{ready.score}<span className="text-lg font-semibold text-stone-500">/100</span></p>
-          <p className="mt-2 text-lg font-semibold leading-6">{ready.title}</p><p className="mt-1 text-xs text-stone-600">para tu paladar</p></>
+          <p className="matchrim-syllables mt-2 text-lg font-semibold leading-6">{ready.title}</p><p className="mt-1 text-xs text-stone-600">para tu paladar</p></>
           : !profile ? <><p className="text-base font-semibold leading-6">¿Te gustará?</p><a href="/matchrim" className="mt-2 inline-flex min-h-11 items-center rounded-full bg-red-900 px-4 text-sm font-semibold text-white">Haz el test · 2 min</a></>
             : <p className="text-sm leading-6 text-stone-600">Aún no tenemos sus datos de sabor para decirte cuánto encaja contigo.</p>}
         {own184 && <p hidden={Boolean(own184.score)} className={`mx-auto mt-3 w-fit rounded-full px-3 py-1.5 text-sm font-semibold ${ownTone202(own184.state)}`} data-testid="sheet-own184">{ownText202(own184).replace(/^y/, 'Y')}</p>}

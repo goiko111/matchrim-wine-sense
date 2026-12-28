@@ -37,7 +37,8 @@ html.matchrim-native-platform.matchrim-accessibility-text [data-matchrim-button]
 /* 136: at the largest text sizes long title words were cut mid-word without a hyphen ("restau", "Elim").
    Spanish hyphenation (lang="es") splits them at syllables before overflow-wrap has to. Titles only:
    WebKit hyphenates greedily, so buttons and tabs keep wrapping whole words. */
-html.matchrim-native-platform.matchrim-accessibility-text :is(h1, h2, h3) {
+/* 204: «equilibrad-a» in Perfil and «Probablemen-te» in a wine's sheet were cut the same way. */
+html.matchrim-native-platform.matchrim-accessibility-text :is(h1, h2, h3, .matchrim-syllables) {
   -webkit-hyphens: auto;
   hyphens: auto;
   -webkit-hyphenate-limit-before: 3;
@@ -1136,3 +1137,6 @@ html.matchrim-accessibility-text .matchrim-restaurant-main .p-6 { padding: 12px;
 }
 
 html.matchrim-native-platform [data-sonner-toaster].matchrim-notices [data-sonner-toast]:not([data-visible="false"]) { pointer-events: auto; }
+
+/* 204: the wine they have just rated, outlined for a moment where it has gone. */
+.matchrim-just-rated { outline: 2px solid #7f1d1d; outline-offset: 2px; }

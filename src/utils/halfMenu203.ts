@@ -49,6 +49,10 @@ export const keptMenuWords203 = ({ at, data, half }: KeptMenu203) => half?.lost
   : half
   ? { title: 'Seguir con la carta que quedó a medias', detail: `${data.length === 1 ? '1 vino leído' : `${data.length} vinos leídos`} ${readingAge198(at)}. Faltan más por leer.` }
   : { title: `Volver a la carta que leíste ${readingAge198(at)}`, detail: `${data.length === 1 ? '1 vino' : `${data.length} vinos`}, con lo que hayas corregido. No la has guardado.` };
+/** 204: left in the first seconds, when only the phone had read something, the photo was kept and «Escanear» said nothing of it. */
+export const waitingMenuWords204 = (photos: number, at: number) => ({ title: photos === 1 ? 'Leer la carta que fotografiaste' : `Leer las ${photos} fotos de tu carta`,
+  detail: `${photos === 1 ? 'La foto está guardada' : 'Las fotos están guardadas'} ${readingAge198(at)} y se ${photos === 1 ? 'quedó' : 'quedaron'} sin leer.` });
+export const WAITING_MENU_ROUTE204 = '/escanear/carta-vinos';
 /** Opens it at once, whatever its age: the way back from «Escanear». */
 export const KEPT_MENU_ROUTE203 = '/escanear/carta-vinos?seguir=1';
 /** For this long, coming back finds the list open; later, it is one tap away. */

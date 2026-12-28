@@ -989,6 +989,8 @@ const WineMenuScannerSession = ({
   const by202 = [scanSortMode, scanTypeFilter, scanRegionFilter, scanServiceFilter, scanMinScore, scanMinConfidence, scanMaxPrice].join('|');
   const listRows202 = isNative && order202.current.keys.length > 0 && order202.current.by === by202 && (live202 || !resting202())
     ? steadyOrder202(visibleScannedWines, rowId202, order202.current.keys) : visibleScannedWines;
+  // 204: in a wine's sheet, «Siguiente» is the next one of the list they have just seen; it was the next one on the paper, and «5 de 8» its place there.
+  const walk204 = isNative ? listRows202.map(row => row.index) : [], walked204 = selectedPinIndex !== null && walk204.includes(selectedPinIndex) ? walk204 : scannedWines.map((_, index) => index), step204 = selectedPinIndex === null ? 0 : walked204.indexOf(selectedPinIndex);
   const late202 = listRows202 !== visibleScannedWines && listRows202.some((row, at) => row !== visibleScannedWines[at]);
   useLayoutEffect(() => { order202.current = { keys: listRows202.map(rowId202), by: by202 }; });
   useEffect(() => { if (!late202 || live202) return; let timer = 0;
@@ -1963,8 +1965,8 @@ const WineMenuScannerSession = ({
       <div className="min-w-0">{children}</div>
     </details> : children;
   const renderOptionalNativePanel = (kind: 'comparison' | 'filters', title: string, children: ReactNode) => isNative
-    ? <details ref={kind === 'comparison' ? comparisonPanelRef : undefined} className="min-w-0 border-y border-stone-200 py-2" data-testid={`native-menu-${kind}`}>
-      <summary className="flex min-h-11 cursor-pointer items-center font-semibold text-stone-800">{title}</summary>
+    ? <details ref={kind === 'comparison' ? comparisonPanelRef : undefined} className={fold204} data-testid={`native-menu-${kind}`}>
+      <summary className={foldHead204}><span className="min-w-0">{title}</span><ChevronRight aria-hidden="true" className={foldMark204} /></summary>
       <div className={kind === 'comparison' ? 'min-w-0 pt-2 [html.matchrim-accessibility-text_&_label]:flex-wrap [html.matchrim-accessibility-text_&_label]:px-[12px] [html.matchrim-accessibility-text_&_label>span]:basis-full' : 'min-w-0 pt-2'}>{children}</div>
     </details> : children;
 
@@ -2300,8 +2302,8 @@ const WineMenuScannerSession = ({
 		          </div>)}
   </>;
   const menuSheets139 = (
-	            <details className="rounded-lg border border-stone-200 bg-white">
-	              <summary ref={isNative ? fullActionsSummaryRef : undefined} className="flex min-h-12 cursor-pointer items-center px-4 py-3 text-sm font-semibold text-slate-900">{isNative ? 'Guardar o corregir un vino' : 'Ver fichas completas y acciones'}</summary>
+	            <details className={isNative ? 'group/fold min-w-0 rounded-2xl border border-stone-200 bg-white' : 'rounded-lg border border-stone-200 bg-white'}>
+	              <summary ref={isNative ? fullActionsSummaryRef : undefined} className={isNative ? `${foldHead204} px-4 [html.matchrim-accessibility-text_&]:px-[12px]` : 'flex min-h-12 cursor-pointer items-center px-4 py-3 text-sm font-semibold text-slate-900'}>{isNative ? <><span className="min-w-0">Guardar o corregir un vino</span><ChevronRight aria-hidden="true" className={foldMark204} /></> : 'Ver fichas completas y acciones'}</summary>
 	              <div className="divide-y divide-stone-100 border-t border-stone-100">
 			              {visibleScannedWines.map(({ wine, index }) => {
 			                const isEditing = editingWineIndex === index;
@@ -2641,8 +2643,8 @@ const WineMenuScannerSession = ({
 		              </div>
 		            </details>
   );
-  const menuReRead139 = isNative && menuPages139 === 1 && lastScanInputRef.current && !loading && <details className="min-w-0 border-y border-stone-200 py-[8px]">
-            <summary className="flex min-h-[44px] cursor-pointer items-center text-sm font-medium text-stone-700">Volver a leer la imagen</summary>
+  const menuReRead139 = isNative && menuPages139 === 1 && lastScanInputRef.current && !loading && <details className={fold204}>
+            <summary className={foldHead204}><span className="min-w-0">Volver a leer la foto</span><ChevronRight aria-hidden="true" className={foldMark204} /></summary>
             <div className="min-w-0 space-y-[12px] py-[12px]">
               <p className="text-sm text-stone-600">La nueva lectura sustituirá a la actual.</p>
               <MenuRecoveryControls95 layout={recoveryLayout} columnSplit={recoveryColumnSplit} image={preview}
@@ -3169,7 +3171,9 @@ const WineMenuScannerSession = ({
               {/* 203: a list left half-way was saved as if it were whole. What is missing can still be read afterwards, from «Escanear». */}
               {half203 && !menu198 && <p className="w-full text-sm leading-5 text-stone-700" data-testid="native-menu-save-half203">Faltan vinos por leer. Si la guardas ahora, {scannedWines.length === 1 ? 'se guarda solo el que ya está leído' : `se guardan solo los ${scannedWines.length} que ya están leídos`}.</p>}
               {isNative && !live202 && (!menu198 || (stale198 && (added198 || failed198))) && <SaveMenu162 key={menu198 ? `${menu198.id}:${scannedWines.length}` : 'nueva'} ownerId={user?.id ?? null} wines={said197 as unknown as Record<string, unknown>[]} restaurantName={restaurantName || menu198?.place.name} place={menu198?.place ?? null} replaceId={menu198?.id}
-                onSaved={done => { if (!half203) dropReading198('wine-menu', user?.id ?? null); setFailed198(false); setChanged198(Boolean(menu198)); if (opened163) setOpened163(done); else setKept198(done); }} />}
+                onSaved={done => { if (!half203) dropReading198('wine-menu', user?.id ?? null); setFailed198(false); setChanged198(Boolean(menu198)); if (opened163) setOpened163(done); else setKept198(done);
+                  // 204: the keyboard goes and what says «guardada» was left above the screen.
+                  for (const wait of [80, 450]) window.setTimeout(() => document.querySelector('[data-testid="menu-saved162"]')?.scrollIntoView({ block: 'center' }), wait); }} />}
               {isNative && menu198 && !stale198 && (kept198 || changed198) && <MenuKept198 menu={menu198} changed={changed198} links={!opened163} />}
               {!hasProfile && !isNative && (
                 <Badge variant="outline" className="gap-1">
@@ -3479,8 +3483,8 @@ const WineMenuScannerSession = ({
                   </div>
                 </>}
               </div>}
-              {isNative && !live202 && <details ref={moreRef139} className="min-w-0 border-y border-stone-200 py-[8px]" data-testid="native-menu-more139">
-                <summary className="flex min-h-[44px] cursor-pointer items-center text-sm font-semibold text-stone-800">Más opciones</summary>
+              {isNative && !live202 && <details ref={moreRef139} className="group/more min-w-0" data-testid="native-menu-more139">
+                <summary className={foldHead204}><span className="min-w-0">Más opciones</span><ChevronRight aria-hidden="true" className="shrink-0 text-stone-500 group-open/more:rotate-90" style={{ width: 20, height: 20 }} /></summary>
                 <div className="min-w-0 space-y-3 pt-2">
                   {visibleScannedWines.length > 0 && menuSheets139}
                   {menuTools139}
@@ -3526,7 +3530,7 @@ const WineMenuScannerSession = ({
 	              <DrawerHeader className={isNative ? 'min-w-0 shrink-0 break-words border-b border-stone-200 bg-white px-[8px] py-[12px] text-left' : 'min-w-0 shrink-0 break-words border-b border-stone-200 bg-white text-left'}>
 	                <div className={isNative ? 'flex min-w-0 items-start justify-between gap-[4px]' : 'flex items-start justify-between gap-3'}>
 	                  <div className={isNative ? 'max-h-[40vh] min-w-0 flex-1 overflow-y-auto' : 'min-w-0'}>
-	                    <DrawerTitle className={isNative ? 'tracking-normal' : undefined}>{selectedPinIndex + 1}. {selectedPinWine.nombre}{isNative && literalMenuServingFormat95(selectedPinWine) && <span className="block text-sm font-normal leading-6 text-slate-600">{literalMenuServingFormat95(selectedPinWine)}</span>}</DrawerTitle>
+	                    <DrawerTitle className={isNative ? 'tracking-normal' : undefined}>{!isNative && `${selectedPinIndex + 1}. `}{selectedPinWine.nombre}{isNative && literalMenuServingFormat95(selectedPinWine) && <span className="block text-sm font-normal leading-6 text-slate-600">{literalMenuServingFormat95(selectedPinWine)}</span>}</DrawerTitle>
 	                    <DrawerDescription className={isNative ? 'sr-only' : 'mt-1'}>
 	                      {[selectedPinWine.productor, selectedPinWine.region, formatPrice(selectedPinWine.precio, selectedPinWine.moneda)].filter(Boolean).join(' · ') || 'Datos por revisar'}
 	                    </DrawerDescription>
@@ -3645,20 +3649,20 @@ const WineMenuScannerSession = ({
 	              </div>
 	              <DrawerFooter className={isNative ? 'min-w-0 shrink-0 border-t border-stone-200 bg-white p-[12px]' : 'min-w-0 shrink-0 border-t border-stone-200 bg-white'}>
 	                <div className={isNative ? 'grid grid-cols-[44px_minmax(0,1fr)_44px] items-center gap-2' : 'grid grid-cols-2 gap-2'}>
-	                  <Button ref={detailPreviousRef} type="button" variant="outline" aria-label={isNative ? 'Anterior' : undefined} title={isNative ? 'Vino anterior' : undefined} className={isNative ? 'matchrim-pressable h-[44px] w-[44px] min-w-0 bg-white p-0' : 'matchrim-pressable h-auto min-h-11 min-w-0 flex-wrap gap-1 whitespace-normal bg-white px-2'} disabled={selectedPinIndex === 0} onClick={(event) => {
-	                    const next = Math.max(0, selectedPinIndex - 1);
+	                  <Button ref={detailPreviousRef} type="button" variant="outline" aria-label={isNative ? 'Anterior' : undefined} title={isNative ? 'Vino anterior' : undefined} className={isNative ? 'matchrim-pressable h-[44px] w-[44px] min-w-0 bg-white p-0' : 'matchrim-pressable h-auto min-h-11 min-w-0 flex-wrap gap-1 whitespace-normal bg-white px-2'} disabled={step204 === 0} onClick={(event) => {
+	                    const next = Math.max(0, step204 - 1);
                       if (next === 0 && document.activeElement === event.currentTarget) {
                         detailNextRef.current?.focus({ preventScroll: true });
                       }
-	                    openWineDetail(next);
+	                    openWineDetail(walked204[next]);
 	                  }}><ChevronLeft className={isNative ? 'h-[20px] w-[20px]' : 'h-4 w-4'} />{!isNative && ' Anterior'}</Button>
-                    {isNative && <span className="min-w-0 text-center text-sm text-slate-600" aria-live="polite">{selectedPinIndex + 1} de {scannedWines.length}</span>}
-	                  <Button ref={detailNextRef} type="button" variant="outline" aria-label={isNative ? 'Siguiente' : undefined} title={isNative ? 'Vino siguiente' : undefined} className={isNative ? 'matchrim-pressable h-[44px] w-[44px] min-w-0 bg-white p-0' : 'matchrim-pressable h-auto min-h-11 min-w-0 flex-wrap gap-1 whitespace-normal bg-white px-2'} disabled={selectedPinIndex >= scannedWines.length - 1} onClick={(event) => {
-	                    const next = Math.min(scannedWines.length - 1, selectedPinIndex + 1);
-                      if (next === scannedWines.length - 1 && document.activeElement === event.currentTarget) {
+                    {isNative && <span className="min-w-0 text-center text-sm text-slate-600" aria-live="polite">{step204 + 1} de {walked204.length}</span>}
+	                  <Button ref={detailNextRef} type="button" variant="outline" aria-label={isNative ? 'Siguiente' : undefined} title={isNative ? 'Vino siguiente' : undefined} className={isNative ? 'matchrim-pressable h-[44px] w-[44px] min-w-0 bg-white p-0' : 'matchrim-pressable h-auto min-h-11 min-w-0 flex-wrap gap-1 whitespace-normal bg-white px-2'} disabled={step204 >= walked204.length - 1} onClick={(event) => {
+	                    const next = Math.min(walked204.length - 1, step204 + 1);
+                      if (next === walked204.length - 1 && document.activeElement === event.currentTarget) {
                         detailPreviousRef.current?.focus({ preventScroll: true });
                       }
-	                    openWineDetail(next);
+	                    openWineDetail(walked204[next]);
 	                  }}>{!isNative && 'Siguiente '}<ChevronRight className={isNative ? 'h-[20px] w-[20px]' : 'h-4 w-4'} /></Button>
 	                </div>
 	              </DrawerFooter>
@@ -3669,6 +3673,10 @@ const WineMenuScannerSession = ({
     </div>
   );
 };
+
+// 204: «Comparar», «Filtrar» and «Volver a leer» were three lines of plain text between double rules; nobody would say they open.
+const fold204 = 'group/fold min-w-0 rounded-2xl border border-stone-200 bg-white px-4 [html.matchrim-accessibility-text_&]:px-[12px]', foldMark204 = 'h-5 w-5 shrink-0 text-stone-500 group-open/fold:rotate-90';
+const foldHead204 = 'flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 py-2 text-sm font-semibold text-stone-900 [&::-webkit-details-marker]:hidden';
 
 const SteadyRows202 = ({ native, live, used, children }: { native: boolean; live: boolean; used: () => boolean; children: ReactNode }) => native
   ? <SteadyList202 className="divide-y divide-stone-100" role="list" live={live} used={used}>{children}</SteadyList202>

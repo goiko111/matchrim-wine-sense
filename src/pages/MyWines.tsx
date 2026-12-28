@@ -15,7 +15,7 @@ import { ownOpinion202, savedLine202 } from '@/utils/ownShow202';
 import { AnonymousTest196 } from '@/components/AnonymousTest196';
 import { CellarOrder203 } from '@/components/CellarOrder203';
 import { drawn203, inOrder203, keepOrders203, readOrders203 } from '@/utils/cellarOrder203';
-import { holdPlace203, leavePlace203, placeLeft203 } from '@/utils/cellarPlace203';
+import { holdPlace203, leavePlace203, placeLeft203, showRated204 } from '@/utils/cellarPlace203';
 import { useCallback, useState, useEffect, useLayoutEffect, useMemo, useRef, type ReactNode } from "react";
 import { confirm135 } from '@/utils/nativeConfirm135';
 import { CellarOpenSoon191 } from '@/components/CellarOpenSoon191';
@@ -326,6 +326,10 @@ const MyWinesForOwner = () => {
   const [wines, setWines] = useState<UserWine[]>(start202?.rows ?? []);
   // 197: the wine an answer of aiRIM named; only the first time its card is drawn.
   const openOwn197 = useRef((location.state as { openOwn197?: string } | null)?.openOwn197 ?? null);
+  // 204: it was opened from the search of Inicio: closing it goes back to what was found, as with a wine of Winerim.
+  const search204 = useRef(((state: { openOwn197?: string; search204?: string } | null) => state?.openOwn197 && state.search204 ? { id: state.openOwn197, query: state.search204 } : null)(location.state as { openOwn197?: string; search204?: string } | null));
+  // 204: the wine they have just rated goes to another section; it is shown there, not left eighteen places down.
+  const rated204 = useRef<{ id: string; section: WineSection } | null>(null);
   const [learningWines, setLearningWines] = useState<LearningWine[]>([]);
   const [cellarProfile, setCellarProfile] = useState<ScanProfileSnapshot | null>(null);
   const cellarProfileController = useRef<AbortController | null>(null);
@@ -361,12 +365,15 @@ const MyWinesForOwner = () => {
   const here203 = useRef(location); // a tap on «Mis vinos» being already there goes up to the first one, as in the other apps of the phone
   useEffect(() => { const before = here203.current; here203.current = location; if (!isNative || before.key === location.key || before.pathname !== location.pathname || before.state || location.state || isAddWineRoute) return;
     window.scrollTo({ top: 0, behavior: window.scrollY > 4000 ? 'instant' : 'smooth' }); }, [isNative, location, isAddWineRoute]);
-  const [opened199, setOpened199] = useState<{ id: string; turn: number } | null>(null), [shown199, setShown199] = useState(back203?.shown ?? STEP199), more199 = useCallback(() => setShown199(count => count + MORE202), []), at202 = openOwn197.current ?? sheet202.current, asked199 = at202 ? filteredWines.findIndex(wine => wine.id === at202) + 1 : 0;
+  const [opened199, setOpened199] = useState<{ id: string; turn: number } | null>(null), [shown199, setShown199] = useState(back203?.shown ?? STEP199), more199 = useCallback(() => setShown199(count => count + MORE202), []), at202 = openOwn197.current ?? sheet202.current ?? rated204.current?.id ?? null, asked199 = at202 ? filteredWines.findIndex(wine => wine.id === at202) + 1 : 0;
   const shownRef203 = useRef(shown199); shownRef203.current = shown199;
   const [loading, setLoading] = useState(true);
   const waiting203 = isNative && Boolean(user) && loading && loadedSection134.current !== `${user?.id}:${statusFilter}`; // another tab on its way: its wheel instead of the cards, which are still those of the one before
   // The cards are drawn from here: only once its card is on screen, already open, is the errand done. 203: nor is it while another tab arrives.
   useEffect(() => { if (!waiting203 && openOwn197.current && filteredWines.some(wine => wine.id === openOwn197.current)) { openOwn197.current = null; if (location.state) navigate(location.pathname, { replace: true, state: null }); } }, [filteredWines, navigate, location.pathname, location.state, opened199, waiting203]);
+  useLayoutEffect(() => { const wanted = rated204.current; if (!wanted || waiting203 || wanted.section !== statusFilter || loadedSection134.current !== `${user?.id}:${statusFilter}`) return;
+    const at = filteredWines.findIndex(wine => wine.id === wanted.id); if (at < 0) { if (!loading && !disk198.current) rated204.current = null; return; }
+    rated204.current = null; setShown199(count => Math.max(count, at + 1)); showRated204(wanted.id); }, [filteredWines, waiting203, loading, statusFilter, user?.id]);
   // 203 (iOS): with an order chosen, the whole list puts other wines where those of this phone were: for four tenths of a second a tap on it does nothing, as it was meant for the one that was there.
   const places203 = useRef<{ ids: string[]; order: string }>({ ids: [], order: order203 }), arriving203 = useRef(false), moved203 = useRef(-Infinity);
   useLayoutEffect(() => { if (!isNative) return; const before = places203.current, ids = filteredWines.slice(0, shown199).map(wine => wine.id); places203.current = { ids, order: order203 };
@@ -517,7 +524,7 @@ const MyWinesForOwner = () => {
   const [purchaseData, setPurchaseData] = useState<any>(null);
 
   const navigateToWineSection = (nextSection: WineSection) => {
-    openOwn197.current = null; // 199: they are going somewhere else; the wine they looked for does not open there by surprise
+    openOwn197.current = null; search204.current = null; // 199: they are going somewhere else; the wine they looked for does not open there by surprise
     navigate(routeForWineSection(nextSection));
   };
 
@@ -1552,7 +1559,9 @@ const MyWinesForOwner = () => {
       }
 
       if ((updateData.status === 'tasted' || (left && !home)) && (!isNative || still201())) {
-        navigateToWineSection(rating === 'not_for_me' ? 'rejected' : 'tasted');
+        const section204: WineSection = rating === 'not_for_me' ? 'rejected' : 'tasted';
+        navigateToWineSection(section204);
+        if (isNative && section204 !== statusFilterRef198.current) rated204.current = { id: wineId, section: section204 };
       }
 
       if (!isNative) supabase.functions
@@ -1849,7 +1858,7 @@ const MyWinesForOwner = () => {
   // them right under the verdict; one definition keeps the writes (handleRating) identical in both.
   // 202 (iOS): the four states and the person's own number, in a piece of their own (OwnScore202); the web keeps its three.
   const ratingControls141 = (wine: UserWine) => isNative ? <>
-                          {!wine.rating && <p className="pb-3 text-sm font-semibold text-slate-900">{elsewhere202(wine)?.state ? 'Ya valoraste este vino en otra botella' : '¿Lo has probado? Dinos qué te pareció'}<span className="mt-1 block text-xs font-normal leading-5 text-slate-600">{elsewhere202(wine)?.state ? 'Si esta te ha parecido distinta, dilo aquí.' : 'Cada valoración afina lo que te recomendamos.'}</span></p>}
+                          {!wine.rating && <p className="pb-3 text-sm font-semibold text-slate-900">{elsewhere202(wine)?.state ? 'Ya valoraste este vino en otra botella' : wine.status === 'tasted' ? 'Dinos qué te pareció' : '¿Lo has probado? Dinos qué te pareció'}<span className="mt-1 block text-xs font-normal leading-5 text-slate-600">{elsewhere202(wine)?.state ? 'Si esta te ha parecido distinta, dilo aquí.' : 'Cada valoración afina lo que te recomendamos.'}</span></p>}
                           {(wine.status === 'tasted' || wine.status === 'collection' || wine.status === 'wishlist') && <RateOwn202 own={opinion202(wine)} busy={savingWineActions.has(wine.id)} dark={!wine.rating} draft={{ owner: user?.id ?? null, id: wine.id }} onSay={(said, unsaved) => { void handleRating(wine.id, said, unsaved); }} />}
                           {wine.rating && <Button variant="ghost" className="min-h-11 px-0 text-slate-600" disabled={savingWineActions.has(wine.id)} aria-busy={savingWineActions.has(wine.id)} onClick={() => handleRating(wine.id, null)}>Quitar valoración</Button>}
   </> : <>
@@ -1942,7 +1951,7 @@ const MyWinesForOwner = () => {
       {isNative && wine.status === 'tasted' && !wine.rating && <Button type="button" variant="outline" className="h-auto min-h-11 justify-start gap-2 whitespace-normal py-2" data-testid="cellar-untasted198"
         disabled={savingWineActions.has(wine.id)} onClick={() => { const still201 = here201(); void saveOwn198(wine.id, () => ({ status: 'wishlist', consumption_date: null }), 'Pasado a Por probar').then(done => { if (done) { if (still201()) navigateToWineSection('wishlist'); else reload198.current(); } }); }}>
         <Undo2 className="h-4 w-4 shrink-0" aria-hidden="true" />Aún no lo he probado</Button>}
-      <Button type="button" variant="outline" className="h-auto min-h-11 justify-start gap-2 whitespace-normal py-2 text-destructive" aria-label={`Eliminar ${wine.name}`}
+      <Button type="button" variant="outline" className="h-auto min-h-11 justify-start gap-2 whitespace-normal py-2 text-red-800" aria-label={`Eliminar ${wine.name}`}
         disabled={savingWineActions.has(wine.id)} aria-busy={savingWineActions.has(wine.id)} onClick={() => handleDeleteWine(wine.id)}>
         <Trash2 className="h-4 w-4 shrink-0" aria-hidden="true" />Eliminar de mis vinos</Button>
     </div>,
@@ -2420,6 +2429,7 @@ const MyWinesForOwner = () => {
                     style={isNative ? { gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 20rem), 1fr))' } : undefined}>
                     {(isNative ? drawn203(filteredWines, shown199, asked199) : filteredWines).map((wine, index) => (
                       <NativeCellarItem98 key={opened199?.id === wine.id ? `${wine.id}-${opened199.turn}` : wine.id} native={isNative} wine={wine} elsewhere202={elsewhere202(wine)} snapshot={cellarProfile} resolveImage={index < 4} sheet={isNative ? () => { sheet202.current = wine.id; return nativeSheet141(wine); } : undefined} startOpen197={isNative && wine.id === openOwn197.current}
+                        onClosed204={isNative ? () => { const back = search204.current; search204.current = null; if (back?.id === wine.id) navigate('/', { state: { openSearch191: back.query } }); } : undefined}
                         onRate={isNative ? rating => { void handleRating(wine.id, rating); } : undefined} rateBusy={savingWineActions.has(wine.id)} onNote196={note => { said201.current += 1; setWines(current => current.map(item => item.id === wine.id ? { ...item, personal_note: note } : item)); }}>
                       {/* 141: this card is the web view. On iOS NativeCellarItem98 shows its own sheet built from `sheet`
                           and does not render it, so the isNative branches left inside are no longer reached (202: nor is it built there). */}

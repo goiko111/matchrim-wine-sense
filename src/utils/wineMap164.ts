@@ -22,6 +22,11 @@ const COUNTRY: Record<string, string> = { es: 'espana', spain: 'espana', espana:
   za: 'south africa', sudafrica: 'south africa', 'south africa': 'south africa', gr: 'greece', grecia: 'greece', hu: 'hungary', hungria: 'hungary', ch: 'switzerland', suiza: 'switzerland' };
 const country = (value: string | null | undefined) => value ? COUNTRY[norm(value)] ?? norm(value) : null;
 
+// 204: how a wine list in Spanish names them; the map has them in their own language.
+const SPANISH204: Record<string, string> = { jerez: 'jerez xeres sherry', sherry: 'jerez xeres sherry', 'jerez de la frontera': 'jerez xeres sherry', 'manzanilla sanlucar de barrameda': 'jerez xeres sherry', 'manzanilla sanlucar': 'jerez xeres sherry',
+  madrid: 'vinos de madrid', canarias: 'las islas canarias', 'islas canarias': 'las islas canarias', 'txakoli de getaria': 'getariako txakolina txakoli de getaria', 'chacoli de getaria': 'getariako txakolina txakoli de getaria', 'txakoli de bizkaia': 'bizkaiko txakolina chacoli de bizkaia txakoli de bizkaia',
+  borgona: 'bourgogne', burdeos: 'bordeaux', champana: 'champagne', alsacia: 'alsace', provenza: 'cotes de provence', mosela: 'mosel', piamonte: 'piemonte', 'valle de napa': 'napa valley' };
+
 // 202: every name of the map was tidied again for every rated wine (0.7 s in Perfil with 300 of them). Once for each list of
 // zones, kept by name and in the order of the list.
 const names202 = new WeakMap<Region164[], Map<string, Region164[]>>();
@@ -29,7 +34,11 @@ const byName202 = (regions: Region164[]) => {
   let names = names202.get(regions);
   if (!names) {
     names = new Map();
-    for (const region of regions) { const name = norm(region.name), same = names.get(name); if (same) same.push(region); else names.set(name, [region]); }
+    // 204: «Priorat / Priorato» and «Getariako Txakolina / Txakolí de Getaria» are two names of one zone, and a wine says one of them:
+    // Priorat, Getaria, Bizkaia and Jerez were on no map. The whole name first, then each of its parts.
+    const add = (name: string, region: Region164) => { const same = names!.get(name); if (!same) names!.set(name, [region]); else if (!same.includes(region)) same.push(region); };
+    for (const region of regions) add(norm(region.name), region);
+    for (const region of regions) if (region.name.includes('/')) for (const part of region.name.split('/')) { const name = norm(part); if (name.length >= 3 && !names.has(name)) add(name, region); }
     names202.set(regions, names);
   }
   return names;
@@ -43,7 +52,7 @@ export const matchRegion164 = (regions: Region164[], regionText: string | null |
   const order = (region: Region164) => region.tier === 1 ? 0 : region.tier === 2 ? 1 : 2;
   const names = byName202(regions);
   for (const part of [regionText, ...regionText.split(/[,;/>|·]/)].map(clean).filter(text => text.length >= 3)) {
-    const same = names.get(part) ?? [];
+    const same = names.get(part) ?? names.get(SPANISH204[part] ?? '') ?? [];
     const inCountry = wanted ? same.filter(region => norm(region.country) === wanted) : same;
     const pool = inCountry.length ? inCountry : wanted ? [] : same;
     if (!pool.length) continue;

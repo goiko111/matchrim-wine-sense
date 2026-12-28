@@ -16,14 +16,14 @@ interface Props {
 
 export const MenuRecoveryControls95 = ({ layout, columnSplit, image, disabled, onLayout, onColumnSplit, onRead }: Props) => (
   <fieldset disabled={disabled} className="w-full min-w-0 space-y-[12px]" data-testid="native-menu-region-controls">
-    <Label htmlFor="menu-recovery-layout">Dividir imagen</Label>
+    <Label htmlFor="menu-recovery-layout">¿Cómo es la carta?</Label>
     <Select value={layout} onValueChange={value => onLayout(value as MenuRecoveryLayout)} disabled={disabled}>
       <SelectTrigger id="menu-recovery-layout" className="h-auto min-h-[44px] min-w-0 whitespace-normal text-left"><SelectValue /></SelectTrigger>
       <SelectContent>
-        <SelectItem value="auto" className="whitespace-normal">Automático · dos zonas</SelectItem>
-        <SelectItem value="columns" className="whitespace-normal">Izquierda y derecha · dos páginas</SelectItem>
-        <SelectItem value="rows" className="whitespace-normal">Arriba y abajo · carta larga</SelectItem>
-        <SelectItem value="quadrants" className="whitespace-normal">Cuatro zonas · carta muy densa</SelectItem>
+        <SelectItem value="auto" className="whitespace-normal">No lo sé · que lo decida la app</SelectItem>
+        <SelectItem value="columns" className="whitespace-normal">Dos páginas, una al lado de la otra</SelectItem>
+        <SelectItem value="rows" className="whitespace-normal">Una página muy larga</SelectItem>
+        <SelectItem value="quadrants" className="whitespace-normal">Letra muy pequeña o muchos vinos</SelectItem>
       </SelectContent>
     </Select>
     {(layout === 'columns' || layout === 'quadrants') && <div className="min-w-0 space-y-[8px]">
@@ -41,7 +41,7 @@ export const MenuRecoveryControls95 = ({ layout, columnSplit, image, disabled, o
         onChange={event => onColumnSplit(Number(event.target.value))} />
     </div>}
     <Button type="button" variant="outline" className="h-auto min-h-[44px] min-w-0 gap-[8px] whitespace-normal bg-white px-[12px] py-[10px]" onClick={onRead} disabled={disabled}>
-      <ScanLine className="h-[20px] w-[20px] shrink-0" />Analizar por zonas
+      <ScanLine className="h-[20px] w-[20px] shrink-0" />Volver a leerla
     </Button>
   </fieldset>
 );

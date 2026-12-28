@@ -31,14 +31,15 @@ export const SaveMenu162 = ({ ownerId, wines, restaurantName, place: known, repl
   return <section className="w-full min-w-0 space-y-3 rounded-2xl bg-white p-4 ring-1 ring-stone-200" aria-labelledby="menu-save162-title" data-testid="menu-save-panel162">
     <h4 id="menu-save162-title" className="text-base font-semibold text-stone-950">¿De qué restaurante es esta carta?</h4>
     <p className="text-sm leading-5 text-stone-600">La guardamos en este iPhone con sus {wines.length} vinos, para volver a ella sin fotografiarla.</p>
-    <PlaceField162 id="menu-place162" placeholder="Nombre y ciudad" typed={typed} onTyped={setTyped} picked={picked} onPicked={setPicked} />
-    {full && <p role="alert" className="text-sm text-red-800" data-testid="menus-full196">Tienes 40 cartas guardadas, el máximo. Quita alguna en Mis vinos › Cartas y guarda esta.</p>}
-    {failed && <p role="alert" className="text-sm text-red-800">No caben más cartas en este iPhone. Quita alguna que ya no uses en Mis vinos › Cartas y guarda esta.</p>}
-    <div className="grid grid-cols-2 gap-2">
-      <Button type="button" variant="ghost" className="min-h-12 rounded-full" onClick={() => setOpen(false)}>Ahora no</Button>
-      <Button type="button" disabled={!place} className="min-h-12 rounded-full bg-red-900 hover:bg-red-950" data-testid="menu-save-confirm162"
-        onClick={() => { if (!place) return; const instead = place === known ? replaceId : undefined; if (savedMenusFull196(ownerId, place, instead)) { setFull(true); return; } const done = saveMenu162(ownerId, place, wines, undefined, instead); if (done) onSaved(done); else setFailed(true); }}>Guardar</Button>
-    </div>
+    <PlaceField162 id="menu-place162" placeholder="Nombre y ciudad" typed={typed} onTyped={setTyped} picked={picked} onPicked={setPicked}>
+      {full && <p role="alert" className="text-sm text-red-800" data-testid="menus-full196">Tienes 40 cartas guardadas, el máximo. Quita alguna en Mis vinos › Cartas y guarda esta.</p>}
+      {failed && <p role="alert" className="text-sm text-red-800">No caben más cartas en este iPhone. Quita alguna que ya no uses en Mis vinos › Cartas y guarda esta.</p>}
+      <div className="grid grid-cols-2 gap-2">
+        <Button type="button" variant="ghost" className="min-h-12 rounded-full" onClick={() => setOpen(false)}>Ahora no</Button>
+        <Button type="button" disabled={!place} className="min-h-12 rounded-full bg-red-900 hover:bg-red-950" data-testid="menu-save-confirm162"
+          onClick={() => { if (!place) return; const instead = place === known ? replaceId : undefined; if (savedMenusFull196(ownerId, place, instead)) { setFull(true); return; } const done = saveMenu162(ownerId, place, wines, undefined, instead); if (done) onSaved(done); else setFailed(true); }}>Guardar</Button>
+      </div>
+    </PlaceField162>
   </section>;
 };
 

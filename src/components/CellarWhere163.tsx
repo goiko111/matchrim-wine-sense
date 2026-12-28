@@ -19,8 +19,9 @@ export const CellarWhere163 = ({ mode, place, kind, price, date, busy, onSave }:
   return <section className="min-w-0 rounded-2xl bg-stone-50 p-3" aria-label={ASK[mode]} data-testid="cellar-where163">
     {filled ? <div className="flex min-w-0 items-start gap-3">
       <MapPin className="mt-1 h-5 w-5 shrink-0 text-red-900" aria-hidden="true" />
-      <p className="min-w-0 flex-1 text-base font-semibold leading-6 text-stone-950 [overflow-wrap:anywhere]">{where}
-        <span className="block text-sm font-normal leading-5 text-stone-600">{[typeof price === 'number' && price > 0 ? `${price.toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} €` : null, day].filter(Boolean).join(' · ')}</span></p>
+      {/* 204: not a <p>: the wine-red block of an unrated wine paints every <p> inside it white, and this is a pale card: the place and the price could not be read. */}
+      <div className="min-w-0 flex-1 text-base font-semibold leading-6 text-stone-950 [overflow-wrap:anywhere]">{where}
+        <span className="block text-sm font-normal leading-5 text-stone-600">{[typeof price === 'number' && price > 0 ? `${price.toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} €` : null, day].filter(Boolean).join(' · ')}</span></div>
       <button type="button" disabled={busy} className="flex min-h-11 shrink-0 items-center gap-1 text-sm font-semibold text-red-900" onClick={() => setOpen(true)} data-testid="cellar-where-edit163"><Pencil className="h-4 w-4" aria-hidden="true" />Cambiar</button>
     </div> : <button type="button" disabled={busy} className="flex min-h-12 w-full items-center gap-3 text-left [html.matchrim-accessibility-text_&]:gap-[8px]" onClick={() => setOpen(true)} data-testid="cellar-where-add163">
       <MapPin className="h-5 w-5 shrink-0 text-red-900 [html.matchrim-accessibility-text_&]:h-[24px] [html.matchrim-accessibility-text_&]:w-[24px]" aria-hidden="true" />

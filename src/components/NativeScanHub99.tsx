@@ -5,7 +5,8 @@ import { trackAppEvent } from '@/lib/analytics';
 import { getScanHistory, SCAN_HISTORY_UPDATED_EVENT } from '@/utils/scanHistory';
 import { card150, title150 } from '@/components/Relief150';
 import { LastReadingCard198 } from '@/components/LastReading198';
-import { KEPT_MENU_ROUTE203, keptMenu203, keptMenuWords203 } from '@/utils/halfMenu203';
+import { KEPT_MENU_ROUTE203, keptMenu203, keptMenuWords203, WAITING_MENU_ROUTE204, waitingMenuWords204 } from '@/utils/halfMenu203';
+import { arePhotos198, readFiles198 } from '@/utils/keptFiles198';
 
 interface Props {
   ownerId: string | null;
@@ -65,6 +66,8 @@ export const NativeScanHub99 = ({ ownerId, options, onSelectMode, onOpenRestaura
   const more = options.filter(option => option.id !== 'label');
   // 203: «Escanear» in the bar comes here, not to the list: the one just read, or left half-way, had no way back in sight.
   const menu203 = useMemo(() => keptMenu203(ownerId), [ownerId]);
+  const [waiting204, setWaiting204] = useState<{ photos: number; at: number } | null>(null);
+  useEffect(() => { let live = true; setWaiting204(null); void readFiles198<File[]>('menu-photos', ownerId, arePhotos198).then(kept => { if (live && kept) setWaiting204({ photos: kept.data.length, at: kept.at }); }); return () => { live = false; }; }, [ownerId]);
 
   return <div className="min-w-0 [overflow-wrap:anywhere]" data-testid="native-scan-hub99">
     <header className="mb-[24px]">
@@ -80,6 +83,7 @@ export const NativeScanHub99 = ({ ownerId, options, onSelectMode, onOpenRestaura
       <Entry title="Comida y vino" subtitle="¿Qué vino va con mi plato? Carta de platos y de vinos"
         label="Comida y vinos del restaurante · Comida y vino" icon={Utensils} tone="bg-red-50 text-red-900" look="card"
         onClick={onOpenRestaurant} />
+      {waiting204 && !menu203?.half && <LastReadingCard198 {...waitingMenuWords204(waiting204.photos, waiting204.at)} onOpen={() => onOpenRecent(WAITING_MENU_ROUTE204)} />}
       {menu203 && <LastReadingCard198 {...keptMenuWords203(menu203)} onOpen={() => onOpenRecent(KEPT_MENU_ROUTE203)} />}
     </div>
 

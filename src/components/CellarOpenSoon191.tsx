@@ -34,7 +34,7 @@ export const CellarOpenSoon191 = ({ wines, onOpen }: { wines: readonly Bottle[];
       if (controller.signal.aborted) return;
       setSeen(before => new Map([...before, ...out])); }
     setState('ready'); };
-  if (!open) return <button type="button" className="flex min-h-[48px] w-full items-center justify-center gap-2 rounded-2xl border border-stone-300 bg-white px-3 py-2 text-sm font-semibold text-stone-900" onClick={() => { if (seen.size) { setOpen(true); setState('ready'); } else void load(); }} data-testid="open-soon191"><Hourglass aria-hidden="true" className="shrink-0" style={{ width: 18, height: 18 }} />¿Qué botella abro antes?</button>;
+  if (!open) return <button type="button" className="flex min-h-[48px] w-full items-center justify-center gap-2 rounded-2xl border border-stone-300 bg-white px-3 py-2 text-sm font-semibold text-stone-900" onClick={() => { if (seen.size) { setOpen(true); setState('ready'); } else void load(); }} data-testid="open-soon191"><Hourglass aria-hidden="true" className="shrink-0" style={{ width: 18, height: 18 }} /><span className="min-w-0 text-left">¿Qué botella abro antes?</span></button>;
   // Only what is still at home: the last bottle of one, once drunk, goes from here too.
   const looked = dated.filter(wine => seen.has(key203(wine))), found = looked.flatMap(wine => { const its = seen.get(key203(wine)); return its ? [{ ...its, wine }] : []; }).sort((a, b) => a.advice.order - b.advice.order || a.wine.name.localeCompare(b.wine.name));
   const missing = looked.length - found.length, noYear = wines.length - dated.length, later = waiting.length;
