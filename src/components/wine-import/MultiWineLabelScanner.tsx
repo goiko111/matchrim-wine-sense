@@ -995,6 +995,7 @@ const MultiWineLabelScannerSession = ({ onExtractComplete }: MultiWineLabelScann
     if (batchRef.current || !selectedRegion || !preview || !preparedSizeRef.current || loading) return;
     const preflight = regionPreflight(selectedRegion, preparedSizeRef.current.width, preparedSizeRef.current.height, true);
     if (preflight) {
+      if (isNative && selectedRegion.candidates.length > 0) { toast.error('En esta foto la etiqueta se ve demasiado pequeña para releerla. Dejamos el vino como estaba.'); return; } // 204: it took the wine with it, also when written by hand
       updateRegion(selectedRegion.id, () => deferRegion(selectedRegion, preflight));
       return;
     }
@@ -1022,7 +1023,7 @@ const MultiWineLabelScannerSession = ({ onExtractComplete }: MultiWineLabelScann
       const result = await analyzeRegion(selectedRegion, preview, controller.signal, createScanRequestBudget(MAX_MANUAL_REGION_REQUESTS), lastFileRef.current?.name);
       if (controller.signal.aborted || (isNative && abortRef.current !== controller)) return;
       // 204: read again without an answer, it lost sight of the wine that was there, sometimes written by hand.
-      const kept204 = isNative && Boolean(result.error) && selectedRegion.candidates.length > 0;
+      const kept204 = isNative && selectedRegion.candidates.length > 0 && (Boolean(result.error) || result.candidates.length === 0);
       updateRegion(selectedRegion.id, () => kept204 ? selectedRegion : result);
       if (kept204) toast.error(offline198() ? 'No hay conexión. Dejamos el vino como estaba.' : 'No hemos podido volver a leerla. Dejamos el vino como estaba.');
       setAnalysisProgress(100);
