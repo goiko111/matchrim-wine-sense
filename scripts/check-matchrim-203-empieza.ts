@@ -45,4 +45,11 @@ await test('web: nada nuevo en el teléfono', async () => {
   local.clear(); session.clear(); g.Capacitor = { isNativePlatform: () => false };
   const web = await import('../src/utils/pendingSave160?web') as typeof import('../src/utils/pendingSave160'); web.stashPendingSave160(wine('Web'), 'wishlist', null); assert.equal(local.getItem(KEY), null); assert.ok(session.getItem('matchrim.pending_save160'));
 });
-console.log(`check-matchrim-203-empieza: ${n}/7`);
+await test('Inicio dice que hay un test a medias y por dónde va, una semana, y de cada cuenta el suyo', async () => {
+  local.clear(); const { halfTest203 } = await import('../src/utils/halfTest203'), { keepQuiz198 } = await import('../src/utils/privateDraft198'), { questions } = await import('../src/data/quizData');
+  const answers = (count: number) => Object.fromEntries(questions.slice(0, count).map(question => [question.id, 'si'])); assert.equal(halfTest203(null), null);
+  keepQuiz198(null, { index: 9, answers: answers(9) }); assert.deepEqual(halfTest203(null), { question: 10, total: 20, whole: false }); assert.equal(halfTest203('cuenta-1'), null);
+  keepQuiz198(null, { index: 19, answers: answers(20) }); assert.equal(halfTest203(null)?.whole, true); keepQuiz198(null, { index: 9, answers: answers(9) }, Date.now() - 8 * 86_400_000); assert.equal(halfTest203(null), null);
+});
+await test('Inicio se rellena solo al volver la red, también sin cuenta', () => assert.match(read('pages/Index.tsx'), /failed198\.current = Boolean\(kept192 \|\| nativeHomeReadError \|\| recommendationsUnavailable\)/));
+console.log(`check-matchrim-203-empieza: ${n}/9`);

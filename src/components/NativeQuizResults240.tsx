@@ -35,6 +35,15 @@ const NativeQuizResults240: React.FC<Props> = ({ result, onRestart, returnTo, re
     <h1 className="text-2xl font-bold">Tu perfil no est&aacute; disponible</h1>
     <Button onClick={onRestart} disabled={restartDisabled} className="h-auto min-h-[48px] gap-2 whitespace-normal"><RotateCcw aria-hidden="true" className="h-5 w-5 shrink-0" />Repetir el test</Button>
   </section>;
+  // Whoever came from a menu or a restaurant sees the way back to it first.
+  const account203 = isLoggedIn === false && <section aria-labelledby="only-here203" className="rounded-2xl border border-red-900/20 bg-white p-4 [html.matchrim-accessibility-text_&]:p-[12px]" data-testid="quiz-only-here203">
+    <h2 id="only-here203" className="text-base font-semibold">Tu perfil solo está en este iPhone</h2>
+    <p className="mt-1 text-sm leading-6 text-stone-700">Con una cuenta no lo pierdes si cambias de móvil, y puedes guardar y valorar vinos. Es gratis.</p>
+    <div className="mt-3 flex flex-wrap gap-2 [html.matchrim-accessibility-text_&]:flex-col [html.matchrim-accessibility-text_&]:gap-[8px]">
+      <Button className="h-auto min-h-[48px] flex-1 whitespace-normal rounded-full bg-red-900 px-[16px] text-white" onClick={() => navigate(buildRegistrationRedirectPath(returnTo ?? '/'))}>Crear mi cuenta</Button>
+      <Button variant="outline" className="h-auto min-h-[48px] flex-1 whitespace-normal rounded-full px-[16px]" onClick={() => navigate(buildAuthRedirectPath(returnTo ?? '/'))}>Ya tengo cuenta</Button>
+    </div>
+  </section>;
   return <div ref={page} className="mx-auto min-w-0 max-w-2xl scroll-mt-[calc(12px+var(--matchrim-safe-top))] space-y-5" data-testid="native-quiz-results240">
     <header className="space-y-2">
       <p className="text-sm font-medium text-stone-600">Perfil de este test</p>
@@ -70,14 +79,7 @@ const NativeQuizResults240: React.FC<Props> = ({ result, onRestart, returnTo, re
     {/* 203: from here the only ways on were a bottle or a plate; the wines chosen for this palate were on Home and nothing said so. */}
     {!returnTo && <Button variant="outline" data-testid="quiz-wines203" className="h-auto min-h-[48px] w-full whitespace-normal rounded-full border-red-900 bg-white px-[16px] py-[12px] text-base text-red-900 [&_svg]:size-[20px]" onClick={() => navigate('/')}>
       <Wine aria-hidden="true" className="shrink-0" /><span className="min-w-0 [overflow-wrap:normal]">Ver vinos para ti</span></Button>}
-    {isLoggedIn === false && <section aria-labelledby="only-here203" className="rounded-2xl border border-red-900/20 bg-white p-4 [html.matchrim-accessibility-text_&]:p-[12px]" data-testid="quiz-only-here203">
-      <h2 id="only-here203" className="text-base font-semibold">Tu perfil solo está en este iPhone</h2>
-      <p className="mt-1 text-sm leading-6 text-stone-700">Con una cuenta no lo pierdes si cambias de móvil, y puedes guardar y valorar vinos. Es gratis.</p>
-      <div className="mt-3 flex flex-wrap gap-2 [html.matchrim-accessibility-text_&]:flex-col [html.matchrim-accessibility-text_&]:gap-[8px]">
-        <Button className="h-auto min-h-[48px] flex-1 whitespace-normal rounded-full bg-red-900 px-[16px] text-white" onClick={() => navigate(buildRegistrationRedirectPath(returnTo ?? '/'))}>Crear mi cuenta</Button>
-        <Button variant="outline" className="h-auto min-h-[48px] flex-1 whitespace-normal rounded-full px-[16px]" onClick={() => navigate(buildAuthRedirectPath(returnTo ?? '/'))}>Ya tengo cuenta</Button>
-      </div>
-    </section>}
+    {!returnTo && account203}
     <section aria-labelledby="next162-heading" className="rounded-2xl bg-stone-100 p-4 [html.matchrim-accessibility-text_&]:p-[12px]" data-testid="profile-next162">
       <h2 id="next162-heading" className="text-base font-semibold">Qué hace Matchrim con esto</h2>
       <ul className="mt-2 space-y-2 text-sm leading-6 text-stone-700">
@@ -94,6 +96,7 @@ const NativeQuizResults240: React.FC<Props> = ({ result, onRestart, returnTo, re
         <Utensils aria-hidden="true" className="h-[20px] w-[20px] shrink-0" /><span className="min-w-0 [overflow-wrap:normal]">Elegir vino para mi comida</span>
       </Button>
     </div>
+    {returnTo && account203}
     <p className="text-sm leading-relaxed text-stone-600">El test es una orientaci&oacute;n inicial basada en comida y aromas. Lo que valores despu&eacute;s pesa m&aacute;s.</p>
     <details className="min-w-0 border-y border-stone-200">
       <summary className="flex min-h-[48px] cursor-pointer items-center justify-between gap-[12px] py-3 text-sm font-medium">
