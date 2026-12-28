@@ -5,6 +5,7 @@ import QuizIntro from '@/components/QuizIntro';
 import QuizQuestion from '@/components/QuizQuestion';
 import { QuizBreak159, QUIZ_BREAKS159 } from '@/components/QuizBreak159';
 import QuizResults from '@/components/QuizResults';
+import { AnonymousTest196 } from '@/components/AnonymousTest196';
 import { questions, calculateProfile, getProfileDescription, type QuizResult } from '@/data/quizData';
 import { getDiverseWineRecommendations, UserProfile, WineRecommendation } from '@/utils/wineRecommendations';
 import { generateWineStyles } from '@/utils/profileUtils';
@@ -216,7 +217,9 @@ const MatchrimSession = () => {
     hasStartedQuiz.current = true;
     nativeSubmissionPending.current = false;
     // Clear localStorage for anonymous users
-    if (!user) {
+    // 203: on the iPhone «Repetir el test» erased the only copy of the profile at the first tap, and leaving half way lost
+    // it (the notice says «Tu perfil guardado no cambia»). It stays until the new test is finished, as with an account.
+    if (!user && !isNative) {
       localStorage.removeItem('matchrim_quiz_result');
       localStorage.removeItem('matchrim_quiz_answers');
       localStorage.removeItem('matchrim_test_completed');
@@ -384,6 +387,8 @@ const MatchrimSession = () => {
 
       {/* Content */}
       <div className="container mx-auto px-4 pb-20">
+        {/* 203: somebody who did the test and then made an account was asked here to do it again from the first question. */}
+        {currentStep === 'intro' && isNative && user && !nativeRetake && !hasStartedQuiz.current && <div className="mx-auto max-w-2xl px-4 pt-4 [html.matchrim-accessibility-text_&]:px-0"><AnonymousTest196 onDone={() => setNativeHistoryRetry(value => value + 1)} /></div>}
         {currentStep === 'intro' && (
           <QuizIntro onStart={() => { if (isNative) dropQuiz198(user?.id ?? null); handleStart(); }} returnTo={returnTo} ownerId={user?.id ?? null}
             half={half198 ? { question: half198.index + 1, total: questions.length, whole: Object.keys(half198.answers).length === questions.length } : null} onResume={handleResume198} />

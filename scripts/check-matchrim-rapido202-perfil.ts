@@ -149,7 +149,9 @@ const run = async (source: string, native: boolean, net: Net, script?: (tools: {
     return { calls, frames, last: frames.at(-1)! };
   } finally { Capacitor.isNativePlatform = wasNative; console.log = log; console.error = bad; }
 };
-const NEW = now('src/pages/Profile.tsx'), OLD = old('src/pages/Profile.tsx');
+// 203: sin test en la cuenta, encima de la tarjeta se pregunta por el que se hizo sin ella. Lo demás de la pantalla se compara como antes.
+const asks203 = /<><AnonymousTest196 [^\n]+\/>\n([\s\S]+?)<\/div><\/>/; assert.match(now('src/pages/Profile.tsx'), asks203);
+const NEW = now('src/pages/Profile.tsx').replace(asks203, '$1</div>'), OLD = old('src/pages/Profile.tsx');
 const count202 = (result: { calls: string[] }, kind: string) => result.calls.filter(call => call.split(' ')[1] === kind).length;
 const at = (result: { calls: string[] }, kind: string) => Number(result.calls.find(call => call.split(' ')[1] === kind)?.split(' ')[0]);
 const shown = (result: { frames: any[] }) => result.frames.filter(frame => frame.list).map(frame => frame.list.join('|')).filter((list, i, all) => list !== all[i - 1]);

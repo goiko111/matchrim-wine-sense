@@ -1,6 +1,6 @@
 
 import React, { useState, useEffect } from 'react';
-import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { Eye, EyeOff, ArrowLeft, Check } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -43,8 +43,9 @@ const Auth = () => {
   }, [user, navigate, redirectPath]);
   const [pending160] = useState(() => Capacitor.isNativePlatform() ? peekPendingSave160() : null);
 
+  const location203 = useLocation(); // 203: the address of the account just made comes written
   const [loginForm, setLoginForm] = useState({
-    email: '',
+    email: (location203.state as { email203?: string } | null)?.email203 ?? '',
     password: ''
   });
 
@@ -125,7 +126,8 @@ const Auth = () => {
             </CardDescription>
           </CardHeader>
           <CardContent className={isNative ? 'min-w-0 p-0' : undefined}>
-            <Tabs defaultValue="login" className="w-full">
+            {/* 203: «Registrarse» opened a screen with one button, «Crear cuenta»; on the iPhone it opens the form itself. */}
+            <Tabs defaultValue="login" className="w-full" {...(isNative ? { activationMode: 'manual' as const, onValueChange: (tab: string) => { if (tab === 'signup') handleRegisterRedirect(); } } : {})}>
               <TabsList className={isNative ? 'mb-4 grid h-auto w-full min-w-0 grid-cols-2 gap-[4px] rounded-full bg-stone-100 p-[4px] [&>button]:rounded-full [.matchrim-accessibility-text_&]:grid-cols-1 [.matchrim-accessibility-text_&]:md:grid-cols-2' : 'grid w-full grid-cols-2'}>
                 <TabsTrigger value="login" className={isNative ? 'h-auto min-h-[44px] min-w-0 whitespace-normal break-words px-[8px] py-[8px]' : undefined}>{t('auth.login')}</TabsTrigger>
                 <TabsTrigger value="signup" className={isNative ? 'h-auto min-h-[44px] min-w-0 whitespace-normal break-words px-[8px] py-[8px]' : undefined}>{t('auth.register')}</TabsTrigger>

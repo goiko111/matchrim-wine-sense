@@ -11,3 +11,6 @@ export const keepAnonymousTest196 = (now = Date.now()) => { const result = parse
 export const readAnonymousTest196 = (now = Date.now()): AnonymousTest196 | null => { const kept = parse(globalThis.localStorage?.getItem(KEY));
   return object(kept) && typeof kept.at === 'number' && now - kept.at < DAY && object(kept.result) && object(kept.answers) ? kept as unknown as AnonymousTest196 : null; };
 export const dropAnonymousTest196 = () => { try { localStorage.removeItem(KEY); } catch { /* it expires on its own */ } };
+/** 203: there is a finished test on this iPhone that belongs to no account. */
+export const testHere203 = (): boolean => { try { const result = parse(localStorage.getItem('matchrim_quiz_result'));
+  return localStorage.getItem('matchrim.local_profile_owner.v1') === 'anonymous' && object(result) && five.every(key => typeof result[key] === 'number'); } catch { return false; } };

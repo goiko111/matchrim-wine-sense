@@ -24,9 +24,12 @@ const joined = (old: PendingSave160, now: PendingSave160): PendingSave160 => ({ 
 let memory160: PendingSave160[] = [];
 // The one of the 160 and the 196 was a single wine: it is read as a list of one.
 const read = (store: Storage | undefined, key: string): PendingSave160[] => { try { const raw = JSON.parse(store?.getItem(key) ?? '[]') as PendingSave160 | PendingSave160[]; return ([] as PendingSave160[]).concat(raw).flatMap(item => fresh(item) ? [{ ...item, rating: savedSaid202(item.rating) }] : []); } catch { return []; } };
-const all = () => [...memory160.flatMap(item => fresh(item) ?? []), ...read(globalThis.sessionStorage, KEY160), ...read(globalThis.localStorage, KEY196)].filter((item, index, list) => list.findIndex(other => same(other, item)) === index);
+// 203: on the iPhone what is kept for the session goes away when iOS closes the app, and making an account sends the person to
+// Mail to confirm it: the wine they made it for could be gone on the way back. It waits on the phone, for the same half hour.
+const KEY203 = 'matchrim.pending_save203', phone203 = () => (globalThis as { Capacitor?: { isNativePlatform?: () => boolean } }).Capacitor?.isNativePlatform?.() === true;
+const all = () => [...memory160.flatMap(item => fresh(item) ?? []), ...read(globalThis.sessionStorage, KEY160), ...(phone203() ? read(globalThis.localStorage, KEY203) : []), ...read(globalThis.localStorage, KEY196)].filter((item, index, list) => list.findIndex(other => same(other, item)) === index);
 const write = (list: PendingSave160[]) => { memory160 = list; const bare = (items: PendingSave160[]) => JSON.stringify(items.map(item => ({ ...item, wine: { ...item.wine, labelPhoto: null } })));
-  for (const [store, key, items] of [[globalThis.sessionStorage, KEY160, list.filter(item => !item.owner)], [globalThis.localStorage, KEY196, list.filter(item => item.owner)]] as const) try { if (items.length) store.setItem(key, bare(items)); else store.removeItem(key); } catch { /* memory is enough */ } };
+  for (const [store, key, items] of [[globalThis.sessionStorage, KEY160, list.filter(item => !item.owner)], [globalThis.localStorage, KEY196, list.filter(item => item.owner)], ...(phone203() ? [[globalThis.localStorage, KEY203, list.filter(item => !item.owner)] as const] : [])] as const) try { if (items.length) store.setItem(key, bare(items)); else store.removeItem(key); } catch { /* memory is enough */ } };
 const keep = (item: PendingSave160) => write([item, ...all().filter(other => !same(other, item))].slice(0, MOST));
 const drop = (item: PendingSave160) => write(all().filter(other => !same(other, item)));
 const waiting = (userId: string) => all().filter(item => !item.owner || item.owner === userId).reverse().sort((a, b) => a.at - b.at);

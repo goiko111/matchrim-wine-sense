@@ -148,10 +148,10 @@ const Registration = () => {
             </CardHeader>
             <CardContent className={isNative ? 'min-w-0 space-y-4 p-0 text-center' : 'space-y-4 text-center'}>
               <p className="text-sm leading-6 text-gray-600">
-                Abre el enlace desde tu bandeja de entrada o spam. Después podrás iniciar sesión y continuar hacia tu zona personal.
+                {isNative ? 'Abre el correo (mira también en spam) y toca el enlace. Después vuelve aquí y entra con tu contraseña.' : 'Abre el enlace desde tu bandeja de entrada o spam. Después podrás iniciar sesión y continuar hacia tu zona personal.'}
               </p>
               <Button
-                onClick={() => navigate(buildAuthRedirectPath(redirectPath))}
+                onClick={() => navigate(buildAuthRedirectPath(redirectPath), isNative ? { state: { email203: emailConfirmationAddress } } : undefined)}
                 className={isNative ? 'h-auto min-h-[44px] w-full min-w-0 whitespace-normal bg-red-700 px-[12px] py-[10px] hover:bg-red-800' : 'w-full bg-red-700 hover:bg-red-800'}
               >
                 Ir a iniciar sesión

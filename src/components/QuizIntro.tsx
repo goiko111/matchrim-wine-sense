@@ -22,12 +22,13 @@ const QuizIntro: React.FC<QuizIntroProps> = ({ onStart, returnTo, ownerId, half,
       <h1 className="mt-6 text-3xl font-bold leading-9 text-stone-950">Test de paladar</h1>
       <p className="mt-3 text-base leading-6 text-stone-700">No hace falta saber de vino. Te preguntamos por 20 sabores que ya conoces (una manzana verde, el café, el picante) y con tus respuestas calculamos qué vinos te pueden gustar.</p>
       <p className="mt-3 rounded-2xl bg-stone-100 px-4 py-3 text-sm leading-5 text-stone-700 [html.matchrim-accessibility-text_&]:px-[12px]">Unos 2 minutos · Es un punto de partida: se afina con los vinos que valores.</p>
-      <NativeIntent159 ownerId={ownerId ?? null} />
-      {half ? <div className="mt-7 flex flex-col gap-2" data-testid="quiz-half198">
+      {half ? <div className="mt-5 flex flex-col gap-2" data-testid="quiz-half198">
         <p className="text-base leading-6 text-stone-800">{half.whole ? 'Contestaste todo, pero no se pudo guardar.' : 'Tienes un test a medias.'}</p>
         <Button type="button" onClick={onResume} className="h-auto min-h-12 whitespace-normal rounded-full bg-red-900 py-2 text-base">{half.whole ? 'Terminar y guardar' : `Seguir por la pregunta ${half.question} de ${half.total}`}</Button>
         <Button type="button" variant="ghost" onClick={onStart} className="min-h-12 rounded-full text-base">Empezar de cero</Button>
-      </div> : <Button type="button" onClick={onStart} className="mt-7 min-h-12 rounded-full bg-red-900 text-base">Comenzar el test</Button>}
+      </div> : <Button type="button" onClick={onStart} className="mt-5 min-h-12 rounded-full bg-red-900 text-base">Comenzar el test</Button>}
+      {/* 203: the two questions that need no answer stood between the text and the button, which was hidden under the tab bar. */}
+      <NativeIntent159 ownerId={ownerId ?? null} />
     </section>
   );
   return (
