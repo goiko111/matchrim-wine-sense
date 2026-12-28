@@ -10,7 +10,8 @@ const fold = (value: unknown) => String(value ?? '').normalize('NFD').replace(/[
 const EMPTY = new Set(['de', 'del', 'la', 'el', 'los', 'las', 'y', 'vino', 'vinos', 'mi', 'mis']);
 const bottles = (wine: Found199) => wine.status === 'collection' ? wine.quantity ?? 1 : 0;
 // 203: typed in a hurry in a shop, «reserba», «resreva» or «ardansa» found none of the person's own wines, and the one they did not like was there.
-const sound = (word: string) => word.replace(/h/g, '').replace(/v/g, 'b').replace(/c(?=[ei])|z/g, 's').replace(/ll/g, 'y').replace(/(.)\1/g, '$1');
+const sounds = new Map<string, string>(); // each word once: with 1,200 wines they are the same few hundred words at every letter
+const sound = (word: string): string => { let said = sounds.get(word); if (said === undefined) { said = word.replace(/h/g, '').replace(/v/g, 'b').replace(/c(?=[ei])|z/g, 's').replace(/ll/g, 'y').replace(/(.)\1/g, '$1'); if (sounds.size > 5000) sounds.clear(); sounds.set(word, said); } return said; };
 /** One letter wrong, missing, repeated or changed of place, in a word written whole. Only in long ones: «luna» is not «lana». */
 const slip = (word: string, meant: string): boolean => { if (word.length < 6 || word[0] !== meant[0] || Math.abs(word.length - meant.length) > 1 || /\d/.test(word + meant)) return false; let at = 0; while (at < word.length && word[at] === meant[at]) at += 1;
   const rest = word.slice(at), other = meant.slice(at); return rest.slice(1) === other.slice(1) || rest.slice(1) === other || rest === other.slice(1) || (rest[0] === other[1] && rest[1] === other[0] && rest.slice(2) === other.slice(2)); };
@@ -25,7 +26,8 @@ export const findMine199 = (wines: readonly Found199[], query: string): Found199
   const other = near.filter(wine => { const text = ` ${fold(wine.name)} ${fold(wine.producer)}`; return names.some(word => !KIND203.test(word) && (text.includes(` ${word}`) || heard(text, word))); });
   return [...(same.length ? same : other.length <= 6 ? other : [])].sort(byUse); };
 const KIND203 = /^(?:tint[oa]s?|blanc[oa]s?|rosad[oa]s?|espumosos?|cava|reservas?|gran|crianza|joven|roble|rioja|ribera|rueda)$/;
-const YEAR = /^(?:19[5-9]|20[0-4])\d$/, textOf = (wine: Found199) => `${fold(wine.name)} ${fold(wine.producer)} ${wine.vintage ?? ''} ${fold(wine.region)} ${(wine.grape_varieties ?? []).map(fold).join(' ')} ${fold(wine.kind)}`;
+const YEAR = /^(?:19[5-9]|20[0-4])\d$/, texts203 = new WeakMap<Found199, string>();
+const textOf = (wine: Found199): string => { let text = texts203.get(wine); if (text === undefined) { text = `${fold(wine.name)} ${fold(wine.producer)} ${wine.vintage ?? ''} ${fold(wine.region)} ${(wine.grape_varieties ?? []).map(fold).join(' ')} ${fold(wine.kind)}`; texts203.set(wine, text); } return text; };
 const byUse = (a: Found199, b: Found199) => Math.min(1, bottles(b)) - Math.min(1, bottles(a)) || Number(Boolean(b.rating)) - Number(Boolean(a.rating)) || a.name.localeCompare(b.name, 'es') || (b.vintage ?? 0) - (a.vintage ?? 0);
 const findWritten199 = (wines: readonly Found199[], query: string): Found199[] => { const asked = fold(query), all = asked.split(' ').filter(Boolean), words = all.filter(word => !EMPTY.has(word)); if (asked.length < 2 || !words.length) return [];
   return wines.flatMap(wine => { const name = fold(wine.name), text = ` ${textOf(wine)}`;
