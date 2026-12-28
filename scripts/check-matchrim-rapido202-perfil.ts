@@ -141,7 +141,7 @@ const run = async (source: string, native: boolean, net: Net, script?: (tools: {
       '@/services/teach200': { TAUGHT200: 'taught' }, '@/services/winerimApi': { fetchWinesByAttributes: async (profile: any) => { const asked = { ...profile }; calls.push(`${time.now} wines ${asked.potente}`); return after(time, wait(net.wines), () => catalogue(asked)); } },
       '@/utils/profileUtils': profileUtils, '@/lib/winerimClassifier': classifier, '@/utils/matchrimLearningPlatform': learning, '@/utils/winerimDataAggregation': aggregation, '@/utils/evolution164': evolution, '@/utils/movedBy202': moved, '@/utils/profileGrapes168': grapes,
       '@/utils/homeWines193': home, '@/utils/allRows199': rows199, '@/utils/styleFacts175': styleFacts, '@/utils/nativeTasteSummary240': summary, '@/utils/bodegaAffinity': { cellarTrainingRows }, '@/utils/navigation': { buildAuthRedirectPath: (to: string) => to },
-      '@/utils/tasteStyles205': tasteStyles, '@/utils/typeLeaning195': leaning, '@/utils/ratedKept205': ratedKept, '@/hooks/useRatedWines157': { useRatedWines157: () => RATED205 },
+      '@/utils/tasteStyles205': tasteStyles, '@/utils/typeLeaning195': leaning, '@/utils/ratedKept205': ratedKept, '@/hooks/useRatedWines157': { useRatedWines157: () => RATED205, ratedKnown205: () => true },
       '@/utils/privateDraft198': { readCellar198: (_owner: string, section: string) => section === 'tasted' && net.kept ? { at: 0, total: net.kept.length, rows: net.kept.map((name, i) => ({ id: `k${i}`, name })) } : null } };
     const sandbox: any = { exports: {}, console, AbortController, navigator: { onLine: true },
       window: { setTimeout: time.set, clearTimeout: time.clear, addEventListener: (_: string, fn: any) => heard.add(fn), removeEventListener: (_: string, fn: any) => heard.delete(fn) },
@@ -180,7 +180,7 @@ await test('perfil, web: cada petición, cada espera y cada pantalla, igual que 
 await test('perfil, iPhone: acaba en la misma pantalla que la 201, con los mismos vinos y en el mismo orden', async () => {
   for (const [name, net] of NETS) { const [was, is] = [await run(OLD, true, net), await run(NEW, true, net)];
     // 205: los estilos ya no son los de la 201 (un tinto, un blanco y otro, los mismos que el resultado del test), ni la uva que va primero, que sale de ellos.
-    const rest205 = (tree: any) => JSON.stringify(shape(tree), (key, value) => key === 'styles' || key === 'mainStyle' ? undefined : key === 'grapes' && Array.isArray(value) ? [...value].sort() : value);
+    const rest205 = (tree: any) => JSON.stringify(shape(tree), (key, value) => key === 'styles' || key === 'mainStyle' || key === 'topStyle205' ? undefined : key === 'grapes' && Array.isArray(value) ? [...value].sort() : value);
     assert.deepEqual(is.last.list, was.last.list, name); assert.equal(rest205(is.last.tree), rest205(was.last.tree), name);
     const said = is.last.body?.props; if (said) { assert.equal(said.styles.length, 3, name); assert.equal(said.mainStyle, said.styles.map((style: any) => style.name).join(', '), name); assert.ok(said.styles.every((style: any) => style.name !== 'Experimental' && styleFacts.STYLE_WORDS204[style.name as 'Tinto Ligero'] === style.description), name); } }
 });

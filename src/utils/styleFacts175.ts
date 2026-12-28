@@ -25,9 +25,9 @@ export const STYLE_DESCRIPTIONS: Record<PublicWineStyle, string> = {
 /** 204: what the phone says of each style, the same in the list, in its page and in the profile, and only what its own ranges say:
  *  «Tinto Ligero» was «taninos suaves» in the list and «taninos: medios» inside. No tasting jargon: who starts reads it too. */
 export const STYLE_WORDS204: Record<PublicWineStyle, string> = {
-  'Tinto Versátil': 'Tinto equilibrado, ni ligero ni pesado. Va con casi todo.',
+  'Tinto Versátil': 'Tinto equilibrado, que va con casi todo.',
   'Tinto de Estructura': 'Tinto con mucho cuerpo, de los que secan la boca. Pide platos contundentes.',
-  'Tinto Goloso': 'Tinto muy afrutado y fácil de beber, sin ser pesado.',
+  'Tinto Goloso': 'Tinto muy afrutado y fácil de beber.',
   'Tinto Ligero': 'Tinto de poco cuerpo, fácil de beber.',
   'Blanco Goloso': 'Blanco con mucha fruta y un punto dulce.',
   'Blanco Vital': 'Blanco seco y muy fresco, de los que hacen salivar.',

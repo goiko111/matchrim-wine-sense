@@ -42,9 +42,9 @@ import { aggregateGrapes, aggregateRegions } from '@/utils/winerimDataAggregatio
 import { STYLE_RANGES, WINE_STYLE_CATALOG, suggestWineStylesForProfile, type PublicWineStyle } from '@/lib/winerimClassifier';
 import { PilotFeedback130 } from '@/components/PilotFeedback130';
 import { STYLE_DESCRIPTIONS, STYLE_WORDS204 } from '@/utils/styleFacts175';
-import { tasteStyles205 } from '@/utils/tasteStyles205';
-import { rejectedKinds205, type WineKind195 } from '@/utils/typeLeaning195';
-import { useRatedWines157 } from '@/hooks/useRatedWines157';
+import { pickStyles205, tasteStyles205, type Said205 } from '@/utils/tasteStyles205';
+import { lovedKind205, rejectedKinds205 } from '@/utils/typeLeaning195';
+import { ratedKnown205, useRatedWines157 } from '@/hooks/useRatedWines157';
 import { toCount205 } from '@/utils/ratedKept205';
 
 const RegionMap = React.lazy(() => import('@/components/RegionMap'));
@@ -94,9 +94,9 @@ const selectProfileWineQuery = (profile: MatchrimProfileLike, native: boolean): 
 // 205: whoever never gives more than 80 (lowScale205).
 const LOW_SCALE205 = ' Sueles poner notas más bajas que las que calculamos: lo tenemos en cuenta, y las más altas tuyas valen como vinos que te encantan.';
 
-const getSafeProfileStyles = (profile: MatchrimProfileLike | null, native = false, rejected205: readonly WineKind195[] = []): string[] => {
+const getSafeProfileStyles = (profile: MatchrimProfileLike | null, native = false, said205?: Said205): string[] => {
   if (!profile) return [];
-  if (native) return tasteStyles205(profile, rejected205); // 205: the same ones as the result of the test
+  if (native) return tasteStyles205(profile, said205); // 205: the same ones as the result of the test
 
   try {
     const classifierProfile = normalizeProfileForClassifier(profile);
@@ -458,10 +458,13 @@ const Profile = () => {
 
   // Generate profile data
   const profileName = passportProfile ? generateMatchrimName(passportProfile) : "";
-  const rated205 = useRatedWines157(isNative), rejected205 = useMemo(() => rejectedKinds205(toCount205(rated205)), [rated205]);
+  const rated205 = useRatedWines157(isNative), said205 = useMemo((): Said205 => ({ without: rejectedKinds205(toCount205(rated205)), loved: lovedKind205(toCount205(rated205)) }), [rated205]);
+  // The styles wait for what they have said of their wines too, 350 ms at most after the test: none is shown to be taken away a moment later.
+  const [late205, setLate205] = useState(!isNative), tested205 = Boolean(baseProfile), settled205 = learned202 && (late205 || ratedKnown205(rated205));
+  useEffect(() => { if (late205 || !tested205) return; const late = window.setTimeout(() => setLate205(true), 350); return () => window.clearTimeout(late); }, [late205, tested205]);
   const wineStyles = useMemo(
-    () => getSafeProfileStyles(activeClassifierProfile, isNative, rejected205),
-    [activeClassifierProfile, isNative, rejected205]
+    () => getSafeProfileStyles(activeClassifierProfile, isNative, said205),
+    [activeClassifierProfile, isNative, said205]
   );
   const recommendedGrapes = activeDisplayProfile ? generateGrapeRecommendations(activeDisplayProfile) : [];
   const recommendedRegions = activeDisplayProfile ? generateRegionRecommendations(activeDisplayProfile) : [];
@@ -503,10 +506,11 @@ const Profile = () => {
   useEffect(() => {
     const fetchStyleDetails = async () => {
       if (!currentProfile || wineStyles.length === 0) {
+        if (isNative && currentProfile) setStyleDetails([]);
         setIsLoadingStyles(false);
         return;
       }
-      if (!learned202) return;
+      if (isNative ? !settled205 : !learned202) return;
       if (isNative) { // 205: the phone says each style with its own words (STYLE_WORDS204): there is nothing to ask for
         setStyleDetails(wineStyles.map(name => ({ id: `local-${name}`, name, description: STYLE_WORDS204[name as PublicWineStyle], potente: 0, acidez: 0, dulce: 0, tanico: 0, afrutado: 0 }))); setIsLoadingStyles(false); return; }
 
@@ -562,7 +566,7 @@ const Profile = () => {
     };
 
     fetchStyleDetails();
-  }, [currentProfile, wineStyles, learned202]);
+  }, [currentProfile, wineStyles, learned202, settled205, isNative]);
 
   useEffect(() => {
     if (!wineQueryProfile) {
@@ -986,6 +990,7 @@ const Profile = () => {
               baseValues={currentDisplayProfile ? { potente: currentDisplayProfile.potente, acidez: currentDisplayProfile.acidez, dulce: currentDisplayProfile.dulce, tanico: currentDisplayProfile.tanico, afrutado: currentDisplayProfile.afrutado } : null}
               learnedSamples={learnedProfile?.samples ?? 0}
               styles={styleDetails}
+              topStyle205={pickStyles205(activeClassifierProfile, said205).clear}
               grapes={grapesForStyle168(winerimGrapeRecommendations.length > 0 ? winerimGrapeRecommendations.map(grape => grape.name) : recommendedGrapes,
                 profileWinerimWines, (styleDetails.length ? styleDetails.map(style => style.name) : wineStyles)[0] ?? null)}
               regions={[...new Set([...winerimRegionRecommendations.map(region => region.region), ...recommendedRegions.map(region => region.split('(')[0].trim())])].slice(0, 10)}

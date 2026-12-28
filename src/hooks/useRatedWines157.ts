@@ -22,17 +22,20 @@ if (native205 && typeof window !== 'undefined') for (const name of [RATED_EVENT1
 // asking «¿Lo has probado?» about it. Saving a rating, a glass note or deleting a wine says so, and whoever is
 // reading the list reads it again (Home reads it on opening, so without this a sheet opened within the minute was stale).
 export const ratedWinesChanged168 = () => { cache = null; if (typeof window !== 'undefined') window.dispatchEvent(new Event(RATED_EVENT168)); };
+/** 205: «nothing yet», to tell it apart from «none rated». */
+const UNREAD205: RatedWine157[] = [];
+export const ratedKnown205 = (rows: RatedWine157[]) => rows !== UNREAD205;
 export const useRatedWines157 = (enabled = true) => {
   const { user } = useAuth();
   const owner = user?.id ?? null;
-  const [rows, setRows] = useState<RatedWine157[]>(() => owner && cache?.owner === owner ? cache.rows : []);
+  const [rows, setRows] = useState<RatedWine157[]>(() => owner && cache?.owner === owner ? cache.rows : UNREAD205);
   const [turn168, setTurn168] = useState(0), of205 = useRef(owner);
   useEffect(() => { const again = () => { cache = null; setTurn168(value => value + 1); };
     const reread = () => setTurn168(value => value + 1); if (native205) window.addEventListener(REREAD205, reread); // one request for all the screens (readCache174), or none if it is already known
     window.addEventListener(RATED_EVENT168, again); return () => { window.removeEventListener(RATED_EVENT168, again); window.removeEventListener(REREAD205, reread); }; }, []);
   useEffect(() => {
-    if (!owner || !enabled) { setRows([]); return; }
-    if (of205.current !== owner) { of205.current = owner; setRows([]); } // never the ones of another account while these arrive
+    if (!owner || !enabled) { setRows(UNREAD205); return; }
+    if (of205.current !== owner) { of205.current = owner; setRows(UNREAD205); } // never the ones of another account while these arrive
     if (cache?.owner === owner && Date.now() - cache.at < 60_000) { setRows(cache.rows); return; }
     let live = true; const asked205 = writes205;
     // 205: the server could not answer: what is known of this visit, else what the phone keeps, and again as soon as there is a network.

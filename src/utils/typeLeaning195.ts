@@ -32,6 +32,8 @@ export const kindRatings195 = (rated: readonly RatedWine157[]): KindRatings195[]
 const rejected = (item: KindRatings195) => item.disliked >= 2 && item.loved === 0 && item.disliked / item.total >= 0.6;
 /** 205: the kinds they have rejected, for the styles of Perfil. */
 export const rejectedKinds205 = (rated: readonly RatedWine157[]): WineKind195[] => kindRatings195(rated).filter(rejected).map(item => item.kind);
+/** 205: the kind they have loved the most, when it is clear: three at least, and more than any other. */
+export const lovedKind205 = (rated: readonly RatedWine157[]): WineKind195 | null => { const [first, second] = kindRatings195(rated).sort((one, two) => two.loved - one.loved); return first && first.loved >= 3 && first.loved > (second?.loved ?? 0) ? first.kind : null; };
 /** The wines Home proposes without the kinds the person has rejected, while three remain, and which kinds were left out. */
 export const withoutRejected195 = <T extends { type?: string | null }>(wines: T[], rated: readonly RatedWine157[]): { wines: T[]; note: string | null } => {
   const out = kindRatings195(rated).filter(rejected); if (!out.length) return { wines, note: null };

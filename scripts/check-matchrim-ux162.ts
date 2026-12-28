@@ -21,7 +21,7 @@ await test('The tour is pieces of the app, moved with the finger, with no arrows
   assert(pause.includes('quizPhoto157') && !pause.includes('tour159'));
 });
 await test('The profile says where to start, from the five answers', () => {
-  assert.deepEqual(tasteStyles205({ potente: 5, acidez: 2, dulce: 1, tanico: 4, afrutado: 2 } as never), ['Tinto de Estructura', 'Oxidativo/Maduro', 'Blanco de Carácter']);
+  assert.deepEqual(tasteStyles205({ potente: 5, acidez: 2, dulce: 1, tanico: 4, afrutado: 2 } as never), ['Tinto de Estructura', 'Blanco de Carácter', 'Oxidativo/Maduro']);
   assert.deepEqual(tasteStyles205({ potente: 2, acidez: 5, dulce: 4, tanico: 1, afrutado: 5 } as never), ['Blanco Goloso', 'Dulce Ligero', 'Tinto Goloso']);
   assert.deepEqual(tasteStyles205(null), []);
   const page = read('src/components/NativeQuizResults240.tsx');

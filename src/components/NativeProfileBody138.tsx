@@ -19,6 +19,8 @@ interface Props {
   baseValues?: Record<string, number> | null;
   learnedSamples: number;
   styles: Array<{ id: string | number; name: string; description?: string | null }>;
+  /** 205: whether the first of them is really ahead of the second; with a tie no one is «El que más». */
+  topStyle205?: boolean;
   grapes: string[];
   regions: string[];
   wines: ReactNode;
@@ -42,7 +44,7 @@ const heading = 'text-[20px] font-bold leading-7 tracking-tight text-stone-950';
 
 // 138: the iOS profile was seven screens of pastel cards, emoji and «RANGO WINERIM · Pot. Ac. Dul.» scales. It now
 // follows Home: what you like in one sentence, five plain traits, and short lists for styles, grapes and regions.
-export const NativeProfileBody138 = ({ sentence, mainStyle, rows, baseValues, learnedSamples, styles, grapes, regions,
+export const NativeProfileBody138 = ({ sentence, mainStyle, rows, baseValues, learnedSamples, styles, topStyle205 = true, grapes, regions,
   wines, learning, older, passport, profileName, evolutionNote, lastMove, ratedZones, onStyle, onAllStyles, onRetake }: Props) => {
   const { user: user190 } = useAuth(); const level190 = useWineLevel188(user190?.id); // 190: the ends of the scales follow the level
   return (
@@ -90,7 +92,7 @@ export const NativeProfileBody138 = ({ sentence, mainStyle, rows, baseValues, le
         {styles.map((style, index) => <li key={style.id}>
           <button type="button" className="flex min-h-14 w-full items-center gap-3 px-4 py-3 text-left" onClick={() => onStyle(style.name)}>
             <span className="min-w-0 flex-1"><span className="flex flex-wrap items-center gap-2 text-base font-semibold">{style.name}
-              {index === 0 && <span className="rounded-full bg-red-900 px-2 py-0.5 text-xs font-semibold text-white">El que más</span>}</span>
+              {index === 0 && topStyle205 && <span className="rounded-full bg-red-900 px-2 py-0.5 text-xs font-semibold text-white">El que más</span>}</span>
               {style.description && <span className="mt-1 block text-sm leading-5 text-stone-600">{style.description}</span>}</span>
             <ChevronRight className="h-5 w-5 shrink-0 text-stone-400" aria-hidden="true" />
           </button></li>)}
