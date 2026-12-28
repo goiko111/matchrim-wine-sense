@@ -11,9 +11,10 @@ const REDS: readonly PublicWineStyle[] = ['Tinto Versátil', 'Tinto de Estructur
 const whole = (value: unknown) => typeof value === 'number' && Number.isFinite(value) ? Math.round(Math.max(1, Math.min(5, value))) : 3;
 const off = (taste: Taste, style: PublicWineStyle) => (Object.keys(taste) as (keyof Taste)[]).reduce((sum, key) => { const [low, high] = STYLE_RANGES[style][key]; return sum + Math.max(0, low - taste[key], taste[key] - high); }, 0);
 const wide = (style: PublicWineStyle) => Object.values(STYLE_RANGES[style]).reduce((sum, [low, high]) => sum + high - low, 0);
-/** Whites, rosés and sparkling wines are chosen without the tannin, which they do not have (as their note, 145). */
-const white = ({ A, D, Af }: Taste): PublicWineStyle => A >= 4 && D <= 2 ? 'Blanco Vital' : Af >= 4 || D >= 3 ? 'Blanco Goloso' : 'Blanco de Carácter';
-const other = ({ P, A, D, Af }: Taste): PublicWineStyle => D >= 4 ? P <= 2 ? 'Dulce Ligero' : 'Dulce Intenso' : A >= 3 && D >= 2 && Af >= 3 ? 'Burbuja Fresca' : A >= 4 ? 'Brut Elegante'
+/** Whites, rosés and sparkling wines are chosen without the tannin, which they do not have (as their note, 145). And nothing «con un punto
+ *  dulce» for whom the same screen says «Seco» (2 or less): who likes dry and fruity gets the albariños, unless they do not like it fresh. */
+const white = ({ A, D, Af }: Taste): PublicWineStyle => D >= 3 ? 'Blanco Goloso' : A >= 4 || (A === 3 && Af >= 4) ? 'Blanco Vital' : 'Blanco de Carácter';
+const other = ({ P, A, D, Af }: Taste): PublicWineStyle => D >= 4 ? P <= 2 ? 'Dulce Ligero' : 'Dulce Intenso' : A >= 3 && D >= 3 && Af >= 3 ? 'Burbuja Fresca' : A >= 4 ? 'Brut Elegante'
   : Af >= 3 ? P <= 2 ? 'Rosado Ligero' : 'Rosado Gastronómico' : 'Oxidativo/Maduro';
 export const KIND205: Record<PublicWineStyle, WineKind195 | null> = { 'Tinto Versátil': 'tinto', 'Tinto de Estructura': 'tinto', 'Tinto Goloso': 'tinto', 'Tinto Ligero': 'tinto', 'Vino de Terruño': 'tinto', 'Blanco Goloso': 'blanco', 'Blanco Vital': 'blanco',
   'Blanco de Carácter': 'blanco', 'Brut Elegante': 'espumoso', 'Burbuja Fresca': 'espumoso', 'Rosado Ligero': 'rosado', 'Rosado Gastronómico': 'rosado', 'Dulce Ligero': 'dulce', 'Dulce Intenso': 'dulce', 'Oxidativo/Maduro': 'generoso', Experimental: null };

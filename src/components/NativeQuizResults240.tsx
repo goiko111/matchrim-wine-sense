@@ -65,13 +65,13 @@ const NativeQuizResults240: React.FC<Props> = ({ result, onRestart, returnTo, re
       <h2 id="styles162-heading" className="text-base font-semibold">Por dónde empezar</h2>
       <p className="mt-1 text-sm leading-6 text-stone-600">Estilos que suelen encajar con un perfil como el tuyo. Son ejemplos: la nota de cada vino te lo confirma.</p>
       <ul className="-mx-4 mt-3 flex snap-x scroll-pl-4 gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] [html.matchrim-accessibility-text_&]:flex-wrap">
-        {styles205.map(style => <li key={style} className="relative h-44 w-40 shrink-0 snap-start overflow-hidden rounded-2xl bg-stone-900 [html.matchrim-accessibility-text_&]:h-auto [html.matchrim-accessibility-text_&]:w-full">
+        {styles205.map(style => <li key={style} className="relative h-52 w-40 shrink-0 snap-start overflow-hidden rounded-2xl bg-stone-900 [html.matchrim-accessibility-text_&]:h-auto [html.matchrim-accessibility-text_&]:w-full">
           <QuizPhoto157 id={STYLE_CARD205[style].photo} className="absolute inset-0 h-full w-full [html.matchrim-accessibility-text_&]:hidden" />
-          <span className="absolute inset-0 bg-gradient-to-b from-black/10 via-black/30 to-black/85" aria-hidden="true" />
+          <span className="absolute inset-0 bg-gradient-to-b from-transparent via-black/70 via-45% to-black/90" aria-hidden="true" />
           <span className="relative flex h-full flex-col justify-end p-3 text-white">
             <span className="text-base font-bold leading-5">{style}</span>
-            <span className="mt-1 text-xs leading-4 text-white/90">{STYLE_CARD205[style].examples}</span>
-            <span className="mt-1 text-xs leading-4 text-white/75">{STYLE_WORDS204[style]}</span>
+            <span className="mt-1 text-xs leading-4 text-white">{STYLE_CARD205[style].examples}</span>
+            <span className="mt-1 text-xs leading-4 text-white/90">{STYLE_WORDS204[style]}</span>
           </span>
         </li>)}
       </ul>
