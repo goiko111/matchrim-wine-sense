@@ -391,7 +391,7 @@ const Profile = () => {
     };
     // 164: wines that changed in the glass; a pattern is shown only when it repeats (see evolution164).
     const loadEvolution164 = async () => {
-      const { data, error } = await supabase.from('user_wines').select('place_details, region, country, rating').eq('user_id', user.id).not('rating', 'is', null).limit(1000);
+      const { data, error } = await supabase.from('user_wines').select('place_details, region, country, rating, updated_at').eq('user_id', user.id).not('rating', 'is', null).limit(1000);
       if (!cancelled && !error) { setEvolutionNote164(evolutionPattern164(data || [])); setRatedZones164(data || []); }
     };
     if (Capacitor.isNativePlatform()) void loadEvolution164();

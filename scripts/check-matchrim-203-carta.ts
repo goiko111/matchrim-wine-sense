@@ -55,4 +55,7 @@ keepReading198('wine-menu', null, list('Suelta'), now); keepPendingMenu166(null,
 ok('nothing takes the place of what the account has, except the list it is going back to', read203('ana') === 'De Ana' && /"index":9/.test(store.get(quiz('ana')) ?? '') && readPendingMenu166('ana')?.[0].nombre === 'Suelta');
 fresh(); store.set('matchrim.pending_save203', 'x'); keepReading198('wine-menu', null, list('Suelta'), now); enters(null, true); ok('signing out leaves nothing half done', !store.has('matchrim.pending_save203') && keptMenu203(null) === null);
 ok('whoever did the test before signing in is asked, not told that it is missing', (scanner.match(/<AnonymousTest196 onDone=\{loadProfile203\}/g) ?? []).length === 2);
+// Four ways of losing wines of a list left half-way, found by a second reader.
+ok('a photo not tried yet is not dropped by another page, a photo of the rest is added and does not replace, and the list comes back half-read after the test', scanner.includes('if (left203) unread.unshift(...waiting);') && scanner.includes('...(kept.half?.rows ?? []).map(page => page + 1))') && /kept\?\.half && kept\.data\.length === wines\.length && kept\.data\.every/.test(scanner));
+ok('a saved list corrected afterwards is not written over', scanner.includes('if (saved && bare203(saved.wines) === bare203(kept.data)) setKept198(saved);'));
 console.log(`carta 203: ${done} comprobaciones`);

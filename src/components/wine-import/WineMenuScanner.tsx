@@ -735,6 +735,8 @@ const WineMenuScannerSession = ({
     askedMenu163.current = true;
     // 166: the list read before the test comes back on its own after it, with its notes.
     if (id === PENDING_MENU_ID166) { const wines = readPendingMenu166(user?.id ?? null); clearPendingMenu166(user?.id ?? null);
+      // 203: left half-read, it comes back with what is missing, and not as if it were whole.
+      const kept = keptMenu203(user?.id ?? null); if (wines && kept?.half && kept.data.length === wines.length && kept.data.every((wine, index) => wine.name === wines[index].name)) { void openKept203(kept); return; }
       if (wines) openSaved163({ id, at: Date.now(), place: { name: 'Carta' } as SavedMenu162['place'], wines }, false); return; }
     const menu = listSavedMenus162(user?.id ?? null).find(item => item.id === id);
     if (menu) openSaved163(menu);
@@ -829,10 +831,11 @@ const WineMenuScannerSession = ({
   const openKept203 = async (kept: KeptMenu203, wanted: () => boolean = () => true) => {
     const owner = user?.id ?? null, [parts, rest] = await Promise.all([kept.half ? readFiles198<HalfPhoto203[]>('menu-half', owner, areHalf203) : null, readFiles198<File[]>('menu-unread', owner, arePhotos198)]);
     if (!alive143.current || !wanted() || owner198.current !== owner || wines141.current.length || driving141.current) return false;
-    partials141.current = (parts?.data ?? []).map(part => ({ ...part, ownerId: owner })); pageCount141.current = partials141.current.length;
+    partials141.current = (parts?.data ?? []).map(part => ({ ...part, ownerId: owner })); pageCount141.current = Math.max(partials141.current.length, 0, ...(kept.half?.rows ?? []).map(page => page + 1));
     kept.half?.touched.forEach(([index]) => edited141.current.add(kept.half!.rows[index]));
     openSaved163({ id: 'ultima198', at: kept.at, place: { name: 'Carta' } as SavedMenu162['place'], wines: kept.data }, false, kept.half ?? null);
-    const saved = kept.half?.saved ? listSavedMenus162(owner).find(item => item.id === kept.half!.saved) : undefined; if (saved) setKept198(saved); // saved half-way: what is read now goes into that one
+    const saved = kept.half?.saved ? listSavedMenus162(owner).find(item => item.id === kept.half!.saved) : undefined; const bare203 = (wines: readonly unknown[]) => menuSignature197((wines as ScannedWine[]).map(wine => ({ ...wine, canonicalId: null })));
+    if (saved && bare203(saved.wines) === bare203(kept.data)) setKept198(saved); // saved half-way: what is read now goes into that one
     wrote203.current = kept.at; lost203.current = Boolean(kept.half) && !partials141.current.length && !rest?.data.length;
     setMissing141(pendingPages141()); setUnread198(rest?.data ?? []); return true;
   };
@@ -1630,6 +1633,7 @@ const WineMenuScannerSession = ({
       await new Promise(resolve => window.setTimeout(resolve, 80));
       if (stopped141(generation)) return;
       const total = wines141.current.length, added = total - before;
+      if (left203) unread.unshift(...waiting); // not tried yet
       setUnread198(unread); setBlurred198(count => total ? (append ? count : 0) + blurred : 0); trayReading198.current = false;
       if (added > 0 && !unread.length && !blurred) setLeft203(left => left && (pendingPages141().length > 0 || unread198.length > 0)); // 203: the photo that was missing has been taken again
       if (!isMatchrimFixtureQaEnabled) { // with nothing read they go back to the tray; with something, they come back with the list

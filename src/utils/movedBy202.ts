@@ -30,8 +30,10 @@ const LONG203 = 150;
 /** The last wine they rated, if it moves their tastes, and where to: «Barón de Ley (tu nota: 95), hacia vinos con más tanino». If it does not,
  *  nothing: another one of two months ago, right after rating this one, is not what they came to see; `rated` are all the rated ones, as the last may be of unknown taste. Nor if the test in force (`test`, its day)
  *  came after it: the circles are where the test put them. With a long history no single wine moves them, and it is not even looked for. */
-export const lastMove203 = (base: MatchrimProfileLike, training: readonly TrainableWine[], now: MatchrimProfileLike, test: string | null = null, rated: ReadonlyArray<{ place_details?: unknown }> = []): string | null => { if (training.length > LONG203) return null;
+export const lastMove203 = (base: MatchrimProfileLike, training: readonly TrainableWine[], now: MatchrimProfileLike, test: string | null = null, rated: ReadonlyArray<{ place_details?: unknown; rating?: unknown; updated_at?: string | null }> = []): string | null => { if (training.length > LONG203) return null;
   const last = training.flatMap(wine => { const at = dayOf(wine.place_details); return at && wine.rating ? [{ wine, at: Date.parse(at) }] : []; }).sort((one, two) => two.at - one.at)[0];
-  if (!last || (test && Date.parse(test) > last.at) || rated.some(wine => Date.parse(dayOf(wine.place_details) ?? '') > last.at)) return null;
+  // The web rates without writing the day: one touched later may be the last, and then nothing is said. Nor with a day that has not come yet.
+  const day = (wine: { place_details?: unknown; updated_at?: string | null }) => Date.parse(dayOf(wine.place_details) ?? wine.updated_at ?? '');
+  if (!last || last.at > Date.now() + 60_000 || (test && Date.parse(test) > last.at) || [...rated, ...training.filter(wine => wine.rating)].some(wine => day(wine) > last.at)) return null;
   const moved = movedOf203({ base, training }, now, last.wine, null), name = (last.wine as { name?: string | null }).name?.trim(); if (!moved || !name) return null;
   const { state, score } = opinion202(last.wine), said = score ? `tu nota: ${score.value}` : `«${STATES202.find(item => item.state === state)?.label}»`; return `${name} (${said}), ${moved.slice(moved.indexOf('hacia'))}`; };
