@@ -25,12 +25,13 @@ const OF: Partial<Record<WineKind195, (taste: Taste) => PublicWineStyle>> = { es
   dulce: ({ P }) => P <= 2 ? 'Dulce Ligero' : 'Dulce Intenso', generoso: ({ P, D, Af }) => D >= 4 || (D >= 3 && Af >= 4) ? P <= 2 ? 'Dulce Ligero' : 'Dulce Intenso' : 'Oxidativo/Maduro' };
 /** What their ratings say in Perfil: the kinds they have rejected (195) and the one they have loved the most, which goes first. */
 export type Said205 = { without?: readonly WineKind195[]; loved?: WineKind195 | null };
-/** A red, a white and one more, the closest to the taste first. `clear`: whether the first one really is ahead of the second. */
+/** A red, a white and one more, the closest to the taste first. `clear`: whether the first one really is ahead of the second, and is of the kind they love the most, if any. */
 export const pickStyles205 = (profile: MatchrimProfileLike | null | undefined, { without = [], loved = null }: Said205 = {}): { styles: PublicWineStyle[]; clear: boolean } => { if (!profile) return { styles: [], clear: false };
   const taste: Taste = { P: whole(profile.potente), A: whole(profile.acidez), D: whole(profile.dulce), T: whole(profile.tanico), Af: whole(profile.afrutado) };
-  const three = [REDS.filter(fits(taste)).sort((one, two) => off(taste, one) - off(taste, two) || wide(one) - wide(two))[0], white(taste), (loved && OF[loved] || other)(taste)];
+  const three = [REDS.filter(fits(taste)).sort((one, two) => off(taste, one) - off(taste, two) || wide(one) - wide(two))[0], white(taste),
+    (loved === 'generoso' && without.includes('dulce') && taste.Af <= 3 ? () => 'Oxidativo/Maduro' as const : loved && OF[loved] || other)(taste)]; // who loves sherry and has turned down the moscatels
   const order = three.map((style, at) => ({ style, at, far: KIND205[style] === loved || at === 2 && loved && OF[loved] ? -1 : off(taste, style) })).sort((one, two) => one.far - two.far || one.at - two.at).filter(({ style }) => { const kind = KIND205[style]; return !kind || !without.includes(kind); });
-  return { styles: order.map(({ style }) => style), clear: order.length > 0 && (order.length === 1 || order[0].far < order[1].far) }; };
+  return { styles: order.map(({ style }) => style), clear: order.length > 0 && (!loved || order[0].far < 0) && (order.length === 1 || order[0].far < order[1].far) }; };
 export const tasteStyles205 = (profile: MatchrimProfileLike | null | undefined, said?: Said205): PublicWineStyle[] => pickStyles205(profile, said).styles;
 
 /** What to ask for of each style (among the ones of its own page) and the photo of the test that goes with it: never the same twice in three. */
