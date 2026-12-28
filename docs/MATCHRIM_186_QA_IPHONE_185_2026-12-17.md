@@ -830,6 +830,51 @@ en ese instante (dieciséis pasadas para comprobar que la app seguía viva; prue
 Servidor: `ai-wine-chat` y `scan-food-pairing` publicadas el 27/12 a las 22:46 desde `main` 9fabf07; la entrega por frases solo se ha probado con un proveedor simulado. Para volver atrás: revertir 9fabf07 en `main` y publicar las dos.
 Pruebas fijas: `check-matchrim-rapido202-*` y `check-matchrim-nota202`. Medidores en `~/ClaudeCode/matchrim-build202/medir` (`final.sh` en el navegador, `sim/alterna.sh` dentro de la app).
 
+### La 203 (subida a TestFlight el 28/12 a las 7:42)
+
+Pedido de Goiko: «¿puedes dedicarle 2 horas a mejorar la app?». Cinco zonas a la vez, cada una mirada como persona que la usa, y una sola versión.
+
+**Quien empieza**
+- El test hecho sin cuenta ya no se pierde: al entrar, Inicio, Perfil, el propio test, la carta y Mis vinos preguntan «¿Es tuyo?», y «No es mío» se puede deshacer. «Perfil» sin cuenta enseña el resultado.
+  El test a medias y la carta a medias sin cuenta también pasan a la cuenta que entra.
+- El primer vino que se quiere guardar espera a quien termina el registro aunque iOS cierre la app entretanto (media hora). Solo entra en la cuenta de ese mismo correo; en el teléfono queda una huella, no el correo. «Registrarse» abre el formulario directamente.
+- El resultado del test lleva a los vinos; un test a medias dice en qué pregunta se quedó. Sin conexión lo dice y se recupera solo.
+
+**Mis vinos**
+- Cinco órdenes desde cinco vinos: últimos guardados, tu nota, añada (antigua o nueva primero) y bodega. Uno por pestaña; se queda en el teléfono, con la cuenta.
+  Se hizo dos veces en paralelo («notas» y «bodega») y se dejó solo la de «bodega».
+- «¿Qué botella abro antes?» recorre toda la bodega por añadas, de 30 en 30, y abre la botella. Antes miraba siempre las mismas treinta.
+- Al volver de otra pantalla, la lista está donde estaba. Abrir desde el buscador el vino número 1.000: de 910 a 120 ms (con el procesador tres veces más lento, de 1.092 a 184).
+
+**Carta y cámara**
+- Salir de una carta a medio leer conserva lo leído: «Esta carta quedó a medias» y «Leer lo que falta», que solo lee las zonas que faltan. Hay una tarjeta en Escanear para volver. Guardada a medias, lo dice; al terminarla se actualiza la misma.
+- «¿Cuál pido?» se queda arriba y la foto debajo (invierte el orden de la decisión 141). Una foto mala dice primero qué hacer.
+
+**Buscador y aiRIM**
+- Al volver de un vino, la lista y el sitio siguen ahí (de 270 a 11 ms con una red como la real); repetir una búsqueda, de 264 a 6 ms. No parpadea entre letras.
+- Los vinos propios salen desde la segunda letra, con erratas y con la añada pegada («imperial2018»). Si se busca un año que no hay, lo dice y cada fila lleva su añada.
+- «¿Qué abro esta noche con cordero?» sin botellas en casa enseña vinos; ya no propone un rosado por la uva.
+
+**Notas y Perfil**
+- El número propio lleva el color de lo que se dijo con él. Si número y estado no casan, se explica por qué.
+- Perfil: «El último vino que los mueve: …», y hacia dónde. Solo mira el último valorado; si no mueve nada o el test es posterior, no sale.
+
+**Revisión:** tres lectores independientes sobre las cinco ramas ya juntas encontraron quince fallos, casi todos donde se cruzaban dos zonas
+(un toque que caía en «No es mío» y borraba el test; la carta que se perdía al entrar; el vino de otra persona en la cuenta; una carta a medias guardada como entera).
+Otros dos lectores, sobre los arreglos, dijeron «no subir»: cuatro formas nuevas de perder vinos o fotos de una carta a medias y dos frases que podían ser falsas. Todo está arreglado y sus guiones, repetidos.
+**La lección:** la carta a medias es lo que más fallos dio (once de los veinticinco). Cada estado nuevo que se guarda hay que cruzarlo con: dos fotos, hacer el test, guardar, corregir, entrar, y el teléfono lleno.
+
+**Lo que se vio y no entra**
+- **A quien puntúa siempre bajo, el perfil le aprende al revés** (personas simuladas; con sesenta vinos, peor que el test solo). La corrección está escrita y simulada en `~/ClaudeCode/matchrim-build203/zonas/notas/escala/`. Va en `_shared/matchrim-fit-v4.ts` y obliga a publicar a la vez `ai-wine-chat` y `scan-food-pairing`: es lo primero de la 204.
+- Una carta guardada a medias, terminada de leer y no vuelta a guardar, se ofrece otra vez con los vinos de antes. La foto sigue, así que se recupera leyendo otra vez.
+- Una cuenta con perfil que entra en un teléfono con un test a medias sin cuenta lee en la página del test que lo está repitiendo, sin poder descartarlo.
+- El aviso al guardar y Perfil pueden decir direcciones distintas al cambiar una nota ya puesta: uno compara con la opinión anterior y el otro con no haberlo valorado.
+- Una búsqueda nueva tarda lo mismo (unos 770 ms con una red como la real): se deja la pausa antes de preguntar para no cargar la tienda.
+
+**Estado:** compilada y firmada desde a9a40e8 (`candidate203-r4`, `compile203-r4`, `archive203-r4`), con las cuatro pasadas nativas (r453–r456) bien. Dentro de la app, en el simulador: 15 baterías con la r3 y 13 con la r4 (ocho a letra normal y cinco a la más grande), todas bien; no se repitieron todas las de la 202. Sin pantalla, 58 de 62 con el código final; las otras cuatro fallan igual en la 202. Dos tropiezos de las pruebas, no de la app: el simulador se quedó a medio arrancar (se perdieron veinte minutos) y `buscar` no puede ir justo detrás de `jarrarte`. No se ha visto en un iPhone.
+Servidor: sin cambios; las funciones publicadas siguen siendo las de `main` 9fabf07.
+Pruebas fijas: `check-matchrim-203-{empieza,carta,buscar,notas,bodega}`. Guiones de los lectores en `~/ClaudeCode/matchrim-build203/revision`; la batería `grande2` espera ahora 25 tarjetas al cerrar un vino lejano, no 1.101.
+
 **Funciones del servidor: las publicadas son las de `main`, no las de esta rama.** **Trampa**: `supabase/functions/_shared/matchrim-master194.ts`
 de la rama rechaza `includeUnlisted`, que la app manda siempre: no publicar nunca `matchrim-master-catalog` desde aquí. Para publicar una función se lleva a
 `main` solo su archivo, después de compararlo. Si cambia `matchrim-fit-v4.ts` hay que publicar también `ai-wine-chat` y `scan-food-pairing`, que lo usan.
