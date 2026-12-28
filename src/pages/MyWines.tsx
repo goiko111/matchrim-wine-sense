@@ -1942,7 +1942,10 @@ const MyWinesForOwner = () => {
   });
 
   const fromDisk198 = isNative && wineLoadFailed && wines.length > 0 && loadedSection134.current === `${user?.id}:${statusFilter}`;
-  if (loading && !(isNative && loadedSection134.current === `${user?.id}:${statusFilter}`)) {
+  // 203 (iOS): going to a tab not seen yet took the whole screen away, tabs and search too, and what they were looking for was gone when they
+  // closed the wine they had found there. Only the list waits.
+  const waiting203 = isNative && Boolean(user) && loading && loadedSection134.current !== `${user?.id}:${statusFilter}`;
+  if (loading && !waiting203 && !(isNative && loadedSection134.current === `${user?.id}:${statusFilter}`)) {
     return (
       <div className="min-h-screen bg-gradient-to-br from-background to-secondary/20">
         <AppNav />
@@ -2315,7 +2318,8 @@ const MyWinesForOwner = () => {
                 {/* Wine Collection Grid */}
                 {late198 && loading && !wineLoadFailed && disk198.current && wines.length > 0 && <p role="status" className="mb-3 text-sm leading-6 text-slate-700" data-testid="cellar-late198">Actualizando tus vinos… De momento ves lo último que cargamos{seenAt198.current ? `, ${readingAge198(seenAt198.current)}` : ''}.</p>}
                 {fromDisk198 && <p role="status" className="mb-3 text-sm leading-6 text-slate-700" data-testid="cellar-offline198">{offline198() ? 'Sin conexión.' : 'No hemos podido actualizar tus vinos.'} Te enseñamos lo último que cargamos{seenAt198.current ? `, ${readingAge198(seenAt198.current)}` : ''}{disk198.current && disk198.current.total > wines.length ? ` (${wines.length} de ${disk198.current.total})` : ''}. <button type="button" className="min-h-[44px] font-semibold text-red-900" onClick={() => void loadWines()}>Actualizar</button></p>}
-                {wineLoadFailed && !fromDisk198 ? (
+                {waiting203 ? <div role="status" className={openOwn197.current ? 'fixed inset-0 z-40 flex items-center justify-center bg-stone-50/70' : 'flex justify-center py-16'} data-testid="cellar-waiting203"><Loader2 className="h-8 w-8 animate-spin text-primary" aria-hidden="true" /><span className="sr-only">Cargando tus vinos</span></div>
+                : wineLoadFailed && !fromDisk198 ? (
                   <div ref={wineLoadErrorRef} role="alert" className="space-y-3 border-y border-amber-200 py-6">
                     <h2 className="font-semibold text-slate-950">No hemos podido cargar tus vinos</h2>
                     <p className="text-sm text-slate-600">Tus datos no se han borrado. Comprueba la conexión y vuelve a intentarlo.</p>
@@ -2645,13 +2649,13 @@ const MyWinesForOwner = () => {
                 )}
               </div>
             </Tabs>
-            {isNative && <details className="min-w-0 border-y border-stone-200 py-2" data-testid="native-cellar-learning97">
+            {isNative && !waiting203 && <details className="min-w-0 border-y border-stone-200 py-2" data-testid="native-cellar-learning97">
               <summary aria-label="Tu perfil de gustos" className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 py-3 text-sm font-medium text-stone-700 [&::-webkit-details-marker]:hidden"><span aria-hidden="true">Tu perfil de gustos</span><span aria-hidden="true" className="text-lg leading-none text-stone-500">›</span></summary>
               <p className="text-sm leading-6 text-stone-600">{cellarProfile?.note || 'Cargando tu perfil.'}</p>
               <Button type="button" variant="outline" className="mt-3 min-h-11" onClick={() => navigate('/profile')}>Ver mi perfil</Button>
             </details>}
-            {isNative && user && <ImportLink199 ownerId={user.id} />}
-            {isNative && user && <ExportWines191 key={user.id} ownerId={user.id} />}
+            {isNative && user && !waiting203 && <ImportLink199 ownerId={user.id} />}
+            {isNative && user && !waiting203 && <ExportWines191 key={user.id} ownerId={user.id} />}
         </div>
 
         {/* Purchase Info Dialog */}
