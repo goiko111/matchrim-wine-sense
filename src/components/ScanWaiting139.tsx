@@ -24,7 +24,7 @@ export const ScanWaiting139 = ({ steps, current, className = '' }: Props) => {
       <div className="h-full rounded-full bg-red-900 transition-all duration-500" style={{ width: `${Math.round(((active + 0.5) / steps.length) * 100)}%` }} />
     </div>
     <ol className="mt-3 space-y-1.5 text-sm">
-      {steps.map((step, index) => <li key={step} className={`flex items-center gap-2 ${index === active ? 'font-semibold' : index < active ? 'text-stone-500' : 'text-stone-400'}`}>
+      {steps.map((step, index) => <li key={step} className={`flex items-center gap-2 ${index === active ? 'font-semibold' : index < active ? 'text-stone-500' : 'text-stone-500'}`}>
         {index < active ? <Check className="h-4 w-4 shrink-0 text-emerald-700" aria-hidden="true" />
           : index === active ? <Loader2 className="h-4 w-4 shrink-0 animate-spin text-red-900" aria-hidden="true" />
             : <span className="h-4 w-4 shrink-0" aria-hidden="true" />}{step}</li>)}

@@ -16,6 +16,7 @@ import AppNav from '@/components/AppNav';
 import { useAuth } from '@/contexts/AuthContext';
 import { PUBLIC_WINE_STYLES } from '@/lib/winerimClassifier';
 import { Capacitor } from '@capacitor/core';
+import { styleExamples204, styleFoods204 } from '@/utils/styleFacts175';
 import { NativeStyleDetail175 } from '@/components/NativeStyleDetail175';
 
 interface WineStyle {
@@ -772,8 +773,8 @@ const WineStyleDetail = () => {
     return (
       <>
         {user ? <AppNav /> : <Header />}
-        <NativeStyleDetail175 name={cleanStyleName(style.name)} examples={known ? getWineExamples(style) : []}
-          foods={[...getPairings(style).cotidianos, ...getPairings(style).gastronomicos].map((item, index) => index ? item.name.charAt(0).toLowerCase() + item.name.slice(1) : item.name)} />
+        <NativeStyleDetail175 name={cleanStyleName(style.name)} examples={known ? styleExamples204(cleanStyleName(style.name), getWineExamples(style)) : []}
+          foods={styleFoods204(cleanStyleName(style.name), [...getPairings(style).cotidianos, ...getPairings(style).gastronomicos].map((item, index) => index ? item.name.charAt(0).toLowerCase() + item.name.slice(1) : item.name))} />
       </>
     );
   }

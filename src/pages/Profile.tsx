@@ -41,7 +41,7 @@ import { fetchWinesByAttributes, type WinerimWineWithMatch } from '@/services/wi
 import { aggregateGrapes, aggregateRegions } from '@/utils/winerimDataAggregation';
 import { STYLE_RANGES, WINE_STYLE_CATALOG, suggestWineStylesForProfile, type PublicWineStyle } from '@/lib/winerimClassifier';
 import { PilotFeedback130 } from '@/components/PilotFeedback130';
-import { STYLE_DESCRIPTIONS } from '@/utils/styleFacts175';
+import { STYLE_DESCRIPTIONS, STYLE_WORDS204 } from '@/utils/styleFacts175';
 
 const RegionMap = React.lazy(() => import('@/components/RegionMap'));
 
@@ -518,7 +518,7 @@ const Profile = () => {
           return {
             id: `local-${catalogItem?.id ?? styleName}`,
             name: styleName,
-            description: STYLE_DESCRIPTIONS[publicStyle] ?? 'Estilo de vino que se adapta a tu perfil sensorial.',
+            description: (isNative ? STYLE_WORDS204 : STYLE_DESCRIPTIONS)[publicStyle] ?? 'Estilo de vino que se adapta a tu perfil sensorial.',
             potente: ranges ? Math.round((ranges.P[0] + ranges.P[1]) / 2) : 0,
             acidez: ranges ? Math.round((ranges.A[0] + ranges.A[1]) / 2) : 0,
             dulce: ranges ? Math.round((ranges.D[0] + ranges.D[1]) / 2) : 0,
@@ -537,7 +537,7 @@ const Profile = () => {
           return {
             id: `local-${styleName}`,
             name: styleName,
-            description: STYLE_DESCRIPTIONS[publicStyle] ?? 'Estilo de vino que se adapta a tu perfil sensorial.',
+            description: (isNative ? STYLE_WORDS204 : STYLE_DESCRIPTIONS)[publicStyle] ?? 'Estilo de vino que se adapta a tu perfil sensorial.',
             potente: ranges ? Math.round((ranges.P[0] + ranges.P[1]) / 2) : 0,
             acidez: ranges ? Math.round((ranges.A[0] + ranges.A[1]) / 2) : 0,
             dulce: ranges ? Math.round((ranges.D[0] + ranges.D[1]) / 2) : 0,

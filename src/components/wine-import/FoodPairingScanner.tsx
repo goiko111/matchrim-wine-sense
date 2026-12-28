@@ -22,6 +22,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
+import { card150 } from '@/components/Relief150';
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Progress } from "@/components/ui/progress";
@@ -450,7 +451,7 @@ const FoodPairingScannerSession = ({ initialMode = "menu", restaurantName, lockM
   const cancelNativeScan = () => {
     scanController.current?.abort();
     setLoading(false);
-    setScanError('Análisis cancelado. El archivo sigue disponible para reintentar.');
+    setScanError('Lo hemos dejado a medias. La foto sigue aquí por si quieres volver a intentarlo.');
     resetFileInputs();
   };
 
@@ -517,7 +518,7 @@ const FoodPairingScannerSession = ({ initialMode = "menu", restaurantName, lockM
         </div>
       )}
 
-      <div className={isNative ? 'min-w-0 border-y border-stone-200 bg-white py-[16px]' : "rounded-lg border border-stone-200 bg-white p-4 shadow-sm"}>
+      <div className={isNative ? `min-w-0 p-4 [html.matchrim-accessibility-text_&]:p-[12px] ${card150}` : "rounded-lg border border-stone-200 bg-white p-4 shadow-sm"}>
         <div className="mb-4 flex items-start gap-3 [html.matchrim-accessibility-text_&]:flex-wrap [html.matchrim-accessibility-text_&]:gap-[8px]">
           <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md bg-red-50 text-red-900 [html.matchrim-accessibility-text_&]:h-[44px] [html.matchrim-accessibility-text_&]:w-[44px] [html.matchrim-accessibility-text_&]:[&>svg]:h-[22px] [html.matchrim-accessibility-text_&]:[&>svg]:w-[22px]">
             {mode === "menu" ? <BookOpen className="h-5 w-5" /> : <Utensils className="h-5 w-5" />}
@@ -528,8 +529,8 @@ const FoodPairingScannerSession = ({ initialMode = "menu", restaurantName, lockM
             </h3>
             <p className="text-sm leading-6 text-slate-500">
               {mode === "menu"
-              ? (isNative ? "Leemos los platos y te decimos qué vino pedir con cada uno, según tus gustos." : "Detecta platos y propone vinos para cada uno según tu Matchrim.")
-                : (isNative ? "Haz una foto al plato y te decimos qué vino le va, según tus gustos." : "Analiza el plato que tienes delante y busca vinos que encajen contigo.")}
+              ? (isNative ? "Leemos los platos y te decimos qué tipo de vino va con cada uno." : "Detecta platos y propone vinos para cada uno según tu Matchrim.")
+                : (isNative ? "Haz una foto al plato y te decimos qué tipo de vino le va." : "Analiza el plato que tienes delante y busca vinos que encajen contigo.")}
             </p>
           </div>
         </div>
@@ -630,7 +631,7 @@ const FoodPairingScannerSession = ({ initialMode = "menu", restaurantName, lockM
       )}
 
       {scanError && (
-        <div ref={errorRef} role="alert" className={isNative ? 'min-w-0 border-y border-red-200 bg-red-50 py-[12px] text-sm text-red-900' : "rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-900"}>
+        <div ref={errorRef} role="alert" className={isNative ? 'min-w-0 rounded-2xl bg-red-50 p-4 text-sm leading-6 text-red-900 [html.matchrim-accessibility-text_&]:p-[12px]' : "rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-900"}>
           <p>{scanError}</p>
           {isNative && retainedInput.current && <Button type="button" variant="outline" className={`${nativeFileActionClass} mt-[12px]`} disabled={loading} onClick={() => {
             const input = retainedInput.current;
@@ -651,7 +652,7 @@ const FoodPairingScannerSession = ({ initialMode = "menu", restaurantName, lockM
               <Sparkles className="h-4 w-4 shrink-0" />Elegir plato de este menú para mi vino
             </Button>
           )}
-          <div className={isNative ? 'min-w-0 bg-white py-[16px] [overflow-wrap:anywhere]' : "rounded-lg border border-stone-200 bg-white p-4"}>
+          <div className={isNative ? `min-w-0 p-4 [html.matchrim-accessibility-text_&]:p-[12px] [overflow-wrap:anywhere] ${card150}` : "rounded-lg border border-stone-200 bg-white p-4"}>
             <div className={isNative ? 'flex min-w-0 flex-col items-start gap-[8px]' : "flex items-start gap-3"}>
               <Sparkles className={isNative ? 'h-5 w-5 shrink-0 text-red-900' : "mt-0.5 h-5 w-5 text-red-900"} />
               <div className={isNative ? 'min-w-0 w-full' : undefined}>
@@ -676,7 +677,7 @@ const FoodPairingScannerSession = ({ initialMode = "menu", restaurantName, lockM
           </div>
 
           {isNative && result.dishes.length === 0 ? <Button type="button" className="min-h-[44px] w-full bg-red-900 hover:bg-red-950" data-testid="food-none179" onClick={clearScan}>Elegir otra foto</Button>
-          : <div className={isNative ? 'min-w-0 border-y border-amber-200 bg-amber-50 py-[12px] text-sm leading-6 text-amber-950 [overflow-wrap:anywhere]' : "rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm leading-6 text-amber-950"}>
+          : <div className={isNative ? 'min-w-0 rounded-2xl bg-amber-50 p-4 text-sm leading-6 text-amber-950 [html.matchrim-accessibility-text_&]:p-[12px] [overflow-wrap:anywhere]' : "rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm leading-6 text-amber-950"}>
 {isNative ? <>
               <p className="font-semibold">Ideas de vino para acompañar, sin nota para ti</p>
               <p className="mt-1">Son tipos de vino que suelen ir bien con el plato, no botellas concretas; por eso no llevan tu nota. Para saber qué botella pedir aquí, fotografía la carta de vinos.</p>
@@ -700,11 +701,11 @@ const FoodPairingScannerSession = ({ initialMode = "menu", restaurantName, lockM
             const dishName = fixed176 ?? dish.nombre;
             if (isNative && removed178.has(dishIndex)) return null;
             return (
-            <div key={`${readDish.nombre}-${dishIndex}`} data-testid={`food-row-${dishIndex}`} className={isNative ? 'min-w-0 border-b border-stone-200 bg-white [overflow-wrap:break-word]' : "overflow-hidden rounded-lg border border-stone-200 bg-white shadow-sm [overflow-wrap:anywhere]"}>
+            <div key={`${readDish.nombre}-${dishIndex}`} data-testid={`food-row-${dishIndex}`} className={isNative ? `min-w-0 px-4 pb-2 [html.matchrim-accessibility-text_&]:px-[12px] [overflow-wrap:break-word] ${card150}` : "overflow-hidden rounded-lg border border-stone-200 bg-white shadow-sm [overflow-wrap:anywhere]"}>
               <div className={isNative ? 'flex min-w-0 items-start gap-[12px] border-b border-stone-100 py-[12px]' : "flex items-start justify-between gap-4 border-b border-stone-100 p-4"}>
                 <div className="min-w-0">
                   <Badge variant="outline" className="mb-2 border-red-100 text-red-900">
-                    {dish.categoria}
+                    {isNative && dish.categoria ? dish.categoria.charAt(0).toUpperCase() + dish.categoria.slice(1) : dish.categoria}
                   </Badge>
                   <h3 className="text-lg font-bold leading-tight text-slate-950" data-testid={`food-name176-${dishIndex}`}>{dishName}</h3>
                   {isNative && (editing176?.index === dishIndex ? (

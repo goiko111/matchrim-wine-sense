@@ -235,7 +235,7 @@ async function main() {
         late.resolve(quiz()); await h.flush(); h.send(); await h.flush(); assert.equal(h.invokes.length, 1);
         assert.equal(h.invokes[0].body.matchrimLearningModel, profile95.NATIVE_MATCHRIM_LEARNING_MODEL);
         assert(h.invokes[0].body.context.includes('potencia 0, acidez 2.4'));
-        assert.match(h.text(), /Contexto enviado|Con esto te he respondido|Te responderé con tus gustos/);
+        assert.match(h.text(), /Contexto enviado|Te he respondido con tus gustos|Te responderé con tus gustos/);
       } finally { h.unmount(); late.resolve(quiz()); }
     });
     await check(`${component}: actual failed learning query remains explicit with base context`, async () => {
@@ -256,7 +256,7 @@ async function main() {
         await h.flush(); h.send(); await h.flush(); const sent = h.invokes[0].body.context;
         h.profileReply.value = quiz({ source: 'learned', samples: 8, profile: { ...base, acidez: 5 } });
         h.setOwner('owner-a95'); await h.flush();
-        assert.equal(h.invokes[0].body.context, sent); assert.match(h.text(), /Perfil Matchrim base|Te responderé con tus gustos del test\./);
+        assert.equal(h.invokes[0].body.context, sent); assert.match(h.text(), /Perfil Matchrim base|Te (?:responderé|he respondido) con tus gustos del test\./);
         assert.doesNotMatch(h.text(), /Perfil \+ 8|los 8 vinos/);
       } finally { h.unmount(); response.resolve({ data: { success: true, response: 'Late old response' }, error: null }); }
     });

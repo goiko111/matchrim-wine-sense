@@ -14,7 +14,7 @@ import { airimLevelLine188, readLevel188 } from '@/utils/wineLevel188';
 import { AIRIM_EVIDENCE_GUARDRAILS, AIRIM_PLAIN_STYLE172, previousExchange178, plainContext178, historyTurns179 } from '@/utils/aiRimGrounding';
 import AiRimMark from '@/components/AiRimMark';
 import { answerPicks197, choosesWine197, recommendedGrapes197, type AnswerPicks197 } from '@/utils/answerPicks197';
-import { asksOwnWines197, asksToOpen203, ownBottles197, namedWines197, ownAnswerOf197, ownWinesText197, rememberOwnAnswer197, ownLine197, ownWineRoute197, saidOfNamed202, sentence197, sentScores202, type OwnAnswer197 } from '@/utils/ownWines197';
+import { asksOwnWines197, asksToOpen203, ownBottles197, namedInAnswer204, ownAnswerOf197, ownWinesText197, rememberOwnAnswer197, ownLine197, ownWineRoute197, saidOfNamed202, sentence197, sentScores202, type OwnAnswer197 } from '@/utils/ownWines197';
 import { ownWines197 } from '@/utils/readOwnWines197';
 import { useRatedWines157 } from '@/hooks/useRatedWines157';
 import { takeAsk197 } from '@/utils/airimDraft194';
@@ -259,7 +259,7 @@ const AiRimConversation = ({ onBack, initialQuestion = '', onSelectFunction }: A
         pendingNativeMessage.current = null;
       }
       const answerId = `assistant-${Date.now()}`;
-      if (isNative) { const named = own197 ? { id: answerId, wines: namedWines197(own197.wines, answer), noBottles203: !own197.wines.some(wine => ownBottles197(wine) > 0) } : null; setOwnAnswer197(named); rememberOwnAnswer197(ownerId, named); }
+      if (isNative) { const named = own197 ? { id: answerId, wines: namedInAnswer204(own197.wines, answer), noBottles203: !own197.wines.some(wine => ownBottles197(wine) > 0) } : null; setOwnAnswer197(named); rememberOwnAnswer197(ownerId, named); }
       setMessages((current) => [...current, {
         id: answerId,
         role: 'assistant',
@@ -313,7 +313,7 @@ const AiRimConversation = ({ onBack, initialQuestion = '', onSelectFunction }: A
   if (isNative && contextOwner.current !== user?.id) return <p role="status">Actualizando el contexto de esta cuenta...</p>;
 
   if (isNative) return <NativeAiRimChat99 input={input} messages={messages} loading={isLoading} soFar={isLoading ? soFar202 : ''} canSend={nativeCanSend}
-    memoryLabel="" notice={plainContext178(sentNativeContext ?? nativeContext)} contextSent={Boolean(sentNativeContext)} problem={problem186}
+    memoryLabel="" notice={plainContext178(sentNativeContext ?? nativeContext, Boolean(sentNativeContext))} contextSent={Boolean(sentNativeContext)} problem={problem186}
     onInput={setInput} onSend={() => void sendMessage()} onAsk={text => void sendMessage(text)} onCancel={cancelNativeMessage}
     onBack={() => { cancelNativeMessage(); onBack(); }}
     onProfile={() => navigate(user ? '/profile' : '/matchrim')}
@@ -325,10 +325,10 @@ const AiRimConversation = ({ onBack, initialQuestion = '', onSelectFunction }: A
     picks={own197.length ? own197.map(wine => ({ id: wine.id, name: [wine.name, wine.vintage].filter(Boolean).join(' '), winery: wine.producer ?? '', type: '', region: wine.region ?? '', score: null, line: ownLine197(wine) })) : picks197?.picks ?? []}
     picksTitle={own197.length ? 'De Mis vinos' : picks197?.grapes.length ? `${sentence197(picks197.grapes)} en Winerim, para tu paladar` : undefined}
     picksNote={own197.length ? 'Toca uno para ver su ficha.' : none203 ? 'No los tienes en casa: son ideas para comprar. No sabemos su precio.' : undefined} picksLoading={!about197 && Boolean(answered197) && found197?.id === answerId197 && !found197?.picks && recommendedGrapes197(answerText197).length > 0 && choosesWine197(question197)}
-    onRestart={() => { cancelNativeMessage(); const before = messages, typed = input; setMessages([AIRIM_WELCOME]); setInput(''); setProblem186(null);
+    onRestart={() => { cancelNativeMessage(); const before = messages, typed = input, sent204 = nativeRequestContext; setNativeRequestContext(null); setMessages([AIRIM_WELCOME]); setInput(''); setProblem186(null);
       // 198: one tap erased the whole conversation. The notice brings it back while nothing new has been asked.
       if (before.some(message => message.role === 'user')) toast('Conversación borrada', { duration: 9000, action: { label: 'Deshacer', onClick: () => {
-        setMessages(current => current.some(message => message.role === 'user') ? current : before); setInput(current => current || typed); } } }); }}
+        setMessages(current => current.some(message => message.role === 'user') ? current : before); setInput(current => current || typed); setNativeRequestContext(current => current ?? sent204); } } }); }}
     onFind={() => { cancelNativeMessage(); navigate('/escanear/encontrar-vino'); }}
     onPick={id => { const mine = own197.find(wine => wine.id === id), row = picks197?.picks.find(pick => pick.id === id)?.row;
       if (mine) navigate(ownWineRoute197(mine), { state: { openOwn197: mine.id } }); else navigate('/', { state: row ? { openRow197: row } : { openPick172: id } }); }} />;

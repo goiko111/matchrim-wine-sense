@@ -32,7 +32,7 @@ import { usableStoreSensory138 } from '@/utils/storeEstimate138';
 import { storeAffinity139, storeScore139, type StoreRow140 } from '@/utils/storeListing139';
 import { scaleEnds190, traitNoun190 } from '@/utils/levelWords190';
 import { compatLines142, loadWinerimDetail142, softTannin178, type WinerimDetail142 } from '@/utils/winerimDetail142';
-import { formatCountryName, formatWineType } from '@/utils/wineFormatters';
+import { formatCountryName, kindWord204 } from '@/utils/wineFormatters';
 import { card150 } from '@/components/Relief150';
 import { ScaleLegend156, ScaleMarks156, scaleHighAx190, scaleRowAx190 } from '@/components/Scale156';
 
@@ -69,7 +69,7 @@ export const WinerimRich142 = ({ row, profile, vintage, own = false, onRelated }
   const year = vintage ? String(vintage) : row.vintage ? String(row.vintage) : '';
   // 186: the bottle is of one vintage and Winerim's data of another: say so, and keep quiet about when to drink it.
   const gap186 = looking192 ? 'Buscando la ficha de su añada…' : vintageGap186(year, data?.vintage ?? row.vintage); // 191: the sheet's own vintage, which the row does not always tell
-  const facts: Array<[typeof Wine, string]> = ([[Wine, row.type ? formatWineType(row.type) : ''], [MapPin, [row.region, row.country ? formatCountryName(row.country) : ''].filter(Boolean).join(', ')],
+  const facts: Array<[typeof Wine, string]> = ([[Wine, kindWord204(row.type)], [MapPin, [row.region, row.country ? formatCountryName(row.country) : ''].filter(Boolean).join(', ')],
     [Grape, grapeNames(row).join(', ')], [Calendar, own && !vintage && year ? `Ficha de la añada ${data?.vintage ?? year}. La de tu botella no está apuntada` : year ? `Añada ${year}` : ''], [Thermometer, [data?.temperature ? `Sírvelo a ${data.temperature}` : '', data?.alcohol ?? ''].filter(Boolean).join(' · ')],
     [Hourglass, gap186 ? '' : data?.drink ?? ''], [Award, data?.classification?.name ?? '']] as Array<[typeof Wine, string]>)
     .filter(([, value]) => value);
@@ -140,7 +140,7 @@ export const WinerimRich142 = ({ row, profile, vintage, own = false, onRelated }
       <p className="text-xs font-semibold uppercase tracking-wide text-amber-900">¿Sabías que…?</p><p className="mt-1 text-sm leading-6 text-stone-800">{data.curiosity}</p></aside>}
     {data && onRelated && otherWines193(row, data.related).length > 0 && <section aria-labelledby={`rel142-${row.id}`}>
       <h4 id={`rel142-${row.id}`} className={heading}>Vinos parecidos</h4>
-      <div className="-mx-4 mt-3 flex gap-3 overflow-x-auto px-4 pb-2" data-testid="winerim-related142">{otherWines193(row, data.related).map(wine => { const sensory = usableStoreSensory138(wine); const score = sensory ? storeScore139(profile, sensory) : null, own = ownOpinion202(rated202, { name: cleanName192(wine).name, producer: wine.winery, vintage: wine.vintage, type: wine.type });
+      <div className="-mx-4 mt-3 flex items-start gap-3 overflow-x-auto px-4 pb-2" data-testid="winerim-related142">{otherWines193(row, data.related).map(wine => { const sensory = usableStoreSensory138(wine); const score = sensory ? storeScore139(profile, sensory) : null, own = ownOpinion202(rated202, { name: cleanName192(wine).name, producer: wine.winery, vintage: wine.vintage, type: wine.type });
         return <button key={wine.id} type="button" className="w-36 [html.matchrim-accessibility-text_&]:w-[208px] shrink-0 text-left" onClick={() => onRelated(wine)}>
           <NativeWinePhoto98 src={wine.photo} name={wine.name} type={wine.type} className="h-44 w-36 rounded-2xl bg-stone-100" />
           <span className="mt-2 block text-xs text-stone-600 [overflow-wrap:anywhere]">{wine.winery}</span>

@@ -1,6 +1,6 @@
 import { useNavigate } from 'react-router-dom';
 import { ArrowLeft } from 'lucide-react';
-import { STYLE_DESCRIPTIONS, styleTraits175 } from '@/utils/styleFacts175';
+import { STYLE_WORDS204, styleTraits175 } from '@/utils/styleFacts175';
 import type { PublicWineStyle } from '@/lib/winerimClassifier';
 
 type Example = { name: string; region: string; grape: string };
@@ -9,7 +9,7 @@ type Example = { name: string; region: string; grape: string };
 export const NativeStyleDetail175 = ({ name, examples, foods }: { name: string; examples: Example[]; foods: string[] }) => {
   const navigate = useNavigate();
   const traits = styleTraits175(name);
-  const description = STYLE_DESCRIPTIONS[name as PublicWineStyle];
+  const description = STYLE_WORDS204[name as PublicWineStyle];
   return (
     <div className="min-h-screen bg-[#f3efe9]" data-testid="native-style175">
       <main className="mx-auto max-w-3xl px-4 pb-10 pt-[calc(8px+var(--matchrim-safe-top,0px))]">

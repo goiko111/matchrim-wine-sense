@@ -25,7 +25,7 @@ export const nativeFoodScanFailure = (failure: unknown) => {
   if (/timed?\s*out|timeout|tiempo|deadline|agot[oó]/i.test(message)) {
     return 'La lectura tardó demasiado. Conservo el archivo para que puedas reintentarlo o elegir una foto más cercana.';
   }
-  if (/network|fetch|offline|internet/i.test(message)) {
+  if (/network|fetch|offline|internet|load failed|connection/i.test(message)) {
     return 'No se ha podido conectar. Comprueba tu conexión; el archivo sigue disponible para reintentar.';
   }
   return 'No he podido analizar este archivo ahora. Puedes reintentarlo o elegir otra foto.';

@@ -97,6 +97,10 @@ const RestaurantSession = ({ owner }: { owner: string }) => {
   const [tab, setTab] = useState<Tab>('food');
   const [busy, setBusy] = useState<string | null>(null);
   const [progress, setProgress] = useState('');
+  // 204: a reading ended below the screen: the page that could not be read, or the dishes that came out of it.
+  const [read204, setRead204] = useState(0), readTitle204 = useRef<HTMLDivElement>(null);
+  useEffect(() => { if (!read204) return; const failed = document.querySelector('[data-testid="restaurant-page-errors180"]');
+    if (failed) failed.scrollIntoView({ block: 'center', behavior: 'smooth' }); else readTitle204.current?.scrollIntoView({ block: 'start', behavior: 'smooth' }); }, [read204]);
   const [error, setError] = useState('');
   const [storageError, setStorageError] = useState('');
   const [savingDraft, setSavingDraft] = useState(false);
@@ -225,7 +229,8 @@ const RestaurantSession = ({ owner }: { owner: string }) => {
   };
   const analyze = async (kind: MenuKind91) => {
     if (!user) { setError('Inicia sesión para analizar las cartas.'); return; }
-    const controller = start(`Leyendo ${labels[kind].toLowerCase()}`); if (!controller) return;
+    const controller = start(native ? kind === 'food' ? 'Leyendo la carta de platos' : 'Leyendo la carta de vinos' : `Leyendo ${labels[kind].toLowerCase()}`); if (!controller) return;
+    const from204 = window.scrollY; // 204: what comes out is shown, unless the person has gone elsewhere meanwhile.
     const snapshot = stateRef.current;
     const docs = new Map(snapshot.documents.map(doc => [doc.id, doc]));
     const pages = snapshot.pages.filter(page => page.enabled && docs.get(page.documentId)?.kind === kind && page.status !== 'read');
@@ -234,7 +239,7 @@ const RestaurantSession = ({ owner }: { owner: string }) => {
       for (const [index, page] of pages.entries()) {
         check(controller);
         const doc = docs.get(page.documentId)!;
-        setProgress(`Página ${index + 1} de ${pages.length} · ${doc.name} · ${page.number}/${doc.pageCount}`);
+        setProgress(native ? pages.length > 1 ? `Página ${index + 1} de ${pages.length}` : 'Suele tardar unos segundos.' : `Página ${index + 1} de ${pages.length} · ${doc.name} · ${page.number}/${doc.pageCount}`);
         mutate(current => ({ ...current, pages: current.pages.map(item => item.id === page.id ? { ...item, status: 'reading', error: undefined } : item) }));
         const timeout = new AbortController();
         const abort = () => timeout.abort(); controller.signal.addEventListener('abort', abort, { once: true });
@@ -265,6 +270,7 @@ const RestaurantSession = ({ owner }: { owner: string }) => {
     finally {
       if (mounted.current) mutate(resetInterruptedRestaurant91);
       finish(controller);
+      if (native && mounted.current && pages.length && !controller.signal.aborted && Math.abs(window.scrollY - from204) < 60) setRead204(turn => turn + 1);
     }
   };
   const activeRows = activeRestaurantRows91(state);
@@ -424,7 +430,7 @@ const RestaurantSession = ({ owner }: { owner: string }) => {
   return <>
     <div className="restaurant91-header flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-4">
       <div className="min-w-0 flex-1"><label htmlFor="restaurant-name" className="text-xs font-semibold text-slate-500">Restaurante (opcional)</label>
-        <Input id="restaurant-name" placeholder="Nombre del restaurante" value={state.restaurant} maxLength={200} disabled={Boolean(busy)}
+        <Input id="restaurant-name" placeholder={native ? 'Su nombre' : 'Nombre del restaurante'} value={state.restaurant} maxLength={200} disabled={Boolean(busy)}
           onChange={event => mutate(current => ({ ...current, restaurant: event.target.value }))} className="mt-1 h-auto min-h-11" /></div>
       {/* 200: with nothing added yet there is nothing to start over from, and it was the first thing one read. */}
       {(!native || busy || started200) && <Button variant="ghost" className={actionClass} disabled={Boolean(busy)} onClick={async () => {
@@ -502,7 +508,7 @@ const RestaurantSession = ({ owner }: { owner: string }) => {
           {(() => { const notes = [...new Set(state.pages.filter(page => page.documentId === doc.id && page.enabled && page.status !== 'error').flatMap(page => pageNotes182(page.warnings, doc.kind)))].slice(0, 3);
             return notes.length > 0 && <div className="mt-2 space-y-1 text-sm text-amber-800 peer-open:hidden" data-testid="restaurant-page-warnings181">{notes.map((note, index) => <p key={index}>{note}</p>)}</div>; })()}
         </li>)}</ul>
-        <div className={(tab === 'food' ? foods : wines).length || state.documents.some(doc => doc.kind === tab) ? 'mt-5 border-b border-slate-200 pb-3' : 'hidden'}><h2 className="text-base font-semibold">{tab === 'food' ? native && foods.every(row => row.manual) && foods.length ? 'Lo que vas a pedir' : 'Platos leídos' : 'Vinos leídos'}</h2>
+        <div ref={readTitle204} className={(tab === 'food' ? foods : wines).length || state.documents.some(doc => doc.kind === tab) ? native ? 'mt-5 scroll-mt-[calc(var(--matchrim-safe-top)+12px)] border-b border-slate-200 pb-3' : 'mt-5 border-b border-slate-200 pb-3' : 'hidden'}><h2 className="text-base font-semibold">{tab === 'food' ? native && foods.every(row => row.manual) && foods.length ? 'Lo que vas a pedir' : 'Platos leídos' : 'Vinos leídos'}</h2>
           {(tab === 'food' ? foods : wines).some(row => !(native && row.kind === 'food' && row.manual)) && <p className="mt-1 text-sm text-slate-500">Si algún nombre está mal leído, corrígelo con el lápiz.</p>}
           {(restaurantCoverage91(state, tab).read < restaurantCoverage91(state, tab).total || restaurantCoverage91(state, tab).omitted > 0) && <p className="mt-1 text-sm text-slate-500">{restaurantCoverage91(state, tab).read} de {restaurantCoverage91(state, tab).total} páginas leídas{restaurantCoverage91(state, tab).omitted > 0 ? ` · ${restaurantCoverage91(state, tab).omitted} sin incluir` : ''}</p>}</div>
         {(tab === 'food' ? foods : wines).length > 0 && <Button className={`${actionClass} mt-4 w-full bg-red-900 text-white hover:bg-red-950`} disabled={Boolean(busy)} data-testid="restaurant-next137"
@@ -534,12 +540,12 @@ const RestaurantSession = ({ owner }: { owner: string }) => {
         </li>)}</ul>
       </> : <>
         <Button className={`${actionClass} w-full bg-red-900 text-white hover:bg-red-950`} disabled={Boolean(busy) || !foods.length || !wines.length} onClick={() => void compare()}><ChefHat className="h-4 w-4 shrink-0" />{selectedFood && !selectedWine ? 'Elegir vinos para este plato' : selectedWine && !selectedFood ? 'Elegir platos para este vino' : 'Ver qué vino va con cada plato'}</Button>
-        <details className={native ? `mt-3 px-4 ${card150}` : 'mt-3 border-y border-slate-200'} open={Boolean(selectedFood || selectedWine || budget || service !== 'any')} data-testid="restaurant-filters137">
-          <summary className="flex min-h-11 cursor-pointer items-center text-sm font-medium text-slate-700">Afinar: un plato concreto, precio máximo, copa o botella</summary>
-          <div className="pb-4">
+        <details className={native ? `group mt-3 px-4 ${card150}` : 'mt-3 border-y border-slate-200'} open={Boolean(selectedFood || selectedWine || budget || service !== 'any')} data-testid="restaurant-filters137">
+          <summary className={native ? 'flex min-h-11 cursor-pointer list-none items-center gap-2 py-3 text-sm font-medium leading-5 text-slate-700 [&::-webkit-details-marker]:hidden' : 'flex min-h-11 cursor-pointer items-center text-sm font-medium text-slate-700'}>{native ? <><span className="min-w-0 flex-1">Afinar: un plato concreto, precio máximo, copa o botella</span><ChevronDown aria-hidden="true" className="h-4 w-4 shrink-0 group-open:rotate-180" /></> : 'Afinar: un plato concreto, precio máximo, copa o botella'}</summary>
+          <div className={native ? 'pb-4 pt-1' : 'pb-4'}>
         <div className="grid gap-4 sm:grid-cols-2"><label className="min-w-0 text-sm font-semibold">Plato<select aria-label="Plato" value={selectedFood} disabled={Boolean(busy)} onChange={event => { setSelectedFood(event.target.value); invalidateSelection(); }} className="mt-1 min-h-11 w-full min-w-0 rounded-md border border-slate-300 bg-white p-2 text-base"><option value="">Todos los platos</option>{foods.map(row => <option key={row.id} value={row.id}>{row.name}</option>)}</select></label>
           <label className="min-w-0 text-sm font-semibold">Vino<select aria-label="Vino" value={selectedWine} disabled={Boolean(busy)} onChange={event => { setSelectedWine(event.target.value); invalidateSelection(); }} className="mt-1 min-h-11 w-full min-w-0 rounded-md border border-slate-300 bg-white p-2 text-base"><option value="">Todos los vinos</option>{wines.map(row => <option key={row.id} value={row.id}>{row.name}{row.manual ? ' (aportado por ti)' : ''}</option>)}</select></label></div>
-        <form className="restaurant91-inline-form mt-4 flex flex-wrap items-end gap-2" onSubmit={event => { event.preventDefault(); addManualWine(); }}><label className="min-w-0 flex-1 text-sm">Quiero tomar otro vino<Input value={manualWine} onChange={event => setManualWine(event.target.value)} placeholder="Ej. Roda I · bodega y añada si las sabes" maxLength={200} disabled={Boolean(busy)} className="mt-1 h-auto min-h-11" /></label><Button type="submit" variant="outline" disabled={Boolean(busy) || !manualWine.trim()} className={actionClass}><Wine className="h-4 w-4 shrink-0" />Añadir vino</Button></form>
+        <form className="restaurant91-inline-form mt-4 flex flex-wrap items-end gap-2" onSubmit={event => { event.preventDefault(); addManualWine(); }}><label className="min-w-0 flex-1 text-sm">Quiero tomar otro vino<Input value={manualWine} onChange={event => setManualWine(event.target.value)} placeholder={native ? 'Ej. Roda I 2019' : 'Ej. Roda I · bodega y añada si las sabes'} maxLength={200} disabled={Boolean(busy)} className="mt-1 h-auto min-h-11" /></label><Button type="submit" variant="outline" disabled={Boolean(busy) || !manualWine.trim()} className={actionClass}><Wine className="h-4 w-4 shrink-0" />Añadir vino</Button></form>
         <div className="restaurant91-budget mt-4 grid grid-cols-2 gap-3"><label className="text-sm">Precio máximo del vino<Input value={budget} onChange={event => { setBudget(event.target.value); invalidateSelection(); }} inputMode="decimal" maxLength={12} placeholder="Sin límite" disabled={Boolean(busy)} className="mt-1 h-auto min-h-11" /></label>
           <label className="text-sm">Moneda<select aria-label="Moneda" value={currency} onChange={event => { setCurrency(event.target.value); invalidateSelection(); }} disabled={Boolean(busy)} className="mt-1 min-h-11 w-full rounded-md border border-slate-300 bg-white p-2">{['EUR', 'USD', 'GBP', 'CHF', 'MXN', 'JPY'].map(code => <option key={code}>{code}</option>)}</select></label>
           <label className="text-sm">Copa o botella<select aria-label="Servicio" value={service} onChange={event => { setService(event.target.value as typeof service); invalidateSelection(); }} disabled={Boolean(busy)} className="mt-1 min-h-11 w-full rounded-md border border-slate-300 bg-white p-2"><option value="any">Sin preferencia</option><option value="glass">Copa</option><option value="bottle">Botella</option></select></label></div>

@@ -29,7 +29,7 @@ import { useRatedWines157 } from '@/hooks/useRatedWines157';
 import { OwnChip202, QuickRate202 } from '@/components/OwnScore202';
 import { tellMove202 } from '@/services/profileMove202';
 import { matchrimLine202, ofYear202, ownOpinion202, ownTitle202, yours202 } from '@/utils/ownShow202';
-import { formatWineType } from '@/utils/wineFormatters';
+import { kindWord204 } from '@/utils/wineFormatters';
 import { NativeSearchWine138 } from '@/components/NativeSearchWine138';
 import { buildNativeRecommendation95 } from '@/utils/nativeRecommendation95';
 import { createNativeWineDraft98, stashSignedOutWineDraft134 } from '@/utils/nativeWineDraft98';
@@ -128,7 +128,7 @@ export const NativeHome98 = ({ ownerId, hasProfile, loading, unavailable, exhaus
       <NativeWinePhoto98 src={wine.photo} name={wine.name} type={wine.type} className="h-32 w-[5.5rem] !rounded-xl" />
       <span className="block min-w-0">
         <span className="block break-words text-base font-semibold leading-6">{cleanName192(wine).name}</span>
-        <span className="mt-1 flex min-w-0 items-center gap-1.5 text-xs leading-5 text-stone-500"><TypeDot150 type={wine.type} /><span className="min-w-0 break-words">{[wine.winery, wine.vintage, wine.type ? formatWineType(wine.type) : ''].filter(Boolean).join(' · ')}</span></span>
+        <span className="mt-1 flex min-w-0 items-center gap-1.5 text-xs leading-5 text-stone-500"><TypeDot150 type={wine.type} /><span className="min-w-0 break-words">{[wine.winery, wine.vintage, kindWord204(wine.type)].filter(Boolean).join(' · ')}</span></span>
         {/* 172: three cards in a row said the same sentence with the same note; where the wine is from and its grapes tell them apart. */}
         {(wine.region || wine.grapes?.length) && <span className="block break-words text-xs leading-5 text-stone-500" data-testid="home-facts172">{[wine.region, wine.grapes?.slice(0, 2).join(', ')].filter(Boolean).join(' · ')}</span>}
         <span className={`mt-2 flex flex-wrap items-center gap-2 text-sm font-semibold ${result.state === 'ready' && result.score >= 65 ? 'text-emerald-800' : 'text-stone-700'}`}>

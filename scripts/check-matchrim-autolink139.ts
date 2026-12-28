@@ -119,7 +119,7 @@ test('The wait names its steps with «Cancelar» visible, and the jargon is gone
   assert(!/Lectura parcial: compara la etiqueta|Esta ficha no confirma la cosecha de tu botella/.test(list.replace(/\{\/\*[\s\S]*?\*\/\}/g, '')));
   assert.match(list, /decision\?\.mode === 'choose' && <p[^>]*>Toca el que coincide con tu botella\.<\/p>/);
   assert.match(scanner, /isNative \? isMatchrimFixtureQaEnabled && <details data-testid="native-scan-diagnostics">/, 'megapixels and region counts are QA data on iOS');
-  assert.match(scanner, /quality\?\.warnings\.length && \(!isNative \|\| noWineRead139\) \?/, '«Calidad con avisos» only when no wine came out');
+  assert.match(scanner, /quality\?\.warnings\.length && \(!isNative \|\| noWineRead139\) && !unread204 \?/, '«Calidad con avisos» only when no wine came out');
   // The native gate (scripts/MatchrimOffline220.swift) drives this screen by these labels.
   for (const label of ['Una etiqueta', 'Ver si me gustará', 'Guardar este vino en Por probar', 'Reanalizar', 'Cerrar']) assert(scanner.includes(label), label);
   assert(read('src/components/wine-import/LabelAnalysisView.tsx').includes('aria-label="Corregir identificación"'));

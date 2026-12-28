@@ -24,12 +24,17 @@ export const emptySpecialMomentAnswers = (momentType: SpecialMomentType | null =
   momentType, people: '', food: '', guestLevel: '', approach: '', budget: '',
 });
 
-export const isCompleteSpecialMoment = (data: SpecialMomentAnswers): boolean => (
+export const isCompleteSpecialMoment = (data: SpecialMomentAnswers, notAsked204: readonly SpecialMomentAnswerKey[] = []): boolean => (
   Object.prototype.hasOwnProperty.call(SPECIAL_MOMENT_LABELS, data.momentType ?? '') &&
-  (Object.keys(SPECIAL_MOMENT_OPTIONS) as SpecialMomentAnswerKey[]).every(key =>
+  (Object.keys(SPECIAL_MOMENT_OPTIONS) as SpecialMomentAnswerKey[]).every(key => notAsked204.includes(key) ||
     (SPECIAL_MOMENT_OPTIONS[key] as readonly string[]).includes(data[key]),
   )
 );
+
+/** 204: a present has no table: who gives it does not know how many will drink it nor what they will eat. */
+export const GIFT_NOT_ASKED204: readonly SpecialMomentAnswerKey[] = ['people', 'food'];
+const GIFT_LEVEL204: Record<string, string> = { Principiantes: 'Poco o nada', 'Nivel medio': 'Algo', Conocedores: 'Bastante', 'Expertos / Sommeliers': 'Mucho' };
+export const giftLevel204 = (option: string): string => GIFT_LEVEL204[option] ?? option;
 
 // Keep the response inert and complete; remove only visual heading/bold markers.
 export const specialMomentPlainText = (text: string): string => text

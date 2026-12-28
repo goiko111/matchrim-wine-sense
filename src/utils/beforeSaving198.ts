@@ -18,8 +18,8 @@ export const beforeSaving198 = (batch: Pick<LabelSaveBatch, 'wines' | 'results'>
 /** `name=in.("…","…")`, with commas, brackets and quotes inside a name taken for what they are. */
 export const namesIn198 = (names: readonly string[]) => `(${[...new Set(names)].map(name => `"${name.replace(/["\\]/g, '\\$&')}"`).join(',')})`;
 /** What is said when it ends: the ones added now and the ones that were already there. */
-export const savedSaid198 = (had: ReadonlyArray<Place198 | undefined>, total: number) => { const before = had.filter(Boolean).length, added = total - before;
+export const savedSaid198 = (had: ReadonlyArray<Place198 | undefined>, total: number, name204?: string | null) => { const before = had.filter(Boolean).length, added = total - before;
   const where = { wishlist: 'en Por probar', tasted: 'en Probados', collection: 'en casa' } as const, only = had.find(Boolean);
-  if (!before) return total === 1 ? 'Vino guardado en Por probar' : `${total} vinos guardados en Por probar`;
+  if (!before) return total === 1 ? `${name204?.trim() || 'Vino'} guardado en Por probar` : `${total} vinos guardados en Por probar`;
   if (total === 1) return `Ya lo tenías ${where[only as Place198]}`;
   return added ? `${added === 1 ? '1 vino guardado' : `${added} vinos guardados`} en Por probar. ${before === 1 ? `Otro ya lo tenías ${where[only as Place198]}` : `Otros ${before} ya los tenías`}` : 'Ya los tenías todos en Mis vinos'; };

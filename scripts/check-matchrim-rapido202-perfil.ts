@@ -154,7 +154,13 @@ const run = async (source: string, native: boolean, net: Net, script?: (tools: {
 };
 // 203: sin test en la cuenta, encima de la tarjeta se pregunta por el que se hizo sin ella. Lo demás de la pantalla se compara como antes.
 const asks203 = /<><AnonymousTest196 [^\n]+\/>\n([\s\S]+?)<\/div><\/>/; assert.match(now('src/pages/Profile.tsx'), asks203);
-const NEW = now('src/pages/Profile.tsx').replace(asks203, '$1</div>'), OLD = old('src/pages/Profile.tsx');
+// 204: en el iPhone cambian estas frases y nada más; se pone la de antes para comparar el resto.
+const words204: Array<[string, string]> = [["isNative ? 'De momento manda tu test: con tan pocos vinos solo lo ajustamos un poco.' : ", ''], ["isNative ? 'Tus vinos ya cuentan: cada uno que valoras ajusta un poco más tus gustos.' : ", ''], ["isNative ? 'Tus vinos ya pesan bastante en lo que te recomendamos.' : ", ''],
+  ["{isNative ? 'Cargando tu perfil…' : 'Cargando tu perfil Matchrim'}", 'Cargando tu perfil Matchrim'], ["{isNative ? 'Traemos tu test y lo que nos has dicho de tus vinos.' : 'Estoy recuperando tu test, aprendizaje y recomendaciones Winerim.'}", 'Estoy recuperando tu test, aprendizaje y recomendaciones Winerim.'], ['>Mi perfil</h1>', '>Mi Perfil</h1>'],
+  ['{!isNative && <p className="mt-2 text-sm text-stone-700">Confianza del aprendizaje: {learnedProfile.confidence}%.</p>}', '<p className="mt-2 text-sm text-stone-700">Confianza del aprendizaje: {learnedProfile.confidence}%.</p>'],
+  ["{isNative ? 'Las respuestas de tu test no se borran: lo que dices de cada vino se suma a ellas.' : 'Tu test inicial se conserva; estas valoraciones ajustan el perfil activo.'}", 'Tu test inicial se conserva; estas valoraciones ajustan el perfil activo.'], ['de 0 (nada) a 5 (mucho).', 'de 1 (poco) a 5 (mucho).']];
+const back204 = (text: string) => words204.reduce((all, [is, was]) => { assert.equal(all.split(is).length, 2, is); return all.replace(is, was); }, text);
+const NEW = back204(now('src/pages/Profile.tsx').replace(asks203, '$1</div>')), OLD = old('src/pages/Profile.tsx');
 const count202 = (result: { calls: string[] }, kind: string) => result.calls.filter(call => call.split(' ')[1] === kind).length;
 const at = (result: { calls: string[] }, kind: string) => Number(result.calls.find(call => call.split(' ')[1] === kind)?.split(' ')[0]);
 const shown = (result: { frames: any[] }) => result.frames.filter(frame => frame.list).map(frame => frame.list.join('|')).filter((list, i, all) => list !== all[i - 1]);

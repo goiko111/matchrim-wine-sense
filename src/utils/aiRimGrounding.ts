@@ -46,9 +46,11 @@ export const historyTurns179 = (messages: ReadonlyArray<{ id: string; role: stri
 // report voice the chat lost in 172. The answer there is JSON, so the rule speaks of the `reason` field only.
 export const AIRIM_PLAIN_REASON178 = 'En cada «reason» habla como un amigo que sabe de vino: frases normales, sin etiquetas como «Confianza», «Dato aportado», «Inferencia», «Preferencia del perfil» o «Límite». Lo que no sepas, dilo una sola vez con una frase corriente. No cambies el formato JSON pedido.';
 
-export const plainContext178 = (context: { state: string; ownerId: string | null; samples: number | null }) =>
+export const plainContext178 = (context: { state: string; ownerId: string | null; samples: number | null }, done = false) => { const said =
   context.state === 'pending' ? 'Cargando tus gustos…'
     : context.state === 'general' ? (context.ownerId ? 'Aún no tengo tus gustos, así que te daré una idea general. Haz el test para afinar.' : 'Sin cuenta te daré una idea general.')
       : context.state === 'learned' ? `Te responderé con tus gustos: el test y ${context.samples === 1 ? 'el vino que has valorado' : `los ${context.samples} vinos que has valorado`}.`
         : context.state === 'learning-unavailable' ? 'Te responderé con tus gustos del test; ahora no puedo leer tus valoraciones.'
           : 'Te responderé con tus gustos del test.';
+  // 204: once it has answered, everything in the past: «te he respondido» and «te responderé» were one under the other.
+  return done ? said.replace(/^Te responderé/, 'Te he respondido').replace('te daré una idea general', 'te he dado una idea general') : said; };

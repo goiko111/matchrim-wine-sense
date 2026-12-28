@@ -76,7 +76,7 @@ Object.assign(globalThis, { fetch: async (url: string, init?: { body?: string })
 
 // 6. Las pantallas.
 { const src = (file: string) => readFileSync(new URL(`../src/${file}`, import.meta.url), 'utf8'), search = src('components/NativeStoreSearch139.tsx'), home = src('components/NativeAppHome.tsx');
-  assert.match(search, /const partial = Capacitor\.isNativePlatform\(\) \?/, 'la web publicada busca como antes'); assert.match(search, /current\?\.phase === 'ready' && current\.wines\.length === 0 && !waiting198 && !chosen198\.length && <p role="status"[^>]*>No lo encontramos en Winerim/, '«No lo encontramos» solo al acabar las dos');
+  assert.match(search, /const partial = Capacitor\.isNativePlatform\(\) \?/, 'la web publicada busca como antes'); assert.match(search, /current\?\.phase === 'ready' && current\.wines\.length === 0 && !waiting198 && !chosen198\.length && <p role="status"[^>]*>\{own199\?\.ownerId && !mine199\.length \? 'No lo encontramos ni en tus vinos ni en Winerim\.' : 'No lo encontramos en Winerim\.'\}/, '«No lo encontramos» solo al acabar las dos');
   assert.ok(search.indexOf('search-more202') > search.indexOf('{named198.map(row198)}'), 'el aviso va debajo: al irse no mueve los vinos'); assert.match(search, /if \(taps202\.still\(id202\(wine\)\)\) onSelect\(wine\)/);
   // Los vinos propios van encima de todo lo que llega: nada los mueve y se abren siempre, como en la 201.
   assert.match(search, /<button type="button" onClick=\{\(\) => own199\.onOpen\(wine\)\}/); assert.ok(search.indexOf('search-mine199') < Math.min(...['Buscando en Winerim…', 'search-kind-wait198', 'search-kind198', '{named198.map(row198)}', 'search-more202'].map(what => search.indexOf(what))), 'lo que cambia al llegar respuestas va debajo de «En Mis vinos»');

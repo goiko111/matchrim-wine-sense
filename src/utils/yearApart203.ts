@@ -7,4 +7,5 @@ export const otherYears203 = (text: string, wines: ReadonlyArray<{ name?: string
   if (!asked || !wines.length || wines.some(wine => `${wine.name ?? ''} ${wine.subname ?? ''} ${wine.winery ?? ''} ${wine.vintage ?? ''}`.includes(asked))) return null;
   // Only of the ones in sight: the store has many more than the twenty it sends.
   const told = wines.filter(wine => wine.vintage).length; // the store often does not know the year: then it is not said that it is another one
+  if (wines.length === 1) return told ? `Este no es de ${asked}: es de otra añada.` : `Este no dice su añada; no sabemos si es de ${asked}.`;
   return told === wines.length ? `Ninguno de estos es de ${asked}: son de otras añadas.` : told ? `Ninguno pone ${asked}: son de otras añadas o no dicen cuál.` : `Estos no dicen su añada; no sabemos si alguno es de ${asked}.`; };

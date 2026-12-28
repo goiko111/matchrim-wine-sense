@@ -8,6 +8,9 @@ export const formatWineType = (type: string | undefined): string => {
   return type.charAt(0).toUpperCase() + type.slice(1).toLowerCase();
 };
 
+/** 204: the type of a wine as the phone says it: the store calls the sweet ones «postre», and in a list that read as a dessert. */
+export const kindWord204 = (type: string | null | undefined): string => /^postres?$/i.test((type ?? '').trim()) ? 'Dulce' : formatWineType(type ?? undefined);
+
 /**
  * Mapeo de códigos ISO de países a nombres completos en español
  */

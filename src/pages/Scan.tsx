@@ -133,7 +133,8 @@ const Scan = () => {
           match: wine.matchrim_affinity || null,
         },
       });
-      toast.success(
+      // 204: on the phone the scanner itself says it, once.
+      if (!isNative) toast.success(
         wine.is_favorite
           ? `${wine.nombre} guardado en ${isNative ? 'Por probar' : 'Quiero Probar'} y Favoritos`
           : `${wine.nombre} guardado en ${isNative ? 'Por probar' : 'Quiero Probar'}`

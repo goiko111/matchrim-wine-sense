@@ -13,7 +13,7 @@ export const OwnRow202 = ({ own, calculated }: { own: Opinion202; calculated: nu
   <span className="text-sm font-semibold text-stone-800">{[yours202(own), matchrimLine202(own, calculated)].filter(Boolean).join(' · ')}</span></span>;
 
 /** 202: `own` is what the person said of this wine: their number takes the place of the estimate. */
-export const RowEstimate156 = ({ identity, profile, children, onSpoken172, own = null }: { identity: { name?: string | null; producer?: string | null; vintage?: string | number | null };
+export const RowEstimate156 = ({ identity, profile, children, onSpoken172, onFigure204, own = null }: { /** 204: the figure of the row, for the comparison under the list. */ onFigure204?: (figure: { affinity: number; shown: string } | null) => void; identity: { name?: string | null; producer?: string | null; vintage?: string | number | null };
   profile: MatchrimProfileLike | null; children: ReactNode; onSpoken172?: (words: string | null) => void; own?: Opinion202 | null }) => {
   const key = JSON.stringify([identity.name, identity.producer, identity.vintage]);
   const [found, setFound] = useState<{ key: string; score: number; title: string } | null>(null);
@@ -43,6 +43,9 @@ export const RowEstimate156 = ({ identity, profile, children, onSpoken172, own =
     : range?.key === key ? (range.low === range.high ? `Sobre ${range.low} de 100` : `Entre ${range.low} y ${range.high} de 100`) + ', según cuál de los vinos de esta bodega sea' : null;
   // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(() => { onSpoken172?.(spoken); }, [spoken]);
+  const figure204 = found?.key === key ? { affinity: found.score, shown: `≈${found.score}` } : range?.key === key ? { affinity: (range.low + range.high) / 2, shown: range.low === range.high ? `≈${range.low}` : `${range.low}–${range.high}` } : null;
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useEffect(() => { onFigure204?.(figure204); }, [figure204?.shown]);
   if (own?.score) return <OwnRow202 own={own} calculated={found?.key === key ? found.score : null} />;
   return found?.key === key
     ? <span className="flex flex-wrap items-center gap-2" data-testid="row-estimate156"><ScorePill150 score={found.score} estimate /><span className="text-sm font-semibold text-stone-800">{found.title}</span></span>

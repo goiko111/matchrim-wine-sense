@@ -255,7 +255,7 @@ const MultiWineLabelScannerSession = ({ onExtractComplete }: MultiWineLabelScann
   const [confirmed, setConfirmed] = useState(false);
   const [saving, setSaving] = useState(false);
   const [batchLocked, setBatchLocked] = useState(false);
-  const [rowSpoken172, setRowSpoken172] = useState<Record<string, string | undefined>>({});
+  const [rowSpoken172, setRowSpoken172] = useState<Record<string, string | undefined>>({}), [rowFigure204, setRowFigure204] = useState<Record<string, { affinity: number; shown: string } | undefined>>({});
   const [saveResults, setSaveResults] = useState<Array<LabelSaveResult | undefined>>([]);
   const savingRef = useRef(false);
   const saveLifetime = useRef({ active: false, generation: 0 });
@@ -383,7 +383,7 @@ const MultiWineLabelScannerSession = ({ onExtractComplete }: MultiWineLabelScann
   const selectedCandidate = selectedRegion ? getSelectedCandidate(selectedRegion) : null;
   const nativeConsumer = isNative ? nativeWineConsumerResult(selectedCandidate, scanProfile?.profile ?? null) : null;
   // 147: once the wine is known the sheet shows its top (bottle and number); it kept the scroll of the candidate list.
-  const linked147 = Boolean(nativeConsumer?.canExplainAffinity) ? selectedCandidate?.name ?? '' : '';
+  const linked147 = nativeConsumer?.canExplainAffinity ? selectedCandidate?.name ?? '' : '';
   useEffect(() => { if (isNative && linked147 && regionEditorBody.current) regionEditorBody.current.scrollTop = 0; }, [isNative, linked147]);
   // 202: what the person said of each bottle: of that very reference and, if that is not certain, of the wine of that name and winery, as everywhere else.
   const rated202 = useRatedWines157(isNative);
@@ -1120,7 +1120,10 @@ const MultiWineLabelScannerSession = ({ onExtractComplete }: MultiWineLabelScann
     event.preventDefault();
     if (batchRef.current || loading || !selectedRegion) return;
     const formData = new FormData(event.currentTarget);
-    const name = String(formData.get('manual-wine-name') ?? '').trim();
+    const typed204 = String(formData.get('manual-wine-name') ?? '').trim();
+    // 204: «Imperial Reserva 2018» written by hand said «Añada no indicada» above and «Añada 2018» below.
+    const written204 = isNative ? typed204.match(/(?:^|\s)((?:19[5-9]|20[0-4])\d)$/)?.[1] ?? null : null;
+    const name = (written204 && typed204.slice(0, -4).trim()) || typed204;
     const producer = String(formData.get('manual-wine-producer') ?? '').trim();
     if (!name) {
       toast.error('Escribe el nombre del vino');
@@ -1130,7 +1133,7 @@ const MultiWineLabelScannerSession = ({ onExtractComplete }: MultiWineLabelScann
       id: `${selectedRegion.id}-candidate-manual`,
       name,
       producer: producer || null,
-      vintage: null,
+      vintage: written204 ? Number(written204) : null,
       region: null,
       country: null,
       grapes: [],
@@ -1277,10 +1280,12 @@ const MultiWineLabelScannerSession = ({ onExtractComplete }: MultiWineLabelScann
     setConfirmed(true);
     keepShelf198.current?.();
     // 146: saved from the bottle's own sheet: the scan is over, so the camera screen comes back instead of «Lectura terminada · Vinos (1)».
-    if (closeAfterSave146.current) { closeAfterSave146.current = false; toast.success(savedSaid198(batch.had198 ?? [], 1)); resetAfterSave146.current?.(); return; }
-    toast.success(isNative ? savedSaid198(batch.had198 ?? [], groups.length) : `Lote confirmado: ${groups.length} referencias`);
+    if (closeAfterSave146.current) { closeAfterSave146.current = false; toast.success(savedSaid198(batch.had198 ?? [], 1, groups[0]?.candidate.name)); resetAfterSave146.current?.(); return; }
+    toast.success(isNative ? savedSaid198(batch.had198 ?? [], groups.length, groups[0]?.candidate.name) : `Lote confirmado: ${groups.length} referencias`);
   };
 
+  // 204: a bottle that could not be read was «Lectura terminada», with «Ver si me gustará», «Vinos (0)» and «Comparar», and no way to take another photo.
+  const unread204 = isNative && phase === 'ready' && regions.length > 0 && rankedGroups.length === 0;
   const scanDiagnostics = <>
     <div className="mt-1 text-xs matchrim-muted">
       {quality ? `${quality.megapixels} MP · brillo ${quality.brightness ?? '-'} · contraste ${quality.contrast ?? '-'}` : 'Preparando imagen'}
@@ -1550,7 +1555,7 @@ const MultiWineLabelScannerSession = ({ onExtractComplete }: MultiWineLabelScann
           {(!(isNative && loading) || isMatchrimFixtureQaEnabled) && <div className="matchrim-surface flex flex-wrap items-center justify-between gap-3 rounded-lg p-4">
             <div>
               {/* 139: while it works, the shared wait below names the real step; megapixels, brightness and region counts are QA data. */}
-              {!(isNative && loading) && <div className="text-sm font-semibold text-slate-950" aria-live="polite">{PHASE_LABELS[phase]}</div>}
+              {!(isNative && loading) && <div className="text-sm font-semibold text-slate-950" aria-live="polite">{unread204 ? 'No hemos podido leer la etiqueta' : PHASE_LABELS[phase]}</div>}
               {isNative ? isMatchrimFixtureQaEnabled && <details data-testid="native-scan-diagnostics">
                 <summary className="min-h-11 cursor-pointer py-3 text-sm text-stone-600">Detalles del análisis</summary>
                 {scanDiagnostics}
@@ -1581,7 +1586,12 @@ const MultiWineLabelScannerSession = ({ onExtractComplete }: MultiWineLabelScann
           </div>
             : (loading || phase === 'ready') && <Progress value={progress} aria-label="Progreso estimado del escaneo de etiquetas" className="h-2" />}
 
-          {isNative && phase === 'ready' && <section className="min-w-0 space-y-2 break-words" aria-label="Revisión de vinos">
+          {unread204 && <section className="min-w-0 space-y-2 break-words" aria-label="Qué puedes hacer" data-testid="label-unread204">
+            <p role="status" className="text-sm leading-6 text-stone-700">Acércate hasta que la etiqueta llene la pantalla, busca luz sin reflejos y espera a que enfoque. Si la etiqueta tiene poco texto, prueba con la de detrás.</p>
+            <Button type="button" disabled={saving} className="h-auto min-h-12 w-full gap-2 whitespace-normal bg-red-900 py-3 text-white hover:bg-red-950" onClick={() => void openCamera133(cameraInputRef.current)}><Camera aria-hidden="true" className="h-5 w-5 shrink-0" />Hacer otra foto</Button>
+            <Button type="button" variant="outline" disabled={saving} className="h-auto min-h-12 w-full whitespace-normal bg-white py-3" onClick={() => { setNativeResultView('wines'); setSelectedRegionId((nativeReviewTarget ?? regions[0]).id); }}>Escribir el nombre</Button>
+          </section>}
+          {isNative && phase === 'ready' && !unread204 && <section className="min-w-0 space-y-2 break-words" aria-label="Revisión de vinos">
             <p role="status" className="text-sm text-stone-700">{nativeReviewTarget
               ? confirmableGroups.length > 0 ? (regions.length === 1 ? 'Hemos encontrado tu vino.' : 'Toca un vino para ver cuánto encaja contigo.') : 'Revisa el vino antes de guardarlo.'
               : 'No quedan vinos por revisar en esta foto.'}</p>
@@ -1591,7 +1601,7 @@ const MultiWineLabelScannerSession = ({ onExtractComplete }: MultiWineLabelScann
             }}><Eye aria-hidden="true" className="h-4 w-4 shrink-0" />{nativeReviewTarget ? (regions.length === 1 ? 'Ver si me gustará' : 'Ver los vinos uno a uno') : 'Elegir otra foto'}</Button>
           </section>}
 
-          {quality?.warnings.length && (!isNative || noWineRead139) ? (
+          {quality?.warnings.length && (!isNative || noWineRead139) && !unread204 ? (
             <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-950">
               <div className="flex items-center gap-2 font-semibold"><AlertTriangle className="h-4 w-4" /> Calidad con avisos</div>
               <ul className="mt-2 space-y-1">{quality.warnings.map((warning) => <li key={warning}>{warning}</li>)}</ul>
@@ -1662,13 +1672,13 @@ const MultiWineLabelScannerSession = ({ onExtractComplete }: MultiWineLabelScann
 
           {regions.length > 0 && (
             <div className="space-y-4">
-              {isNative && (
+              {isNative && !unread204 && (
                 <div className="matchrim-result-tabs grid grid-cols-[repeat(auto-fit,minmax(min(6rem,100%),1fr))] rounded-lg bg-slate-100 p-1" role="tablist" aria-label="Vista de resultados">
                   {([
                     ['scene', 'Foto'],
                     ['wines', `Vinos (${rankedGroups.length})`],
                     ['compare', 'Comparar'],
-                  ] as const).map(([view, label]) => (
+                  ] as const).filter(([view]) => view !== 'compare' || rankedGroups.length > 1).map(([view, label]) => (
                     <button
                       key={view}
                       type="button"
@@ -1700,7 +1710,9 @@ const MultiWineLabelScannerSession = ({ onExtractComplete }: MultiWineLabelScann
                   producer: group.candidate.producer,
                   region: group.candidate.region,
                   personalRating: isNative ? ratingOfState202(own202(group.candidate)?.state ?? null) : undefined, ...(isNative ? { personal202: own202(group.candidate) } : {}),
-                  affinity: isNative && !consumer?.canExplainAffinity ? null : group.candidate.affinity,
+                  affinity: isNative && !consumer?.canExplainAffinity ? rowFigure204[group.key]?.affinity ?? null : group.candidate.affinity,
+                  ...(isNative ? { shown204: own202(group.candidate)?.score ? String(own202(group.candidate)!.score!.value) : consumer?.canExplainAffinity ? consumer.affinityValue.replace('/100', '') : rowFigure204[group.key]?.shown ?? null,
+                    known204: Boolean(consumer?.canExplainAffinity || rowFigure204[group.key]) } : {}),
                   confidence: group.candidate.confidence,
                   identityReviewedByUser: group.candidate.source === 'manual',
                   identityConfirmed: isNative ? consumer?.catalogIdentityLinked
@@ -1780,7 +1792,7 @@ const MultiWineLabelScannerSession = ({ onExtractComplete }: MultiWineLabelScann
                       <span className="block text-[11px] text-slate-500">{isNative ? consumer?.affinityLabel : group.candidate.affinity == null ? 'Sin datos' : identityConfirmed ? 'Afinidad' : 'Estimación'}</span>
                       {isNative && consumer?.pending && <span className="mt-1 block text-xs leading-5 text-stone-700" data-testid="native-affinity-gap-summary">{consumer.pending.summary}</span>}</>;
                         return mine202 && !consumer?.pending ? <OwnRow202 own={mine202} calculated={group.candidate.affinity ?? null} /> : isNative && consumer?.pending && !isPendingLocalIdentity109(group.candidate)
-                          ? <RowEstimate156 own={personalVerdict} identity={group.candidate} profile={scanProfile?.profile ?? null} onSpoken172={spoken => setRowSpoken172(current => current[group.key] === (spoken ?? undefined) ? current : { ...current, [group.key]: spoken ?? undefined })}>{words}</RowEstimate156> : words; })()}
+                          ? <RowEstimate156 own={personalVerdict} identity={group.candidate} profile={scanProfile?.profile ?? null} onFigure204={figure => setRowFigure204(current => current[group.key]?.shown === figure?.shown ? current : { ...current, [group.key]: figure ?? undefined })} onSpoken172={spoken => setRowSpoken172(current => current[group.key] === (spoken ?? undefined) ? current : { ...current, [group.key]: spoken ?? undefined })}>{words}</RowEstimate156> : words; })()}
                       {personalVerdict && !mine202 && <span className="mt-1 block font-semibold text-stone-900" data-testid="native-rescan-personal-verdict">{ownTitle202(personalVerdict)}</span>}
                       {personalVerdict && evolutionAdvice164(resolveNativeRescanEvolution164(user?.id ?? null, nativeVerdicts, group.candidate)) && <span className="mt-1 block text-stone-700" data-testid="native-rescan-evolution164">{evolutionAdvice164(resolveNativeRescanEvolution164(user?.id ?? null, nativeVerdicts, group.candidate))}</span>}
                     </span>
@@ -1865,11 +1877,11 @@ const MultiWineLabelScannerSession = ({ onExtractComplete }: MultiWineLabelScann
                   className="absolute right-4 top-3 h-[72px] w-[56px] rounded-lg bg-stone-100 object-cover ring-1 ring-stone-200" />}
                 <DrawerTitle>{isNative ? picking144 ? '¿Cuál es tu vino?' : <>{selectedCandidate?.name || 'Etiqueta sin identificar'}{selectedCandidate?.vintage ? ` · ${selectedCandidate.vintage}` : ''}</> : <>Región {selectedRegion.index}: {statusLabel(selectedRegion)}</>}</DrawerTitle>
                 <DrawerDescription data-needs-candidates150={isNative && picking144 ? '' : undefined}>
-                  {isNative ? picking144 ? 'Toca el que coincide con tu botella.' : [selectedCandidate?.producer, selectedCandidate?.vintage ? null : 'Añada no indicada'].filter(Boolean).join(' · ') : `Detección ${Math.round(selectedRegion.detectionConfidence * 100)}%. La identidad y la afinidad se muestran por separado.`}
+                  {isNative ? picking144 ? 'Toca el que coincide con tu botella.' : !selectedCandidate ? 'Escribe qué vino es o hazle otra foto.' : [selectedCandidate.producer, selectedCandidate.vintage ? null : 'Añada no indicada'].filter(Boolean).join(' · ') : `Detección ${Math.round(selectedRegion.detectionConfidence * 100)}%. La identidad y la afinidad se muestran por separado.`}
                 </DrawerDescription>
                 {isNative && autoLinked139 && autoLinked139.regionId === selectedRegion.id && autoLinked139.linked === selectedCandidate
                   && !regionActionsLocked && !saving && <button type="button" onClick={reopenCandidates139}
-                  className="min-h-11 self-start justify-self-start text-left text-sm text-stone-600 underline underline-offset-4">¿No es este? Cambiar</button>}
+                  className="min-h-11 self-start justify-self-start text-left text-sm text-stone-600 underline underline-offset-4 [html.matchrim-accessibility-text_&]:sticky [html.matchrim-accessibility-text_&]:bottom-[-1px] [html.matchrim-accessibility-text_&]:w-full [html.matchrim-accessibility-text_&]:bg-white">¿No es este? Cambiar</button>}
               </DrawerHeader>
 
               <div ref={isNative ? regionEditorBody : undefined} role="region" aria-label={`Contenido de la región ${selectedRegion.index}`} tabIndex={0} className="matchrim-scan-region-body min-h-0 min-w-0 flex-1 space-y-4 overflow-y-auto break-words px-4 pb-4">
@@ -2024,10 +2036,10 @@ const MultiWineLabelScannerSession = ({ onExtractComplete }: MultiWineLabelScann
                       primaryAction={regionActionsLocked ? null : { label: 'Reanalizar región', onClick: () => void reanalyzeSelected() }}
                     />}
                       <div role={selectedRegion.error ? 'alert' : undefined} data-testid={selectedRegion.error ? 'region-analysis-error' : undefined} className={`rounded-lg border-l-4 px-3 py-3 text-sm ${selectedRegion.status === 'deferred' ? 'border-stone-400 bg-stone-100 text-stone-900' : 'border-red-700 bg-red-50 text-red-950'}`}>
-                      <div className="flex items-center gap-2 font-semibold"><CircleHelp className="h-4 w-4" /> {selectedRegion.error ? 'Error de análisis' : selectedRegion.status === 'deferred' ? 'Región sin analizar' : 'Sin identidad fiable'}</div>
+                      <div className="flex items-center gap-2 font-semibold"><CircleHelp className="h-4 w-4" /> {isNative ? selectedRegion.status === 'deferred' && !selectedRegion.error ? 'Esta botella no se ha leído' : 'No hemos podido leer esta etiqueta' : selectedRegion.error ? 'Error de análisis' : selectedRegion.status === 'deferred' ? 'Región sin analizar' : 'Sin identidad fiable'}</div>
                       <p className="mt-1">{selectedRegion.error ?? selectedRegion.deferral?.message ?? selectedRegion.fallback?.message ?? 'No hay evidencia visual suficiente para asignar un vino.'}</p>
                       {!isNative && <p className="mt-1 font-medium">No se asignara una identidad ni una afinidad inventadas.</p>}
-                      {selectedRegion.fallback?.suggestedActions.length ? (
+                      {!isNative && selectedRegion.fallback?.suggestedActions.length ? (
                         <ul className="mt-2 list-disc space-y-1 pl-5">
                           {selectedRegion.fallback.suggestedActions.map((action) => <li key={action}>{action}</li>)}
                         </ul>
@@ -2036,8 +2048,8 @@ const MultiWineLabelScannerSession = ({ onExtractComplete }: MultiWineLabelScann
 
                     <form className="matchrim-surface space-y-3 rounded-lg p-4" onSubmit={identifySelectedManually}>
                       <div>
-                        <h4 className="text-sm font-semibold text-slate-950">Identificación manual</h4>
-                        <p className="mt-1 text-xs text-slate-600">Confirma solo lo que conoces. La afinidad quedará pendiente hasta disponer de datos del vino.</p>
+                        <h4 className="text-sm font-semibold text-slate-950">{isNative ? 'Escribe qué vino es' : 'Identificación manual'}</h4>
+                        <p className="mt-1 text-xs text-slate-600">{isNative ? 'Con el nombre lo buscamos en Winerim y te decimos cuánto encaja contigo.' : 'Confirma solo lo que conoces. La afinidad quedará pendiente hasta disponer de datos del vino.'}</p>
                       </div>
                       <div className="grid gap-3 sm:grid-cols-2">
                         <label className="text-sm font-medium text-slate-800">
@@ -2049,7 +2061,7 @@ const MultiWineLabelScannerSession = ({ onExtractComplete }: MultiWineLabelScann
                           <Input name="manual-wine-producer" disabled={regionActionsLocked} className="mt-1 min-h-11" autoComplete="off" />
                         </label>
                       </div>
-                      <Button type="submit" disabled={regionActionsLocked} className={`min-h-11 gap-2${isNative ? ' h-auto max-w-full whitespace-normal' : ''}`}><Check className="h-4 w-4" /> Aplicar identidad manual</Button>
+                      <Button type="submit" disabled={regionActionsLocked} className={`min-h-11 gap-2${isNative ? ' h-auto max-w-full whitespace-normal' : ''}`}><Check className="h-4 w-4" /> {isNative ? 'Buscar este vino' : 'Aplicar identidad manual'}</Button>
                     </form>
                   </div>
                 ) : (

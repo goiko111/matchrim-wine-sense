@@ -172,7 +172,7 @@ await test('Actual web Home controller and full nonnative Home JSX retain their 
     try {
       const oldProps = await before.settle(), newProps = await after.settle();
       const projection = value => JSON.parse(JSON.stringify(Object.fromEntries(Object.entries(value)
-        .filter(([key]) => !['nativeHomeReadError', 'onRetryNativeHome', 'nativeHomeOffline192'].includes(key)))));
+        .filter(([key]) => !['nativeHomeReadError', 'onRetryNativeHome', 'nativeHomeOffline192', 'hasRatedWines'].includes(key)))));
       assert.equal(newProps.nativeHomeOffline192, false); assert.equal(after.saved.length, 0);
       assert.deepEqual(projection(newProps), projection(oldProps));
       assert.deepEqual(after.requests, before.requests); assert.deepEqual(after.storageWrites, before.storageWrites);

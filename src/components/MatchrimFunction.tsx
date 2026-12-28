@@ -12,6 +12,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { streamAiRimResponse } from '@/lib/aiRimStream';
 import { calculateLearnedMatchrimProfile, NATIVE_MATCHRIM_LEARNING_MODEL, type TrainableWine } from '@/utils/matchrimLearningPlatform';
 import { generateMatchrimCode, type MatchrimProfileLike } from '@/utils/matchrimPassport';
+import { offline198 } from '@/utils/keptSession198';
 import { AIRIM_EVIDENCE_GUARDRAILS, AIRIM_PLAIN_REASON178, plainContext178 } from '@/utils/aiRimGrounding';
 import { cellarTrainingRows } from '@/utils/bodegaAffinity';
 import { loadMatchrimScanProfile } from '@/services/matchrimScanProfile';
@@ -411,6 +412,8 @@ IMPORTANTE: Habla en primera persona. "En mi opinión", "Te sugiero".`
     } catch (error) {
       if (!isCurrent()) return;
       console.warn('aiRIM pairing request failed');
+      // 204: the red notice went after a few seconds and nothing was left to say that it had failed, or why.
+      if (isNative) { setRequestNotice(offline198() ? 'No hay conexión. Lo que has escrito sigue aquí: pulsa «Analizar» cuando vuelvas a tener red.' : 'No he podido contestarte ahora. Lo que has escrito sigue aquí: pulsa «Analizar» para volver a intentarlo.'); return; }
       toast({
         title: "Error",
         description: "No se pudo procesar tu consulta. Inténtalo de nuevo.",
@@ -473,8 +476,8 @@ IMPORTANTE: Habla en primera persona. "En mi opinión", "Te sugiero".`
         {isNative ? <div className="text-sm leading-6 text-slate-700" data-testid="airim-consumer-context">
           {/* 178: «Perfil Matchrim base», «esta lectura no contiene valoraciones verificables utilizables» and «no es una
               afinidad personal» said in report voice what one plain sentence says. What is sent to the model is unchanged. */}
-          <p role="status">{plainContext178(sentNativeContext ?? nativeContext)}</p>
-          <p>Son ideas de qué tipo de vino pedir, no una nota para una botella concreta.</p>
+          <p role="status">{plainContext178(sentNativeContext ?? nativeContext, Boolean(sentNativeContext && advice))}</p>
+          <p>{functionType === 'dish-for-wine' ? 'Son ideas generales de qué comer con ese vino.' : functionType === 'pairing-check' ? 'Te digo si suelen ir bien juntos. Es una idea general, no una nota.' : 'Son ideas de qué tipo de vino pedir, no una nota para una botella concreta.'}</p>
           <Button variant="ghost" className="min-h-11 gap-2" onClick={() => { invalidateRequest(); navigate('/escanear'); }}><ScanLine className="h-4 w-4" />Escanear etiqueta o carta</Button>
         </div> : profileContext && (
           <div className="flex items-start gap-3 rounded-lg border border-slate-200 bg-white p-3 text-sm text-slate-700 shadow-sm">
@@ -609,12 +612,12 @@ IMPORTANTE: Habla en primera persona. "En mi opinión", "Te sugiero".`
       {/* 177 (the 176 on the owner's iPhone): coming from a corrected dish, the person landed on a long form and had to
           scroll to find «Analizar», then scroll again to find the answer, which was titled «Hipótesis de maridaje, sin
           puntuación personal» with «Idea fuera de carta; disponibilidad no comprobada» twice. */}
-      {isNative && requestNotice && <p role="status" className="mt-4 text-sm text-amber-900">{requestNotice}</p>}
+      {isNative && requestNotice && <p role="alert" className="mt-4 rounded-2xl bg-amber-50 p-4 text-sm leading-6 text-amber-950">{requestNotice}</p>}
       {isNative && sentNativeContext && advice && (
         <section ref={adviceRef177} data-testid="airim-advice177" aria-label="Ideas de maridaje contextual" className="mt-7 scroll-mt-[calc(16px+var(--matchrim-safe-top,0px))] space-y-4 [overflow-wrap:anywhere]">
           <h2 className="text-base font-semibold text-slate-950">{functionType === 'wine-for-dish' ? 'Ideas de vino para tu plato, sin nota para ti'
             : functionType === 'dish-for-wine' ? 'Ideas de plato para tu vino' : 'Cómo va este vino con este plato'}</h2>
-          {!advice.options.length && <p className="text-sm text-slate-600">No hay una combinación justificable con el contexto aportado.</p>}
+          {!advice.options.length && <p className="text-sm text-slate-600">{functionType === 'dish-for-wine' ? 'No se me ocurre un plato claro para este vino. Dime su uva o su zona y vuelve a preguntar.' : functionType === 'pairing-check' ? 'No tengo claro si van bien juntos. Cuéntame algo más del plato o del vino y vuelve a preguntar.' : 'No se me ocurre un vino claro para este plato. Cuéntame cómo está hecho y vuelve a preguntar.'}</p>}
           {advice.options.map((option, index) => (
             <article key={index} className="border-b border-slate-200 pb-4">
               <h3 className="font-semibold text-slate-950">{isNative && functionType === 'wine-for-dish' && fold177(option.dish) === fold177(input1) ? option.wine : `${option.wine} con ${option.dish}`}</h3>
@@ -644,8 +647,8 @@ IMPORTANTE: Habla en primera persona. "En mi opinión", "Te sugiero".`
         <section className="mt-7" aria-live="polite">
           <div className="rounded-lg border border-slate-200 bg-white p-8 text-center shadow-sm">
             <Loader className="mx-auto mb-4 h-8 w-8 animate-spin text-red-800" />
-            <p className="font-medium text-slate-900">aiRIM está contrastando la decisión...</p>
-            <p className="mt-2 text-sm text-slate-500">Perfil, plato y contexto disponible</p>
+            <p className="font-medium text-slate-900">{isNative ? 'Pensando qué recomendarte…' : 'aiRIM está contrastando la decisión...'}</p>
+            <p className="mt-2 text-sm text-slate-500">{isNative ? 'Suele tardar unos segundos.' : 'Perfil, plato y contexto disponible'}</p>
           </div>
         </section>
       )}

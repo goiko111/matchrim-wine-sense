@@ -29,7 +29,7 @@ export const mergePairings163 = (names: readonly string[]) => { const cards: { n
   for (const name of names) { const photo = pairingPhoto162(name), same = photo ? cards.find(card => card.photo === photo) : undefined;
     if (same) same.name = `${same.name} y ${name.charAt(0).toLowerCase()}${name.slice(1)}`.replace(/ y (.+) y /, ', $1 y '); else cards.push({ name, photo }); }
   return cards; };
-export const PairingCards162 = ({ names }: { names: readonly string[] }) => <ul className="-mx-4 mt-3 flex snap-x gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] [html.matchrim-accessibility-text_&]:flex-wrap" data-testid="pairing-cards162">
+export const PairingCards162 = ({ names }: { names: readonly string[] }) => <ul className="-mx-4 mt-3 flex snap-x scroll-pl-4 gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] [html.matchrim-accessibility-text_&]:flex-wrap" data-testid="pairing-cards162">
   {mergePairings163(names).map(({ name, photo }) => {
     return <li key={name} className={`relative h-28 w-28 shrink-0 snap-start overflow-hidden rounded-2xl [html.matchrim-accessibility-text_&]:h-auto [html.matchrim-accessibility-text_&]:min-h-28 [html.matchrim-accessibility-text_&]:w-full ${photo ? 'bg-stone-900' : 'bg-stone-700'}`}>
       {photo && <img src={photo} alt="" aria-hidden="true" loading="lazy" decoding="async" draggable={false} className="absolute inset-0 h-full w-full object-cover" />}

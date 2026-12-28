@@ -49,15 +49,15 @@ export const entryOpinion202 = (rows: readonly Row202[], entry: Row202 & Wine202
 /** «Te gustó», on its own. */
 export const WORDS202: Record<State202, string> = { love: 'Te encantó', liked: 'Te gustó', ok: 'Te pareció correcto', not_for_me: 'No te gustó' };
 const stateText = (state: State202) => state === 'liked' ? 'ya lo probaste y te gustó' : ownRatingText184(state);
-/** « del 2021», when what they said was of another harvest than the one in hand. */
-export const ofYear202 = (own: Opinion202 | null | undefined): string => own?.year ? ` del ${own.year}` : '';
+/** « de la añada 2021» (204: «Tu nota del 2011» read as the year the note was given), when what they said was of another harvest than the one in hand. */
+export const ofYear202 = (own: Opinion202 | null | undefined): string => own?.year ? ` de la añada ${own.year}` : '';
 /** «Tu nota», «Tu nota del 2021». */
 export const yours202 = (own: Opinion202 | null | undefined): string => `Tu nota${ofYear202(own)}`;
 /** What Matchrim says beside their number: what it calculated when they gave it, or what it calculates today if that was not noted. */
 export const matchrimLine202 = (own: Opinion202 | null, calculated: number | null): string | null => !own?.score ? null
   : own.score.estimate !== null ? `Matchrim calculaba ${own.score.estimate}` : calculated !== null ? `Matchrim calcula ${Math.round(calculated)}` : null;
 /** In the middle of a sentence: «tu nota es 95 (Matchrim calculaba 61)», «ya lo probaste y te gustó». */
-export const ownText202 = (own: Opinion202, calculated: number | null = null): string => { if (!own.score) return own.state ? own.year ? stateText(own.state).replace('ya lo probaste', `ya probaste el ${own.year}`) : stateText(own.state) : '';
+export const ownText202 = (own: Opinion202, calculated: number | null = null): string => { if (!own.score) return own.state ? own.year ? stateText(own.state).replace('ya lo probaste', `ya probaste la añada ${own.year}`) : stateText(own.state) : '';
   const beside = matchrimLine202(own, calculated); return `tu nota${ofYear202(own)} es ${own.score.value}${beside ? ` (${beside})` : ''}`; };
 /** The title of what they said, where the affinity would go. */
 export const ownTitle202 = (own: Opinion202 | null): string | null => !own?.state ? null : own.score ? `Tu nota${ofYear202(own)}: ${own.score.value} de 100` : `Tu valoración${ofYear202(own)}: ${{ love: 'te encanta', liked: 'te gusta', ok: 'correcto', not_for_me: 'no es para ti' }[own.state]}`;

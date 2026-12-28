@@ -171,11 +171,10 @@ export const NativeAiRimChat99 = (props: Props) => {
     </div>}
     <details className="group mt-2 rounded-2xl border border-stone-200 bg-white px-4 pb-1 text-sm text-stone-600" data-testid="airim-consumer-context">
       <summary aria-label="Tu perfil y privacidad" className="matchrim-pressable flex min-h-[44px] cursor-pointer list-none items-center justify-between gap-3 py-3 font-medium [&::-webkit-details-marker]:hidden"><span aria-hidden="true">Tu perfil y privacidad</span><ChevronRight className="h-[20px] w-[20px] shrink-0 group-open:rotate-90" aria-hidden="true" /></summary>
-      <p className="mt-2 text-xs">{/* 178: plain words instead of «contexto», «afinidad» and «memoria». */}{props.contextSent ? 'Con esto te he respondido' : 'Con esto te responderé'}</p>
       {props.memoryLabel && <p className="mt-2 font-semibold">{props.memoryLabel}</p>}<p role="status" className="mt-2 leading-6">{props.notice}</p>
       <p className="mt-2 leading-6">Aquí te doy ideas generales, no una nota para una botella concreta.</p>
       <p className="mt-2 leading-6">Las fotos se hacen en Escanear. Lo que hablamos aquí no cambia tu perfil.</p>
-      <p className="mt-2 leading-6">Si me preguntas por tus vinos, miro tu lista de Mis vinos: nombre, añada, botellas y valoración. Tus notas, no.</p>
+      <p className="mt-2 leading-6">Si me preguntas por tus vinos, miro tu lista de Mis vinos: nombre, bodega, zona, añada, botellas y la nota que les diste. Lo que has escrito sobre ellos, no.</p>
       <Button type="button" variant="ghost" className="mt-2 min-h-11" onClick={props.onScan}>Escanear etiqueta o carta</Button>
     </details>
     <div ref={room202} aria-hidden="true" />

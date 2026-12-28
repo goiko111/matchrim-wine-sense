@@ -120,7 +120,7 @@ function mount(file: string, source: string, native: boolean) {
     Capacitor: { isNativePlatform: () => native }, useNavigate: () => () => {}, useLocation: () => ({ state: null }), rememberPicks172: () => {}, leaning172: () => ({ weight: 0, hint: null }), orderByLeaning172: (wines: unknown[]) => wines, useAuth: () => ({ user: owner ? { id: owner } : null }),
     getScanHistory: () => [], SCAN_HISTORY_UPDATED_EVENT: 'history', heroWine: 'hero.jpg',
     buildAuthRedirectPath: (v: string) => v, buildNativeRecommendation95, buildAffinityInsights, createNativeWineDraft98,
-    getWinerimPriceDisplay: () => null, formatWineType: (v: string) => v, formatCountryName: (v: string) => v,
+    getWinerimPriceDisplay: () => null, formatWineType: (v: string) => v, kindWord204: (v: string) => v ?? '', formatCountryName: (v: string) => v,
     buildWinerimWineUrl: () => 'https://web.winerim.com/the-library/wines/278688/Manzanilla-La-Gitana',
     NativeAffinitySummary: 'NativeAffinitySummary', WineCard: 'WineCard', AppNav: 'AppNav', Button: 'Button', Card: 'Card', CardContent: 'CardContent',
     NativeWinePhoto98: 'NativeWinePhoto98', NativeWineSearch97: 'NativeWineSearch97',

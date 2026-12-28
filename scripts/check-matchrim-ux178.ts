@@ -61,7 +61,7 @@ test('the guided aiRIM form puts «Analizar» next to the question and speaks pl
   const fn = src('components/MatchrimFunction.tsx');
   assert.ok(fn.indexOf('Analizando...') < fn.indexOf('data-testid="airim-restaurant178"'), 'the button comes before the restaurant fields');
   assert.match(fn, /<summary className="flex min-h-\[44px\] cursor-pointer items-center text-base font-semibold text-slate-950">En el restaurante \(opcional\)<\/summary>/);
-  assert.match(fn, /<p role="status">\{plainContext178\(sentNativeContext \?\? nativeContext\)\}<\/p>/);
+  assert.match(fn, /<p role="status">\{plainContext178\(sentNativeContext \?\? nativeContext, Boolean\(sentNativeContext && advice\)\)\}<\/p>/);
   assert.doesNotMatch(fn, /Para responderte usaré|no es una afinidad personal/);
 });
 

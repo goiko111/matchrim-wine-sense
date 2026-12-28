@@ -46,7 +46,7 @@ export type CandidateResume139 = { decision: CandidateDecision286; vintage: numb
 // 139: with autoLink, the one candidate whose name and winery the label plainly shows (autoLink139) is applied
 // through the very same choose() as the tap, so the verification and everything downstream are identical.
 export const CandidateRecovery286 = ({ candidate, contextKey, profile, disabled, reading, ownerId, invoke, onConfirmed, autoLink = false, resume, onKept, labelPhoto, onRescan }: Props) => {
-  const [busy, setBusy] = useState(false), [notice, setNotice] = useState('');
+  const [busy, setBusy] = useState(false), [notice, setNotice] = useState(''), [unasked204, setUnasked204] = useState(false);
   const [decision, setDecision] = useState<CandidateDecision286 | null>(resume?.decision ?? null);
   const [vintage, setVintage] = useState<number | null>(resume ? resume.vintage : candidate.vintage);
   // 139: which step the wait is in (1 searching, 2 checking the sheet); linking hides the list while a clear label is applied.
@@ -97,7 +97,7 @@ export const CandidateRecovery286 = ({ candidate, contextKey, profile, disabled,
       const client = createGlobalCatalogue103();
       const found = await searchCandidates286(evidence, literal, year, query => client.searchProposals(query, controller.signal), lines);
       if (!active()) return;
-      setDecision(found.decision);
+      setDecision(found.decision); setUnasked204(found.decision.mode === 'none' && Boolean(found.unavailable));
       // 139: only the automatic search of a fresh reading may link; a typed search or a hand-corrected identity never does.
       const clear = autoLink ? autoLink139({ source: manualQuery ? 'typed-search' : candidate.source === 'manual' ? 'manual-correction' : 'fresh-read',
         text: read, candidates: found.ranked, vintage: year }) : null;
@@ -105,7 +105,7 @@ export const CandidateRecovery286 = ({ candidate, contextKey, profile, disabled,
       setNotice(found.decision.mode !== 'none'
         // 146: with a wine on screen the notice only worried («Algunas búsquedas no se han completado» above the right wine).
         ? ''
-        : found.unavailable ? 'No podemos conectar con Winerim. Puedes reintentar; tu vino no ha cambiado.'
+        : found.unavailable ? 'No podemos conectar con Winerim, así que no sabemos si tiene este vino. Vuelve a intentarlo cuando tengas conexión.'
           // 178 (first-time walk): «candidatos con el texto leído» over an empty search box. The name as it was read now
           // waits in the box, so a misread name is corrected there and searched again.
           : 'No hemos encontrado este vino en Winerim. Si el nombre está mal leído, corrígelo aquí y busca.');
@@ -239,9 +239,9 @@ export const CandidateRecovery286 = ({ candidate, contextKey, profile, disabled,
       </div>
     </form>}
     {!busy && decision?.mode === 'none' && <Button type="button" variant="outline" disabled={disabled} onClick={() => void find()}
-      className="h-auto min-h-11 w-full gap-2 whitespace-normal py-3"><BookOpen aria-hidden="true" className="h-4 w-4 shrink-0" /> Buscar otra vez con lo que pone la etiqueta</Button>}
-    {!busy && !linking && decision && !none157 && <KeepUnlisted156 reading={reading} open={decision.mode === 'none'} onSaved={onKept} labelPhoto={labelPhoto} />}
-    {!busy && !linking && decision && <PilotFeedback130 label="Pedir a Winerim que añada este vino"
+      className="h-auto min-h-11 w-full gap-2 whitespace-normal py-3"><BookOpen aria-hidden="true" className="h-4 w-4 shrink-0" /> {unasked204 ? 'Volver a intentarlo' : 'Buscar otra vez con lo que pone la etiqueta'}</Button>}
+    {!busy && !linking && decision && !none157 && <KeepUnlisted156 reading={reading} open={decision.mode === 'none' && !unasked204} unasked204={unasked204} onSaved={onKept} labelPhoto={labelPhoto} />}
+    {!busy && !linking && decision && !unasked204 && <PilotFeedback130 label="Pedir a Winerim que añada este vino"
       context={{ where: 'candidatos', read: reading?.lines.map(line => line.text) ?? candidate.evidence,
         shown: [...shown, ...more].slice(0, 5).map(value => `${value.name} (${value.row.winery})`), searched: typed }} />}
   </section>;

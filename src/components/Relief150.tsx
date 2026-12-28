@@ -27,7 +27,7 @@ export const wineTone150 = (type?: string | null): Tone => {
   if (/rosad|rose|rosat/.test(value)) return tones.rosado;
   if (/blanc|white|bianc/.test(value)) return tones.blanco;
   if (/generos|fortific|jerez|sherry|oporto|port|fino|vermut/.test(value)) return tones.generoso;
-  if (/dulce|sweet|dessert|licor/.test(value)) return tones.dulce;
+  if (/dulce|sweet|dessert|postre|licor/.test(value)) return tones.dulce;
   if (/tint|red|ross|negr/.test(value)) return tones.tinto;
   return none;
 };

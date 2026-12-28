@@ -16,7 +16,7 @@ import { grapeOrder194, groupStoreRows139, wineKey202 } from '@/utils/storeGroup
 import { usableStoreSensory138 } from '@/utils/storeEstimate138';
 import type { MatchrimProfileLike } from '@/utils/matchrimPassport';
 import type { PublicGlobalRow103 } from '@/utils/nativeGlobalCatalogue103';
-import { formatWineType } from '@/utils/wineFormatters';
+import { kindWord204 } from '@/utils/wineFormatters';
 import { useFoundMine199 } from '@/hooks/useMine199';
 import { mineLine199, type Found199 } from '@/utils/mineSearch199';
 
@@ -120,7 +120,7 @@ export const NativeStoreSearch139 = ({ onSelect, onManualEntry, onAsk, query, on
           <span className="block min-w-0 [overflow-wrap:anywhere] [html.matchrim-accessibility-text_&]:w-full [html.matchrim-accessibility-text_&]:[overflow-wrap:break-word]">
             <span className="block text-base font-semibold leading-6">{wineTitle193(wine)}</span>
             <span className="block text-sm leading-5 text-stone-600">{wine.winery}</span>
-            <span className="flex min-w-0 items-center gap-1.5 text-xs leading-5 text-stone-500"><TypeDot150 type={wine.type} /><span className="min-w-0">{[wine.type ? formatWineType(wine.type) : '', wine.region].filter(Boolean).join(' · ')}</span></span>
+            <span className="flex min-w-0 items-center gap-1.5 text-xs leading-5 text-stone-500"><TypeDot150 type={wine.type} /><span className="min-w-0">{[kindWord204(wine.type), wine.region].filter(Boolean).join(' · ')}</span></span>
             {year203 && <span className={`block text-sm leading-5 text-stone-700 ${whole202 ? '' : 'invisible'}`} data-testid="search-year203">{wine.vintage ? `Añada ${wine.vintage}` : 'Añada sin indicar'}</span>}
             {/* 172: the search listed the wines without the one thing the app is for; the same estimate the wine's sheet gives is on the row. */}
             {mine202?.state ? <span className={`mt-1.5 block ${whole202 ? '' : 'invisible'}`}><OwnChip202 own={mine202} />{mine202.score && matchrimLine202(mine202, note172) && <span className="mt-1 block text-xs leading-5 text-stone-600">{matchrimLine202(mine202, note172)}</span>}</span> : note172 !== null && <span className={`mt-1.5 flex items-center gap-2 ${whole202 ? '' : 'invisible'}`} data-testid="search-note172"><ScorePill150 score={Math.round(note172)} estimate /><span className="sr-only">Afinidad estimada: {Math.round(note172)} de 100</span></span>}
@@ -172,8 +172,8 @@ export const NativeStoreSearch139 = ({ onSelect, onManualEntry, onAsk, query, on
     </ul>}
     {/* 202: under the wines, so that when it goes no wine changes place. 203: also while someone goes on typing with wines on screen: the line above them pushed the list down and let it up again with each letter. */}
     {(current?.phase === 'more' || (current?.phase === 'loading' && !alone203)) && !waiting198 && <p role="status" data-testid="search-more202" className="flex min-h-11 items-center gap-2 text-sm text-stone-600"><Loader2 aria-hidden="true" className="h-5 w-5 shrink-0 animate-spin" />Buscando más vinos…</p>}
-    {onManualEntry && (current?.phase === 'ready' || current?.phase === 'error') && current.query.length >= 2 && <button type="button" className="flex min-h-11 w-full items-center justify-center rounded-md border border-stone-300 bg-white px-3 py-2 text-sm font-medium text-stone-800" onClick={() => onManualEntry(current.query)}>
-      {current.wines.length === 0 || others203 ? `Añadir «${current.query}» a mano` : '¿No está en la lista? Añadirlo a mano'}
+    {onManualEntry && !waiting198 && (current?.phase === 'ready' || current?.phase === 'error') && current.query.length >= 2 && <button type="button" className="flex min-h-11 w-full items-center justify-center rounded-md border border-stone-300 bg-white px-3 py-2 text-sm font-medium text-stone-800" onClick={() => onManualEntry(current.query)}>
+      {(current.wines.length === 0 && !chosen198.length) || others203 ? `Añadir «${current.query}» a mano` : '¿No está en la lista? Añadirlo a mano'}
     </button>}
   </div>;
 };

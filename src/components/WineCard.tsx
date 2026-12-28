@@ -4,7 +4,7 @@ import { ChevronDown, Wine, TrendingUp, ExternalLink } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { buildWinerimWineUrl, WinerimWineWithMatch } from '@/services/winerimApi';
-import { formatWineType, formatCountryName } from '@/utils/wineFormatters';
+import { formatWineType, formatCountryName, kindWord204 } from '@/utils/wineFormatters';
 import type { MatchrimProfileLike } from '@/utils/matchrimPassport';
 import { buildAffinityInsights } from '@/utils/wineAffinityExplanation';
 import { getWinerimPriceDisplay } from '@/utils/winerimPrice';
@@ -51,7 +51,7 @@ const WineCard: React.FC<WineCardProps> = ({ wine, index, isHighlighted = false,
           <span className="min-w-0 flex-1 [html.matchrim-accessibility-text_&]:basis-full" aria-hidden="true">
             <span className="block break-words text-xs leading-5 text-stone-600">{wine.winery}</span>
             <span className="block break-words text-base font-semibold leading-6 text-stone-950">{wine.name}</span>
-            <span className="flex min-w-0 items-center gap-1.5 break-words text-xs leading-5 text-stone-500"><TypeDot150 type={wine.type} />{[wine.type ? formatWineType(wine.type) : '', wine.vintage, wine.region].filter(Boolean).join(' · ')}</span>
+            <span className="flex min-w-0 items-center gap-1.5 break-words text-xs leading-5 text-stone-500"><TypeDot150 type={wine.type} />{[kindWord204(wine.type), wine.vintage, wine.region].filter(Boolean).join(' · ')}</span>
             {own202?.state ? <span className="mt-2 block"><OwnChip202 own={own202} /></span> : ready && <span className="mt-2 flex flex-wrap items-center gap-2"><ScorePill150 score={ready.score} />
               <span className="text-xs font-semibold text-stone-700">{ready.title}</span></span>}
           </span>

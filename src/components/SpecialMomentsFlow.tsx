@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { useAuth } from '@/contexts/AuthContext';
 import { streamAiRimResponse } from '@/lib/aiRimStream';
-import { emptySpecialMomentAnswers, isCompleteSpecialMoment, specialMomentPlainText, SPECIAL_MOMENT_LABELS, SPECIAL_MOMENT_OPTIONS, type SpecialMomentType, type SpecialMomentAnswers } from '@/utils/specialMomentsRequest';
+import { emptySpecialMomentAnswers, isCompleteSpecialMoment, specialMomentPlainText, SPECIAL_MOMENT_LABELS, SPECIAL_MOMENT_OPTIONS, GIFT_NOT_ASKED204, giftLevel204, type SpecialMomentType, type SpecialMomentAnswers } from '@/utils/specialMomentsRequest';
 import WineRecommendationCard from './WineRecommendationCard';
 
 interface SpecialMomentsFlowProps {
@@ -96,7 +96,8 @@ const SpecialMomentsSession: React.FC<SpecialMomentsFlowProps & { ownerId: strin
     }
   ];
 
-  const questions = [
+  const gift204 = isNative && questionData.momentType === 'gift';
+  const everyQuestion = [
     {
       icon: Users,
       question: '¿Cuántas personas sois?',
@@ -128,6 +129,7 @@ const SpecialMomentsSession: React.FC<SpecialMomentsFlowProps & { ownerId: strin
       key: 'budget' as const
     }
   ];
+  const questions = gift204 ? everyQuestion.filter(({ key }) => !GIFT_NOT_ASKED204.includes(key)).map(item => item.key === 'guestLevel' ? { ...item, question: '¿Cuánto sabe de vino quien lo va a recibir?' } : item) : everyQuestion;
 
   const handleSelectMoment = (momentType: SpecialMomentType) => resetQuestions(momentType);
 
@@ -146,7 +148,7 @@ const SpecialMomentsSession: React.FC<SpecialMomentsFlowProps & { ownerId: strin
   };
 
   const handleSubmitRecommendation = async (data: SpecialMomentAnswers) => {
-    if (!lifetime.current || requestController.current || !isCompleteSpecialMoment(data)) return;
+    if (!lifetime.current || requestController.current || !isCompleteSpecialMoment(data, isNative && data.momentType === 'gift' ? GIFT_NOT_ASKED204 : [])) return;
     invalidateRequest();
     const controller = new AbortController();
     const generation = requestGeneration.current;
@@ -163,8 +165,8 @@ const SpecialMomentsSession: React.FC<SpecialMomentsFlowProps & { ownerId: strin
           input1: SPECIAL_MOMENT_LABELS[data.momentType!],
           context: 'aiRIM - Vinos para momentos especiales',
           eventDetails: {
-            people: data.people,
-            food: data.food,
+            people: data.people || 'No se sabe: es un regalo',
+            food: data.food || 'No se sabe: es un regalo',
             guestLevel: data.guestLevel,
             approach: data.approach,
             budget: data.budget,
@@ -196,6 +198,8 @@ const SpecialMomentsSession: React.FC<SpecialMomentsFlowProps & { ownerId: strin
   };
 
   const handleReset = () => resetQuestions();
+  // 204: back is the question before, not the start.
+  const handleBack204 = () => { if (!isNative || currentQuestion === 0) { handleReset(); return; } questionIndex.current = currentQuestion - 1; setCurrentQuestion(currentQuestion - 1); };
 
   const handleCancel = () => {
     invalidateRequest();
@@ -211,7 +215,7 @@ const SpecialMomentsSession: React.FC<SpecialMomentsFlowProps & { ownerId: strin
             variant="ghost"
             size="sm"
             onClick={() => { invalidateRequest(); onBack(); }}
-            className={isNative ? 'matchrim-pressable h-11 w-11 rounded-full border border-slate-200 bg-white p-0 text-slate-700' : 'text-red-700 hover:bg-red-100'}
+            className={isNative ? 'matchrim-pressable h-11 w-11 shrink-0 rounded-full border border-slate-200 bg-white p-0 text-slate-700' : 'text-red-700 hover:bg-red-100'}
             aria-label="Volver a aiRIM"
           >
             <ArrowLeft className="h-4 w-4" />
@@ -280,14 +284,14 @@ const SpecialMomentsSession: React.FC<SpecialMomentsFlowProps & { ownerId: strin
           <Button
             variant="ghost"
             size="sm"
-            onClick={handleReset}
-            className={isNative ? 'matchrim-pressable h-11 w-11 rounded-full border border-slate-200 bg-white p-0 text-slate-700' : 'text-red-700 hover:bg-red-100'}
-            aria-label="Volver a ocasiones"
+            onClick={handleBack204}
+            className={isNative ? 'matchrim-pressable h-11 w-11 shrink-0 rounded-full border border-slate-200 bg-white p-0 text-slate-700' : 'text-red-700 hover:bg-red-100'}
+            aria-label={isNative && currentQuestion > 0 ? 'Volver a la pregunta anterior' : 'Volver a ocasiones'}
           >
             <ArrowLeft className="h-4 w-4" />
           </Button>
           <div className="flex items-center gap-3">
-            <div className="w-8 h-8 bg-red-100 rounded-lg flex items-center justify-center">
+            <div className={isNative ? 'flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-red-100' : 'w-8 h-8 bg-red-100 rounded-lg flex items-center justify-center'}>
               <IconComponent className="h-4 w-4 text-red-800" />
             </div>
             <div>
@@ -317,7 +321,7 @@ const SpecialMomentsSession: React.FC<SpecialMomentsFlowProps & { ownerId: strin
               className={isNative ? 'matchrim-pressable min-h-14 w-full justify-between rounded-none border-0 bg-transparent px-1 py-3 text-left text-slate-900 hover:bg-slate-50' : 'w-full p-4 bg-white hover:bg-red-50 text-red-900 border border-red-200 rounded-lg text-left justify-start h-auto'}
               variant="outline"
             >
-              {option}{isNative && <ChevronRight className="ml-auto h-5 w-5 text-slate-400" />}
+              {gift204 && question.key === 'guestLevel' ? giftLevel204(option) : option}{isNative && <ChevronRight className="ml-auto h-5 w-5 text-slate-400" />}
             </Button>
           ))}
         </div>

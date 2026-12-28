@@ -46,6 +46,10 @@ export const HomeDinner198 = () => {
   const [dinner, setDinner] = useState<Dinner198>(() => readDinner198(owner)), [dish, setDish] = useState(''), [need, setNeed] = useState(false);
   const [busy, setBusy] = useState(false), [progress, setProgress] = useState(''), [error, setError] = useState('');
   const field = useRef<HTMLInputElement>(null), heading = useRef<HTMLHeadingElement>(null), request = useRef<AbortController | null>(null);
+  // 204: the first dish of a round, once its answer is on screen. The page went to the general title, and with a second dish the wines of the first one were what stayed in sight.
+  const answer = useRef<HTMLElement>(null), [landed204, setLanded204] = useState<{ dish: string } | null>(null);
+  useEffect(() => { if (!landed204) return; const titles = [...(answer.current?.querySelectorAll<HTMLElement>('[data-dish204]') ?? [])], at = titles.findIndex(title => title.dataset.dish204 === landed204.dish), title = at > 0 ? titles[at] : heading.current;
+    title?.scrollIntoView({ block: 'start', behavior: 'smooth' }); title?.focus({ preventScroll: true }); }, [landed204]);
   useEffect(() => () => request.current?.abort(), []);
   useEffect(() => { const seen = () => { if (document.visibilityState === 'visible') setDinner(current => dinnerOver198(current) && !request.current ? NO_DINNER198 : current); }; // left open since yesterday
     document.addEventListener('visibilitychange', seen); return () => document.removeEventListener('visibilitychange', seen); }, []);
@@ -55,12 +59,12 @@ export const HomeDinner198 = () => {
   const ask = (dishes: readonly string[]) => { askAiRim197(owner, buyQuestion198(dishes)); navigate('/inteligencia-liquida'); };
   const choose = async () => { if (request.current) return; const dishes = withTyped(); if (!dishes) return;
     let current: Dinner198 = { ...dinner, dishes }; put(current); if (!rows?.length) { if (rows) ask(dishes); return; }
-    field.current?.blur(); setError(''); setProgress(''); setBusy(true); const controller = new AbortController(), { signal } = controller, todo = dishesToAsk198(current, rows); request.current = controller;
+    field.current?.blur(); setError(''); setProgress(''); setLanded204(null); setBusy(true); const controller = new AbortController(), { signal } = controller, todo = dishesToAsk198(current, rows); request.current = controller;
     // One question per dish: asked together, the server answers twelve pairs at most and a dish could be left without a word.
     try { for (const [index, one] of todo.entries()) { const food = dishRows198([one]), say = (done: number, total: number) => setProgress([todo.length > 1 ? `${one} (${index + 1} de ${todo.length})` : '', total > 1 ? `parte ${Math.min(done + 1, total)} de ${total}` : ''].filter(Boolean).join(' · '));
         const run = () => runRestaurantRanking91(planRestaurantRanking91(food, rows.map(row => row.row), { selectedFoodId: food[0].id, service: 'any' }), signal, (body, stop) => invokeEdgeFunction('restaurant-workspace91', body, stop), say);
         const found = await againIfAway198(run, signal); if (signal.aborted) return; current = dinnerWith198(current, one, rows, found.pairs); put(current);
-        if (!index) requestAnimationFrame(() => { heading.current?.scrollIntoView({ block: 'start', behavior: 'smooth' }); heading.current?.focus({ preventScroll: true }); }); }
+        if (!index) setLanded204({ dish: one }); }
     } catch (failure) { if (!signal.aborted) setError(said(failure)); }
     finally { if (request.current === controller) { request.current = null; setBusy(false); } } };
 
@@ -82,6 +86,8 @@ export const HomeDinner198 = () => {
   const full = dinner.dishes.length >= DISHES198;
   if (!owner) return <section className={`p-4 ${card150}`}><p className="text-sm leading-6 text-stone-700">Entra con tu cuenta para elegir entre los vinos que tienes en casa.</p>
     <Link to="/auth?redirect=/restaurante" className="mt-3 inline-flex min-h-11 items-center rounded-full bg-red-900 px-4 text-sm font-semibold text-white">Entrar</Link></section>;
+  const waiting = busy && <div role="status" className={`mt-4 flex flex-wrap items-center gap-3 p-4 ${card150}`}><Loader2 aria-hidden="true" className="h-5 w-5 shrink-0 animate-spin" /><p className="min-w-0 flex-1 basis-40 text-sm leading-6 text-stone-800"><span className="font-semibold">Eligiendo entre tus vinos de casa…</span> {progress ? `${progress}.` : 'Suele tardar unos segundos.'}</p>
+      <Button type="button" variant="outline" className="min-h-11" onClick={() => request.current?.abort()}>Cancelar</Button></div>;
   return <div data-testid="dinner-home198">
     <section className={`p-4 [html.matchrim-accessibility-text_&]:p-[12px] ${card150}`} aria-labelledby={`${id}-title`}>
       <h2 id={`${id}-title`} className="text-base font-semibold text-stone-950">¿Qué vas a comer?</h2>
@@ -102,15 +108,15 @@ export const HomeDinner198 = () => {
         <Button type="button" className={`${wide} mt-3 bg-red-900 text-white hover:bg-red-950`} onClick={() => void choose()}><MessageCircle aria-hidden="true" className="h-4 w-4 shrink-0" />Preguntar a aiRIM qué vino comprar</Button></div>}
     </section>
     {error && <p role="alert" className="mt-4 rounded-2xl bg-red-50 p-4 text-sm leading-6 text-red-900">{error}</p>}
-    {busy && <div role="status" className={`mt-4 flex flex-wrap items-center gap-3 p-4 ${card150}`}><Loader2 aria-hidden="true" className="h-5 w-5 shrink-0 animate-spin" /><p className="min-w-0 flex-1 basis-40 text-sm leading-6 text-stone-800"><span className="font-semibold">Eligiendo entre tus vinos de casa…</span> {progress ? `${progress}.` : 'Suele tardar unos segundos.'}</p>
-      <Button type="button" variant="outline" className="min-h-11" onClick={() => request.current?.abort()}>Cancelar</Button></div>}
-    {now.length > 0 && rows && rows.length > 0 && <section className="mt-6" aria-labelledby={`${id}-answer`} data-testid="dinner-answer198">
+    {/* 204: under the answers once there is one: over them, the page jumped when it went. */}
+    {!landed204 && waiting}
+    {now.length > 0 && rows && rows.length > 0 && <section ref={answer} className="mt-6" aria-labelledby={`${id}-answer`} data-testid="dinner-answer198">
       <h2 ref={heading} id={`${id}-answer`} tabIndex={-1} className="scroll-mt-[calc(var(--matchrim-safe-top)+12px)] text-lg font-bold text-stone-950 outline-none">Qué abrir</h2>
       {changed && !busy && <p className="mt-1 text-sm leading-6 text-stone-600" data-testid="dinner-changed198">{changed === 'dishes' ? `Falta elegir para ${pendingDishes198(dinner).join(' y ')}.` : 'Tus vinos de casa han cambiado desde entonces. Vuelve a elegir para contar con todos.'}</p>}
       {notes.profile === 'missing' && <p className="mt-1 text-sm leading-6 text-stone-600">Aún no conocemos tus gustos. <Link to="/matchrim" className="inline-flex min-h-11 items-center font-semibold text-red-900 underline underline-offset-4">Hacer el test · 2 min</Link></p>}
       {notes.profile === 'unread' && <p className="mt-1 text-sm leading-6 text-stone-600">No hemos podido cargar tus gustos; de momento solo decimos qué va con el plato. <button type="button" className="inline-flex min-h-11 items-center font-semibold text-red-900 underline underline-offset-4" onClick={() => setTurn(value => value + 1)}>Reintentar</button></p>}
       {now.map(({ dish: about, wines: pairs, gone }) => { const best = pairs.map((pair, index) => ({ pair, index })).sort((a, b) => rank[a.pair.band] - rank[b.pair.band] || liking(b.pair.home) - liking(a.pair.home) || a.index - b.index).slice(0, now.length > 1 ? 3 : 5);
-        return <div key={about} className="mt-3"><h3 className="text-base font-semibold text-stone-800">Con {about}</h3>
+        return <div key={about} className="mt-3"><h3 data-dish204={about} tabIndex={-1} className="scroll-mt-[calc(var(--matchrim-safe-top)+12px)] text-base font-semibold text-stone-800 outline-none">Con {about}</h3>
           {best.length === 0 ? <div className={`mt-2 p-4 ${card150}`}><p className="text-sm leading-6 text-stone-700">{gone ? 'Lo que elegimos ya no está en casa. Vuelve a elegir entre lo que queda.' : 'No hemos encontrado entre tus vinos de casa ninguno que recomendarte con este plato.'}</p>
             {!gone && <button type="button" className="min-h-11 text-left text-sm font-semibold text-red-900 underline underline-offset-4" onClick={() => ask([about])}>Preguntar a aiRIM qué vino comprar</button>}</div>
           : <ol className="mt-2 space-y-3">{best.map(({ pair }, index) => { const { home } = pair, own = ownOf(home), score = notes.scores[home.key];
@@ -124,6 +130,7 @@ export const HomeDinner198 = () => {
               {pair.missing.length > 0 && <p className="mt-2 text-sm leading-6 text-amber-800">{pair.missing.join(' ')}</p>}
               <Link to="/my-wines/collection" state={{ openOwn197: home.wine.id }} className="mt-1 inline-flex min-h-11 items-center text-sm font-semibold text-red-900 underline underline-offset-4">Abrir su ficha</Link></li>; })}</ol>}</div>; })}
     </section>}
+    {landed204 && waiting}
     <p className="mt-4 text-xs leading-5 text-stone-500">Maridajes orientativos hechos con IA. Para elegir se envían a Matchrim y a su proveedor de IA el plato y los nombres de tus vinos de casa.</p>
   </div>;
 };

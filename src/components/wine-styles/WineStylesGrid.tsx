@@ -3,6 +3,7 @@ import React from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Card, CardContent } from '@/components/ui/card';
 import { Droplet, Diamond, Zap, Grape, Flame, Clock, Beaker, Mountain, Shield, Sword, Heart, Feather, Wine, Sun, Utensils, Leaf, ArrowRight, type LucideIcon } from 'lucide-react';
+import { STYLE_WORDS204 } from '@/utils/styleFacts175';
 import { WINE_STYLE_CATALOG, type PublicWineStyle } from '@/lib/winerimClassifier';
 
 interface WineStyle {
@@ -121,7 +122,7 @@ const WineStylesGrid: React.FC<WineStylesGridProps> = ({ showIntro = true, compa
             <span className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full ${config.iconBg}`} aria-hidden="true"><IconComponent className={`h-5 w-5 ${config.iconColor}`} /></span>
             <span className="block min-w-0 flex-1 break-words">
               <span className="block text-base font-semibold leading-6 text-stone-950">{name}</span>
-              <span className="block text-sm leading-5 text-stone-600">{DEFAULT_DESCRIPTIONS[name] || style.description || style.types.join(', ')}</span>
+              <span className="block text-sm leading-5 text-stone-600">{STYLE_WORDS204[name as PublicWineStyle] ?? style.types.join(', ')}</span>
             </span>
             <ArrowRight className="h-4 w-4 shrink-0 text-stone-400" aria-hidden="true" />
           </button>

@@ -24,7 +24,7 @@ test('made-up placeholder examples are never shown', () => {
   assert.match(src('pages/WineStyleDetail.tsx'), /startsWith\('Vino Representativo'\)/);
 });
 test('Perfil still reads the style descriptions from the shared place', () => {
-  assert.match(src('pages/Profile.tsx'), /import \{ STYLE_DESCRIPTIONS \} from '@\/utils\/styleFacts175'/);
+  assert.match(src('pages/Profile.tsx'), /import \{ STYLE_DESCRIPTIONS, STYLE_WORDS204 \} from '@\/utils\/styleFacts175'/);
 });
 console.log(`check-matchrim-ux175: ${n}/5`);
 

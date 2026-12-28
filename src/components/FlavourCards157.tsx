@@ -46,7 +46,7 @@ export const FlavourCards157 = ({ texts, wineId }: { texts: (string | null | und
   return <>
     {wineId && <p className="mt-1 text-sm leading-5 text-stone-600" data-testid="aromas-game164">{count === 0 ? 'Prueba a encontrarlos: toca los que notes al beberlo.'
       : count === found.length ? `Los has encontrado todos (${count}).` : `Has encontrado ${count} de ${found.length}.`}</p>}
-    <ul className="-mx-4 mt-3 flex snap-x gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] [html.matchrim-accessibility-text_&]:flex-wrap" aria-label="Sabores que nombra la nota de cata" data-testid="flavour-cards157">
+    <ul className="-mx-4 mt-3 flex snap-x scroll-pl-4 gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] [html.matchrim-accessibility-text_&]:flex-wrap" aria-label="Sabores que nombra la nota de cata" data-testid="flavour-cards157">
       {found.map(({ id, label }) => wineId
         ? <li key={id} className="shrink-0 snap-start [html.matchrim-accessibility-text_&]:w-full"><button type="button" aria-pressed={noticed.includes(id)} aria-label={`${label}${noticed.includes(id) ? ': lo notas' : ''}`} data-testid={`aroma164-${id}`}
             className={`${item} block ${noticed.includes(id) ? 'ring-4 ring-emerald-600 ring-inset' : ''}`} onClick={() => toggle(id)}>

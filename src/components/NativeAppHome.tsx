@@ -8,7 +8,7 @@ import { Capacitor } from '@capacitor/core';
 import * as DialogPrimitive from '@radix-ui/react-dialog';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { rememberPicks172 } from '@/utils/airimPicks172';
-import { formatWineType } from '@/utils/wineFormatters';
+import { kindWord204 } from '@/utils/wineFormatters';
 import {
   ArrowUpRight,
   BrainCircuit,
@@ -144,7 +144,7 @@ const NativeAppHome = ({
   useEffect(() => {
     if (!isNative) return;
     rememberPicks172(ownerId, shownProfile148 ? shownWines148.flatMap(wine => { const { result } = buildNativeRecommendation95(wine, shownProfile148);
-      return result.state === 'ready' ? [{ id: String(wine.id), name: wine.name, winery: wine.winery ?? '', type: wine.type ? formatWineType(wine.type) : '', region: wine.region ?? '', vintage: wine.vintage, score: result.score }] : []; }) : []);
+      return result.state === 'ready' ? [{ id: String(wine.id), name: wine.name, winery: wine.winery ?? '', type: kindWord204(wine.type), region: wine.region ?? '', vintage: wine.vintage, score: result.score }] : []; }) : []);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isNative, ownerId, shownWines148, shownProfile148]);
   // 173 (seen on the owner's iPhone with the 172): the tap went to Home and no sheet opened. Home reloads its wines a

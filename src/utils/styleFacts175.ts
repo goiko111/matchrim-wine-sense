@@ -22,6 +22,38 @@ export const STYLE_DESCRIPTIONS: Record<PublicWineStyle, string> = {
   'Vino de Terruño': 'Perfil marcado por origen, estructura y carácter de suelo o elaboración.',
 };
 
+/** 204: what the phone says of each style, the same in the list, in its page and in the profile, and only what its own ranges say:
+ *  «Tinto Ligero» was «taninos suaves» in the list and «taninos: medios» inside. No tasting jargon: who starts reads it too. */
+export const STYLE_WORDS204: Record<PublicWineStyle, string> = {
+  'Tinto Versátil': 'Tinto equilibrado, ni ligero ni pesado. Va con casi todo.',
+  'Tinto de Estructura': 'Tinto con mucho cuerpo, de los que secan la boca. Pide platos contundentes.',
+  'Tinto Goloso': 'Tinto muy afrutado y fácil de beber, sin ser pesado.',
+  'Tinto Ligero': 'Tinto de poco cuerpo, fácil de beber.',
+  'Blanco Goloso': 'Blanco con mucha fruta y un punto dulce.',
+  'Blanco Vital': 'Blanco seco y muy fresco, de los que hacen salivar.',
+  'Blanco de Carácter': 'Blanco seco y con personalidad, en el que la fruta no manda.',
+  'Brut Elegante': 'Espumoso seco y muy fresco, como un champán o un buen cava.',
+  'Burbuja Fresca': 'Espumoso afrutado y fresco, con un punto dulce.',
+  'Rosado Ligero': 'Rosado afrutado y de poco cuerpo, para beber sin complicaciones.',
+  'Rosado Gastronómico': 'Rosado afrutado y con más cuerpo, para acompañar una comida.',
+  'Dulce Ligero': 'Vino dulce que no resulta pesado.',
+  'Dulce Intenso': 'Vino dulce y con cuerpo, para postres y quesos.',
+  'Oxidativo/Maduro': 'Recuerda más a los frutos secos que a la fruta fresca, como un amontillado.',
+  Experimental: 'Vinos que se salen de lo habitual, como los naranjas o los naturales.',
+  'Vino de Terruño': 'Vino que seca la boca y recuerda más a la tierra que a la fruta.',
+};
+type Example204 = { name: string; region: string; grape: string };
+const EXAMPLES204: Record<string, Example204> = {
+  'Burbuja Fresca|Cava Brut Nature': { name: 'Cava semiseco', region: 'D.O. Cava, España', grape: 'Macabeo, Xarel·lo' }, 'Burbuja Fresca|Prosecco di Valdobbiadene': { name: 'Prosecco Extra Dry', region: 'Valdobbiadene, Italia', grape: 'Glera' },
+  'Burbuja Fresca|Crémant de Loire': { name: 'Crémant de Loire demi-sec', region: 'Valle del Loira, Francia', grape: 'Chenin Blanc' }, 'Burbuja Fresca|Sekt': { name: 'Sekt halbtrocken', region: 'Alemania', grape: 'Riesling' },
+  'Brut Elegante|English Sparkling Wine': { name: 'Espumoso inglés', region: 'Sussex, Reino Unido', grape: 'Chardonnay, Pinot Noir' }, 'Dulce Ligero|Moscatel de Grano Menudo': { name: 'Moscatel de grano menudo', region: 'D.O. Navarra, España', grape: 'Moscatel' },
+  'Experimental|Natural Wine': { name: 'Vino natural', region: 'Friuli, Italia', grape: 'Ribolla Gialla' } };
+const FOODS204: Record<string, Record<string, string>> = {
+  'Tinto Ligero': { 'queso curado': 'queso tierno', cordero: 'pollo asado', cochinillo: 'atún a la plancha', 'chocolate negro': 'setas' }, 'Vino de Terruño': { 'cuisine terroir': 'cocina de la zona' } };
+/** 204: the examples and dishes of the phone's page that said something else than the style, or said it in another language. */
+export const styleExamples204 = <Kind extends Example204>(name: string, examples: readonly Kind[]): Example204[] => examples.map(example => EXAMPLES204[`${name}|${example.name}`] ?? example);
+export const styleFoods204 = (name: string, foods: readonly string[]): string[] => foods.map((food, index) => { const said = FOODS204[name]?.[food.toLowerCase()] ?? food; return index ? said : said.charAt(0).toUpperCase() + said.slice(1); });
+
 type Words = { low: string; lowMid: string; mid: string; midHigh: string; high: string };
 const TRAITS: ReadonlyArray<{ key: 'P' | 'A' | 'D' | 'T' | 'Af'; label: string; words: Words }> = [
   { key: 'P', label: 'Cuerpo', words: { low: 'ligero', lowMid: 'ligero o medio', mid: 'medio', midHigh: 'medio o con mucho cuerpo', high: 'con mucho cuerpo' } },
