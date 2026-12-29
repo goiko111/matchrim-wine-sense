@@ -3125,7 +3125,7 @@ const WineMenuScannerSession = ({
                     </>;
                   })()}
                   {[menuDecision.safeAlternative, menuDecision.value].some(entry => entry && entry.index !== menuDecision.best?.index) && <details className="border-t border-stone-200 pt-2">
-                    <summary className="flex min-h-11 cursor-pointer items-center text-sm font-medium">{far206 ? 'Ver otras opciones' : 'Ver otras buenas opciones'}</summary>
+                    <summary className="flex min-h-11 cursor-pointer items-center text-sm font-medium">{far206 || (table206 && menuDecision.safeAlternative && (table206[menuDecision.safeAlternative.index]?.worst ?? 0) < 65) ? 'Ver otras opciones' : 'Ver otras buenas opciones'}</summary>
                     {[menuDecision.safeAlternative && { entry: menuDecision.safeAlternative, label: !table206 ? 'Otra que encaja contigo' : (table206[menuDecision.safeAlternative.index]?.worst ?? 0) >= 65 ? 'Otra que os va bien' : 'La siguiente más cercana' },
                       menuDecision.value && menuDecision.value.index !== menuDecision.safeAlternative?.index && { entry: menuDecision.value, label: 'Por afinidad y precio' }]
                       .filter(option => option && option.entry.index !== menuDecision.best?.index)

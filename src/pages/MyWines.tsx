@@ -508,6 +508,7 @@ const MyWinesForOwner = () => {
   const [manualWineLookupStatus, setManualWineLookupStatus] = useState<ManualWineLookupStatus>('idle');
   const [manualWineNameConfirmed, setManualWineNameConfirmed] = useState(false);
   const [manualWineSelectedFromResults, setManualWineSelectedFromResults] = useState(false);
+  const [manualWineType206, setManualWineType206] = useState<string | null>(null); // the colour of Winerim's row, once touched: the white of a house is not the red at home
   const [sectionCounts, setSectionCounts] = useState<SectionCounts>(emptySectionCounts);
   // What this tab shows is newer than that reading: a vintage just corrected is no longer the same wine.
   // 202: both lists by name, made once for each list and only when a sheet asks for it.
@@ -567,7 +568,7 @@ const MyWinesForOwner = () => {
     !manualWineNameConfirmed &&
     !manualWineSelectedFromResults;
   // Without a year written, any harvest of that wine is worth saying: «con el nombre basta», and with the name alone nothing was said.
-  const had206 = (() => { if (!isNative || !showAddDialog || manualWineName.length < 3) return null; const { here, rest } = names202(), year = parseInt(formData.vintage) || null, typed: Twin191 = { id: '', name: manualWineName, producer: formData.producer.trim() || null, vintage: year, rating: null, status: 'wishlist', quantity: null };
+  const had206 = (() => { if (!isNative || !showAddDialog || manualWineName.length < 3) return null; const { here, rest } = names202(), year = parseInt(formData.vintage) || null, typed: Twin191 = { id: '', name: manualWineName, producer: formData.producer.trim() || null, vintage: year, rating: null, status: 'wishlist', quantity: null, ...(manualWineType206 ? { place_details: { wine_type: manualWineType206 } } : {}) };
     // Nor is it another wine because Winerim's row, once touched, wrote down its own year, or because the one at home has none.
     return twin197(typed) ?? [...here(typed), ...rest(typed)].find(item => (!year || manualWineSelectedFromResults || !item.vintage) && twinOf191({ ...typed, vintage: item.vintage ?? null }, [item])) ?? null; })();
   const other206 = had206 !== null && (had206.vintage ?? null) !== (parseInt(formData.vintage) || null);
@@ -888,9 +889,11 @@ const MyWinesForOwner = () => {
     setFormData((current) => ({ ...current, name: value }));
     setManualWineNameConfirmed(false);
     setManualWineSelectedFromResults(false);
+    setManualWineType206(null);
   };
 
   const handleManualSuggestionSelect = (wine: WineSuggestion) => {
+    setManualWineType206(wine.tipo ?? null);
     setFormData((current) => ({
       ...current,
       name: wine.name || current.name,
@@ -1664,6 +1667,7 @@ const MyWinesForOwner = () => {
     setManualWineLookupStatus('idle');
     setManualWineNameConfirmed(false);
     setManualWineSelectedFromResults(false);
+    setManualWineType206(null);
   };
 
   useEffect(() => {
