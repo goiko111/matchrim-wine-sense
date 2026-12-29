@@ -10,8 +10,7 @@ import { savedType198, winerimRejected198 } from '@/utils/ownIdentity198';
 import type { Opinion202 } from '@/utils/ownScore202';
 import type { ScanProfileSnapshot } from '@/utils/scanProfile';
 import { estimateListing139 } from '@/utils/storeListing139';
-import { COLOUR200 } from '@/utils/teach200';
-import { guessWineType154 } from '@/utils/wineTypeGuess154';
+import { byGrapes200, COLOUR200 } from '@/utils/teach200';
 import { kindOf195, savedKind195 } from '@/utils/typeLeaning195';
 import { winerimAnswers195 } from '@/utils/winerimAnswers195';
 
@@ -30,16 +29,21 @@ const kind206 = (wine: Bottle) => savedKind195(wine as Parameters<typeof savedKi
 // is, in this order, the person or the sheet it was saved from, Winerim, and its grapes; never its name.
 const called206 = (wine: Bottle) => `${wine.name}|${wine.producer ?? ''}`.toLowerCase();
 const noted206 = (wine: Bottle) => { const said = wine.place_details && typeof wine.place_details === 'object' ? (wine.place_details as Record<string, unknown>)[COLOUR200] : null; return kindOf195(savedType198(wine.place_details)) ?? kindOf195(typeof said === 'string' ? said : null); };
-const grapes206 = (wine: Bottle) => kindOf195(guessWineType154('', wine.grape_varieties));
-const colour206 = (wine: Bottle) => noted206(wine) ?? kindOf195(asked206.get(key(wine))?.type) ?? grapes206(wine);
-/** Whether what Winerim answers can be this wine: the white of a house says nothing of its red, while a cava may well be called a white. */
-const mayBe206 = (wine: Bottle, type: string | null) => { const its = kindOf195(type), noted = noted206(wine), grapes = grapes206(wine), light = (kind: string | null) => kind === 'tinto' || kind === 'rosado' ? kind : 'light';
-  return !its || (noted ? light(noted) === light(its) : !(grapes && its !== grapes && [its, grapes].every(kind => kind === 'tinto' || kind === 'blanco'))); };
+const grapes206 = (wine: Bottle) => byGrapes200(wine.grape_varieties);
+/** What Winerim said, unless the person has said that it is not this wine. */
+const told206 = (wine: Bottle) => winerimRejected198(wine) ? null : asked206.get(key(wine)) ?? null;
+const colour206 = (wine: Bottle) => noted206(wine) ?? kindOf195(told206(wine)?.type) ?? grapes206(wine);
+/** A sherry is called sweet or fortified: it is not two wines for that. */
+const class206 = (wine: Bottle) => { const colour = colour206(wine); return colour === 'generoso' ? 'dulce' : colour; };
+/** Whether what Winerim answers can be this wine: the white of a house says nothing of its red. But a cava may be called a white or a rosé, and a sweet
+ *  wine or a port, a red: only what cannot be the same wine is left out. */
+const mayBe206 = (wine: Bottle, type: string | null) => { const its = kindOf195(type), noted = noted206(wine), own = noted ?? grapes206(wine), still = (kind: string | null) => kind === 'tinto' || kind === 'blanco' || kind === 'rosado';
+  return !its || !own || its === own || (noted ? !(still(its) && still(own)) && [its, own].sort().join() !== 'espumoso,tinto' : its !== 'tinto' && its !== 'blanco'); };
 const saved = (wine: Bottle): Taste | null => { if (winerimRejected198(wine)) return null;
-  const flavour = flavourOf206(cellarAffinityView(wine, null, true).attributes ?? readCellarReferenceStyle110(wine)?.attributes ?? null); return flavour && { flavour, type: kind206(wine) }; };
+  const flavour = flavourOf206(cellarAffinityView(wine, null, true).attributes ?? readCellarReferenceStyle110(wine)?.attributes ?? null); return flavour && { flavour, type: noted206(wine) ?? kind206(wine) }; };
 
 /** What is known of a wine: its own flavour, else what Winerim said. Its kind may come from the other one. */
-const known206 = (wine: Bottle, own = saved(wine)): Taste | null => { const told = asked206.get(key(wine)) ?? null, flavour = own?.flavour ?? told?.flavour; return flavour ? { flavour, type: noted206(wine) ?? told?.type ?? kind206(wine) } : null; };
+const known206 = (wine: Bottle, own = saved(wine)): Taste | null => { const told = told206(wine), flavour = own?.flavour ?? told?.flavour; return flavour ? { flavour, type: noted206(wine) ?? told?.type ?? kind206(wine) } : null; };
 /** 206: «¿Qué abro?», for oneself or for everybody at the table, among what there is at home. It asks Winerim only when touched. */
 export const CellarTogether206 = ({ owner, wines, snapshot, said, onOpen }: { owner: string; wines: readonly Bottle[]; snapshot: ScanProfileSnapshot | null; /** What they think of a wine, in any of its bottles. */ said: (wine: Bottle) => Opinion202 | null; onOpen: (wine: Bottle) => void }) => {
   const { people, seated } = useCompany206(owner), [open, setOpen] = useState(false), [adding, setAdding] = useState(false), [state, setState] = useState<'loading' | 'ready' | 'failed'>('ready'), [shown, setShown] = useState(SHOWN), [, again] = useState(0), run = useRef<AbortController | null>(null);
@@ -51,8 +55,9 @@ export const CellarTogether206 = ({ owner, wines, snapshot, said, onOpen }: { ow
     const ask = (some: readonly Bottle[]) => Promise.all(some.map(async wine => { try { const colour = noted206(wine) ?? grapes206(wine), twins = colour && wines.some(other => called206(other) === called206(wine) && (noted206(other) ?? grapes206(other) ?? colour) !== colour);
       const match = await estimateListing139({ name: wine.name, producer: wine.producer, vintage: wine.vintage, ...(twins ? { type: colour } : {}) }, controller.signal), row = match?.kind === 'exact' && mayBe206(wine, match.estimate.row.type) ? match.estimate : null, flavour = row && (flavourOf206(row.attributes) ?? saved(wine)?.flavour);
       if (flavour) asked206.set(key(wine), { flavour, type: row!.row.type ?? null }); } catch { /* asked again below */ } }));
-    // Asked in the same instant, they travel twenty-five by twenty-five. Another seventy-five wait for a touch; the ones that only lack their kind do not.
-    for (let asking = pending().slice(0, AT_ONCE); asking.length; asking = pending().some(wine => !saved(wine)) ? [] : pending().slice(0, AT_ONCE)) {
+    // Asked in the same instant, they travel twenty-five by twenty-five. Another seventy-five wait for a touch; the ones that only lack
+    // their kind do not, up to three hundred: more at once and Winerim would stop answering, also to a wine list.
+    for (let asking = pending().slice(0, AT_ONCE), turns = 0; asking.length && turns < 4; turns += 1, asking = pending().some(wine => !saved(wine)) ? [] : pending().slice(0, AT_ONCE)) {
       await ask(asking); if (gone()) return;
       // «No lo sabe» and «no ha contestado» come back the same: it is written down only when Winerim is answering and after asking twice (what it did
       // answer is on the phone and costs nothing), and only until the block is opened again.
@@ -72,8 +77,8 @@ export const CellarTogether206 = ({ owner, wines, snapshot, said, onOpen }: { ow
     .sort((a, b) => b.line.rank - a.line.rank || a.at - b.at);
   // One line for each wine: with three harvests of the same one at home, it is said under the first instead of taking three places. An entry that does
   // not say its colour goes with the others of its name, unless there are a red and a white among them.
-  const colours = new Map<string, Set<string>>(); wines.forEach(wine => { const colour = colour206(wine), called = called206(wine), all = colours.get(called) ?? new Set<string>(); if (colour) all.add(colour); colours.set(called, all); });
-  const group = new Map(wines.map(wine => { const all = colours.get(called206(wine))!; return [wine.id, `${called206(wine)}|${all.size < 2 ? '' : colour206(wine) ?? '?'}`]; })), same = (one: Bottle, two: Bottle) => group.get(one.id) === group.get(two.id);
+  const colours = new Map<string, Set<string>>(); wines.forEach(wine => { const colour = class206(wine), called = called206(wine), all = colours.get(called) ?? new Set<string>(); if (colour) all.add(colour); colours.set(called, all); });
+  const group = new Map(wines.map(wine => { const all = colours.get(called206(wine))!; return [wine.id, `${called206(wine)}|${all.size < 2 ? '' : class206(wine) ?? '?'}`]; })), same = (one: Bottle, two: Bottle) => group.get(one.id) === group.get(two.id);
   const seen = new Set<string>(), first = lines.filter(({ wine }) => { const mine = group.get(wine.id)!; return seen.has(mine) ? false : Boolean(seen.add(mine)); }), also = (wine: Bottle) => lines.filter(item => item.wine !== wine && same(item.wine, wine)).map(item => item.wine.vintage);
   // Kept in two entries of the same harvest, its bottles are the ones of both.
   const bottles206 = (wine: Bottle) => { const all = wines.filter(item => same(item, wine) && (item.vintage ?? null) === (wine.vintage ?? null)).reduce((sum, item) => sum + (item.quantity ?? 1), 0); return `${all} ${all === 1 ? 'botella' : 'botellas'}`; };
