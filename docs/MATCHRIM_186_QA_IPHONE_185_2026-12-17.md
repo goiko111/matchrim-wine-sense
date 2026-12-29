@@ -1028,6 +1028,8 @@ Pruebas fijas: `check-matchrim-207.ts` y `check-matchrim-207-guardar.ts`; dentro
 
 **También:** con la letra más grande, el botón de la barra «Para mí es un…» crecía a tres veces su tamaño, tapaba «Me encantó» y se salía del recuadro. Venía de la 202; ahora mide siempre 28 puntos.
 
+**Revisar por cable:** las copias instaladas desde TestFlight se dejan mirar y manejar desde un Mac (`AppDelegate.swift`, `matchrimFromTestFlight208`), porque este Mac no puede conducir el iPhone 18 Pro Max de otra forma. Permiso de Goiko del 29/12 («Sí, adelante»), después de explicarle que quien tenga el iPhone desbloqueado, «Inspector web» encendido y un Mac de su confianza vería la cuenta por dentro. La copia del App Store no lo lleva: lo decide el nombre del recibo. Lo vigila `check-matchrim-208-cable.mjs`.
+
 Pruebas fijas: `check-matchrim-208.ts` y, en pantalla, `harness/headless/ux208.mjs`. Falta verlo en un iPhone con el modo avión de verdad.
 
 **Funciones del servidor: las publicadas son las de `main`, no las de esta rama.** **Trampa**: `supabase/functions/_shared/matchrim-master194.ts`
