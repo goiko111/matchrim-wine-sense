@@ -53,9 +53,10 @@ export const refreshOrder207 = (owner: string, order: Ordered207, draft: Partial
 export const waiting207 = (order: Pick<Ordered207, 'with' | 'asked'>, people: ReadonlyArray<{ id: string; name: string }>) => order.with.flatMap(({ id }) => order.asked.includes(id) ? [] : people.filter(person => person.id === id));
 /** A bottle of their own that they say they have drunk: once each evening, and only if there is something to ask. */
 export const drank207 = (owner: string, wine: { id: string; name: string; producer?: string | null; vintage?: number | null; region?: string | null; country?: string | null; grape_varieties?: string[] | null; image_url?: string | null; rating?: string | null }, taste: { flavour: Flavour206; type?: string | null } | null, now = Date.now()): string | null => {
-  const { with: seated } = readCompany206(owner, now); if (wine.rating && !seated.length) return null;
-  // Another bottle of the same, that evening: one question is enough, unless it is already answered and there is somebody else now.
-  if (readOrdered207(owner, now).some(item => item.rowId === wine.id && dayOf207(item.at) === dayOf207(now) && (!item.said || seated.every(id => item.with.some(person => person.id === id))))) return null;
+  const { people, with: seated } = readCompany206(owner, now); if (wine.rating && !seated.length) return null;
+  // Another bottle of the same, that evening: one question is enough. Whoever has come since is asked about in it.
+  const tonight = readOrdered207(owner, now).find(item => item.rowId === wine.id && dayOf207(item.at) === dayOf207(now));
+  if (tonight) { const come = people.filter(person => seated.includes(person.id) && !tonight.with.some(({ id }) => id === person.id)).map(({ id, name }) => ({ id, name })); if (come.length) changeOrder207(owner, tonight.id, { with: [...tonight.with, ...come] }); return null; }
   return order207(owner, { line: null, among: [], rowId: wine.id, known: false, name: wine.name, producer: wine.producer ?? null, vintage: wine.vintage ?? null, type: taste?.type ?? null, region: wine.region ?? null, country: wine.country ?? null, grapes: wine.grape_varieties ?? [], photo: wine.image_url ?? null, storeId: null, storeSlug: null, place: null, price: null, details: {}, estimate: null, flavour: taste?.flavour ?? null }, Boolean(wine.rating), now)?.id ?? null; };
 export const useOrdered207 = (owner: string | null | undefined): Ordered207[] => { const [orders, setOrders] = useState(() => readOrdered207(owner));
   useEffect(() => { const sync = () => setOrders(readOrdered207(owner)); sync(); window.addEventListener(EVENT, sync); document.addEventListener('visibilitychange', sync); return () => { window.removeEventListener(EVENT, sync); document.removeEventListener('visibilitychange', sync); }; }, [owner]);
@@ -73,11 +74,12 @@ export const orderedAt207 = (here: readonly Ordered207[], line: string) => here.
 /** A line of the list has been corrected: whoever was asked for beside it is still beside it. */
 export const besides207 = (order: Ordered207, from: string, to: string): string[] | null => order.among.includes(short(from)) ? order.among.map(line => line === short(from) ? short(to) : line) : null;
 
-/** Whether what they have rated somewhere else is the wine they asked for. With another of the same name among the ones asked for (the red and the white
- *  of a house, or two harvests) nobody can tell which one it was: it is asked. */
+/** Whether what they have rated somewhere else is the wine they asked for. With another of the same name among the ones asked for that may not be the
+ *  same (the red and the white of a house, or two harvests) nobody can tell which one it was: it is asked. */
 export const settled207 = (order: Ordered207, orders: readonly Ordered207[], since: readonly RatedWine157[]): boolean => { if (order.rowId) return since.some(row => row.id === order.rowId);
-  if (ownRow202(orders.filter(other => other !== order).map(other => ({ ...other, rating: 'ok', created_at: '' })) as unknown as RatedWine157[], order)) return false;
-  const kind = kindOf195(order.type), its = since.filter(row => { const its = savedKind195(row); return (!kind || !its || kind === its) && (row.vintage == null || order.vintage === null || yearOf196(row.vintage) === order.vintage); });
+  const kind = kindOf195(order.type), others = orders.filter(other => other !== order && (kindOf195(other.type) !== kind || other.vintage !== order.vintage));
+  if (ownRow202(others.map(other => ({ ...other, rating: 'ok', created_at: '' })) as unknown as RatedWine157[], order)) return false;
+  const its = since.filter(row => { const its = savedKind195(row); return (!kind || !its || kind === its) && (row.vintage == null || order.vintage === null || yearOf196(row.vintage) === order.vintage); });
   return Boolean(ownRow202(its, order)); };
 
 // Until five in the morning it is still the night before.

@@ -91,7 +91,10 @@ public final class MatchrimRemindersPlugin207: CAPPlugin, CAPBridgedPlugin, Noti
 
     @objc func openSettings(_ call: CAPPluginCall) {
         DispatchQueue.main.async {
-            guard let url = URL(string: UIApplication.openSettingsURLString) else { call.reject("No settings.", "UNAVAILABLE"); return }
+            // Straight to the notices of the app, where the switch is; before iOS 16, to its page.
+            var page = UIApplication.openSettingsURLString
+            if #available(iOS 16.0, *) { page = UIApplication.openNotificationSettingsURLString }
+            guard let url = URL(string: page) else { call.reject("No settings.", "UNAVAILABLE"); return }
             UIApplication.shared.open(url) { _ in call.resolve([:]) }
         }
     }

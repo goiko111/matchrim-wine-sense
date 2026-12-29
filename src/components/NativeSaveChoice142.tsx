@@ -48,10 +48,13 @@ export const saveStoreWine196 = (userId: string, wine: QuickSaveWine141, place: 
   if (!Capacitor.isNativePlatform()) return saveNow201(userId, wine, place, said, rowId);
   return inLine201(userId, wine.name, () => saveNow201(userId, wine, place, said, rowId, newId)); };
 /** 207: the day, the place and the price of that dinner, where nothing of another one is written. A bottle at home keeps where it was bought. */
-const dined207 = (wine: QuickSaveWine141, row: object) => { const { status, consumption_place: place, price, consumption_date: date } = row as { status?: string | null; consumption_place?: string | null; price?: number | null; consumption_date?: string | null }, seen = wine.seen201;
+export const dined207 = (wine: QuickSaveWine141, row: object) => { const { status, consumption_place: place, price, consumption_date: date, place_details: details } = row as { status?: string | null; consumption_place?: string | null; price?: number | null; consumption_date?: string | null; place_details?: object | null }, seen = wine.seen201;
   if (!wine.drunk207 || status === 'collection' || (status !== 'wishlist' && (place || price != null || date))) return {};
   // Where they had seen it, and for how much, is not where they have drunk it: that is this list, or it is not known.
-  return { consumption_date: wine.drunk207, consumption_place: seen?.place ?? null, consumption_place_type: seen?.place ? 'restaurant' : null, price: seen?.price ?? (seen?.place && seen.place === place ? price ?? null : null) }; };
+  const there = { consumption_date: wine.drunk207, consumption_place: seen?.place ?? null, consumption_place_type: seen?.place ? 'restaurant' : null }; if (seen?.place && seen.place === place && seen.price == null) return there;
+  // With what the list it was seen in said of its price: against another price, Mis vinos called it wrong and showed neither.
+  const { scanned_price: _price, scanned_currency: _currency, menu_price_snapshot: _snapshot, ...rest } = { ...details } as Record<string, unknown>;
+  return { ...there, price: seen?.price ?? null, place_details: { ...rest, ...seen?.details } as Json }; };
 const saveNow201 = async (userId: string, wine: QuickSaveWine141, place: Place, said: Said202 = null, rowId?: string, newId?: string): Promise<SaveResult196> => {
   // 202: what a row says once this is said of it: nothing new if nothing was said, which here is not taking its rating away.
   const day202 = new Date().toISOString(), now202 = (row: { rating?: string | null; place_details?: unknown }) => after202(opinion202(row), said, day202);
@@ -86,7 +89,7 @@ const saveNow201 = async (userId: string, wine: QuickSaveWine141, place: Place, 
     if (!change) return { ok: true, id: had.id, already };
     if (rates(had) && Capacitor.isNativePlatform()) {
       // 200: as when it is rated in «Mis vinos»: with its day, and counting if its flavour is known; if it is not, it is asked for.
-      const at = new Date().toISOString(), { data, error, patch, row } = await saveOnRow200<Rated200, ReturnType<typeof moved> & ReturnType<typeof rated200>>(userId, had, now => ({ ...moved(now), ...rated200(now, said, at) }) as ReturnType<typeof moved> & ReturnType<typeof rated200>, 'id');
+      const at = new Date().toISOString(), { data, error, patch, row } = await saveOnRow200<Rated200, ReturnType<typeof moved> & ReturnType<typeof rated200>>(userId, had, now => { const to = moved(now); return { ...to, ...rated200(to && 'place_details' in to ? { ...now, place_details: to.place_details } : now, said, at) } as ReturnType<typeof moved> & ReturnType<typeof rated200>; }, 'id');
       if (error || !data) return { ok: false, id: had.id };
       ratedWinesChanged168();
       if (flavour200(row)) tellTaught200(had.id, { sensory_attributes: row.sensory_attributes as Json, use_for_profile_training: patch.use_for_profile_training, place_details: patch.place_details }, 'first');

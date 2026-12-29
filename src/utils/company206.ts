@@ -123,12 +123,15 @@ const learned207 = (person: Pick<Person206, 'likes' | 'dislikes' | 'taste' | 'tr
   const moved = near.reduce((sum, one) => sum + one.weight * one.by, 0) / (1 + near.reduce((sum, one) => sum + one.weight, 0)), score = Math.round(Math.max(5, Math.min(100, told.score + moved)));
   const lead = near.map(one => ({ ...one, push: one.weight * one.by * Math.sign(moved) })).sort((one, two) => two.push - one.push)[0];
   return Math.abs(moved) < TOLD207 ? { ...told, score } : { score, why: `se parece a ${lead.item.name}, que ${SAID_WORDS207[lead.item.said]}` }; };
+const PALE207 = ['blanco', 'espumoso', 'generoso', 'dulce'];
 const rows207 = new WeakMap<readonly Tried207[], Map<string, Parameters<typeof ownOpinion202>[0]>>();
 /** What they said of this very wine, by the same rule as the person's own opinions: same name and winery, of any harvest. */
 const before207 = (tried: readonly Tried207[] | undefined, wine: Named207 | null | undefined, type?: string | null): { said: Said207; year?: number } | null => { if (!tried?.length || !wine?.name) return null;
-  let kept = rows207.get(tried); if (!kept) rows207.set(tried, kept = new Map()); const kind = kindOf195(type) ?? '';
-  let rows = kept.get(kind); if (!rows) kept.set(kind, rows = tried.filter(item => !kind || (kindOf195(item.type) ?? kind) === kind).map(item => ({ rating: item.said === 'liked' ? 'love' : item.said === 'ok' ? 'ok' : 'not_for_me', name: item.name, producer: item.producer, vintage: item.vintage, created_at: new Date(item.at).toISOString(), place_details: item.type ? { wine_type: item.type } : {} })));
-  const own = ownOpinion202(rows, { ...wine, type }); return own?.state ? { said: own.state === 'love' ? 'liked' : own.state === 'not_for_me' ? 'not' : 'ok', ...(own.year ? { year: own.year } : {}) } : null; };
+  let kept = rows207.get(tried); if (!kept) rows207.set(tried, kept = new Map()); const all = kept, kind = kindOf195(type) ?? '';
+  // Of its own kind if there is one; if not, a list may put the fino, the cava or the PX that Winerim knows among its whites.
+  const said = (key: string, fits: (its: string) => boolean) => { let rows = all.get(key); if (!rows) all.set(key, rows = tried.filter(item => !kind || fits(kindOf195(item.type) ?? kind)).map(item => ({ rating: item.said === 'liked' ? 'love' : item.said === 'ok' ? 'ok' : 'not_for_me', name: item.name, producer: item.producer, vintage: item.vintage, created_at: new Date(item.at).toISOString(), place_details: item.type ? { wine_type: item.type } : {} })));
+    return ownOpinion202(rows, { ...wine, type }); };
+  const exact = said(kind, its => its === kind), own = exact?.state || !PALE207.includes(kind) ? exact : said(`${kind}~`, its => PALE207.includes(its)); return own?.state ? { said: own.state === 'love' ? 'liked' : own.state === 'not_for_me' ? 'not' : 'ok', ...(own.year ? { year: own.year } : {}) } : null; };
 /** Which wine it is, when it is known: as Winerim calls it and as the list prints it, if they are not the same. */
 export type Named207 = { name?: string | null; producer?: string | null; vintage?: string | number | null };
 /** How much a wine goes with somebody: what they said of it if they have tried it; if not, what is known of them, corrected by what they have said of others.
