@@ -70,8 +70,8 @@
 			<string>wine.matchrim.buscar</string>
 		</dict>
 		<dict>
-			<key>UIApplicationShortcutItemIconSymbolName</key>
-			<string>wineglass</string>
+			<key>UIApplicationShortcutItemIconFile</key>
+			<string>ShortcutWine206</string>
 			<key>UIApplicationShortcutItemTitle</key>
 			<string>Mis vinos</string>
 			<key>UIApplicationShortcutItemType</key>

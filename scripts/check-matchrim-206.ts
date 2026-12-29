@@ -7,7 +7,7 @@ if (typeof globalThis.dispatchEvent !== 'function') Object.assign(globalThis, { 
 const main = async () => {
   const c = await import('../src/utils/company206'), { tableOf206 } = await import('../src/utils/menuCompany206'), { readShortcut206 } = await import('../src/utils/shortcuts206'), { choiceAmong191 } = await import('../src/utils/menuWords191');
   let n = 0; const ok = (label: string, pass: boolean) => { assert(pass, label); n += 1; };
-  const wine = (power: number, acidity: number, sweet: number, tannin: number, fruit: number) => c.flavourOf206({ potencia: power, acidez: acidity, dulzura: sweet, taninos: tannin, afrutado: fruit })!;
+  const wine = (power: number, acidity: number, sweet: number, tannin: number, fruit: number) => c.flavourOf206({ scale: 'winerim-0-5', potencia: power, acidez: acidity, dulzura: sweet, taninos: tannin, afrutado: fruit })!;
   const red = wine(4, 3, 1, 4, 3), soft = wine(2.5, 3.5, 1, 2, 4), white = wine(2, 4, 1, 0, 4), sweet = wine(4, 3, 5, 0, 4);
   const who = (likes: string[], dislikes: string[] = [], taste: unknown = null) => ({ id: 'x', name: 'Ana', at: 0, likes, dislikes, taste }) as never;
   ok('a quien le gustan los blancos frescos, el blanco antes que el tinto', c.fitFor206(who(['fresh']), white, 'blanco')!.score > c.fitFor206(who(['fresh']), red, 'tinto')!.score + 20);
@@ -23,7 +23,10 @@ const main = async () => {
   // El mensaje entero, de ida y vuelta, se prueba en la app (ux206): aquí no hay dirección de la web con la que hacerlo.
   const back = c.readTaste206('Estos son mis gustos de vino. https://matchrim.example/usar-matchrim?code=Uno&v=33133&g=30-30-10-30-30'), coarse = c.readTaste206('https://matchrim.example/usar-matchrim?code=Uno&v=33133');
   ok('los gustos se leen del mensaje, también de un enlace de antes', Boolean(back) && Boolean(coarse) && Object.entries(own).every(([key, value]) => Math.abs((back as unknown as Record<string, number>)[key] - value) < 0.06));
-  ok('un enlace cualquiera no son gustos', c.readTaste206('https://example.com/?v=99999') === null && c.readTaste206('hola') === null && c.readTaste206('') === null);
+  ok('también del texto solo: Mensajes pone el enlace en otra burbuja', c.readTaste206('Estos son mis gustos de vino: 34-42-11-9-31. Si tienes Matchrim, copia este mensaje')?.acidez === 4.2);
+  const gran = c.flavourOf206({ scale: 'winerim-0-5', potencia: 3, acidez: 4, dulzura: 1, taninos: 0, afrutado: 4 })!;
+  ok('lo que no tiene tanino no es un tinto, aunque se llame Reserva', c.fitFor206(who(['fresh', 'bubbles']), gran, 'tinto')!.score > 80 && c.fitFor206(who(['fresh', 'bubbles']), gran, 'tinto')!.why === null);
+  ok('un enlace cualquiera no son gustos', c.readTaste206('https://example.com/?v=99999') === null && c.readTaste206('hola') === null && c.readTaste206('') === null && c.readTaste206('gustos de vino: 99-42-11-9-31') === null);
   const id = c.savePerson206('yo', { name: '  Ana   María ', likes: ['fresh'], dislikes: [], taste: null }, true) as string;
   ok('se guarda, y sentada a la mesa', c.readCompany206('yo').people[0].name === 'Ana María' && c.readCompany206('yo').with.includes(id));
   ok('a las ocho horas ya no está a la mesa, pero sigue en la lista', c.readCompany206('yo', Date.now() + 9 * 3600e3).with.length === 0 && c.readCompany206('yo', Date.now() + 9 * 3600e3).people.length === 1);

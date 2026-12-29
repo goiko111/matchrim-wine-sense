@@ -2973,7 +2973,7 @@ const MyWinesForOwner = () => {
                 {/* 206: written by hand, a wine that is already in the list was added again, and nobody said so. */}
                 {!saving && had206 && <div role="status" className="min-w-0 rounded-2xl bg-amber-50 p-4 text-sm leading-6 text-amber-950 [html.matchrim-accessibility-text_&]:p-[12px]" data-testid="add-had206">
                   <p><span className="font-semibold">Ya lo tienes en Mis vinos:</span> {twinLine191(had206)}.</p>
-                  <button type="button" className="min-h-[44px] text-left font-semibold text-red-900 underline underline-offset-4" onClick={() => { const mine = had206 as unknown as Found199; setShowAddDialog(false); resetForm(); openMine199(mine); }}>Abrir el que tengo</button>
+                  <button type="button" className="min-h-[44px] text-left font-semibold text-red-900 underline underline-offset-4" onClick={() => { const mine = had206 as unknown as Found199; setShowAddDialog(false); resetForm(); if (isAddWineRoute) navigate(back201.current, { replace: true }); openMine199(mine); }}>Abrir el que tengo</button>
                   <p>Si es otro vino, guárdalo aquí abajo.</p></div>}
                 {/* Status Selection Buttons */}
                 <div className={isNative ? 'grid min-w-0 grid-cols-[repeat(auto-fit,minmax(min(100%,6rem),1fr))] gap-2 [&_button]:h-auto [&_button]:min-h-11 [&_button]:whitespace-normal [&_button]:px-2' : 'flex gap-2'}>

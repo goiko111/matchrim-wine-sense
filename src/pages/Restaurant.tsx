@@ -31,7 +31,7 @@ import { calculateLocalMatchrimAffinity } from '@/utils/wineAffinityExplanation'
 import { AffinityExplanation } from '@/components/AffinityExplanation';
 import { card150, title150 } from '@/components/Relief150';
 import { NativeAffinitySummary } from '@/components/NativeAffinitySummary';
-import { guessWineType154 } from '@/utils/wineTypeGuess154';
+import { savedKind195 } from '@/utils/typeLeaning195';
 import { buildConsumerAffinity } from '@/utils/consumerAffinity95';
 import { findStoreEstimate138 } from '@/utils/storeEstimate138';
 import { useRatedWines157 } from '@/hooks/useRatedWines157';
@@ -532,7 +532,7 @@ const RestaurantSession = ({ owner }: { owner: string }) => {
             {row.kind === 'wine' && <Button variant="ghost" className={actionClass} disabled={Boolean(busy)} onClick={() => void inspectWine(row)}><ExternalLink className="h-4 w-4 shrink-0" />¿Me gustará?</Button>}</div>
           {sheetNote181?.id === row.id && <p role="status" className="mt-3 rounded-xl bg-stone-100 px-3 py-2 text-sm text-stone-700 [html.matchrim-accessibility-text_&]:px-[10px]" data-testid="restaurant-sheet-note181">{sheetNote181.text}</p>}
           {sheetRow === row.id && sheet && (native ? <>
-            <NativeAffinitySummary kind206={guessWineType154(row.name)} own={own184(row.id)} result={nativeRestaurantAffinity95(row, sheet, profile?.profile ?? null)} />
+            <NativeAffinitySummary kind206={savedKind195({ name: row.name, producer: row.producer } as Parameters<typeof savedKind195>[0])} own={own184(row.id)} result={nativeRestaurantAffinity95(row, sheet, profile?.profile ?? null)} />
             {isVerifiedWinerimSheetForIdentity(row, sheet) && <details className="mt-3 min-w-0 text-sm" data-testid="restaurant-original-details">
               <summary className="flex min-h-11 cursor-pointer items-center gap-2 font-semibold text-red-900"><ChevronDown className="h-4 w-4 shrink-0" />Ver la ficha del vino</summary>
               <WinerimOriginalSheet sheet={sheet} />

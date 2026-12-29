@@ -24,9 +24,9 @@ export const CompanyForm206 = ({ owner, person, sits = true, onDone }: { owner: 
   const wrong = (at: NonNullable<typeof error>['at']) => error?.at === at && <p id={`${id}-${at}`} role="alert" className="mt-2 text-sm leading-5 text-red-800">{error.text}</p>;
   return <form ref={form} noValidate data-testid="company-form206" aria-labelledby={`${id}-title`} className={`${box} scroll-mt-24 space-y-4`} onSubmit={event => { event.preventDefault(); event.stopPropagation();
     if (!tidyName206(name)) { setError({ at: 'name', text: 'Escribe su nombre, o cómo le llamas.' }); form.current?.querySelector<HTMLInputElement>('input')?.focus(); return; }
-    if (pasted.trim() && !read) { setError({ at: 'paste', text: 'Aquí no vemos los gustos de nadie. Tiene que ser el mensaje que se envía desde Matchrim, entero.' }); return; }
+    if (pasted.trim() && !read) { setError({ at: 'paste', text: 'Aquí no vemos los gustos de nadie. Copia el mensaje que te envió desde Matchrim, desde «Estos son mis gustos».' }); return; }
     if (!taste && !likes.length) { setError({ at: 'likes', text: 'Toca al menos una cosa que le guste.' }); return; }
-    const kept = savePerson206(owner, { id: person?.id, name, likes, dislikes, taste }, sits); if (!kept) { setError({ at: 'save', text: 'El teléfono no ha podido guardarlo. Vuelve a intentarlo.' }); return; } onDone(kept); }}>
+    const kept = savePerson206(owner, { id: person?.id, name, likes: taste ? [] : likes, dislikes: taste ? [] : dislikes, taste }, sits); if (!kept) { setError({ at: 'save', text: 'El teléfono no ha podido guardarlo. Vuelve a intentarlo.' }); return; } onDone(kept); }}>
     <h3 id={`${id}-title`} className="text-lg font-semibold leading-6 text-stone-950">{person ? `Los gustos de ${person.name}` : '¿Con quién bebes?'}</h3>
     <label className="block text-sm font-semibold text-stone-900" htmlFor={`${id}-field`}>Su nombre
       <input id={`${id}-field`} type="text" autoComplete="off" autoCapitalize="words" enterKeyHint="done" maxLength={NAME206} value={name} onChange={event => { setName(event.target.value); setError(null); }} aria-invalid={error?.at === 'name' || undefined} aria-describedby={error?.at === 'name' ? `${id}-name` : undefined}

@@ -60,7 +60,7 @@ export const sitWith206 = (owner: string, ids: readonly string[], now = Date.now
 /** Who the person drinks with, and who of them is at the table now. */
 export const useCompany206 = (owner: string | null | undefined) => {
   const [company, setCompany] = useState(() => readCompany206(owner));
-  useEffect(() => { const sync = () => setCompany(readCompany206(owner)); sync(); window.addEventListener(EVENT, sync); window.addEventListener('focus', sync); return () => { window.removeEventListener(EVENT, sync); window.removeEventListener('focus', sync); }; }, [owner]);
+  useEffect(() => { const sync = () => setCompany(readCompany206(owner)); sync(); window.addEventListener(EVENT, sync); window.addEventListener('focus', sync); document.addEventListener('visibilitychange', sync); return () => { window.removeEventListener(EVENT, sync); window.removeEventListener('focus', sync); document.removeEventListener('visibilitychange', sync); }; }, [owner]);
   return useMemo(() => ({ people: company.people, seated: company.people.filter(person => company.with.includes(person.id)) }), [company]);
 };
 
@@ -81,7 +81,8 @@ export const fitFor206 = (person: Pick<Person206, 'likes' | 'dislikes' | 'taste'
   const best = Math.max(0, Math.min(100, Math.max(...scores))), usual = (key: keyof Taste206) => Math.max(0, ...likes.map(item => item.taste[key]));
   // Who likes albariño and nothing «ácido» means more than an albariño: what they like never counts as what they cannot stand.
   const hit = DISLIKES206.find(item => person.dislikes.includes(item.id) && (wine[item.key] ?? 0) >= (usual(item.key) >= item.from ? usual(item.key) + .6 : item.from)); if (hit) return { score: Math.min(best, 40), why: hit.says };
-  const kind = kindOf195(type) ?? (wine.tanico !== null && wine.tanico >= 3 ? 'tinto' : null);
+  // The type may be a guess: something without tannin is not a red, however much its name says «Reserva».
+  const said = kindOf195(type), kind = said === 'tinto' && wine.tanico === null ? null : said ?? (wine.tanico !== null && wine.tanico >= 3 ? 'tinto' : null);
   return !person.taste && kind && !likes.some(item => item.kind === kind || (item.kind === 'dulce' && wine.dulce >= 4)) ? { score: Math.min(best, 55), why: `es ${KIND_WORDS[kind]}` } : { score: best, why: null }; };
 export const fitWords206 = (score: number) => score >= 80 ? 'muy de su estilo' : score >= 65 ? 'probablemente le guste' : score >= 45 ? 'puede que sí, puede que no' : 'no es su estilo';
 
@@ -92,14 +93,16 @@ export const toAll206 = (people: ReadonlyArray<Pick<Person206, 'name'>>) => list
 export const personWords206 = (person: Pick<Person206, 'likes' | 'dislikes' | 'taste'>): string => person.taste ? 'Con los gustos de su Matchrim.'
   : [`Le gustan ${list(LIKES206.filter(item => person.likes.includes(item.id)).map(item => item.words))}.`, person.dislikes.length ? `No le gusta ${list(DISLIKES206.filter(item => person.dislikes.includes(item.id)).map(item => item.words), 'ni')}.` : ''].filter(Boolean).join(' ');
 
-/** The message with the person's own tastes. The web page of the link rounds them to whole numbers (`v`); `g` brings the tenths, which that page does not look at. */
-export const tasteMessage206 = (taste: Taste206): { text: string; url: string } => { const whole = normalizeMatchrimProfileForClassifier(taste);
-  return { text: 'Estos son mis gustos de vino. Si tienes Matchrim, copia este mensaje entero y pégalo en Perfil, en «Con quién bebes»: elegirá vinos que nos gusten a los dos.',
-    url: `${buildMatchrimShareUrl(whole, generateMatchrimCode(whole))}&g=${KEYS.map(key => Math.round(Math.max(0, Math.min(5, taste[key])) * 10)).join('-')}` }; };
+/** The message with the person's own tastes. The web page of the link rounds them to whole numbers (`v`); `g` brings the tenths, which that page does not look at.
+ *  The text carries them too: Messages puts the link in a bubble of its own, and copying the other one brought nothing. */
+export const tasteMessage206 = (taste: Taste206): { text: string; url: string } => { const whole = normalizeMatchrimProfileForClassifier(taste), fine = KEYS.map(key => Math.round(Math.max(0, Math.min(5, taste[key])) * 10)).join('-');
+  return { text: `Estos son mis gustos de vino: ${fine}. Si tienes Matchrim, copia este mensaje y pégalo en Perfil, en «Con quién bebes»: elegirá vinos que nos gusten a los dos.`,
+    url: `${buildMatchrimShareUrl(whole, generateMatchrimCode(whole))}&g=${fine}` }; };
 /** The tastes that come in a message or a link of Matchrim, or null when there are none. */
-export const readTaste206 = (text: string): Taste206 | null => { const link = /usar-matchrim\/?\?([^\s"'<>]+)/i.exec(text.replace(/&amp;/g, '&')); if (!link) return null;
-  const values = new URLSearchParams(link[1].replace(/[).,;»”]+$/, '')), fine = (values.get('g') ?? '').split('-').map(Number), whole = values.get('v') ?? '';
-  if (/^\d{1,2}(-\d{1,2}){4}$/.test(values.get('g') ?? '') && fine.every(value => value <= 50)) return Object.fromEntries(KEYS.map((key, at) => [key, fine[at] / 10])) as unknown as Taste206;
+export const readTaste206 = (text: string): Taste206 | null => { const link = /usar-matchrim\/?\?([^\s"'<>]+)/i.exec(text.replace(/&amp;/g, '&'));
+  const tenths = (given: string | null | undefined) => { const fine = (given ?? '').split('-').map(Number); return /^\d{1,2}(-\d{1,2}){4}$/.test(given ?? '') && fine.every(value => value <= 50) ? Object.fromEntries(KEYS.map((key, at) => [key, fine[at] / 10])) as unknown as Taste206 : null; };
+  if (!link) return tenths(/gustos de vino: (\d{1,2}(?:-\d{1,2}){4})\b/i.exec(text)?.[1]);
+  const values = new URLSearchParams(link[1].replace(/[).,;»”]+$/, '')), whole = values.get('v') ?? '', exact = tenths(values.get('g')); if (exact) return exact;
   return /^[0-5]{5}$/.test(whole) ? Object.fromEntries(KEYS.map((key, at) => [key, Number(whole[at])])) as unknown as Taste206 : null; };
 
 /** How a wine stands for the whole table: the one who would enjoy it least decides, and between equals, the rest. */

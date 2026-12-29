@@ -3112,7 +3112,7 @@ const WineMenuScannerSession = ({
                     const result = affinity190(menuDecision.best);
                     return <>
                       {best206 && <TableFigures206 line={best206} className="text-base" />}
-                      {best206 && (best206.worst ?? 100) < 65 && <p className="text-sm leading-6 text-stone-700" data-testid="native-menu-far206">Ninguno de los que conocemos os encaja del todo {company206.length > 1 ? 'a todos' : 'a los dos'}: este es el que menos se aleja. También podéis pedir por copas.</p>}
+                      {best206 && (best206.worst ?? 100) < 65 && <p className="text-sm leading-6 text-stone-700" data-testid="native-menu-far206">{table206!.some(line => (line.worst ?? 0) >= 65) ? `No os encaja del todo ${company206.length > 1 ? 'a todos' : 'a los dos'}, pero es el que mejor hemos reconocido: mira también los demás.` : `Ninguno de los que conocemos os encaja del todo ${company206.length > 1 ? 'a todos' : 'a los dos'}: este es el que menos se aleja. También podéis pedir por copas.`}</p>}
                       {verdict?.own202 && <p className="text-sm font-semibold leading-6 text-stone-950" data-testid="native-menu-best-own202">{ownText202(verdict.own202, verdict.matchrim202 ?? null).replace(/^./, first => first.toUpperCase())}.</p>}
                       {reasonText190(result) && <p className="text-sm leading-6 text-stone-700" data-testid="native-menu-reason189">{reasonText190(result)}</p>}
                       {/* 189: «Empiezo» also gets how to ask for it, with the list's own words. */}
@@ -3125,7 +3125,7 @@ const WineMenuScannerSession = ({
                   })()}
                   {[menuDecision.safeAlternative, menuDecision.value].some(entry => entry && entry.index !== menuDecision.best?.index) && <details className="border-t border-stone-200 pt-2">
                     <summary className="flex min-h-11 cursor-pointer items-center text-sm font-medium">Ver otras buenas opciones</summary>
-                    {[menuDecision.safeAlternative && { entry: menuDecision.safeAlternative, label: table206 ? 'Otra que os va bien' : 'Otra que encaja contigo' },
+                    {[menuDecision.safeAlternative && { entry: menuDecision.safeAlternative, label: !table206 ? 'Otra que encaja contigo' : (table206[menuDecision.safeAlternative.index]?.worst ?? 0) >= 65 ? 'Otra que os va bien' : 'La siguiente que menos se aleja' },
                       menuDecision.value && menuDecision.value.index !== menuDecision.safeAlternative?.index && { entry: menuDecision.value, label: 'Por afinidad y precio' }]
                       .filter(option => option && option.entry.index !== menuDecision.best?.index)
                       .map(option => option && <div key={option.entry.index} data-testid="native-menu-other190"><Button variant="ghost" className="h-auto min-h-11 w-full min-w-0 justify-between gap-3 whitespace-normal px-0 text-left [html.matchrim-accessibility-text_&]:flex-wrap [html.matchrim-accessibility-text_&]:gap-[4px]" onClick={(event) => openWineDetail(option.entry.index, event.currentTarget)}>

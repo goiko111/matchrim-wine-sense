@@ -15,6 +15,7 @@ import { NativeWineNote139 } from '@/components/NativeWineNote139';
 import { cellarScore198, scoreWords198 } from '@/utils/cellarScore198';
 import { WhyLines144 } from '@/components/WineSheet142';
 import { ForThem206 } from '@/components/Company206';
+import { savedKind195 } from '@/utils/typeLeaning195';
 import { card150, ScorePill150 } from '@/components/Relief150';
 import { NativeWinerimFacts140 } from '@/components/NativeWinerimFacts140';
 import { estimateListing139, storeAffinity139 } from '@/utils/storeListing139';
@@ -202,7 +203,7 @@ export const NativeCellarItem98 = ({ native, wine: saved198, snapshot, resolveIm
           {ready && <section className={`${card143} px-4 py-2`} aria-label="Por qué" data-testid="native-cellar-why143">
             <WhyLines144 dimensions={ready.dimensions} own={own202} note="Estimación con los datos de Winerim. Compara el estilo del vino con tus gustos; no es una nota de calidad." />
           </section>}
-          <ForThem206 flavour={view?.attributes ?? style?.attributes ?? storeHit?.attributes ?? null} type={type198 ?? storeHit?.type ?? rememberedWineType154(identityKey) ?? guessWineType154(wine.name, (wine as { grape_varieties?: string[] | null }).grape_varieties)} className={`${card143} px-4 py-2`} />
+          <ForThem206 flavour={view?.attributes ?? style?.attributes ?? storeHit?.attributes ?? null} type={type198 ?? storeHit?.type ?? savedKind195(wine as Parameters<typeof savedKind195>[0])} className={`${card143} px-4 py-2`} />
           {displayScore !== null && <details open={affinityOpen} onToggle={event => setAffinityOpen(event.currentTarget.open)} className={`group min-w-0 px-4 [html.matchrim-accessibility-text_&]:px-[12px] ${card143} [&_[data-testid=cellar-wine-affinity]]:border-0 [&_[data-testid=cellar-wine-affinity]]:pt-0 [&_[data-testid=native-affinity-summary]]:border-0 [&_[data-testid=native-affinity-summary]]:py-0`} data-testid="native-cellar-affinity143">
             <summary aria-label="Ver cómo ha cambiado tu afinidad" className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 py-3 text-sm font-semibold text-stone-800"><span aria-hidden="true">Ver cómo ha cambiado tu afinidad</span><ChevronDown className="h-4 w-4 shrink-0 transition-transform group-open:rotate-180" aria-hidden="true" /></summary>
             {sheet?.verified}{reference?.catalogue_vintage === null && <p className="pb-3 text-xs leading-5 text-stone-600">Referencia sin añada. No confirma los datos sensoriales de tu botella.</p>}

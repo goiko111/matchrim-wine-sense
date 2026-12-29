@@ -79,7 +79,7 @@ import { ratingOfState202, type Opinion202 } from '@/utils/ownScore202';
 import { useRatedWines157 } from '@/hooks/useRatedWines157';
 import { evolutionAdvice164 } from '@/utils/evolution164';
 import { NativeAffinitySummary } from '@/components/NativeAffinitySummary';
-import { guessWineType154 } from '@/utils/wineTypeGuess154';
+import { savedKind195 } from '@/utils/typeLeaning195';
 import type { ScanProfileSnapshot } from '@/utils/scanProfile';
 import { makeCellarCatalogEvidence, withCellarInitialAffinity } from '@/utils/bodegaAffinity';
 import { sheetType200 } from '@/utils/sheetType200';
@@ -1369,7 +1369,7 @@ const MultiWineLabelScannerSession = ({ onExtractComplete }: MultiWineLabelScann
       ? { label: 'Reanalizar región', onClick: () => void reanalyzeSelected() }
       : null}
   />;
-  const affinityExplanation = selectedCandidate && (isNative ? <NativeAffinitySummary kind206={guessWineType154(selectedCandidate.name, selectedCandidate.grapes)}
+  const affinityExplanation = selectedCandidate && (isNative ? <NativeAffinitySummary kind206={sheetType200(selectedCandidate) ?? savedKind195({ name: selectedCandidate.name, producer: selectedCandidate.producer, grape_varieties: selectedCandidate.grapes } as Parameters<typeof savedKind195>[0])}
     profile={scanProfile?.profile ?? null} score={selectedCandidate.affinity}
     attributes={selectedCandidate.sensoryAttributes} sensorySource={selectedCandidate.sensorySource ?? 'inference'}
     catalogIdentityLinked={Boolean(nativeConsumer?.catalogIdentityLinked)} personalRating={selectedPersonalVerdict} own={selectedOwn202} evolutionAdvice={selectedEvolutionAdvice164}

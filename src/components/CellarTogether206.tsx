@@ -6,11 +6,11 @@ import { tableOf206 } from '@/utils/menuCompany206';
 import { cellarAffinityView, type CellarAffinityWine } from '@/utils/bodegaAffinity';
 import { readCellarReferenceStyle110 } from '@/utils/cellarReferenceStyle110';
 import { cellarScore198 } from '@/utils/cellarScore198';
-import { savedType198, winerimRejected198 } from '@/utils/ownIdentity198';
+import { winerimRejected198 } from '@/utils/ownIdentity198';
 import type { Opinion202 } from '@/utils/ownScore202';
 import type { ScanProfileSnapshot } from '@/utils/scanProfile';
 import { estimateListing139 } from '@/utils/storeListing139';
-import { guessWineType154 } from '@/utils/wineTypeGuess154';
+import { savedKind195 } from '@/utils/typeLeaning195';
 import { winerimAnswers195 } from '@/utils/winerimAnswers195';
 
 type Bottle = CellarAffinityWine & { id: string; producer?: string | null; vintage?: number | null; quantity?: number | null; grape_varieties?: string[] | null; place_details?: unknown };
@@ -22,8 +22,10 @@ const AT_ONCE = 75, SHOWN = 5;
 /** «también 2011 y 2019»: the other harvests of the same wine there are at home. */
 const harvests206 = (years: readonly (number | null | undefined)[]): string | null => { const known = [...new Set(years.filter(Boolean))].sort() as number[], some = known.slice(0, 3); if (!some.length) return null;
   return known.length > 3 ? `también ${some.join(', ')} y otras añadas` : `también ${some.length > 1 ? `${some.slice(0, -1).join(', ')} y ${some[some.length - 1]}` : some[0]}`; };
+// By its grapes before its words: «Reserva» and «Crianza» are also said of a white Rioja and of a cava.
+const kind206 = (wine: Bottle) => savedKind195(wine as Parameters<typeof savedKind195>[0]);
 const saved = (wine: Bottle): Taste | null => { if (winerimRejected198(wine)) return null;
-  const flavour = flavourOf206(cellarAffinityView(wine, null, true).attributes ?? readCellarReferenceStyle110(wine)?.attributes ?? null); return flavour && { flavour, type: savedType198(wine.place_details) ?? guessWineType154(wine.name, wine.grape_varieties) }; };
+  const flavour = flavourOf206(cellarAffinityView(wine, null, true).attributes ?? readCellarReferenceStyle110(wine)?.attributes ?? null); return flavour && { flavour, type: kind206(wine) }; };
 
 /** 206: «¿Qué abro?», for oneself or for everybody at the table, among what there is at home. It asks Winerim only when touched. */
 export const CellarTogether206 = ({ owner, wines, snapshot, said, onOpen }: { owner: string; wines: readonly Bottle[]; snapshot: ScanProfileSnapshot | null; /** What they think of a wine, in any of its bottles. */ said: (wine: Bottle) => Opinion202 | null; onOpen: (wine: Bottle) => void }) => {
@@ -34,11 +36,11 @@ export const CellarTogether206 = ({ owner, wines, snapshot, said, onOpen }: { ow
   const load = async () => { run.current?.abort(); const controller = run.current = new AbortController(), asking = waiting.slice(0, AT_ONCE); if (!asking.length) { setState('ready'); return; } setState('loading'); let failed = 0;
     // Asked in the same instant, they travel twenty-five by twenty-five.
     await Promise.all(asking.map(async wine => { try { const match = await estimateListing139({ name: wine.name, producer: wine.producer, vintage: wine.vintage }, controller.signal), row = match?.kind === 'exact' ? match.estimate : null, flavour = row && flavourOf206(row.attributes);
-      if (!controller.signal.aborted) asked206.set(key(wine), flavour ? { flavour, type: row!.row.type ?? guessWineType154(wine.name, wine.grape_varieties) } : null); } catch { failed += 1; } }));
+      if (flavour) asked206.set(key(wine), { flavour, type: row!.row.type ?? kind206(wine) }); } catch { failed += 1; } }));
     if (controller.signal.aborted) return;
-    const nothing = asking.filter(wine => !asked206.get(key(wine))); // without a connection, «no lo sabe» is not what has happened
-    if (nothing.length && !(await winerimAnswers195())) { if (controller.signal.aborted) return; nothing.forEach(wine => asked206.delete(key(wine))); setState('failed'); return; }
-    if (controller.signal.aborted) return; setState(failed === asking.length ? 'failed' : 'ready'); again(turn => turn + 1); };
+    // «No lo sabe» is written down only when Winerim is answering: without a connection, or closed half way, it is asked again.
+    const nothing = asking.filter(wine => !asked206.get(key(wine))), answers = !nothing.length || await winerimAnswers195(); if (controller.signal.aborted) return;
+    if (!answers) { setState('failed'); return; } nothing.forEach(wine => asked206.set(key(wine), null)); setState(failed === asking.length ? 'failed' : 'ready'); again(turn => turn + 1); };
   const start = () => { if (!people.length) { setAdding(true); return; } setOpen(true); setShown(SHOWN); if (!seated.length && people.length === 1) sitWith206(owner, [people[0].id]); void load(); };
   const title = seated.length === 1 ? `¿Qué abro con ${seated[0].name}?` : seated.length ? '¿Qué abro para todos?' : people.length === 1 ? `¿Qué abro con ${people[0].name}?` : '¿Qué abro con alguien?';
   if (adding) return <section className="col-span-full"><CompanyForm206 owner={owner} onDone={id => { setAdding(false); if (id) { setOpen(true); setShown(SHOWN); void load(); } }} /></section>;
@@ -54,13 +56,13 @@ export const CellarTogether206 = ({ owner, wines, snapshot, said, onOpen }: { ow
     <CompanyBar206 owner={owner} />
     {lines.length > 0 && <ul className="divide-y divide-stone-100">{first.slice(0, shown).map(({ wine, line }) => <li key={wine.id}><button type="button" className="flex w-full items-center gap-2 py-3 text-left text-sm leading-6 active:bg-stone-50" onClick={() => onOpen(wine)}>
       <span className="min-w-0 flex-1"><span className="block font-semibold text-stone-950 [overflow-wrap:anywhere]">{wine.name}{wine.vintage ? ` ${wine.vintage}` : ''}</span>
-        <span className="block text-xs leading-5 text-stone-600 [overflow-wrap:anywhere]">{[wine.producer, `${wine.quantity ?? 1} ${(wine.quantity ?? 1) === 1 ? 'botella' : 'botellas'}`, harvests206(also(wine))].filter(Boolean).join(' · ')}</span>
-        {line.figures.length > 1 ? <TableFigures206 line={line} className="mt-1" /> : <span className="mt-1 block font-semibold tabular-nums text-stone-950">{line.figures[0].text}<span className="font-normal text-stone-700"> para ti</span></span>}</span>
+        <span className="block text-xs leading-5 text-stone-600 [overflow-wrap:anywhere]">{[wine.producer, `${wine.quantity ?? 1} ${(wine.quantity ?? 1) === 1 ? 'botella' : 'botellas'}`, harvests206(also(wine).filter(year => year !== wine.vintage))].filter(Boolean).join(' · ')}</span>
+        {line.figures.length > 1 ? <TableFigures206 line={line} className="mt-1" /> : <span className="mt-1 block font-semibold tabular-nums text-stone-950">{/\d/.test(line.figures[0].text) ? <>{line.figures[0].text}<span className="font-normal text-stone-700"> para ti</span></> : <span className="inline-block first-letter:uppercase">{line.figures[0].text}</span>}</span>}</span>
       <ChevronRight aria-hidden="true" className="h-5 w-5 shrink-0 text-stone-400" /></button></li>)}</ul>}
     {first.length > shown && <button type="button" className="min-h-[44px] text-sm font-semibold text-red-900" data-testid="together-more206" onClick={() => setShown(count => count + 10)}>Ver más</button>}
     {state === 'loading' ? <p role="status" className="flex min-h-[44px] items-center gap-2 text-sm text-stone-600"><Loader2 aria-hidden="true" className="h-4 w-4 shrink-0 animate-spin" />Preguntando a Winerim cómo son tus vinos…</p>
       : state === 'failed' ? <div role="alert" className="text-sm leading-6 text-stone-700" data-testid="together-failed206"><p>No hemos podido preguntar a Winerim. Comprueba la conexión.</p><button type="button" className="min-h-[44px] font-semibold text-red-900" onClick={() => void load()}>Volver a intentarlo</button></div>
-      : <>{seated.length > 0 && lines.length > 0 && <p className="text-xs leading-5 text-stone-600">Primero, el que {seated.length === 1 ? 'os va bien a los dos' : 'os va bien a todos'}: manda a quien menos le iría.</p>}
+      : <>{seated.length > 0 && lines.length > 0 && <p className="text-xs leading-5 text-stone-600">{(lines[0].line.worst ?? 0) < 65 ? `Ninguno de los que conocemos os encaja del todo ${seated.length === 1 ? 'a los dos' : 'a todos'}: el primero es el que menos se aleja.` : `Primero, el que os va bien ${seated.length === 1 ? 'a los dos' : 'a todos'}: decide a quien menos le gustaría.`}</p>}
         {(unknown > 0 || !lines.length) && <p role="status" className="text-xs leading-5 text-stone-600">{!lines.length ? 'Winerim no tiene los datos de sabor de estos vinos.' : unknown === 1 ? 'De otro vino no tenemos datos de sabor.' : `De otros ${unknown} vinos no tenemos datos de sabor.`}</p>}
         {waiting.length > 0 && <button type="button" data-testid="together-ask206" className="min-h-[48px] w-full rounded-2xl border border-stone-300 bg-white px-4 py-2 text-sm font-semibold text-stone-900" onClick={() => void load()}>{waiting.length > AT_ONCE ? `Mirar otros ${AT_ONCE} (quedan ${waiting.length})` : waiting.length === 1 ? 'Mirar el que queda' : `Mirar los ${waiting.length} que quedan`}</button>}</>}
   </section>; };
