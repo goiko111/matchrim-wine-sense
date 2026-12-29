@@ -64,7 +64,7 @@ await test('A wine the person already has moves instead of being saved twice; th
   const save = read('src/components/NativeSaveChoice142.tsx');
   assert.match(save, /if \(had\) \{[\s\S]{0,2700}supabase\.from\('user_wines'\)\.update\(change\)/);
   assert.match(save, /const change = moved\(had\);/);
-  assert.match(save, /saveOnRow200<[^\n]*\(userId, had, now => \(\{ \.\.\.moved\(now\), \.\.\.rated200\(now, said, at\) \}\)[^\n]*, 'id'\)/); // 200: on the iPhone, on its own row too; 202: with what the person said, not only the rating
+  assert.match(save, /saveOnRow200<[^\n]*\(userId, had, now => \{ const to = moved\(now\); return \{ \.\.\.to, \.\.\.rated200\([^\n]*now, said, at\) \}[^\n]*, 'id'\)/); // 200: on the iPhone, on its own row too; 202: with what the person said, not only the rating
   // 146: at home and tasted at once: a bottle at home that is rated keeps its place.
   assert.match(save, /place === 'tasted' \? row\.status === 'collection' \? \(rating \? \{ rating \} : null\)/);
   assert.match(read('src/components/wine-import/MultiWineLabelScanner.tsx'), /saveChoice=\{saveSingle137 && user \? <NativeSaveChoice142/);
