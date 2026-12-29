@@ -980,6 +980,37 @@ Pedido de Goiko: «continua con mejoras, que crees que falta?». Lo que falta, e
 Servidor: sin cambios. La web no se ha publicado.
 Prueba fija: `check-matchrim-206.ts`; dentro de la app, `harness/headless/ux206.mjs`. Herramientas y lecturas en `~/ClaudeCode/matchrim-build206`.
 
+### La 207 (subida a TestFlight el 29/12 a las 15:06; fuente 9797616, `candidate207-r5`)
+
+Pedido de Goiko: «continua mejorando la APP, que harías?». Lo elegido, en una frase: cerrar el círculo. La app ayudaba a elegir un vino en la carta y ahí se acababa: nadie le decía cuál se había pedido ni le preguntaba qué tal estaba, y ella solo aprende de los vinos valorados.
+
+**«Hemos pedido este»**
+- En la carta, bajo el vino que mejor va y en la ficha de cada línea. Un toque, también sin cobertura; se deshace igual y la fila dice «Pedido». Se guarda en ese teléfono y por cuenta.
+- Hasta la 206 eran dos toques en la mesa («Quiero probarlo» desde la ficha) y unos cuatro al día siguiente, buscándolo en Mis vinos, sin que nadie lo recordara. Ahora son uno o dos en la mesa y uno en Inicio (contado en el código, no con personas).
+- Si la línea se corrige, por el camino que sea, o su ficha llega después, el pedido va con ella. La misma línea en la carta de otro sitio es otro vino por pedir.
+
+**Inicio pregunta**
+- «Anoche, en Asador Uno. ¿Qué te pareció?», con las cuatro caras o con número. Se guarda en Probados con sitio, precio y día. Lo que ya tenía escrito de otra vez no se pisa. «No lo bebí, o no me acuerdo» lo quita.
+- «Me he bebido una botella» deja la misma pregunta. Lo valorado en otra pantalla no se pregunta.
+
+**Y a quien estaba en la mesa**
+- «¿Le gustó a Ana?». Lo que diga de ese vino manda en ese vino. En los parecidos corrige la cifra que calculábamos para Ana, y solo cuando contradice lo que se esperaba.
+- Medido con el código de la app, con 350 personas inventadas y 57 vinos reales: con uno o dos vinos casi no cambia nada; con ocho, el orden de los vinos que esa persona no ha probado mejora un 4 % si estaba bien descrita, un 12 % si regular y un 23 % si mal. No se ha medido con personas de verdad.
+- Se ve y se quita en Perfil. Con los gustos traídos de su propio Matchrim, su cifra sigue siendo la de su teléfono.
+
+**El aviso**
+- Solo para quien lo pide, y el permiso del iPhone no se pide hasta entonces. De una comida avisa esa tarde a las 19:30; de una cena, al día siguiente a las 12:00. Uno por comida, no por vino. Lo guarda y lo enseña el propio teléfono: no hay servidor ni se envía nada.
+
+**Lo que encontraron las lecturas antes de subirla**
+- Primera: doce fallos, cinco serios. Si se decía que no al permiso y se encendía después en Ajustes, la pantalla prometía un aviso que no llegaba. Valorar el tinto de una casa daba por contestado el blanco del mismo nombre. La misma línea en la carta de otro restaurante salía ya pedida y cambiaba el sitio y el precio de la comida.
+- Segunda: de los doce arreglos, cuatro no llegaban del todo y dos traían algo nuevo. El pedido saltaba a otra línea sin color de la misma carta, y el sitio donde se había visto un vino quedaba como el sitio donde se bebió. Se quitó la comparación aproximada en vez de afinarla.
+- Tercera: cuatro. En Mis vinos salía el precio de la carta vieja con un aviso de incoherencia; un vino pedido otra semana se preguntaba aunque ya estuviera valorado; quien llegaba a la mesa después no entraba en la pregunta; y un fino que la carta pone entre los blancos dejaba de reconocerse. Cada caso es ahora una comprobación con el guardado de verdad (`check-matchrim-207-guardar.ts`). Este último arreglo no lo ha leído nadie más.
+- En el simulador: el aviso llega a su hora con la app cerrada y, al tocarlo, abre Inicio. «Abrir Ajustes» abre los Ajustes, pero los del simulador no traen la sección de notificaciones: dónde cae en un iPhone está por ver.
+
+**Estado:** Apple confirma la recepción; no está comprobado que ya se pueda instalar. Baterías completas dentro de la app a los dos tamaños de letra. En un iPhone no se ha visto nada de esto. «He pedido este» no está todavía en el plato, en la página del restaurante ni en la foto de una etiqueta.
+Servidor: sin cambios. La web no se ha publicado.
+Pruebas fijas: `check-matchrim-207.ts` y `check-matchrim-207-guardar.ts`; dentro de la app, `harness/headless/ux207.mjs`; los avisos reales, `harness/avisos207/paso.mjs`. Medidas y herramientas en `~/ClaudeCode/matchrim-build207`.
+
 **Funciones del servidor: las publicadas son las de `main`, no las de esta rama.** **Trampa**: `supabase/functions/_shared/matchrim-master194.ts`
 de la rama rechaza `includeUnlisted`, que la app manda siempre: no publicar nunca `matchrim-master-catalog` desde aquí. Para publicar una función se lleva a
 `main` solo su archivo, después de compararlo. Si cambia `matchrim-fit-v4.ts` hay que publicar también `ai-wine-chat` y `scan-food-pairing`, que lo usan.
