@@ -33,12 +33,12 @@ const grapes206 = (wine: Bottle) => byGrapes200(wine.grape_varieties);
 /** What Winerim said, unless the person has said that it is not this wine. */
 const told206 = (wine: Bottle) => winerimRejected198(wine) ? null : asked206.get(key(wine)) ?? null;
 const colour206 = (wine: Bottle) => noted206(wine) ?? kindOf195(told206(wine)?.type) ?? grapes206(wine);
-/** A sherry is called sweet or fortified: it is not two wines for that. */
-const class206 = (wine: Bottle) => { const colour = colour206(wine); return colour === 'generoso' ? 'dulce' : colour; };
-/** Whether what Winerim answers can be this wine: the white of a house says nothing of its red. But a cava may be called a white or a rosé, and a sweet
- *  wine or a port, a red: only what cannot be the same wine is left out. */
-const mayBe206 = (wine: Bottle, type: string | null) => { const its = kindOf195(type), noted = noted206(wine), own = noted ?? grapes206(wine), still = (kind: string | null) => kind === 'tinto' || kind === 'blanco' || kind === 'rosado';
-  return !its || !own || its === own || (noted ? !(still(its) && still(own)) && [its, own].sort().join() !== 'espumoso,tinto' : its !== 'tinto' && its !== 'blanco'); };
+/** Two colours that cannot be the same wine. A port may be called a red, a sherry sweet, and a cava a white or a rosé: those can. */
+const still206 = (kind: string | null) => kind === 'tinto' || kind === 'blanco' || kind === 'rosado';
+const clash206 = (one: string | null, two: string | null) => one !== two && (still206(one) && still206(two) || [one, two].sort().join() === 'espumoso,tinto');
+/** Whether what Winerim answers can be this wine. Only a colour that was said leaves an answer out, never the grapes: one wine in four thousand shares
+ *  its name with one of another colour, and many more have grapes that are read wrong, or a white made from a red one. */
+const mayBe206 = (wine: Bottle, type: string | null) => { const its = kindOf195(type), noted = noted206(wine); return !(still206(noted) && still206(its) && its !== noted); };
 const saved = (wine: Bottle): Taste | null => { if (winerimRejected198(wine)) return null;
   const flavour = flavourOf206(cellarAffinityView(wine, null, true).attributes ?? readCellarReferenceStyle110(wine)?.attributes ?? null); return flavour && { flavour, type: noted206(wine) ?? kind206(wine) }; };
 
@@ -52,7 +52,7 @@ export const CellarTogether206 = ({ owner, wines, snapshot, said, onOpen }: { ow
   // Asked also when its flavour is known and its kind is not: a white was told as good for somebody who only drinks reds. Those, the last.
   const pending = () => { const left = wines.filter(wine => !winerimRejected198(wine) && !asked206.has(key(wine))); return [...left.filter(wine => !saved(wine)), ...left.filter(wine => { const own = saved(wine); return own && !own.type; })]; };
   const load = async () => { run.current?.abort(); const controller = run.current = new AbortController(), gone = () => controller.signal.aborted; setState('loading');
-    const ask = (some: readonly Bottle[]) => Promise.all(some.map(async wine => { try { const colour = noted206(wine) ?? grapes206(wine), twins = colour && wines.some(other => called206(other) === called206(wine) && (noted206(other) ?? grapes206(other) ?? colour) !== colour);
+    const ask = (some: readonly Bottle[]) => Promise.all(some.map(async wine => { try { const colour = noted206(wine) ?? grapes206(wine), twins = colour && wines.some(other => called206(other) === called206(wine) && clash206(colour, noted206(other) ?? grapes206(other)));
       const match = await estimateListing139({ name: wine.name, producer: wine.producer, vintage: wine.vintage, ...(twins ? { type: colour } : {}) }, controller.signal), row = match?.kind === 'exact' && mayBe206(wine, match.estimate.row.type) ? match.estimate : null, flavour = row && (flavourOf206(row.attributes) ?? saved(wine)?.flavour);
       if (flavour) asked206.set(key(wine), { flavour, type: row!.row.type ?? null }); } catch { /* asked again below */ } }));
     // Asked in the same instant, they travel twenty-five by twenty-five. Another seventy-five wait for a touch; the ones that only lack
@@ -66,7 +66,7 @@ export const CellarTogether206 = ({ owner, wines, snapshot, said, onOpen }: { ow
         await ask(nothing()); if (gone()) return; nothing().forEach(wine => asked206.set(key(wine), null)); }
       again(turn => turn + 1); }
     setState('ready'); };
-  const reopen = () => { wines.forEach(wine => { if (asked206.get(key(wine)) === null) asked206.delete(key(wine)); }); setOpen(true); setShown(SHOWN); void load(); };
+  const reopen = () => { wines.forEach(wine => { if (asked206.get(key(wine)) === null && !saved(wine)) asked206.delete(key(wine)); }); setOpen(true); setShown(SHOWN); void load(); };
   const start = () => { if (!people.length) { setAdding(true); return; } if (!seated.length && people.length === 1) sitWith206(owner, [people[0].id]); reopen(); };
   const title = seated.length === 1 ? `¿Qué abro con ${seated[0].name}?` : seated.length ? '¿Qué abro para todos?' : people.length === 1 ? `¿Qué abro con ${people[0].name}?` : '¿Qué abro con alguien?';
   if (adding) return <section className="col-span-full"><CompanyForm206 owner={owner} onDone={id => { setAdding(false); if (id) reopen(); }} /></section>;
@@ -76,9 +76,10 @@ export const CellarTogether206 = ({ owner, wines, snapshot, said, onOpen }: { ow
     const mine = cellarScore198(wine, snapshot) ?? fitFor206({ likes: [], dislikes: [], taste: profile }, taste.flavour)?.score; return typeof mine === 'number' ? [{ wine, at, line: tableOf206([{ mine, wine: taste.flavour, kind: taste.type }], said(wine), seated) }] : []; })
     .sort((a, b) => b.line.rank - a.line.rank || a.at - b.at);
   // One line for each wine: with three harvests of the same one at home, it is said under the first instead of taking three places. An entry that does
-  // not say its colour goes with the others of its name, unless there are a red and a white among them.
-  const colours = new Map<string, Set<string>>(); wines.forEach(wine => { const colour = class206(wine), called = called206(wine), all = colours.get(called) ?? new Set<string>(); if (colour) all.add(colour); colours.set(called, all); });
-  const group = new Map(wines.map(wine => { const all = colours.get(called206(wine))!; return [wine.id, `${called206(wine)}|${all.size < 2 ? '' : class206(wine) ?? '?'}`]; })), same = (one: Bottle, two: Bottle) => group.get(one.id) === group.get(two.id);
+  // not say its colour goes with the others of its name, unless two of them cannot be the same wine.
+  const colours = new Map<string, Set<string>>(); wines.forEach(wine => { const colour = colour206(wine), called = called206(wine), all = colours.get(called) ?? new Set<string>(); if (colour) all.add(colour); colours.set(called, all); });
+  const split = (wine: Bottle) => { const all = [...colours.get(called206(wine))!]; return all.some(one => all.some(two => clash206(one, two))); };
+  const group = new Map(wines.map(wine => [wine.id, `${called206(wine)}|${split(wine) ? colour206(wine) ?? '?' : ''}`])), same = (one: Bottle, two: Bottle) => group.get(one.id) === group.get(two.id);
   const seen = new Set<string>(), first = lines.filter(({ wine }) => { const mine = group.get(wine.id)!; return seen.has(mine) ? false : Boolean(seen.add(mine)); }), also = (wine: Bottle) => lines.filter(item => item.wine !== wine && same(item.wine, wine)).map(item => item.wine.vintage);
   // Kept in two entries of the same harvest, its bottles are the ones of both.
   const bottles206 = (wine: Bottle) => { const all = wines.filter(item => same(item, wine) && (item.vintage ?? null) === (wine.vintage ?? null)).reduce((sum, item) => sum + (item.quantity ?? 1), 0); return `${all} ${all === 1 ? 'botella' : 'botellas'}`; };
@@ -88,7 +89,7 @@ export const CellarTogether206 = ({ owner, wines, snapshot, said, onOpen }: { ow
     <CompanyBar206 owner={owner} />
     {lines.length > 0 && <ul className="divide-y divide-stone-100">{first.slice(0, shown).map(({ wine, line }) => <li key={wine.id}><button type="button" className="flex w-full items-center gap-2 py-3 text-left text-sm leading-6 active:bg-stone-50" onClick={() => onOpen(wine)}>
       <span className="min-w-0 flex-1"><span className="block font-semibold text-stone-950 [overflow-wrap:anywhere]">{wine.name}{wine.vintage ? ` ${wine.vintage}` : ''}</span>
-        <span className="block text-xs leading-5 text-stone-600 [overflow-wrap:anywhere]">{[colours.get(called206(wine))!.size > 1 ? NAMES206[colour206(wine) ?? ''] : null, wine.producer, bottles206(wine), harvests206(also(wine).filter(year => year !== wine.vintage))].filter(Boolean).join(' · ')}</span>
+        <span className="block text-xs leading-5 text-stone-600 [overflow-wrap:anywhere]">{[split(wine) ? NAMES206[colour206(wine) ?? ''] : null, wine.producer, bottles206(wine), harvests206(also(wine).filter(year => year !== wine.vintage))].filter(Boolean).join(' · ')}</span>
         {line.figures.length > 1 ? <TableFigures206 line={line} className="mt-1" /> : <span className="mt-1 block font-semibold tabular-nums text-stone-950">{/^[≈\d]/.test(line.figures[0].text) ? <>{line.figures[0].text}<span className="font-normal text-stone-700"> para ti</span></> : <span className="inline-block first-letter:uppercase">{line.figures[0].text}</span>}</span>}</span>
       <ChevronRight aria-hidden="true" className="h-5 w-5 shrink-0 text-stone-400" /></button></li>)}</ul>}
     {first.length > shown && <button type="button" className="min-h-[44px] text-sm font-semibold text-red-900" data-testid="together-more206" onClick={() => setShown(count => count + 10)}>Ver más</button>}
