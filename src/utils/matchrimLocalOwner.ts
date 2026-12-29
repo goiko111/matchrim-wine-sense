@@ -41,6 +41,10 @@ const follow203 = (name: string, owner: string, hours: number, now: number, newe
 // phone under its account, out of sight, and only that account sends it when it is back. The rest of what they had asked for goes, as always.
 const unsent208 = (key: string): string | null => { if (!key.startsWith('matchrim.ordered207.')) return null;
   try { const left = (JSON.parse(localStorage.getItem(key) || '[]') as Array<{ waits?: unknown } | null>).filter(item => item?.waits); return left.length ? JSON.stringify(left) : null; } catch { return null; } };
+// Of an account that is not the one signed in, thirty days, as what is set aside (198): whoever does not come back, or has their account deleted, leaves nothing here.
+const forget208 = (userId: string | null, now: number) => { for (const key of keys198(key => key.startsWith('matchrim.ordered207.') && key !== `matchrim.ordered207.${userId}`)) try {
+  const all = JSON.parse(localStorage.getItem(key) || '[]') as Array<{ waits?: { at?: unknown } } | null>, left = all.filter(item => !item?.waits || now - Number(item.waits.at) < ASIDE_DAYS198 * 86_400_000);
+  if (!left.length) localStorage.removeItem(key); else if (left.length < all.length) localStorage.setItem(key, JSON.stringify(left)); } catch { localStorage.removeItem(key); } };
 /** The account this phone keeps things for, if any. */
 export const localAccount198 = (): string | null => { try { const owner = localStorage.getItem(OWNER_KEY); return owner && owner !== 'anonymous' ? owner : null; } catch { return null; } };
 
@@ -87,6 +91,7 @@ export const reconcileMatchrimLocalOwner = (userId: string | null, signedOut = f
       if (typeof window !== 'undefined') window.dispatchEvent(new Event('matchrim:scan-history-updated'));
     }
     if (!signedOut) bringBack198(userId, now);
+    forget208(userId, now);
     localStorage.setItem(OWNER_KEY, next);
   } catch {
     // An unavailable local cache must not prevent authentication.
