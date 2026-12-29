@@ -15,7 +15,7 @@ const underlined = 'min-h-[44px] text-left text-sm font-semibold text-red-900 un
 /** Somebody new, or changing what was said of somebody. Closes itself with their id when it is kept. */
 export const CompanyForm206 = ({ owner, person, sits = true, onDone }: { owner: string; person?: Person206; /** They sit at the table as soon as they are added. */ sits?: boolean; onDone: (id: string | null) => void }) => {
   const id = useId(), form = useRef<HTMLFormElement>(null), [name, setName] = useState(person?.name ?? ''), [likes, setLikes] = useState<Like206[]>(person?.likes ?? []), [dislikes, setDislikes] = useState<Dislike206[]>(person?.dislikes ?? []);
-  const [pasted, setPasted] = useState(''), [error, setError] = useState<{ at: 'name' | 'likes' | 'paste' | 'save'; text: string } | null>(null), [asked, setAsked] = useState(false), [own, setOwn] = useState(person?.taste ?? null);
+  const [pasted, setPasted] = useState(''), [error, setError] = useState<{ at: 'name' | 'likes' | 'paste' | 'save'; text: string } | null>(null), [asked, setAsked] = useState(false), [sure, setSure] = useState<string | null>(null), [own, setOwn] = useState(person?.taste ?? null);
   useEffect(() => { form.current?.scrollIntoView({ block: 'nearest' }); }, []);
   const read = pasted.trim() ? readTaste206(pasted) : null, taste = read ?? own;
   const flip = <T extends string>(list: T[], item: T) => list.includes(item) ? list.filter(one => one !== item) : [...list, item];
@@ -26,13 +26,14 @@ export const CompanyForm206 = ({ owner, person, sits = true, onDone }: { owner: 
     if (!tidyName206(name)) { setError({ at: 'name', text: 'Escribe su nombre, o cómo le llamas.' }); form.current?.querySelector<HTMLInputElement>('input')?.focus(); return; }
     if (pasted.trim() && !read) { setError({ at: 'paste', text: 'Aquí no vemos los gustos de nadie. Copia el mensaje que te envió desde Matchrim, desde «Estos son mis gustos».' }); return; }
     if (!taste && !likes.length) { setError({ at: 'likes', text: 'Toca al menos una cosa que le guste.' }); return; }
-    // Two people called the same could not be told apart in a list. If what comes is their tastes, it is that person who has sent them.
+    // Two people called the same could not be told apart in a list. If what comes is their tastes, it may be that person who has sent them: it is asked.
     const same = readCompany206(owner).people.find(item => item.id !== person?.id && sameName206(item.name, name));
     if (same && !(read && !person)) { setError({ at: 'name', text: `Ya tienes a alguien que se llama ${same.name}. Añade algo al nombre para distinguirlos.` }); form.current?.querySelector<HTMLInputElement>('input')?.focus(); return; }
+    if (same && sure !== same.id) { setSure(same.id); setError({ at: 'save', text: `Ya tienes a ${same.name}. Si son sus gustos, toca «Guardar» otra vez y se cambiarán. Si es otra persona, añade algo al nombre.` }); return; }
     const kept = savePerson206(owner, { id: person?.id ?? same?.id, name, likes: taste ? [] : likes, dislikes: taste ? [] : dislikes, taste }, sits); if (!kept) { setError({ at: 'save', text: 'El teléfono no ha podido guardarlo. Vuelve a intentarlo.' }); return; } onDone(kept); }}>
     <h3 id={`${id}-title`} className="text-lg font-semibold leading-6 text-stone-950">{person ? `Los gustos de ${person.name}` : '¿Con quién bebes?'}</h3>
     <label className="block text-sm font-semibold text-stone-900" htmlFor={`${id}-field`}>Su nombre
-      <input id={`${id}-field`} type="text" autoComplete="off" autoCapitalize="words" enterKeyHint="done" maxLength={NAME206} value={name} onChange={event => { setName(event.target.value); setError(null); }} onKeyDown={event => { if (event.key !== 'Enter' || event.nativeEvent.isComposing) return; event.preventDefault(); event.currentTarget.blur(); }} aria-invalid={error?.at === 'name' || undefined} aria-describedby={error?.at === 'name' ? `${id}-name` : undefined}
+      <input id={`${id}-field`} type="text" autoComplete="off" autoCapitalize="words" enterKeyHint="done" maxLength={NAME206} value={name} onChange={event => { setName(event.target.value); setSure(null); setError(null); }} onKeyDown={event => { if (event.key !== 'Enter' || event.nativeEvent.isComposing) return; event.preventDefault(); event.currentTarget.blur(); }} aria-invalid={error?.at === 'name' || undefined} aria-describedby={error?.at === 'name' ? `${id}-name` : undefined}
         className="mt-1 min-h-[44px] w-full min-w-0 rounded-md border border-stone-300 bg-white px-3 py-2 text-base font-normal text-stone-900" />{wrong('name')}</label>
     {taste ? <div className="space-y-1 rounded-xl bg-emerald-50 px-3 py-3 text-sm leading-6 text-emerald-950" data-testid="company-taste206"><p role="status">Tenemos sus gustos, los de su propio Matchrim. {tidyName206(name) ? 'No hace falta que digas nada más.' : 'Solo falta su nombre.'}</p>
       <button type="button" className={underlined} onClick={() => { setOwn(null); setPasted(''); }}>Prefiero decirlos yo</button></div> : <>

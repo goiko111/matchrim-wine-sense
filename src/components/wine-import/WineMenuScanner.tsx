@@ -3113,7 +3113,7 @@ const WineMenuScannerSession = ({
                     const result = affinity190(menuDecision.best);
                     return <>
                       {best206 && <TableFigures206 line={best206} className="text-base" />}
-                      {far206 && <p className="text-sm leading-6 text-stone-700" data-testid="native-menu-far206">{table206!.some(line => (line.worst ?? 0) >= 65) ? `No os encaja del todo ${company206.length > 1 ? 'a todos' : 'a los dos'}, pero es el que mejor hemos reconocido: mira también los demás.` : `Ninguno de los que conocemos os encaja del todo ${company206.length > 1 ? 'a todos' : 'a los dos'}. También podéis pedir por copas.`}</p>}
+                      {far206 && !live202 && pendingEstimates139 === 0 && <p className="text-sm leading-6 text-stone-700" data-testid="native-menu-far206">{table206!.some(line => (line.worst ?? 0) >= 65) ? `No os encaja del todo ${company206.length > 1 ? 'a todos' : 'a los dos'}, pero es el que mejor hemos reconocido: mira también los demás.` : `Ninguno de los que conocemos os encaja del todo ${company206.length > 1 ? 'a todos' : 'a los dos'}. También podéis pedir por copas.`}</p>}
                       {verdict?.own202 && <p className="text-sm font-semibold leading-6 text-stone-950" data-testid="native-menu-best-own202">{ownText202(verdict.own202, verdict.matchrim202 ?? null).replace(/^./, first => first.toUpperCase())}.</p>}
                       {reasonText190(result) && <p className="text-sm leading-6 text-stone-700" data-testid="native-menu-reason189">{reasonText190(result)}</p>}
                       {/* 189: «Empiezo» also gets how to ask for it, with the list's own words. */}

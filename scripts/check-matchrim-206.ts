@@ -24,7 +24,13 @@ const main = async () => {
   const pair = (mine: number, flavour: typeof red, kind: string) => tableOf206([{ mine, wine: flavour, kind }], null, [who(['fresh'])]);
   ok('gana el que va bien a los dos, no el mejor de uno', pair(70, white, 'blanco').rank > pair(92, red, 'tinto').rank);
   ok('lo que no me gustó nunca es el elegido', tableOf206([{ mine: 95, wine: white, kind: 'blanco' }], { state: 'not_for_me', score: null } as never, [who(['fresh'])]).rank < pair(30, red, 'tinto').rank);
-  ok('una bodega sin vino va detrás de los vinos seguros', tableOf206([{ mine: 95, wine: white, kind: 'blanco' }], null, [who(['fresh'])], false).rank < pair(30, red, 'tinto').rank);
+  const house = (mine: number, flavour: typeof red, kind: string) => tableOf206([{ mine, wine: flavour, kind }], null, [who(['fresh'])], false);
+  ok('una bodega sin vino va detrás de un vino seguro, salvo que le vaya bien a todos y el otro no', house(95, white, 'blanco').rank < pair(70, white, 'blanco').rank && house(82, white, 'blanco').rank > pair(93, red, 'tinto').rank && house(93, red, 'tinto').rank < pair(93, red, 'tinto').rank);
+  const mine = (value: number) => tableOf206([{ mine: 80, wine: red, kind: 'tinto' }], { state: 'not_for_me', score: { value } } as never, []).rank;
+  ok('entre los que no me gustaron, primero el de más nota', mine(40) > mine(30) && mine(40) < 1);
+  ok('una nota de otra añada lo dice', tableOf206([{ mine: 80, wine: red, kind: 'tinto' }], { state: 'love', score: { value: 95 }, year: 2019 } as never, [who(['fresh'])]).figures[0].text === '95 (2019)');
+  const nobody = c.fitFor206(who(['bold', 'classic']), white, null)!;
+  ok('un blanco del que no se sabe el tipo no es del estilo de quien solo pide tintos', nobody.score <= 55 && nobody.why === 'no es un tinto' && c.fitFor206(who(['bold', 'fresh']), white, null)!.score >= 80);
   // El mensaje entero, de ida y vuelta, se prueba en la app (ux206): aquí no hay dirección de la web con la que hacerlo.
   const back = c.readTaste206('Estos son mis gustos de vino. https://matchrim.example/usar-matchrim?code=Uno&v=33133&g=30-30-10-30-30'), coarse = c.readTaste206('https://matchrim.example/usar-matchrim?code=Uno&v=33133');
   ok('los gustos se leen del mensaje, también de un enlace de antes', Boolean(back) && Boolean(coarse) && Object.entries(own).every(([key, value]) => Math.abs((back as unknown as Record<string, number>)[key] - value) < 0.06));
@@ -32,6 +38,7 @@ const main = async () => {
   const gran = c.flavourOf206({ scale: 'winerim-0-5', potencia: 3, acidez: 4, dulzura: 1, taninos: 0, afrutado: 4 })!;
   ok('lo que no tiene tanino no es un tinto, aunque se llame Reserva', c.fitFor206(who(['fresh', 'bubbles']), gran, 'tinto')!.score > 80 && c.fitFor206(who(['fresh', 'bubbles']), gran, 'tinto')!.why === null);
   ok('un enlace cualquiera no son gustos', c.readTaste206('https://example.com/?v=99999') === null && c.readTaste206('hola') === null && c.readTaste206('') === null && c.readTaste206('gustos de vino: 99-42-11-9-31') === null);
+  ok('con el enlace cortado, valen las cifras del texto', c.readTaste206('Estos son mis gustos de vino: 34-42-11-9-31. https://matchrim.example/usar-matchrim?code=Un')?.acidez === 4.2);
   const id = c.savePerson206('yo', { name: '  Ana   María ', likes: ['fresh'], dislikes: [], taste: null }, true) as string;
   ok('se guarda, y sentada a la mesa', c.readCompany206('yo').people[0].name === 'Ana María' && c.readCompany206('yo').with.includes(id));
   ok('a las ocho horas ya no está a la mesa, pero sigue en la lista', c.readCompany206('yo', Date.now() + 9 * 3600e3).with.length === 0 && c.readCompany206('yo', Date.now() + 9 * 3600e3).people.length === 1);

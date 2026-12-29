@@ -9,20 +9,22 @@ import { fitFor206, flavourOf206, tableRank206, type Flavour206, type Person206 
 import type { Opinion202 } from './ownScore202';
 
 /** 206: a line of the wine list for everybody at the table. `figures` is what is shown («Tú ≈82», «Ana ≈74»); `worst`, the number of whoever would
- *  enjoy it least; `rank`, its place: the certain ones first, then the wineries without a wine, then what nobody can say anything about. */
+ *  enjoy it least; `rank`, its place: the certain ones that suit everybody, then the wineries whose wines all do, the other certain ones, the other
+ *  wineries, and what nobody can say anything about. */
 export type TableLine206 = { figures: { id: string; name: string; text: string; why: string | null }[]; worst: number | null; rank: number };
 const about = (low: number, high = low) => low === high ? `≈${low}` : `${low}–${high}`;
 type Known206 = { /** What Matchrim calculates for the person. */ mine: number; wine: Flavour206; kind: string | null | undefined };
 /** `known`: the wine, or the ones a winery without a wine may be. `certain`: it is one wine, and goes before the ones that are not. */
 export const tableOf206 = (known: readonly Known206[], own: Opinion202 | null, people: readonly Person206[], certain = true): TableLine206 => {
   const theirs = people.map(person => { const fits = known.flatMap(({ wine, kind }) => fitFor206(person, wine, kind) ?? []), scores = fits.map(fit => fit.score), low = Math.min(...scores), high = Math.max(...scores);
-    return { id: person.id, name: person.name, text: about(low, high), why: fits.length === 1 ? fits[0].why : null, score: (low + high) / 2 }; });
+    return { id: person.id, name: person.name, text: about(low, high), why: fits.length === 1 ? fits[0].why : null, score: (low + high) / 2, low }; });
   const mine = known.map(item => item.mine), low = Math.min(...mine), high = Math.max(...mine), middle = (low + high) / 2;
   // What they have said of the wine counts as in the rest of the app: a 95 is a 95, and what they did not like is never the choice.
   const place = own?.state ? Math.max(0, Math.min(100, order202(own, middle))) : middle;
-  const me = { id: 'me', name: 'Tú', text: own?.score ? String(own.score.value) : own?.state ? WORDS202[own.state].toLowerCase() : about(low, high), why: null };
-  const scores = [place, ...theirs.map(item => item.score)], rank = tableRank206(scores);
-  return { figures: [me, ...theirs.map(({ score: _score, ...item }) => item)], worst: Math.round(Math.min(...scores)), rank: own?.state === 'not_for_me' ? rank / 1000 : (certain ? 2000 : 1000) + rank }; };
+  const year = own?.year ? ` (${own.year})` : ''; // what they said of another harvest
+  const me = { id: 'me', name: 'Tú', text: own?.score ? `${own.score.value}${year}` : own?.state ? `${WORDS202[own.state].toLowerCase()}${year}` : about(low, high), why: null };
+  const scores = [place, ...theirs.map(item => item.score)], rank = tableRank206(scores), suits = Math.min(own?.state ? place : low, ...theirs.map(item => item.low)) >= 65;
+  return { figures: [me, ...theirs.map(({ score: _score, low: _low, ...item }) => item)], worst: Math.round(Math.min(...scores)), rank: own?.state === 'not_for_me' ? (own.score?.value ?? 0) / 100 : (suits ? certain ? 3000 : 2500 : certain ? 2000 : 1000) + rank }; };
 export const tableLine206 = (raw: MenuVerdict139, said: SaidVerdict202, people: readonly Person206[], profile: MatchrimProfileLike | null, verified: () => ConsumerAffinityResult, type: string | null | undefined): TableLine206 => {
   const own = said.own202 ?? null, plain = saidRank202(said), blank: TableLine206 = { figures: [], worst: null, rank: Math.min(plain, 900 + plain / 100) };
   const wines = raw.kind === 'verified' ? [{ result: verified(), type }] : raw.kind === 'estimate' || raw.kind === 'likely' ? [{ result: storeAffinity139(profile, raw.estimate.attributes), type: raw.estimate.row.type || type }]
