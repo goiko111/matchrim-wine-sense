@@ -1,6 +1,11 @@
 import UIKit
 import Capacitor
 
+/// 208: whether this copy of the app was installed from TestFlight. The one of the App Store has a receipt with another name.
+func matchrimFromTestFlight208(_ receipt: URL?) -> Bool {
+    receipt?.lastPathComponent == "sandboxReceipt"
+}
+
 class MatchrimBridgeViewController: CAPBridgeViewController {
     private var loadingObserver196: NSKeyValueObservation?
 
@@ -9,6 +14,11 @@ class MatchrimBridgeViewController: CAPBridgeViewController {
         bridge?.registerPluginInstance(MatchrimOCRPlugin106())
         bridge?.registerPluginInstance(MatchrimPlacesPlugin162())
         bridge?.registerPluginInstance(MatchrimRemindersPlugin207())
+        // 208 (asked to the owner and allowed, 29/12/2026): the copies of TestFlight can be looked at and driven from a Mac, by cable, to check them on
+        // a real iPhone. It also takes a Mac this iPhone trusts and «Inspector web» turned on in its settings. Never the copy of the App Store.
+        if #available(iOS 16.4, *), matchrimFromTestFlight208(Bundle.main.appStoreReceiptURL) {
+            webView?.isInspectable = true
+        }
         applyPreferredContentSize()
         // 196: the size is written on the page, so a page that loads again (iOS closes it when memory is short, or the
         // person taps «Reintentar») went back to the normal text until the app was closed.
