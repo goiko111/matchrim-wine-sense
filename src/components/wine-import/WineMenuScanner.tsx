@@ -976,6 +976,7 @@ const WineMenuScannerSession = ({
     : levelPhrases189(result.matches.slice(0, 2), level189).join(' ') || (result.caution ? levelPhrase189(result.caution, level189) : '') || result.title;
   const reason190 = (entry: Entry190) => reasonText190(affinity190(entry));
   const best206 = table206 && menuDecision?.best && table206[menuDecision.best.index].figures.length > 1 ? table206[menuDecision.best.index] : null;
+  const far206 = Boolean(best206) && (best206!.worst ?? 0) < 65, lead206 = `${far206 ? 'El más cercano a lo que os gusta' : 'El que mejor os va'} ${toAll206(company206)}`;
 
   const visibleScannedWines = useMemo(() => {
     const maxPrice = menuCurrency ? parseNullableNumber(scanMaxPrice.replace(',', '.')) : null;
@@ -1055,7 +1056,7 @@ const WineMenuScannerSession = ({
   const rowPrice191 = (wine: ScannedWine, index: number) => isNative && listPriceText(wine, index) === 'Precio pendiente' ? pricesComing204 ? 'Precio pendiente' : noPrices204 ? '' : 'Sin precio' : noCurrency191 ? plainPrice191(listPriceText(wine, index)) : listPriceText(wine, index);
   const kind191 = (wine: ScannedWine, verdict?: MenuVerdict139) => { const row = verdict?.kind === 'estimate' || verdict?.kind === 'likely' ? verdict.estimate.row : null;
     return kindOfWine191(row?.type || wine.tipo, row?.region || wine.region); };
-  const among191 = isNative ? choiceAmong191(verdicts139.filter(verdict => menuVerdictScore140(verdict) !== null).length, scannedWines.length, pendingEstimates139, table206 ? toAll206(company206) : null) : null;
+  const among191 = isNative ? choiceAmong191(verdicts139.filter(verdict => menuVerdictScore140(verdict) !== null).length, scannedWines.length, pendingEstimates139, best206 ? lead206 : null) : null;
 
   const renderNativeTakeawayPrice = (wine: ScannedWine, filteredFormat: 'glass' | 'bottle' | null = null) => {
     const text = isNative ? nativeMenuTakeawayText96(wine, filteredFormat) : null;
@@ -3098,7 +3099,7 @@ const WineMenuScannerSession = ({
               {/* 154: the answer to «¿cuál pido?» is the one dark block of the wine list; it was a line of red text between two rules. */}
               {isNative && menuDecision && (!live202 || menuDecision.best) && <section className={`min-w-0 space-y-3 ${menuDecision.best ? 'rounded-2xl bg-red-950 p-4 [html.matchrim-accessibility-text_&]:p-[14px] shadow-[0_10px_22px_-12px_rgba(69,10,10,.7)]' : 'border-y border-stone-200 py-4'}`} aria-label="Tu elección en esta carta" data-hold204 data-testid="native-menu-decision" data-best154={menuDecision.best ? '' : undefined}>
                 {menuDecision.best ? <>
-                  <p className="text-sm font-semibold text-red-900" data-testid="native-menu-among191">{among191?.title ?? (best206 ? `El que mejor os va ${toAll206(company206)}${live202 || partial204 ? ', de lo leído hasta ahora' : ''}` : null) ?? (live202 || partial204 ? 'El que más encaja contigo de lo leído hasta ahora' : 'El que más encaja contigo de esta carta')}</p>
+                  <p className="text-sm font-semibold text-red-900" data-testid="native-menu-among191">{among191?.title ?? (best206 ? `${lead206}${live202 || partial204 ? ', de lo leído hasta ahora' : ''}` : null) ?? (live202 || partial204 ? 'El que más encaja contigo de lo leído hasta ahora' : 'El que más encaja contigo de esta carta')}</p>
                   <Button variant="ghost" className="h-auto min-h-11 w-full min-w-0 justify-between gap-3 whitespace-normal px-0 text-left [html.matchrim-accessibility-text_&]:flex-wrap [html.matchrim-accessibility-text_&]:gap-[8px]" onClick={(event) => openWineDetail(menuDecision.best!.index, event.currentTarget)}>
                     {/* 140: an exact or likely wine is named as Winerim knows it, not in the capitals of the list. */}
                     <span className="min-w-0 [html.matchrim-accessibility-text_&]:basis-full"><span className="block text-lg font-semibold leading-6 text-stone-950 [html.matchrim-accessibility-text_&]:leading-tight">{shownName140(menuDecision.best.wine, menuDecision.best.verdict).name}</span>{kind191(menuDecision.best.wine, menuDecision.best.verdict) && <span className="mt-1 block text-sm font-normal text-stone-600" data-testid="native-menu-kind191">{kind191(menuDecision.best.wine, menuDecision.best.verdict)}</span>}<span className="mt-1 block text-sm font-normal text-stone-600">{rowPrice191(menuDecision.best.wine, menuDecision.best.index)}</span>
@@ -3112,7 +3113,7 @@ const WineMenuScannerSession = ({
                     const result = affinity190(menuDecision.best);
                     return <>
                       {best206 && <TableFigures206 line={best206} className="text-base" />}
-                      {best206 && (best206.worst ?? 100) < 65 && <p className="text-sm leading-6 text-stone-700" data-testid="native-menu-far206">{table206!.some(line => (line.worst ?? 0) >= 65) ? `No os encaja del todo ${company206.length > 1 ? 'a todos' : 'a los dos'}, pero es el que mejor hemos reconocido: mira también los demás.` : `Ninguno de los que conocemos os encaja del todo ${company206.length > 1 ? 'a todos' : 'a los dos'}: este es el que menos se aleja. También podéis pedir por copas.`}</p>}
+                      {far206 && <p className="text-sm leading-6 text-stone-700" data-testid="native-menu-far206">{table206!.some(line => (line.worst ?? 0) >= 65) ? `No os encaja del todo ${company206.length > 1 ? 'a todos' : 'a los dos'}, pero es el que mejor hemos reconocido: mira también los demás.` : `Ninguno de los que conocemos os encaja del todo ${company206.length > 1 ? 'a todos' : 'a los dos'}. También podéis pedir por copas.`}</p>}
                       {verdict?.own202 && <p className="text-sm font-semibold leading-6 text-stone-950" data-testid="native-menu-best-own202">{ownText202(verdict.own202, verdict.matchrim202 ?? null).replace(/^./, first => first.toUpperCase())}.</p>}
                       {reasonText190(result) && <p className="text-sm leading-6 text-stone-700" data-testid="native-menu-reason189">{reasonText190(result)}</p>}
                       {/* 189: «Empiezo» also gets how to ask for it, with the list's own words. */}
@@ -3124,14 +3125,14 @@ const WineMenuScannerSession = ({
                     </>;
                   })()}
                   {[menuDecision.safeAlternative, menuDecision.value].some(entry => entry && entry.index !== menuDecision.best?.index) && <details className="border-t border-stone-200 pt-2">
-                    <summary className="flex min-h-11 cursor-pointer items-center text-sm font-medium">Ver otras buenas opciones</summary>
-                    {[menuDecision.safeAlternative && { entry: menuDecision.safeAlternative, label: !table206 ? 'Otra que encaja contigo' : (table206[menuDecision.safeAlternative.index]?.worst ?? 0) >= 65 ? 'Otra que os va bien' : 'La siguiente que menos se aleja' },
+                    <summary className="flex min-h-11 cursor-pointer items-center text-sm font-medium">{far206 ? 'Ver otras opciones' : 'Ver otras buenas opciones'}</summary>
+                    {[menuDecision.safeAlternative && { entry: menuDecision.safeAlternative, label: !table206 ? 'Otra que encaja contigo' : (table206[menuDecision.safeAlternative.index]?.worst ?? 0) >= 65 ? 'Otra que os va bien' : 'La siguiente más cercana' },
                       menuDecision.value && menuDecision.value.index !== menuDecision.safeAlternative?.index && { entry: menuDecision.value, label: 'Por afinidad y precio' }]
                       .filter(option => option && option.entry.index !== menuDecision.best?.index)
-                      .map(option => option && <div key={option.entry.index} data-testid="native-menu-other190"><Button variant="ghost" className="h-auto min-h-11 w-full min-w-0 justify-between gap-3 whitespace-normal px-0 text-left [html.matchrim-accessibility-text_&]:flex-wrap [html.matchrim-accessibility-text_&]:gap-[4px]" onClick={(event) => openWineDetail(option.entry.index, event.currentTarget)}>
+                      .map(option => option && <div key={option.entry.index} data-testid="native-menu-other190"><Button variant="ghost" className={`h-auto min-h-11 w-full min-w-0 justify-between gap-3 whitespace-normal px-0 text-left [html.matchrim-accessibility-text_&]:flex-wrap [html.matchrim-accessibility-text_&]:gap-[4px] ${company206.length > 1 ? 'flex-wrap gap-y-1' : ''}`} onClick={(event) => openWineDetail(option.entry.index, event.currentTarget)}>
                         <span className="min-w-0 [html.matchrim-accessibility-text_&]:basis-full"><span className="block text-xs text-stone-500">{option.label}</span>{shownName140(option.entry.wine, option.entry.verdict).name}
                           {(kind191(option.entry.wine, option.entry.verdict) || rowPrice191(option.entry.wine, option.entry.index)) && <span className="block text-sm font-normal text-stone-600" data-testid="native-menu-other-kind191">{[kind191(option.entry.wine, option.entry.verdict), rowPrice191(option.entry.wine, option.entry.index)].filter(Boolean).join(' · ')}</span>}</span>
-                        {(table206?.[option.entry.index].figures.length ?? 0) > 1 ? <TableFigures206 line={table206![option.entry.index]} className="max-w-[45%] justify-end [html.matchrim-accessibility-text_&]:max-w-full" /> : <span className="shrink-0 text-right text-red-900">{option.entry.verdict?.kind === 'range' && option.entry.verdict.low !== option.entry.verdict.high
+                        {(table206?.[option.entry.index].figures.length ?? 0) > 1 ? <TableFigures206 line={table206![option.entry.index]} className={company206.length > 1 ? 'w-full' : 'max-w-[45%] justify-end [html.matchrim-accessibility-text_&]:max-w-full'} /> : <span className="shrink-0 text-right text-red-900">{option.entry.verdict?.kind === 'range' && option.entry.verdict.low !== option.entry.verdict.high
                           ? `${option.entry.verdict.low}–${option.entry.verdict.high}` : `${option.entry.verdict?.own202?.score ? '' : '≈'}${option.entry.score}`}/100{option.entry.verdict?.own202?.score ? <span className="block text-xs font-normal text-stone-500">tu nota{ofYear202(option.entry.verdict.own202)}</span> : option.entry.verdict && option.entry.verdict.kind !== 'verified' && <span className="block text-xs font-normal text-stone-500">estimación</span>}</span>}
                       </Button>
                       {/* 190: the other options say why, as the best one does; «Empiezo» also gets how to ask for them. */}

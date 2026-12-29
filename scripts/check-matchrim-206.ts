@@ -13,6 +13,11 @@ const main = async () => {
   ok('a quien le gustan los blancos frescos, el blanco antes que el tinto', c.fitFor206(who(['fresh']), white, 'blanco')!.score > c.fitFor206(who(['fresh']), red, 'tinto')!.score + 20);
   ok('un tipo que no ha nombrado no pasa de 55 y se dice por qué', c.fitFor206(who(['fresh']), soft, 'tinto')!.score <= 55 && /tinto/.test(c.fitFor206(who(['fresh']), soft, 'tinto')!.why ?? ''));
   ok('lo que no soporta no pasa de 40', c.fitFor206(who(['soft'], ['rough']), red, 'tinto')!.score <= 40);
+  const bold = wine(5, 3, 1, 3, 4), rough4 = wine(5, 3, 1, 4, 4), rough5 = wine(5, 3, 1, 5, 4), fino = wine(3, 4, 0, 0, 2), sharp = wine(2, 5, 1, 0, 4);
+  ok('con mucho cuerpo pero que no raspe: el que tiene cuerpo y poco tanino, y cuanto más raspa, peor', c.fitFor206(who(['bold'], ['rough']), bold, 'tinto')!.score >= 80 && c.fitFor206(who(['bold'], ['rough']), rough4, 'tinto')!.score <= 40 && c.fitFor206(who(['bold'], ['rough']), rough5, 'tinto')!.score < c.fitFor206(who(['bold'], ['rough']), rough4, 'tinto')!.score);
+  ok('«muy fuerte» no quita el dulce a quien le gusta lo dulce', c.fitFor206(who(['sweet'], ['strong']), wine(5, 3, 5, 0, 4), 'fortificado')!.score >= 65);
+  ok('«ácido» no quita un blanco corriente ni un fino, y sí el más ácido', c.fitFor206(who(['fresh'], ['sour']), white, 'blanco')!.score >= 65 && c.fitFor206(who(['sherry'], ['sour']), fino, 'fortificado')!.score >= 65 && c.fitFor206(who(['fresh'], ['sour']), sharp, 'blanco')!.score <= 40);
+  ok('dos nombres iguales se reconocen', c.sameName206(' ana ', 'Aná') && !c.sameName206('Ana', 'Ana M.'));
   ok('a quien le gusta lo dulce, un dulce', c.fitFor206(who(['sweet']), sweet, 'fortificado')!.score >= 65);
   const own = { potente: 3, acidez: 3, dulce: 1, tanico: 3, afrutado: 3 };
   ok('con sus propios gustos, manda su paladar', c.fitFor206(who([], [], own), wine(3, 3, 1, 3, 3), 'tinto')!.score >= 88);
@@ -33,7 +38,7 @@ const main = async () => {
   ok('cada cuenta tiene los suyos', c.readCompany206('otra').people.length === 0);
   store.set('matchrim:company206:rota', '{"people":[{"id":1}],"with":"x"}'); ok('algo roto no rompe nada', c.readCompany206('rota').people.length === 0);
   c.dropPerson206('yo', id); ok('quitar la quita de la lista y de la mesa', c.readCompany206('yo').people.length === 0 && c.readCompany206('yo').with.length === 0);
-  ok('la frase de los que faltan habla de los dos', /os vaya mejor/.test(choiceAmong191(6, 20, 0, 'a Ana y a ti')!.rest) && choiceAmong191(6, 20, 0)!.rest.includes('te guste más'));
+  ok('la frase de los que faltan habla de los dos', /os vaya mejor/.test(choiceAmong191(6, 20, 0, 'El que mejor os va a Ana y a ti')!.rest) && choiceAmong191(6, 20, 0)!.rest.includes('te guste más'));
   const take = (shortcut: unknown) => readShortcut206({ takeShortcut: async () => ({ shortcut }) });
   ok('los cuatro accesos llevan a su sitio, y otro cualquiera a ninguno', (await take('wine.matchrim.carta'))?.to === '/escanear/carta-vinos' && (await take('wine.matchrim.botella'))?.to === '/escanear/etiqueta' && (await take('wine.matchrim.mis-vinos'))?.to === '/my-wines' && (await take('wine.matchrim.buscar'))?.to === '/' && await take('toString') === null && await take('') === null);
   ok('una app sin ese método no hace nada', await readShortcut206({ takeShortcut: async () => { throw new Error('UNIMPLEMENTED'); } }) === null);

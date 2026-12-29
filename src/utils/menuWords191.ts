@@ -16,8 +16,8 @@ export const kindOfWine191 = (type?: string | null, region?: string | null): str
   return [kind, zone.length <= 48 && zone.toLowerCase() !== kind.toLowerCase() ? zone : ''].filter(Boolean).join(' · '); };
 
 /** What the choice is made among. Null while wines are still being looked up, or when most of the list is known.
- *  206: `both`, «a Ana y a ti», when it is chosen for more than one. */
+ *  206: `both`, how it is said when it is chosen for more than one («El que mejor os va a Ana y a ti»). */
 export const choiceAmong191 = (known: number, total: number, pending: number, both?: string | null): { title: string; rest: string } | null => {
   const missing = total - known; if (pending > 0 || known < 1 || missing < 3 || known > total * 0.6) return null;
-  return { title: known === 1 ? `El único de esta carta que podemos comparar con ${both ? 'vuestros' : 'tus'} gustos` : `${both ? `El que mejor os va ${both}` : 'El que más encaja contigo'} de los ${known} que conocemos`,
+  return { title: known === 1 ? `El único de esta carta que podemos comparar con ${both ? 'vuestros' : 'tus'} gustos` : `${both ?? 'El que más encaja contigo'} de los ${known} que conocemos`,
     rest: `De los otros ${missing} de la carta no tenemos datos: puede haber alguno que ${both ? 'os vaya mejor' : 'te guste más'}.` }; };

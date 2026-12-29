@@ -3,7 +3,7 @@ import { Check, Frown, Meh, Pencil, Plus, Send, Smile, Users } from 'lucide-reac
 import { toast } from '@/hooks/use-toast';
 import { useAuth } from '@/contexts/AuthContext';
 import type { MatchrimProfileLike } from '@/utils/matchrimPassport';
-import { DISLIKES206, LIKES206, MOST_PEOPLE206, NAME206, dropPerson206, fitFor206, fitWords206, flavourOf206, personWords206, readTaste206, savePerson206, sitWith206, tasteMessage206, tidyName206, useCompany206,
+import { DISLIKES206, LIKES206, readCompany206, sameName206, MOST_PEOPLE206, NAME206, dropPerson206, fitFor206, fitWords206, flavourOf206, personWords206, readTaste206, savePerson206, sitWith206, tasteMessage206, tidyName206, useCompany206,
   type Dislike206, type Like206, type Person206 } from '@/utils/company206';
 import type { TableLine206 } from '@/utils/menuCompany206';
 
@@ -26,12 +26,15 @@ export const CompanyForm206 = ({ owner, person, sits = true, onDone }: { owner: 
     if (!tidyName206(name)) { setError({ at: 'name', text: 'Escribe su nombre, o cómo le llamas.' }); form.current?.querySelector<HTMLInputElement>('input')?.focus(); return; }
     if (pasted.trim() && !read) { setError({ at: 'paste', text: 'Aquí no vemos los gustos de nadie. Copia el mensaje que te envió desde Matchrim, desde «Estos son mis gustos».' }); return; }
     if (!taste && !likes.length) { setError({ at: 'likes', text: 'Toca al menos una cosa que le guste.' }); return; }
-    const kept = savePerson206(owner, { id: person?.id, name, likes: taste ? [] : likes, dislikes: taste ? [] : dislikes, taste }, sits); if (!kept) { setError({ at: 'save', text: 'El teléfono no ha podido guardarlo. Vuelve a intentarlo.' }); return; } onDone(kept); }}>
+    // Two people called the same could not be told apart in a list. If what comes is their tastes, it is that person who has sent them.
+    const same = readCompany206(owner).people.find(item => item.id !== person?.id && sameName206(item.name, name));
+    if (same && !(read && !person)) { setError({ at: 'name', text: `Ya tienes a alguien que se llama ${same.name}. Añade algo al nombre para distinguirlos.` }); form.current?.querySelector<HTMLInputElement>('input')?.focus(); return; }
+    const kept = savePerson206(owner, { id: person?.id ?? same?.id, name, likes: taste ? [] : likes, dislikes: taste ? [] : dislikes, taste }, sits); if (!kept) { setError({ at: 'save', text: 'El teléfono no ha podido guardarlo. Vuelve a intentarlo.' }); return; } onDone(kept); }}>
     <h3 id={`${id}-title`} className="text-lg font-semibold leading-6 text-stone-950">{person ? `Los gustos de ${person.name}` : '¿Con quién bebes?'}</h3>
     <label className="block text-sm font-semibold text-stone-900" htmlFor={`${id}-field`}>Su nombre
-      <input id={`${id}-field`} type="text" autoComplete="off" autoCapitalize="words" enterKeyHint="done" maxLength={NAME206} value={name} onChange={event => { setName(event.target.value); setError(null); }} aria-invalid={error?.at === 'name' || undefined} aria-describedby={error?.at === 'name' ? `${id}-name` : undefined}
+      <input id={`${id}-field`} type="text" autoComplete="off" autoCapitalize="words" enterKeyHint="done" maxLength={NAME206} value={name} onChange={event => { setName(event.target.value); setError(null); }} onKeyDown={event => { if (event.key !== 'Enter' || event.nativeEvent.isComposing) return; event.preventDefault(); event.currentTarget.blur(); }} aria-invalid={error?.at === 'name' || undefined} aria-describedby={error?.at === 'name' ? `${id}-name` : undefined}
         className="mt-1 min-h-[44px] w-full min-w-0 rounded-md border border-stone-300 bg-white px-3 py-2 text-base font-normal text-stone-900" />{wrong('name')}</label>
-    {taste ? <div className="space-y-1 rounded-xl bg-emerald-50 px-3 py-3 text-sm leading-6 text-emerald-950" data-testid="company-taste206"><p role="status">Tenemos sus gustos, los de su propio Matchrim. No hace falta que digas nada más.</p>
+    {taste ? <div className="space-y-1 rounded-xl bg-emerald-50 px-3 py-3 text-sm leading-6 text-emerald-950" data-testid="company-taste206"><p role="status">Tenemos sus gustos, los de su propio Matchrim. {tidyName206(name) ? 'No hace falta que digas nada más.' : 'Solo falta su nombre.'}</p>
       <button type="button" className={underlined} onClick={() => { setOwn(null); setPasted(''); }}>Prefiero decirlos yo</button></div> : <>
       <fieldset className="m-0 min-w-0 border-0 p-0" aria-describedby={error?.at === 'likes' ? `${id}-likes` : undefined}><legend className="p-0 text-sm font-semibold text-stone-900">¿Qué le gusta? <span className="font-normal text-stone-600">Toca lo que suela pedir</span></legend>
         <div className="mt-2 flex flex-wrap gap-2">{LIKES206.map(item => choice(item, likes.includes(item.id), () => setLikes(list => flip(list, item.id))))}</div>{wrong('likes')}</fieldset>

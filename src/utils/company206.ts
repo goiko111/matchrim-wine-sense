@@ -50,6 +50,8 @@ export const readCompany206 = (owner: string | null | undefined, now = Date.now(
     return { people, with: today && Array.isArray(kept.with) ? people.filter(person => (kept.with as unknown[]).includes(person.id)).map(person => person.id) : [], since }; } catch { return none; } };
 const write = (owner: string, company: Company206): boolean => { try { if (company.people.length) globalThis.localStorage.setItem(KEY(owner), JSON.stringify(company)); else globalThis.localStorage.removeItem(KEY(owner)); } catch { return false; }
   if (typeof window !== 'undefined') window.dispatchEvent(new Event(EVENT)); return true; };
+/** Whether two names would be read as the same one. */
+export const sameName206 = (one: string, two: string) => { const plain = (name: string) => tidyName206(name).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase(); return plain(one) === plain(two); };
 /** Adds a person, or changes the one with that id, who sits at the table. False when the phone could not keep it. */
 export const savePerson206 = (owner: string, person: Omit<Person206, 'id' | 'at'> & { id?: string }, sits = true, now = Date.now()): string | false => {
   const before = readCompany206(owner, now), id = person.id ?? `p${now.toString(36)}${before.people.length}`, whole = personOf({ ...person, id, at: now }); if (!whole) return false;
@@ -73,17 +75,23 @@ export const flavourOf206 = (from: ReadonlyArray<{ key: string; wineValue: numbe
 const compared = (taste: Taste206, wine: Flavour206) => calculateLocalMatchrimAffinity(taste, { scale: 'winerim-0-5', power: wine.potente, acidity: wine.acidez, sweetness: wine.dulce, tannin: wine.tanico ?? taste.tanico, fruity: wine.afrutado } as WineAttributeInput, 'scan-local-rms-0to5-v3');
 const KIND_WORDS: Record<WineKind195, string> = { tinto: 'un tinto', blanco: 'un blanco', rosado: 'un rosado', espumoso: 'un espumoso', dulce: 'un dulce', generoso: 'un generoso' };
 export type Fit206 = { score: number; /** What gets in the way, as it is told after their name. */ why: string | null };
+/** From which figure on a wine has what they cannot stand. Acidity is not the same in a red as in a white, where a 4 is the usual one (57 common
+ *  wines: 25 reds out of 30 have a 3, 10 whites out of 16 a 4); and a sweet wine is always «potente», which is not what «muy fuerte» means. */
+const limit206 = (item: typeof DISLIKES206[number], wine: Flavour206, light: boolean): number => item.id === 'sour' && light ? 4.6 : item.id === 'strong' && wine.dulce >= 4 ? Infinity : item.from;
 /** How much a wine goes with somebody. With their own tastes, the same number as on their phone. With what we have been told, the closest of the
  *  things they like, not the middle: who likes Priorat and albariño does not like something in between. By its flavour alone a soft red looks like
- *  a white, so a kind nobody has mentioned stays in «puede que sí», and what they cannot stand, in «no». */
+ *  a white, so a kind nobody has mentioned stays in «puede que sí». What they cannot stand weighs more than what they like («con mucho cuerpo,
+ *  pero que no raspe» is a wine with body and little tannin), and the more a wine has of it, the lower it goes. */
 export const fitFor206 = (person: Pick<Person206, 'likes' | 'dislikes' | 'taste'>, wine: Flavour206 | null, type?: string | null): Fit206 | null => { if (!wine) return null;
-  const likes = LIKES206.filter(item => person.likes.includes(item.id)), scores = (person.taste ? [person.taste] : likes.map(item => item.taste)).flatMap(taste => compared(taste, wine) ?? []); if (!scores.length) return null;
-  const best = Math.max(0, Math.min(100, Math.max(...scores))), usual = (key: keyof Taste206) => Math.max(0, ...likes.map(item => item.taste[key]));
-  // Who likes albariño and nothing «ácido» means more than an albariño: what they like never counts as what they cannot stand.
-  const hit = DISLIKES206.find(item => person.dislikes.includes(item.id) && (wine[item.key] ?? 0) >= (usual(item.key) >= item.from ? usual(item.key) + .6 : item.from)); if (hit) return { score: Math.min(best, 40), why: hit.says };
   // The type may be a guess: something without tannin is not a red, however much its name says «Reserva».
-  const said = kindOf195(type), kind = said === 'tinto' && wine.tanico === null ? null : said ?? (wine.tanico !== null && wine.tanico >= 3 ? 'tinto' : null);
-  return !person.taste && kind && !likes.some(item => item.kind === kind || (item.kind === 'dulce' && wine.dulce >= 4)) ? { score: Math.min(best, 55), why: `es ${KIND_WORDS[kind]}` } : { score: best, why: null }; };
+  const said = kindOf195(type), kind = said === 'tinto' && wine.tanico === null ? null : said ?? (wine.tanico !== null && wine.tanico >= 3 ? 'tinto' : null), light = kind ? kind !== 'tinto' && kind !== 'rosado' : wine.tanico === null;
+  const likes = LIKES206.filter(item => person.likes.includes(item.id)), sweet = likes.some(item => item.kind === 'dulce');
+  const against = person.taste ? [] : DISLIKES206.filter(item => person.dislikes.includes(item.id) && !(item.id === 'sweet' && sweet)).map(item => ({ item, from: limit206(item, wine, light) }));
+  const within = (taste: Taste206): Taste206 => against.reduce((now, { item, from }) => ({ ...now, [item.key]: Math.min(now[item.key], from - .6) }), taste);
+  const scores = (person.taste ? [person.taste] : likes.map(item => within(item.taste))).flatMap(taste => compared(taste, wine) ?? []); if (!scores.length) return null;
+  const best = Math.max(0, Math.min(100, Math.max(...scores))), hits = against.map(({ item, from }) => ({ item, over: (wine[item.key] ?? 0) - from })).filter(({ over }) => over >= 0).sort((a, b) => b.over - a.over);
+  if (hits.length) return { score: Math.max(5, Math.round(Math.min(best, 40) - hits.reduce((sum, { over }) => sum + over * 10, 0))), why: hits[0].item.says };
+  return !person.taste && kind && !likes.some(item => item.kind === kind || (item.kind === 'dulce' && wine.dulce >= 4)) ? { score: Math.round(Math.min(best, 33 + best * .22)), why: `es ${KIND_WORDS[kind]}` } : { score: best, why: null }; };
 export const fitWords206 = (score: number) => score >= 80 ? 'muy de su estilo' : score >= 65 ? 'probablemente le guste' : score >= 45 ? 'puede que sí, puede que no' : 'no es su estilo';
 
 const list = (items: readonly string[], word = 'y') => items.length < 2 ? items.join('') : `${items.slice(0, -1).join(', ')} ${word} ${items[items.length - 1]}`;
@@ -96,7 +104,7 @@ export const personWords206 = (person: Pick<Person206, 'likes' | 'dislikes' | 't
 /** The message with the person's own tastes. The web page of the link rounds them to whole numbers (`v`); `g` brings the tenths, which that page does not look at.
  *  The text carries them too: Messages puts the link in a bubble of its own, and copying the other one brought nothing. */
 export const tasteMessage206 = (taste: Taste206): { text: string; url: string } => { const whole = normalizeMatchrimProfileForClassifier(taste), fine = KEYS.map(key => Math.round(Math.max(0, Math.min(5, taste[key])) * 10)).join('-');
-  return { text: `Estos son mis gustos de vino: ${fine}. Si tienes Matchrim, copia este mensaje y pégalo en Perfil, en «Con quién bebes»: elegirá vinos que nos gusten a los dos.`,
+  return { text: `Estos son mis gustos de vino: ${fine}. Si tienes Matchrim, copia este mensaje y pégalo en Perfil, en «Añadir a alguien»: elegirá vinos que nos gusten a los dos.`,
     url: `${buildMatchrimShareUrl(whole, generateMatchrimCode(whole))}&g=${fine}` }; };
 /** The tastes that come in a message or a link of Matchrim, or null when there are none. */
 export const readTaste206 = (text: string): Taste206 | null => { const link = /usar-matchrim\/?\?([^\s"'<>]+)/i.exec(text.replace(/&amp;/g, '&'));

@@ -566,7 +566,9 @@ const MyWinesForOwner = () => {
     manualWineSuggestions.length === 0 &&
     !manualWineNameConfirmed &&
     !manualWineSelectedFromResults;
-  const had206 = isNative && showAddDialog && manualWineName.length >= 3 ? twin197({ id: '', name: manualWineName, producer: formData.producer.trim() || null, vintage: parseInt(formData.vintage) || null, rating: null, status: 'wishlist', quantity: null }) : null;
+  // Without a year written, any harvest of that wine is worth saying: «con el nombre basta», and with the name alone nothing was said.
+  const had206 = (() => { if (!isNative || !showAddDialog || manualWineName.length < 3) return null; const { here, rest } = names202(), year = parseInt(formData.vintage) || null, typed: Twin191 = { id: '', name: manualWineName, producer: formData.producer.trim() || null, vintage: year, rating: null, status: 'wishlist', quantity: null };
+    return twin197(typed) ?? (year ? null : [...here(typed), ...rest(typed)].find(item => twinOf191({ ...typed, vintage: item.vintage ?? null }, [item])) ?? null); })();
   const manualWineLookupPending = showAddDialog && manualWineName.length >= 3 && manualWineLookupStatus === 'loading';
   const canContinueManualWine =
     manualWineName.length >= 2 &&
@@ -2972,9 +2974,9 @@ const MyWinesForOwner = () => {
                 </div>}
                 {/* 206: written by hand, a wine that is already in the list was added again, and nobody said so. */}
                 {!saving && had206 && <div role="status" className="min-w-0 rounded-2xl bg-amber-50 p-4 text-sm leading-6 text-amber-950 [html.matchrim-accessibility-text_&]:p-[12px]" data-testid="add-had206">
-                  <p><span className="font-semibold">Ya lo tienes en Mis vinos:</span> {twinLine191(had206)}.</p>
+                  <p><span className="font-semibold">Ya lo tienes en Mis vinos{had206.vintage && !formData.vintage.trim() ? `, de ${had206.vintage}` : ''}:</span> {twinLine191(had206)}.</p>
                   <button type="button" className="min-h-[44px] text-left font-semibold text-red-900 underline underline-offset-4" onClick={() => { const mine = had206 as unknown as Found199; setShowAddDialog(false); resetForm(); if (isAddWineRoute) navigate(back201.current, { replace: true }); openMine199(mine); }}>Abrir el que tengo</button>
-                  <p>Si es otro vino, guárdalo aquí abajo.</p></div>}
+                  <p>{had206.vintage && !formData.vintage.trim() ? 'Si es otro vino, o de otra añada, guárdalo aquí abajo.' : 'Si es otro vino, guárdalo aquí abajo.'}</p></div>}
                 {/* Status Selection Buttons */}
                 <div className={isNative ? 'grid min-w-0 grid-cols-[repeat(auto-fit,minmax(min(100%,6rem),1fr))] gap-2 [&_button]:h-auto [&_button]:min-h-11 [&_button]:whitespace-normal [&_button]:px-2' : 'flex gap-2'}>
                   <Button
