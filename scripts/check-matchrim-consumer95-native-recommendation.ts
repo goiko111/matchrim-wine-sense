@@ -127,7 +127,7 @@ function mount(file: string, source: string, native: boolean) {
     ChevronDown: 'ChevronDown', // 147: the recommended wine is a compact card that opens in place
     useRatedWines157: () => [], ownOpinion202: () => null, ownTitle202: () => null, matchrimLine202: () => null, Estimate202: { Provider: ({ children }: { children?: unknown }) => children }, OwnChip202: 'OwnChip202', // 202: no wine rated in this render
     NativeSaveChoice142: 'NativeSaveChoice142', WinerimSheetLookup: 'WinerimSheetLookup', NativeWinerimFacts140: 'NativeWinerimFacts140',
-    AiRimMark: 'AiRimMark', MatchrimQuickGuide: 'MatchrimQuickGuide', NativeFirstSteps158: 'NativeFirstSteps158', MobileBottomNav: 'MobileBottomNav',
+    AiRimMark: 'AiRimMark', MatchrimQuickGuide: 'MatchrimQuickGuide', NativeFirstSteps158: 'NativeFirstSteps158', AskOrdered207: 'AskOrdered207', MobileBottomNav: 'MobileBottomNav',
     DialogPrimitive: dialog, Dialog: dialog,
     window: { addEventListener() {}, removeEventListener() {}, open() { throw new Error('Unexpected external open'); } },
   });
