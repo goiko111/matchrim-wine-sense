@@ -1011,6 +1011,23 @@ Pedido de Goiko: «continua mejorando la APP, que harías?». Lo elegido, en una
 Servidor: sin cambios. La web no se ha publicado.
 Pruebas fijas: `check-matchrim-207.ts` y `check-matchrim-207-guardar.ts`; dentro de la app, `harness/headless/ux207.mjs`; los avisos reales, `harness/avisos207/paso.mjs`. Medidas y herramientas en `~/ClaudeCode/matchrim-build207`.
 
+### La 208 (en preparación, sin subir)
+
+**El problema.** Inicio pregunta qué tal estaba el vino que pediste. Si se contestaba sin cobertura, que es lo normal en un restaurante, la respuesta se perdía y había que repetirla.
+
+**Ahora.** Lo que se contesta se apunta primero en el iPhone y pasa solo a Mis vinos: al momento si hay red, o al abrir la app, al volver a ella o al volver la conexión.
+- Mientras no se ha enviado, Inicio dice «Apuntado en el iPhone. Pasará a Mis vinos cuando vuelva la conexión.», con «Cambiar» y «Quitar».
+- Con mala cobertura la tarjeta espera ocho segundos como mucho; el envío sigue por detrás.
+- No se guarda dos veces: la entrada lleva el identificador del pedido.
+- Manda lo último: si el vino se valoró después en la app, aquí o en otro teléfono, esa valoración no se pisa. Se guarda con la hora en que se contestó, no con la del envío.
+- No caduca a los 30 días ni cuenta para el límite de 20 vinos pedidos.
+- Lo que el servidor rechaza por otra causa no se reintenta solo: Inicio lo dice.
+- Es de su cuenta. Al cerrar sesión, lo no enviado se queda en el teléfono sin verse y solo esa cuenta lo envía; si no vuelve en treinta días, se borra. El resto de lo pedido se borra al cerrar sesión, como antes.
+
+**Lo que no cubre:** una valoración hecha en la web después de contestar no se detecta, porque la web no anota la hora. Si el servidor guardó la respuesta pero la confirmación no llegó, y la persona borra ese vino antes del siguiente intento, vuelve a aparecer.
+
+Pruebas fijas: `check-matchrim-208.ts` y, en pantalla, `harness/headless/ux208.mjs`. Falta verlo en un iPhone con el modo avión de verdad.
+
 **Funciones del servidor: las publicadas son las de `main`, no las de esta rama.** **Trampa**: `supabase/functions/_shared/matchrim-master194.ts`
 de la rama rechaza `includeUnlisted`, que la app manda siempre: no publicar nunca `matchrim-master-catalog` desde aquí. Para publicar una función se lleva a
 `main` solo su archivo, después de compararlo. Si cambia `matchrim-fit-v4.ts` hay que publicar también `ai-wine-chat` y `scan-food-pairing`, que lo usan.
