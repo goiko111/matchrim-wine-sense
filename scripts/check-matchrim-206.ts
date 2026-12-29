@@ -20,8 +20,9 @@ const main = async () => {
   ok('gana el que va bien a los dos, no el mejor de uno', pair(70, white, 'blanco').rank > pair(92, red, 'tinto').rank);
   ok('lo que no me gustó nunca es el elegido', tableOf206([{ mine: 95, wine: white, kind: 'blanco' }], { state: 'not_for_me', score: null } as never, [who(['fresh'])]).rank < pair(30, red, 'tinto').rank);
   ok('una bodega sin vino va detrás de los vinos seguros', tableOf206([{ mine: 95, wine: white, kind: 'blanco' }], null, [who(['fresh'])], false).rank < pair(30, red, 'tinto').rank);
-  const { text, url } = c.tasteMessage206(own); const back = c.readTaste206(`${text} ${url}`);
-  ok('los gustos van y vuelven', Boolean(back) && Object.entries(own).every(([key, value]) => Math.abs((back as unknown as Record<string, number>)[key] - value) < 0.06));
+  // El mensaje entero, de ida y vuelta, se prueba en la app (ux206): aquí no hay dirección de la web con la que hacerlo.
+  const back = c.readTaste206('Estos son mis gustos de vino. https://matchrim.example/usar-matchrim?code=Uno&v=33133&g=30-30-10-30-30'), coarse = c.readTaste206('https://matchrim.example/usar-matchrim?code=Uno&v=33133');
+  ok('los gustos se leen del mensaje, también de un enlace de antes', Boolean(back) && Boolean(coarse) && Object.entries(own).every(([key, value]) => Math.abs((back as unknown as Record<string, number>)[key] - value) < 0.06));
   ok('un enlace cualquiera no son gustos', c.readTaste206('https://example.com/?v=99999') === null && c.readTaste206('hola') === null && c.readTaste206('') === null);
   const id = c.savePerson206('yo', { name: '  Ana   María ', likes: ['fresh'], dislikes: [], taste: null }, true) as string;
   ok('se guarda, y sentada a la mesa', c.readCompany206('yo').people[0].name === 'Ana María' && c.readCompany206('yo').with.includes(id));
