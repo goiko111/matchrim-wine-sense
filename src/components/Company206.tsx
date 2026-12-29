@@ -3,7 +3,7 @@ import { Check, Frown, Meh, Pencil, Plus, Send, Smile, Users } from 'lucide-reac
 import { toast } from '@/hooks/use-toast';
 import { useAuth } from '@/contexts/AuthContext';
 import type { MatchrimProfileLike } from '@/utils/matchrimPassport';
-import { DISLIKES206, LIKES206, readCompany206, sameName206, MOST_PEOPLE206, NAME206, dropPerson206, fitFor206, fitWords206, flavourOf206, personWords206, readTaste206, savePerson206, sitWith206, tasteMessage206, tidyName206, useCompany206,
+import { DISLIKES206, LIKES206, readCompany206, sameName206, MOST_PEOPLE206, NAME206, dropPerson206, fitFor206, fitWords206, flavourOf206, personWords206, readTaste206, SAID_WORDS207, saidWords207, tellTried207, type Named207, savePerson206, sitWith206, tasteMessage206, tidyName206, useCompany206,
   type Dislike206, type Like206, type Person206 } from '@/utils/company206';
 import type { TableLine206 } from '@/utils/menuCompany206';
 
@@ -16,6 +16,7 @@ const underlined = 'min-h-[44px] text-left text-sm font-semibold text-red-900 un
 export const CompanyForm206 = ({ owner, person, sits = true, onDone }: { owner: string; person?: Person206; /** They sit at the table as soon as they are added. */ sits?: boolean; onDone: (id: string | null) => void }) => {
   const id = useId(), form = useRef<HTMLFormElement>(null), [name, setName] = useState(person?.name ?? ''), [likes, setLikes] = useState<Like206[]>(person?.likes ?? []), [dislikes, setDislikes] = useState<Dislike206[]>(person?.dislikes ?? []);
   const [pasted, setPasted] = useState(''), [error, setError] = useState<{ at: 'name' | 'likes' | 'paste' | 'save'; text: string } | null>(null), [asked, setAsked] = useState(false), [sure, setSure] = useState<string | null>(null), [own, setOwn] = useState(person?.taste ?? null);
+  const { people: people207 } = useCompany206(owner), tried207 = people207.find(item => item.id === person?.id)?.tried ?? [];
   useEffect(() => { form.current?.scrollIntoView({ block: 'nearest' }); }, []);
   const read = pasted.trim() ? readTaste206(pasted) : null, taste = read ?? own;
   const flip = <T extends string>(list: T[], item: T) => list.includes(item) ? list.filter(one => one !== item) : [...list, item];
@@ -44,10 +45,13 @@ export const CompanyForm206 = ({ owner, person, sits = true, onDone }: { owner: 
       <details className="min-w-0 border-t border-stone-200 pt-2" data-testid="company-paste206"><summary className="flex min-h-[44px] cursor-pointer items-center text-sm font-semibold text-red-900">¿También usa Matchrim? Pega sus gustos</summary>
         <label className="block pb-1 text-sm leading-6 text-stone-700" htmlFor={`${id}-pasted`}>En su Perfil, en «Con quién bebes», tiene «Enviar mis gustos». Copia el mensaje que te llegue y pégalo aquí.
           <textarea id={`${id}-pasted`} rows={2} value={pasted} onChange={event => { setPasted(event.target.value); setSure(null); setError(null); }} aria-invalid={error?.at === 'paste' || undefined} aria-describedby={error?.at === 'paste' ? `${id}-paste` : undefined} className="mt-1 w-full min-w-0 rounded-md border border-stone-300 bg-white px-3 py-2 text-base text-stone-900" /></label>{wrong('paste')}</details></>}
+    {person && tried207.length > 0 && <details className="min-w-0 border-t border-stone-200 pt-2" data-testid="company-tried207"><summary className="flex min-h-[44px] cursor-pointer items-center text-sm font-semibold text-red-900">{tried207.length === 1 ? 'El vino que ha probado contigo' : `Los ${tried207.length} vinos que ha probado contigo`}</summary>
+      <ul className="divide-y divide-stone-100">{tried207.map(wine => <li key={`${wine.name}|${wine.producer}|${wine.vintage}`} className="flex items-center justify-between gap-3 py-1 text-sm leading-5 text-stone-700 [html.matchrim-accessibility-text_&]:flex-col [html.matchrim-accessibility-text_&]:items-start"><span className="min-w-0 [overflow-wrap:anywhere]"><span className="block font-semibold text-stone-950">{wine.name}{wine.vintage ? ` ${wine.vintage}` : ''}</span><span className="inline-block first-letter:uppercase">{SAID_WORDS207[wine.said]}</span></span>
+        <button type="button" aria-label={`Quitar ${wine.name}: ${SAID_WORDS207[wine.said]}`} className={`${underlined} shrink-0`} onClick={() => { if (!tellTried207(owner, person.id, wine, null)) setError({ at: 'save', text: 'El teléfono no ha podido guardarlo. Vuelve a intentarlo.' }); }}>Quitar</button></li>)}</ul></details>}
     {wrong('save')}
     <div className="flex flex-wrap items-center gap-x-4 gap-y-2"><button type="submit" className="matchrim-pressable min-h-[44px] rounded-full bg-red-900 px-[20px] py-[8px] text-sm font-semibold text-white" data-testid="company-save206">Guardar</button>
       <button type="button" className="min-h-[44px] text-sm font-semibold text-stone-700" onClick={() => onDone(null)}>Cancelar</button>
-      {person && <button type="button" className="min-h-[44px] text-sm font-semibold text-red-800" data-testid="company-drop206" onClick={() => { if (!asked) { setAsked(true); return; } dropPerson206(owner, person.id); onDone(null); }}>{asked ? `Sí, quitar a ${person.name}` : 'Quitar'}</button>}</div>
+      {person && <button type="button" className="min-h-[44px] text-sm font-semibold text-red-800" data-testid="company-drop206" onClick={() => { if (!asked) { setAsked(true); return; } dropPerson206(owner, person.id); onDone(null); }}>{asked ? `Sí, quitar a ${person.name}` : `Quitar a ${person.name}`}</button>}</div>
     <p className="text-xs leading-5 text-stone-600">Se guarda solo en este teléfono.</p>
   </form>;
 };
@@ -73,12 +77,12 @@ export const TableFigures206 = ({ line, className = '' }: { line: TableLine206; 
 
 const face = (score: number) => score >= 65 ? [Smile, 'text-emerald-700'] as const : score >= 45 ? [Meh, 'text-amber-600'] as const : [Frown, 'text-stone-500'] as const;
 /** In the sheet of any wine: whether it goes with the people one drinks with. */
-export const ForThem206 = ({ flavour, type, className }: { flavour: Parameters<typeof flavourOf206>[0]; type?: string | null; className?: string }) => { const { user } = useAuth(), { people, seated } = useCompany206(user?.id), wine = people.length ? flavourOf206(flavour) : null; if (!wine) return null;
-  const lines = [...seated, ...people.filter(person => !seated.includes(person))].flatMap(person => { const fit = fitFor206(person, wine, type); return fit ? [{ person, fit }] : []; }); if (!lines.length) return null;
+export const ForThem206 = ({ flavour, type, named207, className }: { flavour: Parameters<typeof flavourOf206>[0]; type?: string | null; /** 207: which wine it is, for what they have said of it. */ named207?: Named207 | null; className?: string }) => { const { user } = useAuth(), { people, seated } = useCompany206(user?.id), wine = people.length ? flavourOf206(flavour) : null; if (!wine && !people.some(person => person.tried)) return null;
+  const lines = [...seated, ...people.filter(person => !seated.includes(person))].flatMap(person => { const fit = fitFor206(person, wine, type, named207); return fit ? [{ person, fit }] : []; }); if (!lines.length) return null;
   return <div data-testid="for-them206" className={className}><h4 className="pt-2 text-base font-semibold text-stone-950">Con quién bebes</h4>
     <ul className="divide-y divide-stone-100">{lines.map(({ person, fit }) => { const [Face, tone] = face(fit.score);
       return <li key={person.id} className="flex items-center gap-3 py-3 text-sm leading-5 text-stone-900 [html.matchrim-accessibility-text_&]:gap-[8px] [html.matchrim-accessibility-text_&]:leading-[1.3]"><Face className={`h-5 w-5 shrink-0 [html.matchrim-accessibility-text_&]:h-[24px] [html.matchrim-accessibility-text_&]:w-[24px] ${tone}`} aria-hidden="true" />
-        <span className="min-w-0"><span className="font-semibold">{person.name}</span>: {fitWords206(fit.score)} (≈{fit.score}).{fit.why ? ` ${fit.why[0].toUpperCase()}${fit.why.slice(1)}.` : ''}</span></li>; })}</ul></div>; };
+        <span className="min-w-0"><span className="font-semibold">{person.name}</span>: {fit.said ? `ya lo probó y ${saidWords207(fit)}.` : `${fitWords206(fit.score)} (≈${fit.score}).`}{fit.why ? ` ${fit.why[0].toUpperCase()}${fit.why.slice(1)}.` : ''}</span></li>; })}</ul></div>; };
 
 /** In Perfil: who they are, and sending one's own tastes to somebody. */
 export const CompanyProfile206 = ({ taste }: { /** The tastes of today, with what has been learned. */ taste: MatchrimProfileLike | null }) => {
@@ -91,7 +95,7 @@ export const CompanyProfile206 = ({ taste }: { /** The tastes of today, with wha
   return <section aria-labelledby="profile-company206" data-testid="profile-company206"><h2 id="profile-company206" className="text-[20px] font-bold leading-7 tracking-tight text-stone-950">Con quién bebes</h2>
     <p className="mt-1 text-sm leading-6 text-stone-600">Dinos qué le gusta a quien bebe contigo. En las cartas y en Mis vinos podrás elegir para los dos.</p>
     <div className="mt-3 space-y-3">{people.map(person => editing === person.id ? <CompanyForm206 key={person.id} owner={owner} person={person} sits={false} onDone={() => setEditing(null)} />
-      : <div key={person.id} className={`${box} flex items-start justify-between gap-3 [html.matchrim-accessibility-text_&]:flex-col`} data-testid="profile-person206"><p className="min-w-0 text-sm leading-6 text-stone-700"><span className="block break-words text-base font-semibold text-stone-950">{person.name}</span>{personWords206(person)}</p>
+      : <div key={person.id} className={`${box} flex items-start justify-between gap-3 [html.matchrim-accessibility-text_&]:flex-col`} data-testid="profile-person206"><p className="min-w-0 text-sm leading-6 text-stone-700"><span className="block break-words text-base font-semibold text-stone-950">{person.name}</span>{personWords206(person)}{person.tried && <span className="block" data-testid="person-tried207">{person.tried.length === 1 ? 'Sabemos qué le pareció un vino.' : `Sabemos qué le parecieron ${person.tried.length} vinos.`}</span>}</p>
         <button type="button" aria-label={`Cambiar los gustos de ${person.name}`} className="flex min-h-[44px] shrink-0 items-center gap-2 text-sm font-semibold text-red-900" onClick={() => setEditing(person.id)}><Pencil style={{ width: 16, height: 16 }} aria-hidden="true" />Cambiar</button></div>)}
       {editing === 'new' ? <CompanyForm206 owner={owner} sits={false} onDone={() => setEditing(null)} />
         : people.length < MOST_PEOPLE206 && <button type="button" data-testid="profile-add206" className="matchrim-pressable flex min-h-[48px] w-full items-center justify-center gap-2 rounded-full border border-stone-300 bg-white px-4 py-3 text-sm font-semibold text-stone-900" onClick={() => setEditing('new')}><Plus style={{ width: 18, height: 18 }} aria-hidden="true" />{people.length ? 'Añadir a alguien más' : 'Añadir a alguien'}</button>}

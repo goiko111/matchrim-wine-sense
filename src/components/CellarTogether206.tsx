@@ -44,6 +44,8 @@ const saved = (wine: Bottle): Taste | null => { if (winerimRejected198(wine)) re
 
 /** What is known of a wine: its own flavour, else what Winerim said. Its kind may come from the other one. */
 const known206 = (wine: Bottle, own = saved(wine)): Taste | null => { const told = told206(wine), flavour = own?.flavour ?? told?.flavour; return flavour ? { flavour, type: noted206(wine) ?? told?.type ?? kind206(wine) } : null; };
+/** 207: the same, for the bottle they say they have drunk. */
+export const tasteAtHome207 = (wine: Bottle): Taste | null => known206(wine);
 /** 206: «¿Qué abro?», for oneself or for everybody at the table, among what there is at home. It asks Winerim only when touched. */
 export const CellarTogether206 = ({ owner, wines, snapshot, said, onOpen }: { owner: string; wines: readonly Bottle[]; snapshot: ScanProfileSnapshot | null; /** What they think of a wine, in any of its bottles. */ said: (wine: Bottle) => Opinion202 | null; onOpen: (wine: Bottle) => void }) => {
   const { people, seated } = useCompany206(owner), [open, setOpen] = useState(false), [adding, setAdding] = useState(false), [state, setState] = useState<'loading' | 'ready' | 'failed'>('ready'), [shown, setShown] = useState(SHOWN), [, again] = useState(0), run = useRef<AbortController | null>(null);
@@ -73,7 +75,7 @@ export const CellarTogether206 = ({ owner, wines, snapshot, said, onOpen }: { ow
   if (!open) return <button type="button" className="col-span-full flex min-h-[48px] w-full items-center justify-center gap-2 rounded-2xl border border-stone-300 bg-white px-3 py-2 text-sm font-semibold text-stone-900" onClick={start} data-testid="together206"><Users aria-hidden="true" className="shrink-0" style={{ width: 18, height: 18 }} /><span className="min-w-0 text-left [overflow-wrap:anywhere]">{title}</span></button>;
   const own = new Map(wines.map(wine => [wine.id, saved(wine)])), dark = wines.filter(wine => !own.get(wine.id) && !winerimRejected198(wine) && !asked206.has(key(wine))).length;
   const lines = wines.flatMap((wine, at) => { const taste = known206(wine, own.get(wine.id) ?? null); if (!taste) return [];
-    const mine = cellarScore198(wine, snapshot) ?? fitFor206({ likes: [], dislikes: [], taste: profile }, taste.flavour)?.score; return typeof mine === 'number' ? [{ wine, at, line: tableOf206([{ mine, wine: taste.flavour, kind: taste.type }], said(wine), seated) }] : []; })
+    const mine = cellarScore198(wine, snapshot) ?? fitFor206({ likes: [], dislikes: [], taste: profile }, taste.flavour)?.score; return typeof mine === 'number' ? [{ wine, at, line: tableOf206([{ mine, wine: taste.flavour, kind: taste.type, named: wine }], said(wine), seated) }] : []; })
     .sort((a, b) => b.line.rank - a.line.rank || a.at - b.at);
   // One line for each wine: with three harvests of the same one at home, it is said under the first instead of taking three places. An entry that does
   // not say its colour goes with the others of its name, unless two of them cannot be the same wine.

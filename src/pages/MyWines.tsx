@@ -19,7 +19,7 @@ import { holdPlace203, leavePlace203, placeLeft203, showRated204 } from '@/utils
 import { useCallback, useState, useEffect, useLayoutEffect, useMemo, useRef, type ReactNode } from "react";
 import { confirm135 } from '@/utils/nativeConfirm135';
 import { CellarOpenSoon191 } from '@/components/CellarOpenSoon191';
-import { CellarTogether206 } from '@/components/CellarTogether206';
+import { CellarTogether206, tasteAtHome207 } from '@/components/CellarTogether206';
 import { ExportWines191 } from '@/components/ExportWines191';
 import { ImportLink199, ImportWines199, openImport199 } from '@/components/ImportWines199';
 import { mineRoute199, type Found199 } from '@/utils/mineSearch199';
@@ -32,6 +32,7 @@ import { CellarWineAffinity } from '@/components/CellarWineAffinity';
 import { NativeCellarToolbar98 } from '@/components/NativeCellarToolbar98';
 import { NativeCellarSearch187 } from '@/components/NativeCellarSearch187';
 import { CellarIdentity198 } from '@/components/CellarIdentity198';
+import { drank207, dropOrder207 } from '@/utils/ordered207';
 import { checkOwn198, ownDraft198, ownUpdate198, savedType198 } from '@/utils/ownIdentity198';
 import { winerimRejected198 } from '@/utils/rejectedSheet198';
 import { offline198 } from '@/utils/keptSession198';
@@ -1278,9 +1279,10 @@ const MyWinesForOwner = () => {
         .eq('user_id', action.ownerId).select('id, quantity, status').single();
       if (error) throw error;
       if (!confirmsWineMutation(data, wine.id, update)) throw new Error('Bottle update not confirmed');
+      const drunk207 = drank207(action.ownerId, wine, tasteAtHome207(wine)); // 207: Inicio asks how it was, unless they say it here
       if (!action.isCurrent()) return;
       if (remaining > 0) toast.success(`Quedan ${remaining} ${remaining === 1 ? 'botella' : 'botellas'}`);
-      else toast.success('Última botella: el vino pasa a Probados', undo198(action.ownerId, wine, row => row.status === 'tasted' && row.quantity === 0, () => ({ quantity: 1, status: 'collection' })));
+      else toast.success('Última botella: el vino pasa a Probados', undo198(action.ownerId, wine, row => row.status === 'tasted' && row.quantity === 0, () => { if (drunk207) dropOrder207(action.ownerId, drunk207); return { quantity: 1, status: 'collection' }; }));
       loadWines();
     } catch (error) {
       console.error('Error updating bottles:', error);

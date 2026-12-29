@@ -58,7 +58,7 @@ const main = async () => {
   same('un lote de la foto espera al anterior, y al salir se mira cada botella', [/batches201\.set\(turn/.test(shelf), /if \(!seen\) return \{ status: 'rejected' \}/.test(shelf)], [true, true]);
   same('la carta sigue guardando al salir, y apunta el color leído', [/if \(localAccount198\(\) !== ownerId\) return;/.test(menu), /scanned_type: wine\.tipo/.test(menu)], [true, true]);
   same('tras una renovación fallida o lenta se relee lo que faltaba', /waiting198\.current \|\| missed201\.current/.test(auth), true);
-  same('el sitio y el precio, solo al querer probarlo', /wine\.seen201 && place === 'wishlist'/.test(choice), true);
+  same('el sitio y el precio, solo al querer probarlo o (207) si lo ha pedido', /wine\.seen201 && \(place === 'wishlist' \|\| wine\.drunk207\)/.test(choice), true);
   same('corregir el color mientras llega la ficha la descarta', /winerimRejected198\(now\) \|\| otherColour\(now\)/.test(cellar), true);
   if (bad) process.exit(1); console.log(`check-matchrim-guardar201: ${count} comprobaciones`); };
 void main();

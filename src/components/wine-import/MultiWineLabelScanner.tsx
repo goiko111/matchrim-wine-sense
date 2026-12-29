@@ -1372,7 +1372,7 @@ const MultiWineLabelScannerSession = ({ onExtractComplete }: MultiWineLabelScann
   const affinityExplanation = selectedCandidate && (isNative ? <NativeAffinitySummary kind206={sheetType200(selectedCandidate) ?? savedKind195({ name: selectedCandidate.name, producer: selectedCandidate.producer, grape_varieties: selectedCandidate.grapes } as Parameters<typeof savedKind195>[0])}
     profile={scanProfile?.profile ?? null} score={selectedCandidate.affinity}
     attributes={selectedCandidate.sensoryAttributes} sensorySource={selectedCandidate.sensorySource ?? 'inference'}
-    catalogIdentityLinked={Boolean(nativeConsumer?.catalogIdentityLinked)} personalRating={selectedPersonalVerdict} own={selectedOwn202} evolutionAdvice={selectedEvolutionAdvice164}
+    catalogIdentityLinked={Boolean(nativeConsumer?.catalogIdentityLinked)} personalRating={selectedPersonalVerdict} own={selectedOwn202} named207={selectedCandidate} evolutionAdvice={selectedEvolutionAdvice164}
     personalHistoryUnavailable={Boolean(user && nativeVerdicts?.status === 'unavailable')}
   /> : <AffinityExplanation
     profile={scanProfile?.profile ?? null}

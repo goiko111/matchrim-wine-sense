@@ -62,7 +62,7 @@ export const NativeStoreEstimate139 = ({ identity, profile, own = null, onScore 
     {saveSlot153 && <div className="mt-4" data-testid="verdict-slot153"><Estimate202.Provider value={score}>{saveSlot153}</Estimate202.Provider></div>}
     <section className="mt-4 rounded-2xl border border-stone-200 bg-white px-4 py-2" aria-label="Por qué">
       <WhyLines144 dimensions={result.dimensions} own={own202} note={`Estimación con los datos de la tienda de Winerim${estimate!.row.vintage && String(estimate!.row.vintage) !== String(identity.vintage ?? '') ? ` (añada ${estimate!.row.vintage})` : ''}. Este vino aún no tiene ficha verificada, así que tómalo como una orientación.`} />
-      <ForThem206 flavour={result.dimensions} type={estimate!.row.type} className="border-t border-stone-100 pt-1" />
+      <ForThem206 flavour={result.dimensions} type={estimate!.row.type} named207={{ ...identity, producer: identity.producer || estimate!.row.winery }} className="border-t border-stone-100 pt-1" />
     </section>
     <p className="mt-3 px-1 text-sm leading-5 text-stone-700" data-testid="store-matched178">Nota calculada con este vino de la tienda: <span className="font-semibold text-stone-950">{matched178}</span>.
       <button type="button" data-testid="store-reject178" className="mt-1 block min-h-[44px] text-left font-semibold text-[#7b1e1e] underline" onClick={() => { setRejected178(key); onScore?.(null); }}>¿No es este vino? Quitar la nota</button></p>

@@ -15,6 +15,7 @@ import { useSharedPhoto155 } from '@/utils/sharedPhoto155';
 import { useShortcuts206 } from '@/utils/shortcuts206';
 import { SessionExpired198 } from '@/components/SessionExpired198';
 import { WarmCellar202 } from '@/components/WarmCellar202';
+import { KeepOrdered207 } from '@/components/KeepOrdered207';
 
 const queryClient = new QueryClient();
 
@@ -150,6 +151,7 @@ function AppRoutes() {
         <AccountNotifications />
         {Capacitor.isNativePlatform() && <SessionExpired198 />}
         {Capacitor.isNativePlatform() && <WarmCellar202 />}
+        {Capacitor.isNativePlatform() && <KeepOrdered207 />}
       </div>
     </AppErrorBoundary>
   );

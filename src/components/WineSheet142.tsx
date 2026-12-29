@@ -224,7 +224,7 @@ export const WineSheet142 = ({ row, profile, photo, vintage, actions, onRelated,
     {actions && <div className="mt-4"><Estimate202.Provider value={ready?.score ?? null}>{actions}</Estimate202.Provider></div>}
     {ready && <section className={`${card} mt-6 px-4 py-2`} aria-label="Por qué" data-testid="wine-why142">
       <WhyLines144 dimensions={ready.dimensions} own={own184} note="Estimación con los datos de Winerim. Compara el estilo del vino con tus gustos; no es una nota de calidad." />
-      <ForThem206 flavour={ready.dimensions} type={row.type} className="border-t border-stone-100 pt-1" />
+      <ForThem206 flavour={ready.dimensions} type={row.type} named207={{ name, producer: row.winery, vintage: vintage || row.vintage }} className="border-t border-stone-100 pt-1" />
     </section>}
     {history.length > 0 && <section className={`${card} mt-4 px-4 py-2`} aria-labelledby={`history157-${row.id}`} data-testid="wine-history157">
       <h4 id={`history157-${row.id}`} className="pt-2 text-base font-semibold text-stone-950">Lo que ya has probado</h4>

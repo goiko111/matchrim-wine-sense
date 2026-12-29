@@ -8,6 +8,7 @@ class MatchrimBridgeViewController: CAPBridgeViewController {
         super.capacitorDidLoad()
         bridge?.registerPluginInstance(MatchrimOCRPlugin106())
         bridge?.registerPluginInstance(MatchrimPlacesPlugin162())
+        bridge?.registerPluginInstance(MatchrimRemindersPlugin207())
         applyPreferredContentSize()
         // 196: the size is written on the page, so a page that loads again (iOS closes it when memory is short, or the
         // person taps «Reintentar») went back to the normal text until the app was closed.

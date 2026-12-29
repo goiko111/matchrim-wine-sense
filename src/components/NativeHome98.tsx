@@ -3,6 +3,8 @@ import { AnonymousTest196 } from '@/components/AnonymousTest196';
 import { readAnonymousTest196 } from '@/utils/anonymousTest196';
 import { halfTest203 } from '@/utils/halfTest203';
 import { toast } from 'sonner';
+import { Capacitor } from '@capacitor/core';
+import { AskOrdered207 } from '@/components/Ordered207';
 import { askAiRim197 } from '@/utils/airimDraft194';
 import { cleanName192 } from '@/utils/storeName192';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
@@ -183,6 +185,8 @@ export const NativeHome98 = ({ ownerId, hasProfile, loading, unavailable, exhaus
       </div>}
       {!hasProfile && steps203}
 
+      {/* 207: the wine they asked for from a list, while they still remember it. */}
+      {ownerId && Capacitor.isNativePlatform() && <AskOrdered207 key={ownerId} owner={ownerId} />}
       {/* 142: the wine just scanned is the first thing on Home. 143: with «¿Te gustó?» right there, as the owner saw in Vivino. */}
       {scanned.length > 0 && <div className={`mb-7 overflow-hidden ${card150}`} data-testid="native-home-last-scan142">
         <button type="button" className="flex w-full items-center gap-4 p-4 text-left active:bg-stone-50 [html.matchrim-accessibility-text_&]:flex-wrap [html.matchrim-accessibility-text_&]:gap-[8px] [html.matchrim-accessibility-text_&]:p-[12px]" onClick={() => void openScanned(scanned[0])}>

@@ -9,6 +9,7 @@ import { ScaleMarks156, scaleHighAx190, scaleRowAx190 } from '@/components/Scale
 interface TasteRow { key: string; label: string; value: number; description: string }
 import { WineLevelQuestion188 } from '@/components/WineLevel188';
 import { useAuth } from '@/contexts/AuthContext';
+import { ReminderSwitch207 } from '@/components/Ordered207';
 import { useWineLevel188 } from '@/utils/wineLevel188';
 import { plainMove203 } from '@/utils/ownShow202';
 import { scaleEnds190 } from '@/utils/levelWords190';
@@ -92,6 +93,8 @@ export const NativeProfileBody138 = ({ sentence, mainStyle, rows, baseValues, le
     {ratedZones && ratedZones.length > 0 && <TastedMap164 wines={ratedZones} />}
 
     <CompanyProfile206 taste={taste206(rows)} />
+
+    {user190 && <ReminderSwitch207 owner={user190.id} />}
 
     {styles.length > 0 && <section aria-labelledby="profile-styles138">
       <div className="flex flex-wrap items-center justify-between gap-x-3"><h2 id="profile-styles138" className={heading}>Estilos que te van</h2>
