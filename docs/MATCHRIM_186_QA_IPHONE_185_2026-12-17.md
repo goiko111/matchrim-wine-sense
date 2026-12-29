@@ -1026,6 +1026,8 @@ Pruebas fijas: `check-matchrim-207.ts` y `check-matchrim-207-guardar.ts`; dentro
 
 **Lo que no cubre:** una valoración hecha en la web después de contestar no se detecta, porque la web no anota la hora. Si el servidor guardó la respuesta pero la confirmación no llegó, y la persona borra ese vino antes del siguiente intento, vuelve a aparecer.
 
+**También:** con la letra más grande, el botón de la barra «Para mí es un…» crecía a tres veces su tamaño, tapaba «Me encantó» y se salía del recuadro. Venía de la 202; ahora mide siempre 28 puntos.
+
 Pruebas fijas: `check-matchrim-208.ts` y, en pantalla, `harness/headless/ux208.mjs`. Falta verlo en un iPhone con el modo avión de verdad.
 
 **Funciones del servidor: las publicadas son las de `main`, no las de esta rama.** **Trampa**: `supabase/functions/_shared/matchrim-master194.ts`
