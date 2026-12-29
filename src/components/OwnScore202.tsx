@@ -56,7 +56,8 @@ const reach202 = (event: Pointer<HTMLDivElement>): number | null => { const { le
 const Bar202 = ({ value, rest = 50 }: { value: number | null; rest?: number }) => <>
   <span className="absolute inset-x-[14px] top-1/2 flex h-2 -translate-y-1/2 overflow-hidden rounded-full" aria-hidden="true">
     {STATES202.map(item => <span key={item.state} className={`h-full ${item.state === 'love' ? 'bg-emerald-600' : item.state === 'liked' ? 'bg-emerald-300' : item.state === 'ok' ? 'bg-amber-300' : 'bg-stone-300'}`} style={{ width: `${item.to === 100 ? 15 : item.to + 1 - item.from}%` }} />)}</span>
-  <span className={`absolute top-1/2 h-7 w-7 -translate-y-1/2 rounded-full border-2 bg-white shadow-md ${value === null ? 'border-stone-400' : 'border-red-900'}`} style={{ left: `calc((100% - 28px) * ${(value ?? rest) / 100})` }} aria-hidden="true" /></>;
+  {/* 208: the finger and the colours are counted with a knob of 28 px; with the largest text it grew to three times that, hid «Me encantó» and went out of its box. */}
+  <span className={`absolute top-1/2 h-[28px] w-[28px] -translate-y-1/2 rounded-full border-2 bg-white shadow-md ${value === null ? 'border-stone-400' : 'border-red-900'}`} style={{ left: `calc((100% - 28px) * ${(value ?? rest) / 100})` }} aria-hidden="true" /></>;
 
 /** The number: written, with − and +, or sliding a finger. A finger anywhere on the bar takes it there; up and down still moves the page. */
 const Number202 = ({ text, setText, left, sending, failed, onSave, onDrop, onClose }: { text: string; setText: (text: string) => void; left: boolean; sending: boolean; failed: boolean; onSave: (score: number) => void; onDrop?: () => void; onClose: () => void }) => {
