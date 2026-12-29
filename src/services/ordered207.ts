@@ -4,10 +4,7 @@ import { useRatedWines157 } from '@/hooks/useRatedWines157';
 import { supabase } from '@/integrations/supabase/client';
 import { readSoon200 } from '@/services/teach200';
 import type { Said202 } from '@/utils/ownScore202';
-import { ownRow202 } from '@/utils/ownRating184';
-import { apart191 } from '@/utils/twinWines191';
-import { yearOf196 } from '@/utils/sameSaved196';
-import { changeOrder207, dayOf207, useOrdered207, type Ordered207 } from '@/utils/ordered207';
+import { changeOrder207, dayOf207, settled207, useOrdered207, type Ordered207 } from '@/utils/ordered207';
 
 /** 207: what they said of the wine they asked for, kept in Mis vinos as any other, with where, how much and when. `gone`: the bottle of their own is no longer there. */
 export const saveOrdered207 = async (owner: string, order: Ordered207, said: Said202): Promise<SaveResult196 & { gone?: boolean }> => {
@@ -21,7 +18,5 @@ export const saveOrdered207 = async (owner: string, order: Ordered207, said: Sai
 export const useSettled207 = (owner: string | null | undefined) => { const orders = useOrdered207(owner), open = orders.some(order => !order.said), rated = useRatedWines157(open);
   useEffect(() => { if (!owner || !open || !rated.length) return;
     for (const order of orders) { if (order.said) continue;
-      const since = rated.filter(row => { const at = (row.place_details as { matchrim_rating_at?: unknown } | null)?.matchrim_rating_at; return typeof at === 'string' && Date.parse(at) > order.at; }), type = { name: order.name, place_details: order.type ? { wine_type: order.type } : {} } as Parameters<typeof apart191>[1];
-      // The red and the white of a house may be called the same, and so may two harvests: having told one is not having told the other.
-      const its = since.filter(row => !apart191(row as Parameters<typeof apart191>[0], type) && (row.vintage == null || order.vintage === null || yearOf196(row.vintage) === order.vintage) && !orders.some(other => other.id === row.id && other !== order));
-      if (since.some(row => row.id === order.rowId) || (!order.rowId && ownRow202(its, order))) changeOrder207(owner, order.id, { said: true }); } }, [owner, orders, rated, open]); };
+      const since = rated.filter(row => { const at = (row.place_details as { matchrim_rating_at?: unknown } | null)?.matchrim_rating_at; return typeof at === 'string' && Date.parse(at) > order.at; });
+      if (settled207(order, orders, since)) changeOrder207(owner, order.id, { said: true }); } }, [owner, orders, rated, open]); };

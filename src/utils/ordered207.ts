@@ -4,6 +4,10 @@
 import { useEffect, useState } from 'react';
 import { newId201 } from './newId201';
 import { flavourKept207, readCompany206, type Flavour206 } from './company206';
+import type { RatedWine157 } from './history157';
+import { ownRow202 } from './ownRating184';
+import { yearOf196 } from './sameSaved196';
+import { kindOf195, savedKind195 } from './typeLeaning195';
 
 export type Ordered207 = {
   /** The entry it will have in Mis vinos if it is a new one: sending it twice does not save it twice. */
@@ -32,13 +36,15 @@ const orderOf = (value: unknown): Ordered207 | null => { if (!value || typeof va
     with: Array.isArray(from.with) ? from.with.flatMap(one => { const who = one as { id?: unknown; name?: unknown } | null, whose = text(who?.id), called = text(who?.name); return whose && called ? [{ id: whose, name: called }] : []; }) : [], said: from.said === true, asked: Array.isArray(from.asked) ? from.asked.map(String) : [] }; };
 /** Asked for and not told yet, the first one first. A month later nobody remembers how a wine was. */
 export const readOrdered207 = (owner: string | null | undefined, now = Date.now()): Ordered207[] => { if (!owner) return [];
-  try { const kept: unknown = JSON.parse(globalThis.localStorage?.getItem(KEY(owner)) || '[]'); return (Array.isArray(kept) ? kept : []).flatMap(item => orderOf(item) ?? []).filter(item => now - item.at < DAYS * DAY).sort((one, two) => one.at - two.at).slice(-MOST); } catch { return []; } };
+  try { const kept: unknown = JSON.parse(globalThis.localStorage?.getItem(KEY(owner)) || '[]'); return (Array.isArray(kept) ? kept : []).flatMap(item => orderOf(item) ?? []).filter(item => now - item.at < DAYS * DAY).sort((one, two) => one.at - two.at); } catch { return []; } };
 const write = (owner: string, orders: readonly Ordered207[]): boolean => { try { if (orders.length) globalThis.localStorage.setItem(KEY(owner), JSON.stringify(orders)); else globalThis.localStorage.removeItem(KEY(owner)); } catch { return false; }
   if (typeof window !== 'undefined') window.dispatchEvent(new Event(EVENT)); return true; };
+// What they have already told is only kept so as not to ask again: it is the first to go.
+const fitting = (orders: readonly Ordered207[]) => { const extra = orders.length - MOST, told = orders.filter(item => item.said).slice(0, Math.max(0, extra)); return orders.filter(item => !told.includes(item)).slice(-MOST); };
 /** With who is at the table now. Null when the phone could not keep it. `said`: they have already told what they think of it; only the others are asked. */
 export const order207 = (owner: string, draft: Draft207, said = false, now = Date.now()): Ordered207 | null => { const { people, with: seated } = readCompany206(owner, now);
   const made = orderOf({ ...draft, id: newId201(), at: now, with: people.filter(person => seated.includes(person.id)).map(({ id, name }) => ({ id, name })), said, asked: [] });
-  return made && write(owner, [...readOrdered207(owner, now), made].slice(-MOST)) ? made : null; };
+  return made && write(owner, fitting([...readOrdered207(owner, now), made])) ? made : null; };
 export const dropOrder207 = (owner: string, id: string) => write(owner, readOrdered207(owner).filter(item => item.id !== id));
 export const changeOrder207 = (owner: string, id: string, change: Partial<Ordered207>) => { const before = readOrdered207(owner); return before.some(item => item.id === id) && write(owner, before.map(item => item.id === id ? { ...item, ...change } : item)); };
 /** The line it was asked for from has been corrected, or its sheet has arrived since: what is asked and kept is what the list says now. */
@@ -47,23 +53,32 @@ export const refreshOrder207 = (owner: string, order: Ordered207, draft: Partial
 export const waiting207 = (order: Pick<Ordered207, 'with' | 'asked'>, people: ReadonlyArray<{ id: string; name: string }>) => order.with.flatMap(({ id }) => order.asked.includes(id) ? [] : people.filter(person => person.id === id));
 /** A bottle of their own that they say they have drunk: once each evening, and only if there is something to ask. */
 export const drank207 = (owner: string, wine: { id: string; name: string; producer?: string | null; vintage?: number | null; region?: string | null; country?: string | null; grape_varieties?: string[] | null; image_url?: string | null; rating?: string | null }, taste: { flavour: Flavour206; type?: string | null } | null, now = Date.now()): string | null => {
-  if ((wine.rating && !readCompany206(owner, now).with.length) || readOrdered207(owner, now).some(item => item.rowId === wine.id && dayOf207(item.at) === dayOf207(now))) return null;
+  const { with: seated } = readCompany206(owner, now); if (wine.rating && !seated.length) return null;
+  // Another bottle of the same, that evening: one question is enough, unless it is already answered and there is somebody else now.
+  if (readOrdered207(owner, now).some(item => item.rowId === wine.id && dayOf207(item.at) === dayOf207(now) && (!item.said || seated.every(id => item.with.some(person => person.id === id))))) return null;
   return order207(owner, { line: null, among: [], rowId: wine.id, known: false, name: wine.name, producer: wine.producer ?? null, vintage: wine.vintage ?? null, type: taste?.type ?? null, region: wine.region ?? null, country: wine.country ?? null, grapes: wine.grape_varieties ?? [], photo: wine.image_url ?? null, storeId: null, storeSlug: null, place: null, price: null, details: {}, estimate: null, flavour: taste?.flavour ?? null }, Boolean(wine.rating), now)?.id ?? null; };
 export const useOrdered207 = (owner: string | null | undefined): Ordered207[] => { const [orders, setOrders] = useState(() => readOrdered207(owner));
   useEffect(() => { const sync = () => setOrders(readOrdered207(owner)); sync(); window.addEventListener(EVENT, sync); document.addEventListener('visibilitychange', sync); return () => { window.removeEventListener(EVENT, sync); document.removeEventListener('visibilitychange', sync); }; }, [owner]);
   return orders; };
 export const ORDERED_EVENT207 = EVENT;
-/** How long a wine they have asked for is still the one of this meal: the same list opened next month is another dinner. */
-export const MEAL207 = DAY / 2;
+/** How long a wine they have asked for is still the one of this meal: at lunch and at dinner the same list is two occasions. */
+export const MEAL207 = DAY / 4;
 /** Up to twelve of the other lines of a list, spread along it. */
 export const among207 = (lines: readonly string[], line: string): string[] => { const others = [...new Set(lines.map(short))].filter(other => other !== short(line)), every = Math.max(1, others.length / AMONG); return Array.from({ length: Math.min(AMONG, others.length) }, (_, at) => others[Math.floor(at * every)]); };
-/** What has been asked for from this very list, at this meal: at least half of what was beside it is still there (a line may have been corrected, or the photo taken again). */
+/** What has been asked for from this very list, at this meal: three of the lines that were beside it are still there, or half of them in a short one (it may be another photo, of one page only). */
 export const menuOrders207 = (orders: readonly Ordered207[], lines: readonly string[], now = Date.now()): Ordered207[] => { const recent = orders.filter(item => item.line && now - item.at < MEAL207); if (!recent.length) return [];
-  const here = new Set(lines.map(short)); return recent.filter(item => item.among.filter(line => here.has(line)).length * 2 >= item.among.length); };
-// Its sheet may say later what the list did not: which kind of wine it is.
-const untold = (type: string) => !type || type === 'sin tipo';
-export const sameLine207 = (one: string, two: string): boolean => { if (one === two) return true; const [first, second] = [one, two].map(line => { const at = line.lastIndexOf('|'); return [line.slice(0, at), line.slice(at + 1)]; }); return first[0] === second[0] && (untold(first[1]) || untold(second[1])); };
-export const orderedAt207 = (here: readonly Ordered207[], line: string) => here.find(item => item.line === line) ?? here.find(item => item.line !== null && sameLine207(item.line, line)) ?? null;
+  const here = new Set(lines.map(short)); return recent.filter(item => item.among.filter(line => here.has(line)).length >= Math.min(3, Math.ceil(item.among.length / 2))); };
+/** The last one asked for from that line. */
+export const orderedAt207 = (here: readonly Ordered207[], line: string) => here.filter(item => item.line === line).pop() ?? null;
+/** A line of the list has been corrected: whoever was asked for beside it is still beside it. */
+export const besides207 = (order: Ordered207, from: string, to: string): string[] | null => order.among.includes(short(from)) ? order.among.map(line => line === short(from) ? short(to) : line) : null;
+
+/** Whether what they have rated somewhere else is the wine they asked for. With another of the same name among the ones asked for (the red and the white
+ *  of a house, or two harvests) nobody can tell which one it was: it is asked. */
+export const settled207 = (order: Ordered207, orders: readonly Ordered207[], since: readonly RatedWine157[]): boolean => { if (order.rowId) return since.some(row => row.id === order.rowId);
+  if (ownRow202(orders.filter(other => other !== order).map(other => ({ ...other, rating: 'ok', created_at: '' })) as unknown as RatedWine157[], order)) return false;
+  const kind = kindOf195(order.type), its = since.filter(row => { const its = savedKind195(row); return (!kind || !its || kind === its) && (row.vintage == null || order.vintage === null || yearOf196(row.vintage) === order.vintage); });
+  return Boolean(ownRow202(its, order)); };
 
 // Until five in the morning it is still the night before.
 const evening = (at: number) => { const day = new Date(at - 5 * 3_600_000); return new Date(day.getFullYear(), day.getMonth(), day.getDate()); };

@@ -2,7 +2,6 @@
 // with them drank what there was. A person is added in ten seconds with what anybody knows of someone they drink with (what they usually
 // ask for and what they cannot stand), or with the link that person sends from their own Matchrim, which brings their real tastes.
 // Everything stays on this phone, under the account: it is about somebody who has not been asked.
-import { colour200 } from './teach200';
 import { useEffect, useMemo, useState } from 'react';
 import { buildMatchrimShareUrl, generateMatchrimCode, normalizeMatchrimProfileForClassifier, type MatchrimProfileLike } from './matchrimPassport';
 import { calculateLocalMatchrimAffinity, normalizeWineAttributesForInsight, type WineAttributeInput } from './wineAffinityExplanation';
@@ -67,7 +66,7 @@ export const savePerson206 = (owner: string, person: Omit<Person206, 'id' | 'at'
   const known = before.people.some(item => item.id === id); if (!known && before.people.length >= MOST_PEOPLE206) return false;
   return write(owner, { people: known ? before.people.map(item => item.id === id ? whole : item) : [...before.people, whole], with: sits && !before.with.includes(id) ? [...before.with, id] : before.with, since: sits ? now : before.since }) && id; };
 /** The red and the white of a house may be called the same. */
-const sameTried207 = (one: Pick<Tried207, 'name' | 'producer' | 'vintage' | 'type'>, two: Pick<Tried207, 'name' | 'producer' | 'vintage' | 'type'>) => { const [first, second] = [colour200(one.type), colour200(two.type)]; return (!first || !second || first === second) && [one, two].map(wine => [wine.name, wine.producer ?? '', wine.vintage ?? ''].join('|').toLowerCase()).every((key, _at, all) => key === all[0]); };
+const sameTried207 = (one: Pick<Tried207, 'name' | 'producer' | 'vintage' | 'type'>, two: Pick<Tried207, 'name' | 'producer' | 'vintage' | 'type'>) => { const [first, second] = [kindOf195(one.type), kindOf195(two.type)]; return (!first || !second || first === second) && [one, two].map(wine => [wine.name, wine.producer ?? '', wine.vintage ?? ''].join('|').toLowerCase()).every((key, _at, all) => key === all[0]); };
 /** 207: what somebody said of a wine; the last thing said of that harvest holds. Null takes it away. False when the phone could not keep it. */
 export const tellTried207 = (owner: string, id: string, wine: Omit<Tried207, 'said' | 'at'>, said: Said207 | null, now = Date.now()): boolean => { const before = readCompany206(owner, now), person = before.people.find(item => item.id === id); if (!person) return false;
   const rest = (person.tried ?? []).filter(item => !sameTried207(item, wine)), { tried: _tried, ...bare } = person, tried = (said ? [{ ...wine, name: wine.name.slice(0, 200), said, at: now }, ...rest] : rest).slice(0, MOST_TRIED207);
@@ -124,10 +123,11 @@ const learned207 = (person: Pick<Person206, 'likes' | 'dislikes' | 'taste' | 'tr
   const moved = near.reduce((sum, one) => sum + one.weight * one.by, 0) / (1 + near.reduce((sum, one) => sum + one.weight, 0)), score = Math.round(Math.max(5, Math.min(100, told.score + moved)));
   const lead = near.map(one => ({ ...one, push: one.weight * one.by * Math.sign(moved) })).sort((one, two) => two.push - one.push)[0];
   return Math.abs(moved) < TOLD207 ? { ...told, score } : { score, why: `se parece a ${lead.item.name}, que ${SAID_WORDS207[lead.item.said]}` }; };
-const rows207 = new WeakMap<readonly Tried207[], Parameters<typeof ownOpinion202>[0]>();
+const rows207 = new WeakMap<readonly Tried207[], Map<string, Parameters<typeof ownOpinion202>[0]>>();
 /** What they said of this very wine, by the same rule as the person's own opinions: same name and winery, of any harvest. */
 const before207 = (tried: readonly Tried207[] | undefined, wine: Named207 | null | undefined, type?: string | null): { said: Said207; year?: number } | null => { if (!tried?.length || !wine?.name) return null;
-  let rows = rows207.get(tried); if (!rows) rows207.set(tried, rows = tried.map(item => ({ rating: item.said === 'liked' ? 'love' : item.said === 'ok' ? 'ok' : 'not_for_me', name: item.name, producer: item.producer, vintage: item.vintage, created_at: new Date(item.at).toISOString(), place_details: item.type ? { wine_type: item.type } : {} })));
+  let kept = rows207.get(tried); if (!kept) rows207.set(tried, kept = new Map()); const kind = kindOf195(type) ?? '';
+  let rows = kept.get(kind); if (!rows) kept.set(kind, rows = tried.filter(item => !kind || (kindOf195(item.type) ?? kind) === kind).map(item => ({ rating: item.said === 'liked' ? 'love' : item.said === 'ok' ? 'ok' : 'not_for_me', name: item.name, producer: item.producer, vintage: item.vintage, created_at: new Date(item.at).toISOString(), place_details: item.type ? { wine_type: item.type } : {} })));
   const own = ownOpinion202(rows, { ...wine, type }); return own?.state ? { said: own.state === 'love' ? 'liked' : own.state === 'not_for_me' ? 'not' : 'ok', ...(own.year ? { year: own.year } : {}) } : null; };
 /** Which wine it is, when it is known: as Winerim calls it and as the list prints it, if they are not the same. */
 export type Named207 = { name?: string | null; producer?: string | null; vintage?: string | number | null };

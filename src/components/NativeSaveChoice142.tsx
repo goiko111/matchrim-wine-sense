@@ -50,8 +50,8 @@ export const saveStoreWine196 = (userId: string, wine: QuickSaveWine141, place: 
 /** 207: the day, the place and the price of that dinner, where nothing of another one is written. A bottle at home keeps where it was bought. */
 const dined207 = (wine: QuickSaveWine141, row: object) => { const { status, consumption_place: place, price, consumption_date: date } = row as { status?: string | null; consumption_place?: string | null; price?: number | null; consumption_date?: string | null }, seen = wine.seen201;
   if (!wine.drunk207 || status === 'collection' || (status !== 'wishlist' && (place || price != null || date))) return {};
-  if (place && !seen?.place) return {}; // where they had seen it is not where they have drunk it, and that is not known
-  return { consumption_date: wine.drunk207, ...(seen?.place ? { consumption_place: seen.place, consumption_place_type: 'restaurant', price: seen.price ?? (seen.place === place ? price ?? null : null) } : seen?.price != null && !place ? { price: seen.price } : {}) }; };
+  // Where they had seen it, and for how much, is not where they have drunk it: that is this list, or it is not known.
+  return { consumption_date: wine.drunk207, consumption_place: seen?.place ?? null, consumption_place_type: seen?.place ? 'restaurant' : null, price: seen?.price ?? (seen?.place && seen.place === place ? price ?? null : null) }; };
 const saveNow201 = async (userId: string, wine: QuickSaveWine141, place: Place, said: Said202 = null, rowId?: string, newId?: string): Promise<SaveResult196> => {
   // 202: what a row says once this is said of it: nothing new if nothing was said, which here is not taking its rating away.
   const day202 = new Date().toISOString(), now202 = (row: { rating?: string | null; place_details?: unknown }) => after202(opinion202(row), said, day202);

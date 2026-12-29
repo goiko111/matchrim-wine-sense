@@ -56,7 +56,7 @@ import { saidLine202, saidRank202, saidVerdict202, sortSaid202, type SaidVerdict
 import { CompanyBar206, TableFigures206 } from '@/components/Company206';
 import { flavourOf206, toAll206, useCompany206 } from '@/utils/company206';
 import { OrderedThis207 } from '@/components/Ordered207';
-import { among207, menuOrders207, orderedAt207, readOrdered207, refreshOrder207, sameLine207, useOrdered207, type Draft207 } from '@/utils/ordered207';
+import { among207, besides207, menuOrders207, orderedAt207, readOrdered207, refreshOrder207, useOrdered207, type Draft207 } from '@/utils/ordered207';
 import { tableLine206 } from '@/utils/menuCompany206';
 import { OwnFigure202 } from "@/components/OwnScore202";
 import { ratingOfState202 } from "@/utils/ownScore202";
@@ -875,13 +875,14 @@ const WineMenuScannerSession = ({
     return { line: menuLineKey139(wine), among: among207(lines207, menuLineKey139(wine)), rowId: null, known: certain, name: found ? storeOptionName139(found) : wine.nombre, producer: found?.row.winery || wine.productor || null, vintage: Number(wine.anada) || null, type: found?.row.type || wine.tipo || null,
       region: found?.row.region || wine.region || null, country: found?.row.country || wine.pais || null, grapes: wine.uvas ?? [], photo: found?.row.photo || null, storeId: found?.row.id ?? null, storeSlug: found?.row.slugname ?? null, place: restaurantName || menu198?.place.name || null, price: menuFinancialPrice(snapshot),
       details: { scanned_price: wine.precio ?? null, scanned_currency: normalizeScanCurrency(wine.moneda), menu_price_snapshot: snapshot, ...(wine.tipo ? { scanned_type: wine.tipo } : {}) }, estimate: certain && said ? said.matchrim202 ?? ('score' in said ? said.score : null) : null, flavour: fit?.state === 'ready' ? flavourOf206(fit.dimensions) : null }; };
-  useEffect(() => { if (!user) return; for (const order of here207) { const lines = lines207.flatMap((line, index) => sameLine207(line, order.line!) ? [index] : []), raw = verdicts139[lines[0]]; if (!raw || raw.kind === 'loading') continue;
+  useEffect(() => { if (!user) return; for (const order of here207) { const lines = lines207.flatMap((line, index) => line === order.line ? [index] : []), raw = verdicts139[lines[0]]; if (!raw || raw.kind === 'loading') continue;
     const { price, details, ...draft } = ordering207(lines[0]); if (order.known && !draft.known && !rejected178.has(order.line)) continue; refreshOrder207(user.id, order, { ...draft, place: draft.place ?? order.place, ...(lines.length === 1 ? { price, details } : {}) }); }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [here207, verdicts139, scannedWines, rejected178, menu198, restaurantName, user]);
   // A line corrected by hand, whichever way, or found by them in Winerim, is still the one they asked for.
-  const follow207 = (wine: ScannedWine, next: ScannedWine, same: boolean) => { const to = menuLineKey139(next); if (!isNative || !user || to === menuLineKey139(wine)) return; const order = orderedAt207(menuOrders207(readOrdered207(user.id), lines207), menuLineKey139(wine)); if (!order) return;
-    refreshOrder207(user.id, order, { line: to, vintage: Number(next.anada) || null, ...(same ? {} : { known: false, name: next.nombre.trim() || order.name, producer: next.productor || null, type: next.tipo || null, photo: null, storeId: null, storeSlug: null, estimate: null, flavour: null }) }); };
+  const follow207 = (wine: ScannedWine, next: ScannedWine) => { const from = menuLineKey139(wine), to = menuLineKey139(next); if (!isNative || !user || to === from) return;
+    for (const order of menuOrders207(readOrdered207(user.id), lines207)) { const among = besides207(order, from, to); if (among) refreshOrder207(user.id, order, { among });
+      if (order.line === from) refreshOrder207(user.id, order, { line: to, vintage: Number(next.anada) || null, known: false, name: next.nombre.trim() || order.name, producer: next.productor || null, type: next.tipo || null, photo: null, storeId: null, storeSlug: null, estimate: null, flavour: null }); } };
 
   const scannedWineTypes = useMemo(
     () => Array.from(new Set(scannedWines.map((wine) => formatWineType(wine.tipo)))).sort(),
@@ -1809,7 +1810,7 @@ const WineMenuScannerSession = ({
       identityHoldsRef.current.add(index);
       setIdentityHoldIndexes(new Set(identityHoldsRef.current));
     }
-    if (currentWine) { const next = updateMenuWineEvidence(currentWine, updates); touchRow202(currentWine, next); follow207(currentWine, next, sameWineLine198(currentWine, updates)); }
+    if (currentWine) { const next = updateMenuWineEvidence(currentWine, updates); touchRow202(currentWine, next); follow207(currentWine, next); }
     setScannedWines((currentWines) =>
       currentWines.map((wine, wineIndex) =>
         wineIndex === index ? updateMenuWineEvidence(wine, updates) : wine
@@ -3689,7 +3690,7 @@ const WineMenuScannerSession = ({
                           || identityHoldsRef.current.has(selectedPinIndex)) return;
                         const identity = menuCardIdentity(selectedPinWine);
                         edited141.current.add(menuPage141(selectedPinWine));
-                        const found207 = confirmedMenuCatalogIdentity95(selectedPinWine, sheet, scanProfile?.profile ?? null); if (found207) follow207(selectedPinWine, found207, false);
+                        const found207 = confirmedMenuCatalogIdentity95(selectedPinWine, sheet, scanProfile?.profile ?? null); if (found207) follow207(selectedPinWine, found207);
                         setScannedWines(current => current.map((wine, index) => index === selectedPinIndex && menuCardIdentity(wine) === identity
                           ? confirmedMenuCatalogIdentity95(wine, sheet, scanProfile?.profile ?? null) ?? wine : wine));
                       }}

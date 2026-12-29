@@ -11,7 +11,7 @@ import { flavourOf206, tellTried207, useCompany206, type Said207 } from '@/utils
 import { localAccount198 } from '@/utils/matchrimLocalOwner';
 import type { Opinion202, Said202 } from '@/utils/ownScore202';
 import { ownOpinion202, ownText202, savedLine202 } from '@/utils/ownShow202';
-import { changeOrder207, dayOf207, dropOrder207, MEAL207, order207, remindWords207, useOrdered207, waiting207, when207, type Draft207, type Ordered207 } from '@/utils/ordered207';
+import { changeOrder207, dayOf207, dropOrder207, order207, remindWords207, useOrdered207, waiting207, when207, type Draft207, type Ordered207 } from '@/utils/ordered207';
 import { lostScore202 } from '@/utils/ownScore202';
 import { dropScore202 } from '@/utils/privateDraft198';
 import { useReminderChoice207 } from '@/utils/reminders207';
@@ -48,8 +48,6 @@ export const AskOrdered207 = ({ owner }: { owner: string }) => { const orders = 
   const [busy, setBusy] = useState(false), [failed, setFailed] = useState<string | null>(null), [told, setTold] = useState<string | null>(null), here = useRef(true), saved = useRef(new Map<string, string>());
   useEffect(() => { here.current = true; return () => { here.current = false; }; }, []);
   const left = orders.filter(order => !order.said || waiting207(order, people).length > 0), day = left.reduce((last, order) => dayOf207(order.at) > last ? dayOf207(order.at) : last, ''), order = left.find(item => item.said) ?? left.find(item => dayOf207(item.at) === day) ?? null, id = order?.id ?? null, whom = order?.said ? waiting207(order, people)[0] : null;
-  // Told, and nobody else to ask about: it is only kept while the list may still be open, so as not to offer it again.
-  useEffect(() => { for (const item of orders) if (item.said && !waiting207(item, people).length && Date.now() - item.at > MEAL207) dropOrder207(owner, item.id); }, [orders, people, owner]);
   useEffect(() => { setFailed(null); }, [id]);
   if (!order) return told ? <p role="status" className={`mb-7 px-4 py-3 text-sm font-semibold leading-6 text-emerald-900 ${card150}`} data-testid="ordered-told207">{told}</p> : null;
   const before = order.said ? null : ownOpinion202(rated, { name: order.name, producer: order.producer, vintage: order.vintage, type: order.type }), more = left.length - 1, when = when207(order.at), now = when === 'Hoy' || when === 'Esta noche';
