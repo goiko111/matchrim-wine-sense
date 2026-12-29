@@ -2,6 +2,7 @@
 // with them drank what there was. A person is added in ten seconds with what anybody knows of someone they drink with (what they usually
 // ask for and what they cannot stand), or with the link that person sends from their own Matchrim, which brings their real tastes.
 // Everything stays on this phone, under the account: it is about somebody who has not been asked.
+import { colour200 } from './teach200';
 import { useEffect, useMemo, useState } from 'react';
 import { buildMatchrimShareUrl, generateMatchrimCode, normalizeMatchrimProfileForClassifier, type MatchrimProfileLike } from './matchrimPassport';
 import { calculateLocalMatchrimAffinity, normalizeWineAttributesForInsight, type WineAttributeInput } from './wineAffinityExplanation';
@@ -65,7 +66,8 @@ export const savePerson206 = (owner: string, person: Omit<Person206, 'id' | 'at'
   const before = readCompany206(owner, now), id = person.id ?? `p${now.toString(36)}${before.people.length}`, whole = personOf({ ...person, tried: person.tried ?? before.people.find(item => item.id === person.id)?.tried, id, at: now }); if (!whole) return false;
   const known = before.people.some(item => item.id === id); if (!known && before.people.length >= MOST_PEOPLE206) return false;
   return write(owner, { people: known ? before.people.map(item => item.id === id ? whole : item) : [...before.people, whole], with: sits && !before.with.includes(id) ? [...before.with, id] : before.with, since: sits ? now : before.since }) && id; };
-const sameTried207 = (one: Pick<Tried207, 'name' | 'producer' | 'vintage'>, two: Pick<Tried207, 'name' | 'producer' | 'vintage'>) => [one, two].map(wine => [wine.name, wine.producer ?? '', wine.vintage ?? ''].join('|').toLowerCase()).every((key, _at, all) => key === all[0]);
+/** The red and the white of a house may be called the same. */
+const sameTried207 = (one: Pick<Tried207, 'name' | 'producer' | 'vintage' | 'type'>, two: Pick<Tried207, 'name' | 'producer' | 'vintage' | 'type'>) => { const [first, second] = [colour200(one.type), colour200(two.type)]; return (!first || !second || first === second) && [one, two].map(wine => [wine.name, wine.producer ?? '', wine.vintage ?? ''].join('|').toLowerCase()).every((key, _at, all) => key === all[0]); };
 /** 207: what somebody said of a wine; the last thing said of that harvest holds. Null takes it away. False when the phone could not keep it. */
 export const tellTried207 = (owner: string, id: string, wine: Omit<Tried207, 'said' | 'at'>, said: Said207 | null, now = Date.now()): boolean => { const before = readCompany206(owner, now), person = before.people.find(item => item.id === id); if (!person) return false;
   const rest = (person.tried ?? []).filter(item => !sameTried207(item, wine)), { tried: _tried, ...bare } = person, tried = (said ? [{ ...wine, name: wine.name.slice(0, 200), said, at: now }, ...rest] : rest).slice(0, MOST_TRIED207);

@@ -105,7 +105,7 @@ export type Unsaved202 = { score: number; estimate: number | null };
  *  The number written stays there until it is saved, also if saving it fails or the sheet is closed (`draft`: of whom and of which wine).
  *  `onSay`: what they say and, if they had put a number and touched a state that is not its own, that number, which is not saved.
  *  `start`: the number they gave to another entry of this wine. `again`: here the same number is saved too. `asked`: with the number already open. */
-export const RateOwn202 = ({ own, busy = false, failed = false, dark = false, draft = null, start = null, again = false, asked = false, onSay }: { own: Opinion202; busy?: boolean; failed?: boolean; dark?: boolean; draft?: { owner: string | null; id: string } | null; start?: number | null; again?: boolean; asked?: boolean;
+export const RateOwn202 = ({ own, busy = false, failed = false, dark = false, draft = null, start = null, again = false, asked = false, kept = 'en la ficha del vino', onSay }: { /** Where they will find the number they left without saving. */ kept?: string; own: Opinion202; busy?: boolean; failed?: boolean; dark?: boolean; draft?: { owner: string | null; id: string } | null; start?: number | null; again?: boolean; asked?: boolean;
   onSay: (said: Said202, unsaved?: Unsaved202) => void }) => {
   // `text`: what they have put in the box or on the bar, and is not saved. Null while they have not touched it.
   const [open, setOpen] = useState(asked), [text, setText] = useState<string | null>(null), [left, setLeft] = useState<number | null>(null), sent = useRef<number | null | undefined>(undefined), [missed, setMissed] = useState(false), estimate = useContext(Estimate202), number = own.score?.value ?? null, wasBusy = useRef(busy), opener = useRef<HTMLButtonElement>(null), wasOpen = useRef(asked);
@@ -119,7 +119,7 @@ export const RateOwn202 = ({ own, busy = false, failed = false, dark = false, dr
   // Closing the sheet on it loses nothing, and is not done in silence.
   // What has been sent is looked at on leaving, not when this was painted: saving without an account leaves in the same touch, and said that it was not saved.
   const leave = useRef<(() => void) | null>(null); leave.current = put === null || put === left || id === null ? null
-    : () => { if ((sent.current === undefined || failed || missed) && localAccount198() === owner && readScore202(owner, id, base) === put) toast.message(`${unsavedText202(put)} Lo tienes puesto en la ficha del vino.`, { duration: 7000 }); };
+    : () => { if ((sent.current === undefined || failed || missed) && localAccount198() === owner && readScore202(owner, id, base) === put) toast.message(`${unsavedText202(put)} Lo tienes puesto ${kept}.`, { duration: 7000 }); };
   useEffect(() => () => leave.current?.(), []);
   // The list may say it has finished a moment before it shows the new number: only what has not arrived by then was not saved.
   useEffect(() => { const ended = wasBusy.current && !busy && sent.current !== undefined; wasBusy.current = busy; if (!ended) return;

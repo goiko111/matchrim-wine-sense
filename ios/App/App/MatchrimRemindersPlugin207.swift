@@ -64,8 +64,19 @@ public final class MatchrimRemindersPlugin207: CAPPlugin, CAPBridgedPlugin, Noti
         center.getPendingNotificationRequests { waiting in
             let keep = Set(items.map { $0.identifier })
             center.removePendingNotificationRequests(withIdentifiers: waiting.map { $0.identifier }.filter { $0.hasPrefix(Self.prefix) && !keep.contains($0) })
-            items.forEach { center.add($0) }
-            call.resolve(["waiting": items.count])
+            // Without permission the phone takes none: whoever asked has to know, to hand them over again when there is.
+            let all = DispatchGroup(), lock = NSLock()
+            var refused = 0
+            items.forEach { item in
+                all.enter()
+                center.add(item) { error in
+                    if error != nil { lock.lock(); refused += 1; lock.unlock() }
+                    all.leave()
+                }
+            }
+            all.notify(queue: .main) {
+                if refused > 0 { call.reject("The phone has not taken them.", "NOT_ALLOWED") } else { call.resolve(["waiting": items.count]) }
+            }
         }
     }
 

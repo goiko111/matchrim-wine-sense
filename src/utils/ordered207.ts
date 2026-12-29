@@ -10,6 +10,7 @@ export type Ordered207 = {
   id: string; at: number;
   /** The line of the list it was asked for from, to say so there. Null for a bottle of their own. */
   line: string | null;
+  /** Some of the other lines of that list: the same wine in the list of another place, or opened another day, is not the one they asked for. */ among: string[];
   /** The entry of Mis vinos it is, for a bottle opened at home. */
   rowId: string | null;
   name: string; producer: string | null; vintage: number | null; type: string | null; region: string | null; country: string | null; grapes: string[];
@@ -21,10 +22,11 @@ export type Ordered207 = {
 export type Draft207 = Omit<Ordered207, 'id' | 'at' | 'with' | 'said' | 'asked'>;
 
 const KEY = (owner: string) => `matchrim.ordered207.${owner}`, EVENT = 'matchrim-ordered207', MOST = 20, DAYS = 30, DAY = 86_400_000;
+const AMONG = 12, short = (line: string) => line.slice(0, 160);
 const text = (value: unknown, most = 200) => typeof value === 'string' && value.trim() ? value.trim().slice(0, most).trim() : null;
 const number = (value: unknown) => typeof value === 'number' && Number.isFinite(value) ? value : null;
 const orderOf = (value: unknown): Ordered207 | null => { if (!value || typeof value !== 'object') return null; const from = value as Record<string, unknown>, id = text(from.id), name = text(from.name), at = number(from.at); if (!id || !name || at === null) return null;
-  return { id, at, line: text(from.line, 700), rowId: text(from.rowId), name, producer: text(from.producer, 160), vintage: number(from.vintage), type: text(from.type, 40), region: text(from.region), country: text(from.country),
+  return { id, at, line: text(from.line, 700), among: Array.isArray(from.among) ? from.among.filter((one): one is string => typeof one === 'string').slice(0, AMONG).map(short) : [], rowId: text(from.rowId), name, producer: text(from.producer, 160), vintage: number(from.vintage), type: text(from.type, 40), region: text(from.region), country: text(from.country),
     grapes: Array.isArray(from.grapes) ? from.grapes.filter((one): one is string => typeof one === 'string').slice(0, 12) : [], photo: text(from.photo, 600), storeId: number(from.storeId), storeSlug: text(from.storeSlug), known: from.known === true,
     place: text(from.place, 240), price: number(from.price), details: from.details && typeof from.details === 'object' && !Array.isArray(from.details) ? from.details as Record<string, unknown> : {}, estimate: number(from.estimate), flavour: flavourKept207(from.flavour),
     with: Array.isArray(from.with) ? from.with.flatMap(one => { const who = one as { id?: unknown; name?: unknown } | null, whose = text(who?.id), called = text(who?.name); return whose && called ? [{ id: whose, name: called }] : []; }) : [], said: from.said === true, asked: Array.isArray(from.asked) ? from.asked.map(String) : [] }; };
@@ -46,13 +48,22 @@ export const waiting207 = (order: Pick<Ordered207, 'with' | 'asked'>, people: Re
 /** A bottle of their own that they say they have drunk: once each evening, and only if there is something to ask. */
 export const drank207 = (owner: string, wine: { id: string; name: string; producer?: string | null; vintage?: number | null; region?: string | null; country?: string | null; grape_varieties?: string[] | null; image_url?: string | null; rating?: string | null }, taste: { flavour: Flavour206; type?: string | null } | null, now = Date.now()): string | null => {
   if ((wine.rating && !readCompany206(owner, now).with.length) || readOrdered207(owner, now).some(item => item.rowId === wine.id && dayOf207(item.at) === dayOf207(now))) return null;
-  return order207(owner, { line: null, rowId: wine.id, known: false, name: wine.name, producer: wine.producer ?? null, vintage: wine.vintage ?? null, type: taste?.type ?? null, region: wine.region ?? null, country: wine.country ?? null, grapes: wine.grape_varieties ?? [], photo: wine.image_url ?? null, storeId: null, storeSlug: null, place: null, price: null, details: {}, estimate: null, flavour: taste?.flavour ?? null }, Boolean(wine.rating), now)?.id ?? null; };
+  return order207(owner, { line: null, among: [], rowId: wine.id, known: false, name: wine.name, producer: wine.producer ?? null, vintage: wine.vintage ?? null, type: taste?.type ?? null, region: wine.region ?? null, country: wine.country ?? null, grapes: wine.grape_varieties ?? [], photo: wine.image_url ?? null, storeId: null, storeSlug: null, place: null, price: null, details: {}, estimate: null, flavour: taste?.flavour ?? null }, Boolean(wine.rating), now)?.id ?? null; };
 export const useOrdered207 = (owner: string | null | undefined): Ordered207[] => { const [orders, setOrders] = useState(() => readOrdered207(owner));
   useEffect(() => { const sync = () => setOrders(readOrdered207(owner)); sync(); window.addEventListener(EVENT, sync); document.addEventListener('visibilitychange', sync); return () => { window.removeEventListener(EVENT, sync); document.removeEventListener('visibilitychange', sync); }; }, [owner]);
   return orders; };
 export const ORDERED_EVENT207 = EVENT;
-/** Asked for from that line of a list, today: the same list opened next month is another dinner. */
-export const orderedAt207 = (orders: readonly Ordered207[], line: string, now = Date.now()) => orders.find(item => item.line === line && !item.said && now - item.at < DAY / 2) ?? null;
+/** How long a wine they have asked for is still the one of this meal: the same list opened next month is another dinner. */
+export const MEAL207 = DAY / 2;
+/** Up to twelve of the other lines of a list, spread along it. */
+export const among207 = (lines: readonly string[], line: string): string[] => { const others = [...new Set(lines.map(short))].filter(other => other !== short(line)), every = Math.max(1, others.length / AMONG); return Array.from({ length: Math.min(AMONG, others.length) }, (_, at) => others[Math.floor(at * every)]); };
+/** What has been asked for from this very list, at this meal: at least half of what was beside it is still there (a line may have been corrected, or the photo taken again). */
+export const menuOrders207 = (orders: readonly Ordered207[], lines: readonly string[], now = Date.now()): Ordered207[] => { const recent = orders.filter(item => item.line && now - item.at < MEAL207); if (!recent.length) return [];
+  const here = new Set(lines.map(short)); return recent.filter(item => item.among.filter(line => here.has(line)).length * 2 >= item.among.length); };
+// Its sheet may say later what the list did not: which kind of wine it is.
+const untold = (type: string) => !type || type === 'sin tipo';
+export const sameLine207 = (one: string, two: string): boolean => { if (one === two) return true; const [first, second] = [one, two].map(line => { const at = line.lastIndexOf('|'); return [line.slice(0, at), line.slice(at + 1)]; }); return first[0] === second[0] && (untold(first[1]) || untold(second[1])); };
+export const orderedAt207 = (here: readonly Ordered207[], line: string) => here.find(item => item.line === line) ?? here.find(item => item.line !== null && sameLine207(item.line, line)) ?? null;
 
 // Until five in the morning it is still the night before.
 const evening = (at: number) => { const day = new Date(at - 5 * 3_600_000); return new Date(day.getFullYear(), day.getMonth(), day.getDate()); };
@@ -64,4 +75,5 @@ export const when207 = (at: number, now = Date.now()): string => { const day = e
 export const dayOf207 = (at: number): string => { const day = evening(at), two = (value: number) => String(value).padStart(2, '0'); return `${day.getFullYear()}-${two(day.getMonth() + 1)}-${two(day.getDate())}`; };
 /** When to remind them: of a lunch, that evening; of a dinner, the next day at noon. */
 export const remindAt207 = (at: number): number => { const hour = new Date(at).getHours(), day = evening(at); return hour >= 5 && hour < 17 ? new Date(day.getFullYear(), day.getMonth(), day.getDate(), 19, 30).getTime() : new Date(day.getFullYear(), day.getMonth(), day.getDate() + 1, 12).getTime(); };
-export const remindWords207 = (at: number): string => { const hour = new Date(at).getHours(); return hour >= 5 && hour < 17 ? 'esta tarde a las 19:30' : hour < 5 ? 'hoy a las 12:00' : 'mañana a las 12:00'; };
+/** As it is said now. Null when that moment has gone by: there is nothing to offer. */
+export const remindWords207 = (at: number, now = Date.now()): string | null => { const when = remindAt207(at), day = new Date(when), today = new Date(now); if (when <= now) return null; return day.getHours() === 19 ? 'esta tarde a las 19:30' : day.getDate() === today.getDate() ? 'hoy a las 12:00' : 'mañana a las 12:00'; };

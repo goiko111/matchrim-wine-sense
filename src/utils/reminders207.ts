@@ -38,7 +38,8 @@ export const useReminderChoice207 = (owner: string | null | undefined, transport
 /** Mounted once in the iOS app: it keeps the notices of the phone up to date, and opens Inicio when one is touched. */
 export const useReminders207 = (owner: string | null | undefined, transport: RemindersTransport207 | null = transport207()) => { const navigate = useNavigate();
   useEffect(() => { if (!transport || owner === undefined) return; let last = ''; // not known yet: what the phone has stays
-    const sync = () => { if (document.hidden) return; const items = owner && wants207(owner) ? reminders207(readOrdered207(owner), readCompany206(owner).people) : [], now = JSON.stringify(items); if (now === last) return; last = now; void transport.put({ items }).catch(() => { last = ''; }); };
+    const sync = (event?: Event) => { if (document.hidden) return; if (event?.type === 'visibilitychange' || event?.type === EVENT) last = ''; // the permission may have changed meanwhile
+      const items = owner && wants207(owner) ? reminders207(readOrdered207(owner), readCompany206(owner).people) : [], now = JSON.stringify(items); if (now === last) return; last = now; void transport.put({ items }).catch(() => { last = ''; }); };
     sync(); for (const event of [ORDERED_EVENT207, EVENT, 'matchrim-company206']) window.addEventListener(event, sync); document.addEventListener('visibilitychange', sync);
     return () => { for (const event of [ORDERED_EVENT207, EVENT, 'matchrim-company206']) window.removeEventListener(event, sync); document.removeEventListener('visibilitychange', sync); }; }, [owner, transport]);
   useEffect(() => { if (!transport) return; let live = true, handle: PluginListenerHandle | undefined;

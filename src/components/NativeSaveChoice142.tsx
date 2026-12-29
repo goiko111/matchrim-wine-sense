@@ -50,6 +50,7 @@ export const saveStoreWine196 = (userId: string, wine: QuickSaveWine141, place: 
 /** 207: the day, the place and the price of that dinner, where nothing of another one is written. A bottle at home keeps where it was bought. */
 const dined207 = (wine: QuickSaveWine141, row: object) => { const { status, consumption_place: place, price, consumption_date: date } = row as { status?: string | null; consumption_place?: string | null; price?: number | null; consumption_date?: string | null }, seen = wine.seen201;
   if (!wine.drunk207 || status === 'collection' || (status !== 'wishlist' && (place || price != null || date))) return {};
+  if (place && !seen?.place) return {}; // where they had seen it is not where they have drunk it, and that is not known
   return { consumption_date: wine.drunk207, ...(seen?.place ? { consumption_place: seen.place, consumption_place_type: 'restaurant', price: seen.price ?? (seen.place === place ? price ?? null : null) } : seen?.price != null && !place ? { price: seen.price } : {}) }; };
 const saveNow201 = async (userId: string, wine: QuickSaveWine141, place: Place, said: Said202 = null, rowId?: string, newId?: string): Promise<SaveResult196> => {
   // 202: what a row says once this is said of it: nothing new if nothing was said, which here is not taking its rating away.
