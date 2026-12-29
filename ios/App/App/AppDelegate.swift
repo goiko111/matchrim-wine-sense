@@ -94,6 +94,14 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
         // Called when the application is about to terminate. Save data if appropriate. See also applicationDidEnterBackground:.
     }
 
+    // 206: what was chosen by holding the icon down. It waits in the plugin until the page asks for it, so that it also
+    // works when the app was closed and the page is not there yet.
+    func application(_ application: UIApplication, performActionFor shortcutItem: UIApplicationShortcutItem, completionHandler: @escaping (Bool) -> Void) {
+        MatchrimOCRPlugin106.shortcut206 = shortcutItem.type
+        NotificationCenter.default.post(name: MatchrimOCRPlugin106.shortcutChosen206, object: nil)
+        completionHandler(true)
+    }
+
     func application(_ app: UIApplication, open url: URL, options: [UIApplication.OpenURLOptionsKey: Any] = [:]) -> Bool {
         // Called when the app was launched with a url. Feel free to add additional processing here,
         // but if you want the App API to support tracking app url opens, make sure to keep this call

@@ -43,6 +43,41 @@
 	<string>Matchrim usa la cámara cuando decides fotografiar etiquetas, botellas, expositores, cartas, pizarras, menús o platos para analizarlos y recomendarte opciones.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>Matchrim accede únicamente a las fotos que eliges para analizar etiquetas, botellas, expositores, cartas, pizarras, menús o platos. No examina el resto de tu fototeca.</string>
+	<key>UIApplicationShortcutItems</key>
+	<array>
+		<dict>
+			<key>UIApplicationShortcutItemIconSymbolName</key>
+			<string>doc.text.viewfinder</string>
+			<key>UIApplicationShortcutItemTitle</key>
+			<string>Leer una carta</string>
+			<key>UIApplicationShortcutItemType</key>
+			<string>wine.matchrim.carta</string>
+		</dict>
+		<dict>
+			<key>UIApplicationShortcutItemIconSymbolName</key>
+			<string>camera</string>
+			<key>UIApplicationShortcutItemTitle</key>
+			<string>Fotografiar una botella</string>
+			<key>UIApplicationShortcutItemType</key>
+			<string>wine.matchrim.botella</string>
+		</dict>
+		<dict>
+			<key>UIApplicationShortcutItemIconSymbolName</key>
+			<string>magnifyingglass</string>
+			<key>UIApplicationShortcutItemTitle</key>
+			<string>Buscar un vino</string>
+			<key>UIApplicationShortcutItemType</key>
+			<string>wine.matchrim.buscar</string>
+		</dict>
+		<dict>
+			<key>UIApplicationShortcutItemIconSymbolName</key>
+			<string>wineglass</string>
+			<key>UIApplicationShortcutItemTitle</key>
+			<string>Mis vinos</string>
+			<key>UIApplicationShortcutItemType</key>
+			<string>wine.matchrim.mis-vinos</string>
+		</dict>
+	</array>
 	<key>UILaunchStoryboardName</key>
 	<string>LaunchScreen</string>
 	<key>UIMainStoryboardFile</key>

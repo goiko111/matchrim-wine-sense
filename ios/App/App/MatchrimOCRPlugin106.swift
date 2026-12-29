@@ -18,6 +18,7 @@ public final class MatchrimOCRPlugin106: CAPPlugin, CAPBridgedPlugin {
         CAPPluginMethod(name: "pickPhoto", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "pasteImage", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "takeSharedImage", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "takeShortcut", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "confirm", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "recognizeLines", returnType: CAPPluginReturnPromise)
     ]
@@ -563,6 +564,21 @@ extension MatchrimOCRPlugin106: UIImagePickerControllerDelegate, UINavigationCon
         NotificationCenter.default.addObserver(forName: UIApplication.didBecomeActiveNotification, object: nil, queue: .main) { [weak self] _ in
             guard let url = Self.sharedURL155, FileManager.default.fileExists(atPath: url.path) else { return }
             self?.notifyListeners("sharedImage", data: [:], retainUntilConsumed: true)
+        }
+        NotificationCenter.default.addObserver(forName: Self.shortcutChosen206, object: nil, queue: .main) { [weak self] _ in
+            self?.notifyListeners("shortcut", data: [:], retainUntilConsumed: true)
+        }
+    }
+
+    // 206: the entry of the icon's menu the app was opened with. It is given once.
+    static let shortcutChosen206 = Notification.Name("wine.matchrim.shortcutChosen206")
+    static var shortcut206: String?
+
+    @objc func takeShortcut(_ call: CAPPluginCall) {
+        DispatchQueue.main.async {
+            let chosen = Self.shortcut206
+            Self.shortcut206 = nil
+            call.resolve(["shortcut": chosen ?? ""])
         }
     }
 

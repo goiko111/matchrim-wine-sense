@@ -69,12 +69,13 @@ export const NativeHome98 = ({ ownerId, hasProfile, loading, unavailable, exhaus
   const row197 = (useLocation().state as { openRow197?: PublicGlobalRow103 } | null)?.openRow197;
   const [fromAirim197, setFromAirim197] = useState(Boolean(row197?.id));
   const [searchOpen, setSearchOpen] = useState(typeof back191 === 'string');
-  useEffect(() => { if (typeof back191 === 'string' || row197) navigate('/', { replace: true, state: null }); }, [back191, row197, navigate]);
   const [allOpen, setAllOpen] = useState(false);
   const [searched, setSearched] = useState<PublicGlobalRow103 | null>(row197?.id ? row197 : null);
   // 140: closing a wine opened from the search goes back to the search, with its text and results.
   const [searchQuery, setSearchQuery] = useState(typeof back191 === 'string' ? back191 : '');
   const [fromSearch, setFromSearch] = useState(false);
+  // 206: with Home already on screen, «Buscar un vino» of the icon opens the search too.
+  useEffect(() => { if (typeof back191 === 'string') { setSearched(null); setSearchQuery(back191); setSearchOpen(true); } if (typeof back191 === 'string' || row197) navigate('/', { replace: true, state: null }); }, [back191, row197, navigate]);
   // 144: the last scan opens with the number the scan gave (see WineSheet142 catalogueRule).
   const [catalogueRule144, setCatalogueRule144] = useState(false);
   const allButton = useRef<HTMLButtonElement>(null);

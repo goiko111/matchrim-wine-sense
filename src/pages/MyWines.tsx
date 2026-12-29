@@ -566,6 +566,7 @@ const MyWinesForOwner = () => {
     manualWineSuggestions.length === 0 &&
     !manualWineNameConfirmed &&
     !manualWineSelectedFromResults;
+  const had206 = isNative && showAddDialog && manualWineName.length >= 3 ? twin197({ id: '', name: manualWineName, producer: formData.producer.trim() || null, vintage: parseInt(formData.vintage) || null, rating: null, status: 'wishlist', quantity: null }) : null;
   const manualWineLookupPending = showAddDialog && manualWineName.length >= 3 && manualWineLookupStatus === 'loading';
   const canContinueManualWine =
     manualWineName.length >= 2 &&
@@ -2969,6 +2970,11 @@ const MyWinesForOwner = () => {
                   <p>{manualWineName.length < 2 ? 'Escribe el nombre del vino para poder guardarlo.' : manualWineLookupPending ? 'Buscando el vino en Winerim…' : 'Antes de guardarlo, mira que el nombre esté bien escrito.'}</p>
                   {manualWineLookupNeedsConfirmation && <Button type="button" variant="outline" className="h-auto min-h-[44px] w-full whitespace-normal py-2" onClick={() => { setManualWineNameConfirmed(true); setManualWineSelectedFromResults(false); }}>Está bien escrito</Button>}
                 </div>}
+                {/* 206: written by hand, a wine that is already in the list was added again, and nobody said so. */}
+                {!saving && had206 && <div role="status" className="min-w-0 rounded-2xl bg-amber-50 p-4 text-sm leading-6 text-amber-950 [html.matchrim-accessibility-text_&]:p-[12px]" data-testid="add-had206">
+                  <p><span className="font-semibold">Ya lo tienes en Mis vinos:</span> {twinLine191(had206)}.</p>
+                  <button type="button" className="min-h-[44px] text-left font-semibold text-red-900 underline underline-offset-4" onClick={() => { const mine = had206 as unknown as Found199; setShowAddDialog(false); resetForm(); openMine199(mine); }}>Abrir el que tengo</button>
+                  <p>Si es otro vino, guárdalo aquí abajo.</p></div>}
                 {/* Status Selection Buttons */}
                 <div className={isNative ? 'grid min-w-0 grid-cols-[repeat(auto-fit,minmax(min(100%,6rem),1fr))] gap-2 [&_button]:h-auto [&_button]:min-h-11 [&_button]:whitespace-normal [&_button]:px-2' : 'flex gap-2'}>
                   <Button
