@@ -20,6 +20,7 @@ const exports: Record<string, (props: Record<string, unknown>) => Node> = {};
 vm.runInNewContext(ts.transpileModule(stripped, { compilerOptions: { jsx: ts.JsxEmit.React, module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2020 } }).outputText,
   { exports, ownTitle202, Estimate202: { Provider: 'Estimate202' }, OwnFigure202: 'OwnFigure202', useVerdictSlot153: () => null, useAuth: () => ({ user: null }), useWineLevel188: () => null, traitTitle190: () => '', // 190: no level in this check
     React: { createElement: element }, Link: 'Link', ChevronDown: 'ChevronDown', CircleHelp: 'CircleHelp', buildConsumerAffinity,
+    ForThem206: () => null, // 206: con nadie añadido no dice nada
     WhyLines144: ({ dimensions, note }: { dimensions: Parameters<typeof compatLines142>[0]; note: string }) =>
       element('div', null, ...compatLines142(dimensions).map(line => element('li', { key: line.key }, line.text)), element('p', null, note)) });
 const render = exports.NativeAffinitySummary;
