@@ -1011,7 +1011,7 @@ Pedido de Goiko: «continua mejorando la APP, que harías?». Lo elegido, en una
 Servidor: sin cambios. La web no se ha publicado.
 Pruebas fijas: `check-matchrim-207.ts` y `check-matchrim-207-guardar.ts`; dentro de la app, `harness/headless/ux207.mjs`; los avisos reales, `harness/avisos207/paso.mjs`. Medidas y herramientas en `~/ClaudeCode/matchrim-build207`.
 
-### La 208 (en preparación, sin subir)
+### La 208 (en TestFlight desde el 29/12, 18:28)
 
 **El problema.** Inicio pregunta qué tal estaba el vino que pediste. Si se contestaba sin cobertura, que es lo normal en un restaurante, la respuesta se perdía y había que repetirla.
 
