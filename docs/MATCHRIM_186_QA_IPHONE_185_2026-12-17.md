@@ -950,6 +950,36 @@ Pedido de Goiko: «continua», después de leer las tres cosas que la 204 dejó 
 Servidor: `ai-wine-chat` y `scan-food-pairing` publicadas el 28/12 a las 19:03 desde `main` c05abf7; solo cambia `_shared/matchrim-fit-v4.ts`, el mismo archivo que lleva la app. Huella comprobada, y las dos siguen respondiendo. La web no se ha publicado.
 Prueba fija: `check-matchrim-205.ts`. Capturas y guiones de los revisores en `~/ClaudeCode/matchrim-build203/sim/ojos`; herramientas en `~/ClaudeCode/matchrim-build205`.
 
+### La 206 (subida a TestFlight el 29/12 a las 10:14)
+
+Pedido de Goiko: «continua con mejoras, que crees que falta?». Lo que falta, en una frase: la app sabía el gusto de una sola persona y el vino casi siempre se pide para dos.
+
+**Con quién bebes**
+- Se añade a alguien en Perfil, en una carta, o en Mis vinos › En bodega: su nombre, qué suele pedir y qué no soporta. O se pega el mensaje que esa persona envía desde su Matchrim («Enviar mis gustos»), y entonces la cifra es la que ve en su propio teléfono. Ocho personas como mucho. Se guarda solo en ese teléfono y por cuenta; no va al servidor. A las ocho horas ya no está «a la mesa», pero sigue en la lista.
+- En una carta, con alguien a la mesa, cada vino lleva la cifra de cada uno y manda **quien menos lo disfrutaría**. Primero los vinos seguros que van bien a todos, luego las bodegas cuyos vinos van bien a todos, y después el resto. Si nada encaja, lo dice.
+- En la ficha de cualquier vino, «Con quién bebes» dice si le irá bien a cada uno y por qué no. En Mis vinos, «¿Qué abro con Ana?» ordena las botellas de casa.
+- Lo que no soporta pesa más que lo que le gusta, y cuanto más tiene de eso el vino, más baja. Un tipo de vino que nadie ha nombrado no pasa de 55. Un vino solo se mide con lo que le gusta de su mismo tipo.
+- Los nueve gustos salen de 57 vinos corrientes leídos en la tienda pública el 29/12. Es una suposición: no se ha probado con parejas de verdad.
+
+**Accesos del icono**
+- Al mantener pulsado el icono: «Leer una carta», «Fotografiar una botella», «Buscar un vino» y «Mis vinos», con la app abierta o cerrada. El icono de la copa es propio, porque el de Apple pide iOS 16 y la app funciona desde la 15.
+
+**Un vino que ya está, escrito a mano**
+- Lo dice debajo de la añada, también si solo se ha escrito el nombre o si se ha elegido la coincidencia de Winerim de otro año, y «Abrir el que tengo» lo abre.
+
+**Las relecturas antes de compilar**
+- Primera: un lector del código encontró ocho fallos y otro, mirando la app como tres personas distintas, diez. Los más serios: a un blanco «Reserva» y a un cava les decía «es un tinto»; quien quería «con cuerpo, pero que no raspe» recibía el que más raspaba; «Abrir el que tengo» dejaba el formulario vacío delante; y a quien le gustan los dulces, su único dulce le salía el último.
+- Segunda, sobre los arreglos: siete, ninguno grave. Una lista y una ficha con cifras distintas cuando no se sabía el tipo del vino; «Winerim no tiene los datos» cuando en realidad no había contestado; un tinto y un blanco de la misma casa fundidos en una línea.
+- Tercera, sobre los arreglos de la segunda: otros siete, tampoco graves (sin conexión salía un error aunque no faltara ningún vino; con tres entradas del mismo nombre, el blanco se sumaba al tinto).
+- Cuarta, sobre los de la tercera: cuatro, y el primero lo había metido el propio arreglo: vinos que ya salían dejaban de salir (un tempranillo blanco, un dulce de monastrell, un espumoso rosado y un oporto), porque se descartaba lo que dice Winerim al no coincidir el color. Además, quitar los datos de un vino no quitaba sus cifras de «¿Qué abro?».
+- Quinta, sobre los de la cuarta: tres, otra vez de la misma pieza (un oporto partido en dos líneas con cifras distintas, un lambrusco descartado). En vez de añadir excepciones se quitó la regla: las uvas ya no descartan nada y solo separa dos vinos un color dicho que no puede ser el mismo. Se repitieron todos los casos de las cinco lecturas y salen bien; esa simplificación no la ha leído nadie de fuera.
+
+**La lección:** cuando los arreglos de una pieza siguen trayendo fallos, sobra regla, no falta. Y las baterías pasaban todas desde el principio. Las comprobaciones miraban si salía una cifra, no si era sensata: hacía falta probar con sabores de vinos reales y con combinaciones raras de gustos.
+
+**Estado:** compilada y firmada desde 102064f (`candidate206-r5`, `compile206-r5`, `archive206-r5`), con las cuatro pasadas nativas (r473–r476) bien. Dentro de la app compilada, en el simulador y a los dos tamaños de letra, pasan las pruebas de la 205 y la nueva `ux206` (15 y 10). Se compiló cinco veces, una por cada vuelta de arreglos. Dos pruebas fallaban por datos que dejaba la anterior (`buscar` en una segunda pasada y `ux190` detrás de `precios204`; la 205 falla igual en ese orden): se corrigieron las pruebas. Los cuatro accesos del icono se abrieron a mano en el simulador. No se ha visto en un iPhone.
+Servidor: sin cambios. La web no se ha publicado.
+Prueba fija: `check-matchrim-206.ts`; dentro de la app, `harness/headless/ux206.mjs`. Herramientas y lecturas en `~/ClaudeCode/matchrim-build206`.
+
 **Funciones del servidor: las publicadas son las de `main`, no las de esta rama.** **Trampa**: `supabase/functions/_shared/matchrim-master194.ts`
 de la rama rechaza `includeUnlisted`, que la app manda siempre: no publicar nunca `matchrim-master-catalog` desde aquí. Para publicar una función se lleva a
 `main` solo su archivo, después de compararlo. Si cambia `matchrim-fit-v4.ts` hay que publicar también `ai-wine-chat` y `scan-food-pairing`, que lo usan.
