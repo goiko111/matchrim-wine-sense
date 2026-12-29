@@ -70,6 +70,8 @@ export const withOpinion202 = (details: unknown, opinion: Opinion202): Record<st
 /** 202: the web knows three ratings. When it changes one, what was said with another goes; the same one again changes nothing. Null if there is nothing to take away. */
 export const webRated202 = (wine: Rated202, rating: string | null): Record<string, unknown> | null => { const own = record(wine.place_details);
   return rating !== wine.rating && [LIKED202, OWN_SCORE202, SAIDDAY202].some(key => own[key] !== undefined) ? withOpinion202(own, { state: null, score: null }) : null; };
+/** 208: whether something was said of a saved wine after that moment. A day still to come is of a phone with its clock ahead: it is not after what is said now. */
+export const saidAfter208 = (wine: { place_details?: unknown }, at: number, now = Date.now()): boolean => { const day = record(wine.place_details).matchrim_rating_at, then = typeof day === 'string' ? Date.parse(day) : NaN; return then > at && then <= now; };
 /** For «Deshacer»: these details with what the wine said before. */
 export const undone202 = (details: unknown, before: Rated202) => withOpinion202(details, opinion202(before));
 /** The wine turned out to be another one: what Matchrim had calculated was not of this. The person's number is, and stays. */

@@ -5,14 +5,13 @@ import { card150 } from '@/components/Relief150';
 import { Estimate202, RateOwn202, type Unsaved202 } from '@/components/OwnScore202';
 import { useRatedWines157 } from '@/hooks/useRatedWines157';
 import { supabase } from '@/integrations/supabase/client';
-import { saveOrdered207 } from '@/services/ordered207';
+import { saveOrdered207, sendOrdered208 } from '@/services/ordered207';
 import { tellMove202 } from '@/services/profileMove202';
 import { flavourOf206, tellTried207, useCompany206, type Said207 } from '@/utils/company206';
 import { localAccount198 } from '@/utils/matchrimLocalOwner';
-import type { Opinion202, Said202 } from '@/utils/ownScore202';
-import { ownOpinion202, ownText202, savedLine202 } from '@/utils/ownShow202';
-import { changeOrder207, dayOf207, dropOrder207, order207, remindWords207, useOrdered207, waiting207, when207, type Draft207, type Ordered207 } from '@/utils/ordered207';
-import { lostScore202 } from '@/utils/ownScore202';
+import { after202, latest202, lostScore202, saidText202, type Opinion202, type Said202 } from '@/utils/ownScore202';
+import { ownOpinion202, ownText202, savedLine202, unsavedText202 } from '@/utils/ownShow202';
+import { answerOrder208, changeOrder207, dayOf207, dropOrder207, order207, remindWords207, useOrdered207, waiting207, when207, type Draft207, type Ordered207 } from '@/utils/ordered207';
 import { dropScore202 } from '@/utils/privateDraft198';
 import { useReminderChoice207 } from '@/utils/reminders207';
 
@@ -43,26 +42,46 @@ const OTHERS: ReadonlyArray<[Said207, string, typeof Smile, string]> = [['liked'
 const flavourNow = async (owner: string, order: Ordered207, saved: string | null) => { if (order.flavour || !(saved ?? order.rowId)) return order.flavour;
   const { data } = await supabase.from('user_wines').select('sensory_attributes').eq('id', (saved ?? order.rowId)!).eq('user_id', owner).limit(1).retry(false); return flavourOf206(data?.[0]?.sensory_attributes as Parameters<typeof flavourOf206>[0]); };
 
+/** 208: how long the question waits for the answer to reach Mis vinos. With a bad signal the phone took up to a minute to give up; it goes on by itself. */
+const SOON208 = 8000, soon208 = <T,>(sent: Promise<T>, late: T): Promise<T> => Promise.race([sent, new Promise<T>(done => { setTimeout(() => done(late), SOON208); })]);
+/** 208: what they have answered and is only on this phone. Until it is sent it can be changed or taken away. */
+const Waits208 = ({ orders, busy, onChange, onDrop }: { orders: Ordered207[]; busy: boolean; onChange: (order: Ordered207) => void; onDrop: (order: Ordered207) => void }) => { const going = orders.filter(order => !order.waits!.refused).length;
+  return <div className="min-w-0 space-y-1 rounded-2xl bg-stone-100 px-[14px] py-[10px]" data-testid="ordered-waits208">
+    {going > 0 && <p role="status" className="text-sm font-semibold leading-6 text-stone-900">{going === 1 ? 'Apuntado en el iPhone. Pasará' : 'Apuntados en el iPhone. Pasarán'} a Mis vinos cuando vuelva la conexión.</p>}
+    <ul>{orders.map(order => { const { said, refused } = order.waits!, wine = `${order.name}${order.vintage ? ` ${order.vintage}` : ''}`; return <li key={order.id} className="flex min-w-0 flex-wrap items-center justify-between gap-x-4">
+      <p className="min-w-0 py-1 text-sm leading-6 text-stone-700 [overflow-wrap:anywhere]"><span className="font-semibold text-stone-950">{wine}</span>: {typeof said === 'object' ? `tu nota es ${saidText202(said)}` : saidText202(said)}.
+        {refused && <span role="alert" className="block text-red-800" data-testid="ordered-refused208">No se ha podido guardar en Mis vinos, y no es por la conexión. Toca «Cambiar» para probar otra vez, o quítalo.</span>}</p>
+      <span className="flex gap-x-5"><button type="button" disabled={busy} className={`${link} min-w-[44px] text-red-900 disabled:opacity-60`} aria-label={`Cambiar lo que has dicho de ${wine}`} data-testid="waits-change208" onClick={() => onChange(order)}>Cambiar</button>
+        <button type="button" disabled={busy} className={`${link} min-w-[44px] text-red-900 disabled:opacity-60`} aria-label={`Quitar lo que has dicho de ${wine}`} data-testid="waits-drop208" onClick={() => onDrop(order)}>Quitar</button></span></li>; })}</ul></div>; };
+
 /** In Inicio: how the wine they asked for was, and whether those who drank it too liked it. The last evening first. */
 export const AskOrdered207 = ({ owner }: { owner: string }) => { const orders = useOrdered207(owner), { people } = useCompany206(owner), rated = useRatedWines157(orders.length > 0);
   const [busy, setBusy] = useState(false), [failed, setFailed] = useState<string | null>(null), [told, setTold] = useState<string | null>(null), here = useRef(true), saved = useRef(new Map<string, string>());
+  const [held, setHeld] = useState<Ordered207 | null>(null); // 208: the question that stays up: the one being saved, or whose answer, still on the phone, they are changing
   useEffect(() => { here.current = true; return () => { here.current = false; }; }, []);
-  const left = orders.filter(order => !order.said || waiting207(order, people).length > 0), day = left.reduce((last, order) => dayOf207(order.at) > last ? dayOf207(order.at) : last, ''), order = left.find(item => item.said) ?? left.find(item => dayOf207(item.at) === day) ?? null, id = order?.id ?? null, whom = order?.said ? waiting207(order, people)[0] : null;
+  const left = orders.filter(order => order.id === held?.id || !order.said || waiting207(order, people).length > 0), day = left.reduce((last, order) => dayOf207(order.at) > last ? dayOf207(order.at) : last, ''), order = held ?? left.find(item => item.said) ?? left.find(item => dayOf207(item.at) === day) ?? null, id = order?.id ?? null, whom = order?.said ? waiting207(order, people)[0] : null;
   useEffect(() => { setFailed(null); }, [id]);
-  if (!order) return told ? <p role="status" className={`mb-7 px-4 py-3 text-sm font-semibold leading-6 text-emerald-900 ${card150}`} data-testid="ordered-told207">{told}</p> : null;
+  const unsent = orders.filter(item => item.waits && item.id !== held?.id), notes = unsent.length > 0 && <Waits208 orders={unsent} busy={busy} onChange={item => { setTold(null); setHeld({ ...item, said: false }); }} onDrop={item => { setTold(null); dropScore202(owner, `ordered207|${item.id}`); dropOrder207(owner, item.id); }} />;
+  if (!order) return told || notes ? <div className={`mb-7 min-w-0 space-y-2 px-4 py-3 [html.matchrim-accessibility-text_&]:px-[12px] ${card150}`}>{told && <p role="status" className="text-sm font-semibold leading-6 text-emerald-900" data-testid="ordered-told207">{told}</p>}{notes}</div> : null;
   const before = order.said ? null : ownOpinion202(rated, { name: order.name, producer: order.producer, vintage: order.vintage, type: order.type }), more = left.length - 1, when = when207(order.at), now = when === 'Hoy' || when === 'Esta noche';
-  const answer = async (said: Said202, unsaved?: Unsaved202) => { if (busy) return; setBusy(true); setFailed(null); setTold(null); const move = tellMove202(owner);
-    const result = await saveOrdered207(owner, order, said).catch(() => ({ ok: false as const })); void move('id' in result && result.ok ? result.id : null, 'was' in result ? result.was : null);
-    if (result.ok) { if ('id' in result && result.id) saved.current.set(order.id, result.id); changeOrder207(owner, order.id, { said: true }); dropScore202(owner, `ordered207|${order.id}`); }
-    if (!here.current) { if (!result.ok && localAccount198() === owner) toast.error(`No se ha guardado qué te pareció «${order.name}». Sigue en Inicio.`); return; }
-    setBusy(false); if (result.ok) setTold(savedLine202(said, 'own' in result ? result.own?.state ?? null : null, 'was' in result && result.was ? lostScore202(result.was, said) : null, 'Está en Mis vinos, en Probados.', unsaved?.score ?? null));
-    else if ('gone' in result && result.gone) { dropOrder207(owner, order.id); setTold('Ese vino ya no está en Mis vinos.'); } else setFailed('No se ha podido guardar. Comprueba la conexión e inténtalo de nuevo.'); };
+  const own = order.waits ? after202(NOTHING, order.waits.said, '') : NOTHING;
+  const answer = async (given: Said202, unsaved?: Unsaved202) => { if (busy) return; setBusy(true); setFailed(null); setTold(null); setHeld(order); const move = tellMove202(owner), said = latest202(order.waits?.said ?? null, given);
+    // 208: first on the phone, and from there to Mis vinos. Only if the phone cannot keep it is the answer lost when it cannot be saved, and they are told.
+    const noted = answerOrder208(owner, order.id, said); if (noted) dropScore202(owner, `ordered207|${order.id}`);
+    const result: Awaited<ReturnType<typeof saveOrdered207>> = noted ? await soon208(sendOrdered208(owner, order.id), { ok: false }) : await saveOrdered207(owner, order, said).catch(() => ({ ok: false })); void move(result.ok ? result.id ?? null : null, result.was ?? null);
+    if (result.ok) { if (result.id) saved.current.set(order.id, result.id); if (!noted) { changeOrder207(owner, order.id, { said: true }); dropScore202(owner, `ordered207|${order.id}`); } }
+    if (!here.current) { if (!result.ok && !noted && localAccount198() === owner) toast.error(`No se ha guardado qué te pareció «${order.name}». Sigue en Inicio.`); return; }
+    setBusy(false); if (result.ok || noted || result.gone) setHeld(null); const state = (result.own ?? after202(NOTHING, said, '')).state;
+    if (result.ok) setTold(savedLine202(said, state, result.was ? lostScore202(result.was, said) : null, 'Está en Mis vinos, en Probados.', unsaved?.score ?? null));
+    else if (noted) setTold(unsavedText202(unsaved?.score, '', state) || null);
+    else if (result.gone) { dropOrder207(owner, order.id); setTold('Ese vino ya no está en Mis vinos.'); } else setFailed('No se ha podido guardar. Comprueba la conexión e inténtalo de nuevo.'); };
   const theirs = async (said: Said207 | null) => { if (!whom || busy) return; const { id: person, name } = whom, asked = [...order.asked, person];
     if (said) { setBusy(true); const flavour = await flavourNow(owner, order, saved.current.get(order.id) ?? null).catch(() => null); if (here.current) setBusy(false);
       if (!tellTried207(owner, person, { name: order.name, producer: order.producer, vintage: order.vintage, type: order.type, flavour }, said)) { setFailed('El teléfono no ha podido guardarlo. Vuelve a intentarlo.'); return; } }
     changeOrder207(owner, order.id, { asked }); setTold(said ? `Apuntado: lo tendremos en cuenta cuando elijas con ${name}.` : null); };
   return <section className={`mb-7 min-w-0 space-y-3 p-4 [html.matchrim-accessibility-text_&]:p-[12px] ${card150}`} aria-label="El vino que pediste" data-testid="ask-ordered207">
     {told && <p role="status" className="text-sm font-semibold leading-6 text-emerald-900" data-testid="ordered-told207">{told}</p>}
+    {notes}
     <div className="min-w-0"><p className="text-[11px] font-bold uppercase leading-4 tracking-wider text-red-900 [overflow-wrap:anywhere]">{when}{order.place ? `, en ${order.place}` : order.rowId ? ', de tu bodega' : ''}</p>
       <h2 className="mt-1 text-lg font-semibold leading-6 text-stone-950 [overflow-wrap:anywhere]">{order.name}{order.vintage ? ` ${order.vintage}` : ''}</h2>{order.producer && <p className="text-sm leading-5 text-stone-600 [overflow-wrap:anywhere]">{order.producer}</p>}</div>
     {whom ? <div className="min-w-0"><p className="text-base font-semibold leading-6 text-stone-950" id={`ordered-${order.id}`}>¿Le gustó a {whom.name}?</p>
@@ -71,8 +90,9 @@ export const AskOrdered207 = ({ owner }: { owner: string }) => { const orders = 
       <button type="button" disabled={busy} className={`${link} mt-1 text-red-900`} data-testid="theirs-unknown207" onClick={() => void theirs(null)}>No lo sé</button></div>
       : <div className="min-w-0"><p className="mb-2 text-base font-semibold leading-6 text-stone-950">{now ? '¿Qué te parece?' : '¿Qué te pareció?'}</p>
         {before?.state && <p className="mb-2 text-sm leading-6 text-stone-700" data-testid="ordered-before207">La otra vez: {ownText202(before).replace(/^ya lo probaste y /, '')}.</p>}
-        <Estimate202.Provider value={order.estimate}><RateOwn202 key={order.id} own={NOTHING} busy={busy} failed={false} again kept="en Inicio" draft={{ owner, id: `ordered207|${order.id}` }} onSay={(said, unsaved) => void answer(said, unsaved)} /></Estimate202.Provider>
-        <button type="button" disabled={busy} className={`${link} mt-1 text-red-900`} data-testid="ordered-drop207" onClick={() => { dropScore202(owner, `ordered207|${order.id}`); dropOrder207(owner, order.id); setTold(null); }}>{now ? order.rowId ? 'No la he abierto' : 'No lo he pedido' : 'No lo bebí, o no me acuerdo'}</button></div>}
+        <Estimate202.Provider value={order.estimate}><RateOwn202 key={order.id} own={own} busy={busy} failed={false} again kept="en Inicio" draft={{ owner, id: `ordered207|${order.id}` }} onSay={(said, unsaved) => void answer(said, unsaved)} /></Estimate202.Provider>
+        {order.waits ? <button type="button" disabled={busy} className={`${link} mt-1 text-red-900`} data-testid="waits-keep208" onClick={() => { dropScore202(owner, `ordered207|${order.id}`); setHeld(null); }}>Dejar lo que dije</button>
+          : <button type="button" disabled={busy} className={`${link} mt-1 text-red-900`} data-testid="ordered-drop207" onClick={() => { dropScore202(owner, `ordered207|${order.id}`); dropOrder207(owner, order.id); setHeld(null); setTold(null); }}>{now ? order.rowId ? 'No la he abierto' : 'No lo he pedido' : 'No lo bebí, o no me acuerdo'}</button>}</div>}
     {failed && <p role="alert" className="text-sm leading-6 text-red-800" data-testid="ordered-failed207">{failed}</p>}
     {more > 0 && <p className="text-xs leading-5 text-stone-600">{more === 1 ? 'Después, otro vino.' : `Después, otros ${more} vinos.`}</p>}
   </section>; };

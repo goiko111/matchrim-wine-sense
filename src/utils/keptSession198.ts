@@ -13,6 +13,8 @@ export const forgetSession198 = (key: string) => { for (const name of [key, `${k
  *  waits for them. The library says «signed out» twice when a renewal is refused: only the person's own tap erases. */
 export const sessionEnd198 = (event: string, signedIn: boolean, leaving: boolean, account: string | null) => ({ left: event === 'SIGNED_OUT' && !signedIn && leaving, ended: !signedIn && !leaving && account !== null });
 export const offline198 = () => typeof navigator !== 'undefined' && navigator.onLine === false;
+/** 208: the server read it, and its rules, its columns or its kinds of data say no: the same thing sent again is refused again. With no network, a server that is down or a session to be renewed, it is worth trying later. */
+export const refused208 = (error: unknown): boolean => /^(?:(?:22|23|42|54|P0)\w{3}|PGRST(?:10|20)\d)$/.test(String((error as { code?: unknown } | null)?.code ?? ''));
 /** Until the network is back, or the app is on screen again with it; `ms` at most. */
 const network198 = (ms: number) => new Promise<void>(done => {
   const end = () => { clearTimeout(timer); globalThis.removeEventListener?.('online', end); globalThis.document?.removeEventListener('visibilitychange', look); done(); };

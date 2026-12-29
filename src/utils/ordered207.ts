@@ -6,6 +6,7 @@ import { newId201 } from './newId201';
 import { flavourKept207, readCompany206, type Flavour206 } from './company206';
 import type { RatedWine157 } from './history157';
 import { ownRow202 } from './ownRating184';
+import { savedSaid202, type Said202 } from './ownScore202';
 import { yearOf196 } from './sameSaved196';
 import { kindOf195, savedKind195 } from './typeLeaning195';
 
@@ -22,31 +23,36 @@ export type Ordered207 = {
   place: string | null; price: number | null; /** What is kept beside the wine: the price as the list says it. */ details: Record<string, unknown>;
   /** What Matchrim calculated for them when it was asked for. */ estimate: number | null; flavour: Flavour206 | null;
   /** Who was at the table. */ with: { id: string; name: string }[];
-  /** They have said how it was for them; and which of the others are already asked about. */ said: boolean; asked: string[] };
-export type Draft207 = Omit<Ordered207, 'id' | 'at' | 'with' | 'said' | 'asked'>;
+  /** They have said how it was for them; and which of the others are already asked about. */ said: boolean; asked: string[];
+  /** 208: what they said and when, while it is not in Mis vinos yet: in a restaurant there is often no coverage. `refused`: the server would not have it, and it is not sent again by itself. */
+  waits?: { said: NonNullable<Said202>; at: number; refused?: boolean } };
+export type Draft207 = Omit<Ordered207, 'id' | 'at' | 'with' | 'said' | 'asked' | 'waits'>;
 
 const KEY = (owner: string) => `matchrim.ordered207.${owner}`, EVENT = 'matchrim-ordered207', MOST = 20, DAYS = 30, DAY = 86_400_000;
 const AMONG = 12, short = (line: string) => line.slice(0, 160);
 const text = (value: unknown, most = 200) => typeof value === 'string' && value.trim() ? value.trim().slice(0, most).trim() : null;
 const number = (value: unknown) => typeof value === 'number' && Number.isFinite(value) ? value : null;
+const waitsOf = (value: unknown): Pick<Ordered207, 'waits'> => { const from = value as { said?: unknown; at?: unknown; refused?: unknown } | null | undefined, said = savedSaid202(from?.said), at = number(from?.at); return said === null || at === null ? {} : { waits: { said, at, ...(from?.refused === true ? { refused: true } : {}) } }; };
 const orderOf = (value: unknown): Ordered207 | null => { if (!value || typeof value !== 'object') return null; const from = value as Record<string, unknown>, id = text(from.id), name = text(from.name), at = number(from.at); if (!id || !name || at === null) return null;
   return { id, at, line: text(from.line, 700), among: Array.isArray(from.among) ? from.among.filter((one): one is string => typeof one === 'string').slice(0, AMONG).map(short) : [], rowId: text(from.rowId), name, producer: text(from.producer, 160), vintage: number(from.vintage), type: text(from.type, 40), region: text(from.region), country: text(from.country),
     grapes: Array.isArray(from.grapes) ? from.grapes.filter((one): one is string => typeof one === 'string').slice(0, 12) : [], photo: text(from.photo, 600), storeId: number(from.storeId), storeSlug: text(from.storeSlug), known: from.known === true,
     place: text(from.place, 240), price: number(from.price), details: from.details && typeof from.details === 'object' && !Array.isArray(from.details) ? from.details as Record<string, unknown> : {}, estimate: number(from.estimate), flavour: flavourKept207(from.flavour),
-    with: Array.isArray(from.with) ? from.with.flatMap(one => { const who = one as { id?: unknown; name?: unknown } | null, whose = text(who?.id), called = text(who?.name); return whose && called ? [{ id: whose, name: called }] : []; }) : [], said: from.said === true, asked: Array.isArray(from.asked) ? from.asked.map(String) : [] }; };
-/** Asked for and not told yet, the first one first. A month later nobody remembers how a wine was. */
+    with: Array.isArray(from.with) ? from.with.flatMap(one => { const who = one as { id?: unknown; name?: unknown } | null, whose = text(who?.id), called = text(who?.name); return whose && called ? [{ id: whose, name: called }] : []; }) : [], said: from.said === true, asked: Array.isArray(from.asked) ? from.asked.map(String) : [], ...waitsOf(from.waits) }; };
+/** Asked for and not told yet, the first one first. A month later nobody remembers how a wine was; what they have already said of it waits for as long as it takes (208). */
 export const readOrdered207 = (owner: string | null | undefined, now = Date.now()): Ordered207[] => { if (!owner) return [];
-  try { const kept: unknown = JSON.parse(globalThis.localStorage?.getItem(KEY(owner)) || '[]'); return (Array.isArray(kept) ? kept : []).flatMap(item => orderOf(item) ?? []).filter(item => now - item.at < DAYS * DAY).sort((one, two) => one.at - two.at); } catch { return []; } };
+  try { const kept: unknown = JSON.parse(globalThis.localStorage?.getItem(KEY(owner)) || '[]'); return (Array.isArray(kept) ? kept : []).flatMap(item => orderOf(item) ?? []).filter(item => item.waits || now - item.at < DAYS * DAY).sort((one, two) => one.at - two.at); } catch { return []; } };
 const write = (owner: string, orders: readonly Ordered207[]): boolean => { try { if (orders.length) globalThis.localStorage.setItem(KEY(owner), JSON.stringify(orders)); else globalThis.localStorage.removeItem(KEY(owner)); } catch { return false; }
   if (typeof window !== 'undefined') window.dispatchEvent(new Event(EVENT)); return true; };
-// What they have already told is only kept so as not to ask again: it is the first to go.
-const fitting = (orders: readonly Ordered207[]) => { const extra = orders.length - MOST, told = orders.filter(item => item.said).slice(0, Math.max(0, extra)); return orders.filter(item => !told.includes(item)).slice(-MOST); };
+// What they have already told is only kept so as not to ask again: it is the first to go. 208: an answer still to be sent neither goes nor takes the place of another wine.
+const fitting = (orders: readonly Ordered207[]) => { const loose = orders.filter(item => !item.waits), told = loose.filter(item => item.said).slice(0, Math.max(0, loose.length - MOST)), kept = loose.filter(item => !told.includes(item)).slice(-MOST); return orders.filter(item => item.waits || kept.includes(item)); };
 /** With who is at the table now. Null when the phone could not keep it. `said`: they have already told what they think of it; only the others are asked. */
 export const order207 = (owner: string, draft: Draft207, said = false, now = Date.now()): Ordered207 | null => { const { people, with: seated } = readCompany206(owner, now);
   const made = orderOf({ ...draft, id: newId201(), at: now, with: people.filter(person => seated.includes(person.id)).map(({ id, name }) => ({ id, name })), said, asked: [] });
   return made && write(owner, fitting([...readOrdered207(owner, now), made])) ? made : null; };
 export const dropOrder207 = (owner: string, id: string) => write(owner, readOrdered207(owner).filter(item => item.id !== id));
 export const changeOrder207 = (owner: string, id: string, change: Partial<Ordered207>) => { const before = readOrdered207(owner); return before.some(item => item.id === id) && write(owner, before.map(item => item.id === id ? { ...item, ...change } : item)); };
+/** 208: what they say of it, on the phone before anywhere else. False when the phone could not keep it. */
+export const answerOrder208 = (owner: string, id: string, said: Said202, at = Date.now()): boolean => said !== null && changeOrder207(owner, id, { said: true, waits: { said, at } });
 /** The line it was asked for from has been corrected, or its sheet has arrived since: what is asked and kept is what the list says now. */
 export const refreshOrder207 = (owner: string, order: Ordered207, draft: Partial<Draft207>) => { const next = orderOf({ ...order, ...draft }); return next !== null && JSON.stringify(next) !== JSON.stringify(orderOf(order)) && changeOrder207(owner, order.id, next); };
 /** Who is still to be asked about. Somebody who has been taken away is not. */

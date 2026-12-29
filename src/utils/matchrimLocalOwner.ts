@@ -37,6 +37,10 @@ const follow203 = (name: string, owner: string, hours: number, now: number, newe
   if (mine !== null && !(newer && loose !== null && loose > mine)) return false;
   if (loose !== null) try { localStorage.setItem(to, localStorage.getItem(from)!); localStorage.removeItem(from); } catch { return false; }
   return true; };
+// 208: what they said of a wine they asked for and could not be sent yet is not a draft: as with a wine that could not be saved (pendingSave160), it waits on the
+// phone under its account, out of sight, and only that account sends it when it is back. The rest of what they had asked for goes, as always.
+const unsent208 = (key: string): string | null => { if (!key.startsWith('matchrim.ordered207.')) return null;
+  try { const left = (JSON.parse(localStorage.getItem(key) || '[]') as Array<{ waits?: unknown } | null>).filter(item => item?.waits); return left.length ? JSON.stringify(left) : null; } catch { return null; } };
 /** The account this phone keeps things for, if any. */
 export const localAccount198 = (): string | null => { try { const owner = localStorage.getItem(OWNER_KEY); return owner && owner !== 'anonymous' ? owner : null; } catch { return null; } };
 
@@ -77,7 +81,7 @@ export const reconcileMatchrimLocalOwner = (userId: string | null, signedOut = f
         if (key?.startsWith('matchrim.affinity_feedback.') || (DRAFT_PREFIXES198.some(prefix => key?.startsWith(prefix)) && !(userId && key?.includes(`.${userId}`)))) feedbackKeys.push(key!);
         if (signedOut && key?.startsWith(ASIDE198)) feedbackKeys.push(key);
       }
-      feedbackKeys.forEach(key => localStorage.removeItem(key));
+      feedbackKeys.forEach(key => { const unsent = unsent208(key); if (unsent) localStorage.setItem(key, unsent); else localStorage.removeItem(key); });
       if (photos203 && userId) void adoptFiles198(userId).then(done => done || dropAllFiles198());
       else if (signedOut || (userId && localStorage.getItem(`${ASIDE198}${userId}`) === null)) void dropAllFiles198();
       if (typeof window !== 'undefined') window.dispatchEvent(new Event('matchrim:scan-history-updated'));

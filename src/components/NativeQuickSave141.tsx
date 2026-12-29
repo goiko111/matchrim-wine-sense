@@ -15,6 +15,8 @@ export interface QuickSaveWine141 { name: string; producer?: string | null; vint
   seen201?: { place: string | null; price: number | null; details: { [key: string]: string | number | null } };
   /** 207: the day it was drunk, of a wine asked for in a restaurant: where and how much (`seen201`) are kept with it. */
   drunk207?: string;
+  /** 208: when what is said of it was said (milliseconds), if it may have waited on the phone: that is its day, and what was said later holds. */
+  said208?: number;
   /** 157: the picture the person took of the label; kept on this iPhone only as the wine's thumbnail (ownWinePhoto133). */
   labelPhoto?: string | null }
 

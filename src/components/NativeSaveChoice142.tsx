@@ -12,10 +12,11 @@ import type { RatedWine157 } from '@/utils/history157';
 import { tellMove202 } from '@/services/profileMove202';
 import { readSoon200, saveOnRow200, teachFromRating200, tellTaught200 } from '@/services/teach200';
 import { flavour200, rated200, type Rated200 } from '@/utils/teach200';
-import { after202, lostScore202, opinion202, ratingAfter202, ratingOf202, withOpinion202, type Opinion202, type Said202 } from '@/utils/ownScore202';
+import { after202, lostScore202, opinion202, ratingAfter202, ratingOf202, saidAfter208, withOpinion202, type Opinion202, type Said202 } from '@/utils/ownScore202';
 import { apart191 } from '@/utils/twinWines191';
 import { useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
+import { refused208 } from '@/utils/keptSession198';
 import { localAccount198 } from '@/utils/matchrimLocalOwner';
 import { NativeWineNote139 } from '@/components/NativeWineNote139';
 import { useNavigate } from 'react-router-dom';
@@ -40,7 +41,8 @@ const already196 = ({ status, quantity }: { status: Place; quantity: number | nu
   ? `Ya lo tenías en casa${quantity && quantity > 1 ? `: ${quantity} botellas` : ''}` : status === 'tasted' ? 'Ya lo tenías en Probados' : 'Ya lo tenías en Por probar';
 /** What happened when saving: the row, and whether the wine was already there and stayed as it was. */
 /** 202: `own`, what that row says now, and `was`, what it said before: the row may be another harvest than the one whose number was on the screen. */
-export type SaveResult196 = { ok: boolean; id?: string; already?: { status: Place; quantity: number | null }; own?: Opinion202; was?: Was202 };
+export type SaveResult196 = { ok: boolean; id?: string; already?: { status: Place; quantity: number | null }; own?: Opinion202; was?: Was202;
+  /** 208: the server read it and would not have it. */ refused?: boolean };
 /** Saves a wine known from Winerim's store to the person's wines. Stores no flavour data by itself: a rating asks for it afterwards (200).
  *  202: `said` is one of the states or the person's own number.
  *  `rowId`: the entry just saved from the same sheet, when the person changes the answer. */
@@ -57,7 +59,8 @@ export const dined207 = (wine: QuickSaveWine141, row: object) => { const { statu
   return { ...there, price: seen?.price ?? null, place_details: { ...rest, ...seen?.details } as Json }; };
 const saveNow201 = async (userId: string, wine: QuickSaveWine141, place: Place, said: Said202 = null, rowId?: string, newId?: string): Promise<SaveResult196> => {
   // 202: what a row says once this is said of it: nothing new if nothing was said, which here is not taking its rating away.
-  const day202 = new Date().toISOString(), now202 = (row: { rating?: string | null; place_details?: unknown }) => after202(opinion202(row), said, day202);
+  const said208 = () => new Date(wine.said208 ?? Date.now()).toISOString(), later208 = (row: { place_details?: unknown }) => wine.said208 !== undefined && saidAfter208(row, wine.said208);
+  const day202 = said208(), now202 = (row: { rating?: string | null; place_details?: unknown }) => after202(opinion202(row), said, day202);
   const rates = (row: { rating?: string | null; place_details?: unknown }) => said === null ? null : ratingAfter202(row, said), rating = ratingOf202(said);
   rememberKind195(wine, wine.type);
   const vintage = yearOf196(wine.vintage);
@@ -66,14 +69,14 @@ const saveNow201 = async (userId: string, wine: QuickSaveWine141, place: Place, 
   const native = Capacitor.isNativePlatform(), ask = () => supabase.from('user_wines').select((native ? 'id,name,producer,vintage,region,country,status,rating,quantity,sensory_attributes,place_details,use_for_profile_training,grape_varieties,consumption_place,price,consumption_date'
     : 'id,name,producer,vintage,region,country,status,rating,quantity,sensory_attributes,place_details,use_for_profile_training') as 'id,name,producer,vintage,region,country,status,rating,quantity,sensory_attributes,place_details,use_for_profile_training').eq('user_id', userId).eq('name', wine.name.slice(0, 200)).limit(200);
   const { data: mine, error: unread } = await (native ? readSoon200(() => ask().retry(false)) : ask());
-  if (unread) return { ok: false };
+  if (unread) return { ok: false, refused: refused208(unread) };
   // 200: a house may give the same name to its red and its white: rating one changed the rating of the other, and did not save it.
   const had = (rowId ? (mine ?? []).find(row => row.id === rowId) : null) ?? sameSaved196((mine ?? []).filter(row => !native || !apart191({ place_details: { wine_type: wine.type } }, row)), wine, rating);
   // 157: the wine keeps the photo the person took (only where Winerim has none); 196: never in the place of one it has.
   const keepPhoto = (id: string) => { if (wine.labelPhoto && !wine.photo) void readOwnWinePhoto133(id).then(own => own ? false : saveOwnWinePhoto133(id, wine.labelPhoto)); };
   // 201: the same sheet, corrected after an answer that was lost.
   const said201 = { name: wine.name.slice(0, 200), producer: wine.producer?.slice(0, 160) || null, vintage };
-  if (native && newId && had?.id === newId && (had.vintage ?? null) !== vintage) { const { error } = await supabase.from('user_wines').update({ ...said201, status: place, quantity: place === 'collection' ? 1 : null, ...(rating ? { rating, place_details: withOpinion202({ ...(had.place_details as object | null), matchrim_rating_at: day202 }, now202(had)) as Json } : {}) }).eq('id', newId).eq('user_id', userId); if (!error && rating) ratedWinesChanged168(); return { ok: !error, id: newId, was: had, own: rating ? now202(had) : undefined }; }
+  if (native && newId && had?.id === newId && (had.vintage ?? null) !== vintage) { const { error } = await supabase.from('user_wines').update({ ...said201, status: place, quantity: place === 'collection' ? 1 : null, ...(rating ? { rating, place_details: withOpinion202({ ...(had.place_details as object | null), matchrim_rating_at: day202 }, now202(had)) as Json } : {}) }).eq('id', newId).eq('user_id', userId); if (!error && rating) ratedWinesChanged168(); return { ok: !error, refused: refused208(error), id: newId, was: had, own: rating ? now202(had) : undefined }; }
   if (had) {
     // 146 (owner's decision): a wine can be tasted and at home at once. «Probados» is every wine with a rating and
     // «En bodega» every wine kept at home, so a bottle at home that is rated keeps its place and takes the rating;
@@ -89,16 +92,17 @@ const saveNow201 = async (userId: string, wine: QuickSaveWine141, place: Place, 
     if (!change) return { ok: true, id: had.id, already };
     if (rates(had) && Capacitor.isNativePlatform()) {
       // 200: as when it is rated in «Mis vinos»: with its day, and counting if its flavour is known; if it is not, it is asked for.
-      const at = new Date().toISOString(), { data, error, patch, row } = await saveOnRow200<Rated200, ReturnType<typeof moved> & ReturnType<typeof rated200>>(userId, had, now => { const to = moved(now); return { ...to, ...rated200(to && 'place_details' in to ? { ...now, place_details: to.place_details } : now, said, at) } as ReturnType<typeof moved> & ReturnType<typeof rated200>; }, 'id');
-      if (error || !data) return { ok: false, id: had.id };
-      ratedWinesChanged168();
+      // 208: if something else has been said of it since, here or on another phone, that holds.
+      const at = said208(), { data, error, patch, row } = await saveOnRow200<Rated200, ReturnType<typeof moved> & ReturnType<typeof rated200>>(userId, had, now => { if (later208(now)) return { status: now.status } as ReturnType<typeof moved> & ReturnType<typeof rated200>; const to = moved(now); return { ...to, ...rated200(to && 'place_details' in to ? { ...now, place_details: to.place_details } : now, said, at) } as ReturnType<typeof moved> & ReturnType<typeof rated200>; }, 'id');
+      if (error || !data) return { ok: false, refused: refused208(error), id: had.id };
+      ratedWinesChanged168(); if (later208(row)) return { ok: true, id: had.id };
       if (flavour200(row)) tellTaught200(had.id, { sensory_attributes: row.sensory_attributes as Json, use_for_profile_training: patch.use_for_profile_training, place_details: patch.place_details }, 'first');
       else void teachFromRating200(userId, had.id, 'first');
       return { ok: true, id: had.id, was: row, own: opinion202(patch) };
     }
     const { error } = await supabase.from('user_wines').update(change).eq('id', had.id).eq('user_id', userId);
     if (!error && rating) ratedWinesChanged168();
-    return { ok: !error, id: had.id };
+    return { ok: !error, refused: refused208(error), id: had.id };
   }
   let { data: added, error } = await supabase.from('user_wines').insert([{ ...(native && newId ? { id: newId } : {}), user_id: userId, name: wine.name.slice(0, 200), producer: wine.producer?.slice(0, 160) || null, vintage,
     region: wine.region || null, country: wine.country || null, grape_varieties: wine.grapes?.length ? wine.grapes.slice(0, 12) : null,
@@ -106,15 +110,15 @@ const saveNow201 = async (userId: string, wine: QuickSaveWine141, place: Place, 
     matchrim_affinity: null, sensory_attributes: null, use_for_profile_training: false,
     ...(wine.seen201 && (place === 'wishlist' || wine.drunk207) ? { consumption_place: wine.seen201.place, consumption_place_type: wine.seen201.place || !wine.drunk207 ? 'restaurant' : null, price: wine.seen201.price } : {}), ...(wine.drunk207 ? { consumption_date: wine.drunk207 } : {}),
     place_details: { ...wine.seen201?.details, ...(wine.source === 'label' ? { source: 'label_only' } : { source: wine.source === 'menu' ? 'menu_scanner' : 'winerim_store', store_id: wine.storeId ?? null, store_slug: wine.storeSlug ?? null, ...(wine.type ? { wine_type: wine.type.slice(0, 40) } : {}) }),
-      ...(native ? withOpinion202(rating && Capacitor.isNativePlatform() ? { matchrim_rating_at: new Date().toISOString() } : {}, now202({})) : {}) } as Json }]).select('id');
+      ...(native ? withOpinion202(rating && Capacitor.isNativePlatform() ? { matchrim_rating_at: said208() } : {}, now202({})) : {}) } as Json }]).select('id');
   // 202: it was there already, its answer lost. Without having read what it holds, their number could not be written on it, and it was told as saved.
-  if (native && newId && error?.code === '23505') { const { data: there, error: unseen } = await supabase.from('user_wines').select('place_details').eq('id', newId).eq('user_id', userId).limit(1); if (unseen || !there?.[0]) return { ok: false };
+  if (native && newId && error?.code === '23505') { const { data: there, error: unseen } = await supabase.from('user_wines').select('place_details').eq('id', newId).eq('user_id', userId).limit(1); if (unseen || !there?.[0]) return { ok: false, refused: unseen ? refused208(unseen) : true }; if (later208(there[0])) return { ok: true, id: newId };
     ({ data: added, error } = await supabase.from('user_wines').update({ ...said201, status: place, quantity: place === 'collection' ? 1 : null, rating,
       place_details: withOpinion202({ ...(there[0].place_details as object | null), ...(rating ? { matchrim_rating_at: day202 } : {}) }, now202({})) as Json }).eq('id', newId).eq('user_id', userId).select('id')); }
   const id = added?.[0]?.id;
   if (!error && id) keepPhoto(id);
   if (!error && rating) { ratedWinesChanged168(); if (id) void teachFromRating200(userId, id, 'first'); }
-  return { ok: !error, id, ...(native && rating ? { own: now202({}) } : {}) };
+  return { ok: !error, refused: refused208(error), id, ...(native && rating ? { own: now202({}) } : {}) };
 };
 /** 202: of the wines they have rated, the entry that saving this one would touch, by the rule of saving: not another harvest, nor one of another colour. */
 const touched202 = (rated: readonly RatedWine157[], wine: QuickSaveWine141) => sameSaved196(rated.filter(row => row.name === wine.name.slice(0, 200) && !apart191({ place_details: { wine_type: wine.type } }, row as Parameters<typeof apart191>[1])), wine);
