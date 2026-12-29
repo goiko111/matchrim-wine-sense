@@ -1,4 +1,5 @@
 import { TasteMemory191 } from '@/components/TasteMemory191';
+import { CompanyProfile206 } from '@/components/Company206';
 import { TastedMap164 } from '@/components/WineMap164';
 import type { ReactNode } from 'react';
 import { ChevronRight } from 'lucide-react';
@@ -44,6 +45,9 @@ const ends147: Record<string, [string, string]> = { potente: ['Ligero', 'Con cue
 const chip = 'rounded-full bg-white px-3 py-2 text-sm font-medium text-stone-800 shadow-[0_1px_2px_rgba(41,37,36,.08)]';
 const heading = 'text-[20px] font-bold leading-7 tracking-tight text-stone-950';
 
+/** 206: the five tastes as a profile, to be sent to somebody; null while one of them is missing. */
+const taste206 = (rows: readonly TasteRow[]) => { const value = (key: string) => rows.find(row => row.key === key)?.value ?? NaN, taste = { potente: value('potente'), acidez: value('acidez'), dulce: value('dulce'), tanico: value('tanico'), afrutado: value('afrutado') };
+  return Object.values(taste).every(Number.isFinite) ? taste : null; };
 // 138: the iOS profile was seven screens of pastel cards, emoji and «RANGO WINERIM · Pot. Ac. Dul.» scales. It now
 // follows Home: what you like in one sentence, five plain traits, and short lists for styles, grapes and regions.
 export const NativeProfileBody138 = ({ sentence, mainStyle, rows, baseValues, learnedSamples, styles, topStyle205 = true, stylesReady205 = true, grapes, regions,
@@ -86,6 +90,8 @@ export const NativeProfileBody138 = ({ sentence, mainStyle, rows, baseValues, le
     <TasteMemory191 />
 
     {ratedZones && ratedZones.length > 0 && <TastedMap164 wines={ratedZones} />}
+
+    <CompanyProfile206 taste={taste206(rows)} />
 
     {styles.length > 0 && <section aria-labelledby="profile-styles138">
       <div className="flex flex-wrap items-center justify-between gap-x-3"><h2 id="profile-styles138" className={heading}>Estilos que te van</h2>

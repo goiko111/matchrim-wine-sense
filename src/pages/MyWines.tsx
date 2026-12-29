@@ -19,6 +19,7 @@ import { holdPlace203, leavePlace203, placeLeft203, showRated204 } from '@/utils
 import { useCallback, useState, useEffect, useLayoutEffect, useMemo, useRef, type ReactNode } from "react";
 import { confirm135 } from '@/utils/nativeConfirm135';
 import { CellarOpenSoon191 } from '@/components/CellarOpenSoon191';
+import { CellarTogether206 } from '@/components/CellarTogether206';
 import { ExportWines191 } from '@/components/ExportWines191';
 import { ImportLink199, ImportWines199, openImport199 } from '@/components/ImportWines199';
 import { mineRoute199, type Found199 } from '@/utils/mineSearch199';
@@ -2441,7 +2442,8 @@ const MyWinesForOwner = () => {
                   // 143: on iOS the wines are cards with their own border, so they sit closer together than the web cards.
                   <>
                   {isNative && statusFilter === 'collection' && filterType === 'all' && <div className="mb-3 grid grid-cols-2 gap-2 [&>section+*]:col-span-full [html.matchrim-accessibility-text_&]:grid-cols-1"><CellarOpenSoon191 key={user?.id} wines={filteredWines.filter(wine => (wine.quantity ?? 1) > 0)} onOpen={wine => openMine199(wine as unknown as Found199)} />
-                    <Link to="/restaurante" state={{ place198: 'home' }} data-testid="dinner198" className="flex min-h-[48px] items-center justify-center gap-2 rounded-2xl border border-stone-300 bg-white px-3 py-2 text-sm font-semibold text-stone-900 only:col-span-full"><Utensils aria-hidden="true" className="shrink-0" style={{ width: 18, height: 18 }} />¿Qué abro con la comida?</Link></div>}
+                    <Link to="/restaurante" state={{ place198: 'home' }} data-testid="dinner198" className="flex min-h-[48px] items-center justify-center gap-2 rounded-2xl border border-stone-300 bg-white px-3 py-2 text-sm font-semibold text-stone-900 only:col-span-full"><Utensils aria-hidden="true" className="shrink-0" style={{ width: 18, height: 18 }} />¿Qué abro con la comida?</Link>
+                    {user && <CellarTogether206 key={`with-${user.id}`} owner={user.id} wines={filteredWines.filter(wine => (wine.quantity ?? 1) > 0)} snapshot={cellarProfile} said={wine => { const own = opinion202(wine); return own.state ? own : elsewhere202(wine as unknown as UserWine); }} onOpen={wine => openMine199(wine as unknown as Found199)} />}</div>}
                   {isNative && user && filteredWines.length >= 5 && <CellarOrder203 order={order203} rated={statusFilter !== 'wishlist'} onOrder={order => { const next = { ...orders203, [statusFilter]: order }; setOrders203(next); keepOrders203(user.id, next); setShown199(STEP199); sheet202.current = null; }} />}
                   <div className={isNative ? 'grid grid-cols-1 gap-3' : 'grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6'}
                     onClickCapture={isNative ? event => { if (Date.now() - moved203.current < 400 && event.currentTarget.contains(event.target as Node)) { event.preventDefault(); event.stopPropagation(); } } : undefined}

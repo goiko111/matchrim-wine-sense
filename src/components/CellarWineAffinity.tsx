@@ -71,7 +71,7 @@ export const CellarWineAffinity = ({ wine, snapshot, resolving, onResolve, onRet
         <CircleHelp className="mr-2 h-4 w-4" />{expanded ? 'Ocultar explicaci\u00f3n' : 'Por qu\u00e9 esta afinidad'}
       </Button>}
       {expanded && view.current !== null && <div className="[&>.matchrim-surface]:border-0 [&>.matchrim-surface]:bg-transparent [&>.matchrim-surface]:p-0 [&>.matchrim-surface]:shadow-none">
-        <NativeAffinitySummary personalRating={wine.rating} own={own} score={view.current}
+        <NativeAffinitySummary alone206 personalRating={wine.rating} own={own} score={view.current}
           attributes={view.attributes} sensorySource="catalog" profile={snapshot?.profile ?? null}
           catalogIdentityLinked={Boolean(view.attributes)} />
       </div>}

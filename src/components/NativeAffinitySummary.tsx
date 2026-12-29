@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
 import { ChevronDown, CircleHelp } from 'lucide-react';
 import { WhyLines144 } from '@/components/WineSheet142';
+import { ForThem206 } from '@/components/Company206';
 import { useVerdictSlot153 } from '@/components/verdictSlot153';
 import { useAuth } from '@/contexts/AuthContext';
 import { useWineLevel188 } from '@/utils/wineLevel188';
@@ -12,7 +13,7 @@ import { buildConsumerAffinity, type ConsumerAffinityInput, type ConsumerAffinit
 
 // 139: the same five words as the profile (the detail said Potencia/Acidez/Tanino, the profile Cuerpo/Frescura/Taninos).
 const traitNames139: Record<string, string> = { potente: 'Cuerpo', acidez: 'Frescura', dulce: 'Dulzor', tanico: 'Taninos', afrutado: 'Fruta' };
-export const NativeAffinitySummary = (input: ConsumerAffinityInput & { result?: ConsumerAffinityResult; personalRating?: string | null; /** 202: what they said, with their number and «Me gustó», which the rating alone does not tell. */ own?: Opinion202 | null; personalHistoryUnavailable?: boolean; evolutionAdvice?: string | null }) => {
+export const NativeAffinitySummary = (input: ConsumerAffinityInput & { result?: ConsumerAffinityResult; /** 206: red, white… as it is known, for the people one drinks with; `alone206`: whoever shows this already says it about them. */ kind206?: string | null; alone206?: boolean; personalRating?: string | null; /** 202: what they said, with their number and «Me gustó», which the rating alone does not tell. */ own?: Opinion202 | null; personalHistoryUnavailable?: boolean; evolutionAdvice?: string | null }) => {
   const result = input.result ?? buildConsumerAffinity(input);
   const { user: user190 } = useAuth(); const level190 = useWineLevel188(user190?.id);
   const traitName190 = (key: string, label: string) => traitTitle190(key, level190) || traitNames139[key] || label; // 190: the detail follows the level
@@ -47,6 +48,7 @@ export const NativeAffinitySummary = (input: ConsumerAffinityInput & { result?: 
         {input.personalHistoryUnavailable && !personalTitle && <p role="status">No se pudieron consultar tus valoraciones guardadas. Tu experiencia previa puede cambiar esta recomendación.</p>}
         {!personalTitle && <div className="rounded-2xl border border-stone-200 bg-white px-4 py-2 [html.matchrim-accessibility-text_&]:px-[12px]">
           <WhyLines144 dimensions={result.dimensions} own={input.own} note="Compara el estilo con tus gustos. No es una garantía ni una nota de calidad." /></div>}
+        {!input.alone206 && <ForThem206 flavour={result.dimensions} type={input.kind206} className="rounded-2xl border border-stone-200 bg-white px-4 py-2 [html.matchrim-accessibility-text_&]:px-[12px]" />}
       </div>
       <details className="min-w-0 border-t border-stone-200 pt-3 text-sm" data-testid="native-affinity-details">
         <summary aria-label="Ver el detalle de afinidad" className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 font-medium text-stone-800"><span aria-hidden="true">Ver el detalle de afinidad</span><ChevronDown className="h-4 w-4 shrink-0" aria-hidden="true" /></summary>
