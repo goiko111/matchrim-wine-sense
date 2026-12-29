@@ -11,7 +11,7 @@ import type { Opinion202 } from '@/utils/ownScore202';
 import type { ScanProfileSnapshot } from '@/utils/scanProfile';
 import { estimateListing139 } from '@/utils/storeListing139';
 import { apart191 } from '@/utils/twinWines191';
-import { rememberKind195, savedKind195 } from '@/utils/typeLeaning195';
+import { kindOf195, rememberKind195, savedKind195 } from '@/utils/typeLeaning195';
 import { winerimAnswers195 } from '@/utils/winerimAnswers195';
 
 type Bottle = CellarAffinityWine & { id: string; producer?: string | null; vintage?: number | null; quantity?: number | null; grape_varieties?: string[] | null; place_details?: unknown };
@@ -19,14 +19,16 @@ type Taste = { flavour: Flavour206; type: string | null };
 const key = (wine: Bottle) => JSON.stringify([wine.id, wine.name, wine.producer ?? null, wine.vintage ?? null]);
 // What Winerim says of a wine, for as long as the app is open: closing the block, or changing tab, does not ask again.
 const asked206 = new Map<string, Taste | null>();
-const AT_ONCE = 75, SHOWN = 5;
+const AT_ONCE = 75, SHOWN = 5, NAMES206: Record<string, string> = { tinto: 'Tinto', blanco: 'Blanco', rosado: 'Rosado', espumoso: 'Espumoso', dulce: 'Dulce', generoso: 'Generoso' };
 /** «también 2011 y 2019»: the other harvests of the same wine there are at home. */
 const harvests206 = (years: readonly (number | null | undefined)[]): string | null => { const known = [...new Set(years.filter(Boolean))].sort() as number[], some = known.slice(0, 3); if (!some.length) return null;
   return known.length > 3 ? `también ${some.join(', ')} y otras añadas` : `también ${some.length > 1 ? `${some.slice(0, -1).join(', ')} y ${some[some.length - 1]}` : some[0]}`; };
 // By its grapes before its words: «Reserva» and «Crianza» are also said of a white Rioja and of a cava.
 const kind206 = (wine: Bottle) => savedKind195(wine as Parameters<typeof savedKind195>[0]);
 // A house may give the same name to its red and its white: they are two wines, each with its bottles and its line.
-const same206 = (one: Bottle, two: Bottle) => { const called = (wine: Bottle) => `${wine.name}|${wine.producer ?? ''}`.toLowerCase(); return called(one) === called(two) && !apart191(one as Parameters<typeof apart191>[0], two as Parameters<typeof apart191>[0]); };
+type Coloured = Parameters<typeof apart191>[0];
+const called206 = (wine: Bottle) => `${wine.name}|${wine.producer ?? ''}`.toLowerCase();
+const same206 = (one: Bottle, two: Bottle) => called206(one) === called206(two) && !apart191(one as Coloured, two as Coloured);
 const saved = (wine: Bottle): Taste | null => { if (winerimRejected198(wine)) return null;
   const flavour = flavourOf206(cellarAffinityView(wine, null, true).attributes ?? readCellarReferenceStyle110(wine)?.attributes ?? null); return flavour && { flavour, type: kind206(wine) }; };
 
@@ -42,8 +44,8 @@ export const CellarTogether206 = ({ owner, wines, snapshot, said, onOpen }: { ow
   const waiting = pending(), dark = waiting.filter(wine => !saved(wine)).length;
   const load = async () => { run.current?.abort(); const controller = run.current = new AbortController(), asking = pending().slice(0, AT_ONCE); if (!asking.length) { setState('ready'); return; } setState('loading');
     // Asked in the same instant, they travel twenty-five by twenty-five.
-    const ask = (some: readonly Bottle[]) => Promise.all(some.map(async wine => { try { const twins = wines.some(other => other.id !== wine.id && other.name === wine.name && !same206(other, wine));
-      const match = await estimateListing139({ name: wine.name, producer: wine.producer, vintage: wine.vintage, ...(twins ? { type: kind206(wine) } : {}) }, controller.signal), row = match?.kind === 'exact' ? match.estimate : null, flavour = row && flavourOf206(row.attributes);
+    const ask = (some: readonly Bottle[]) => Promise.all(some.map(async wine => { try { const twins = wines.some(other => called206(other) === called206(wine) && !same206(other, wine));
+      const match = await estimateListing139({ name: wine.name, producer: wine.producer, vintage: wine.vintage, ...(twins ? { type: kind206(wine) } : {}) }, controller.signal), found = match?.kind === 'exact' ? match.estimate : null, row = found && !apart191(wine as Coloured, { place_details: { wine_type: found.row.type } } as Coloured) ? found : null, flavour = row && flavourOf206(row.attributes);
       if (row && !twins) rememberKind195(wine, row.row.type); if (flavour) asked206.set(key(wine), { flavour, type: row!.row.type ?? kind206(wine) }); } catch { /* asked again below */ } }));
     await ask(asking); if (controller.signal.aborted) return;
     // «No lo sabe» and «no ha contestado» come back the same: it is written down only when Winerim is answering and after asking twice (what it did
@@ -69,7 +71,7 @@ export const CellarTogether206 = ({ owner, wines, snapshot, said, onOpen }: { ow
     <CompanyBar206 owner={owner} />
     {lines.length > 0 && <ul className="divide-y divide-stone-100">{first.slice(0, shown).map(({ wine, line }) => <li key={wine.id}><button type="button" className="flex w-full items-center gap-2 py-3 text-left text-sm leading-6 active:bg-stone-50" onClick={() => onOpen(wine)}>
       <span className="min-w-0 flex-1"><span className="block font-semibold text-stone-950 [overflow-wrap:anywhere]">{wine.name}{wine.vintage ? ` ${wine.vintage}` : ''}</span>
-        <span className="block text-xs leading-5 text-stone-600 [overflow-wrap:anywhere]">{[wine.producer, bottles206(wine), harvests206(also(wine).filter(year => year !== wine.vintage))].filter(Boolean).join(' · ')}</span>
+        <span className="block text-xs leading-5 text-stone-600 [overflow-wrap:anywhere]">{[first.some(item => item.wine !== wine && called206(item.wine) === called206(wine)) ? NAMES206[known206(wine)?.type ? kindOf195(known206(wine)!.type) ?? '' : ''] : null, wine.producer, bottles206(wine), harvests206(also(wine).filter(year => year !== wine.vintage))].filter(Boolean).join(' · ')}</span>
         {line.figures.length > 1 ? <TableFigures206 line={line} className="mt-1" /> : <span className="mt-1 block font-semibold tabular-nums text-stone-950">{/^[≈\d]/.test(line.figures[0].text) ? <>{line.figures[0].text}<span className="font-normal text-stone-700"> para ti</span></> : <span className="inline-block first-letter:uppercase">{line.figures[0].text}</span>}</span>}</span>
       <ChevronRight aria-hidden="true" className="h-5 w-5 shrink-0 text-stone-400" /></button></li>)}</ul>}
     {first.length > shown && <button type="button" className="min-h-[44px] text-sm font-semibold text-red-900" data-testid="together-more206" onClick={() => setShown(count => count + 10)}>Ver más</button>}
