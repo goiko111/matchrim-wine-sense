@@ -137,8 +137,8 @@ import { readAnonymousTest196 } from '@/utils/anonymousTest196';
 import { areHalf203, HALF_OPEN_MS203, halfPhoto203, halfRows203, keptMenu203, keptMenuWords203, photoLost203, restoreRows203, type HalfPhoto203, type HalfRows203, type KeptMenu203 } from '@/utils/halfMenu203';
 import { useWineLevel188 } from '@/utils/wineLevel188';
 import { askWaiter189, levelPhrase189, levelPhrases189 } from '@/utils/affinityLevel189';
-import { GoodPriceNote209, GoodPriceTag209, useGoodPrices209, type PricedLine209 } from '@/components/GoodPrice209';
-import { sameWine209 } from '@/utils/fairPrice209';
+import { GoodPriceNote209, GoodPriceTag209, useGoodPrices209, type GoodPrice209 } from '@/components/GoodPrice209';
+import { pricedLine209 } from '@/utils/goodPriceLine209';
 import { listSavedMenus162, saveMenu162, type SavedMenu162 } from '@/utils/savedMenus162';
 import { NativeWinePhoto98 } from '@/components/NativeWinePhoto98';
 import { choiceAmong191, kindOfWine191, plainPrice191, withoutCurrency191 } from '@/utils/menuWords191';
@@ -865,11 +865,8 @@ const WineMenuScannerSession = ({
   const said202 = useMemo(() => verdicts139.map((verdict, index) => saidVerdict202(verdict, ownOf202(scannedWines[index], verdict))), [verdicts139, scannedWines, rated184]);
   const pendingEstimates139 = verdicts139.filter(verdict => verdict.kind === 'loading').length;
   // 209: the wines that cost clearly less here than in other restaurants. Of the rest nothing is said.
-  const lines209 = useMemo((): PricedLine209[] => !isNative ? [] : scannedWines.map((wine, index) => { const verdict = verdicts139[index], sheet = wine.originalSheet, row = verdict?.kind === 'estimate' ? verdict.estimate.row : null, named = row ? { name: row.name, subname: row.subname, winery: row.winery, type: row.type, country: row.country }
-      : verdict?.kind === 'verified' && sheet?.producer ? { name: sheet.name, winery: sheet.producer, type: sheet.type ?? wine.tipo, country: sheet.country } : null, line = { name: wine.nombre, producer: wine.productor, section: wine.seccion };
-    return { price: menuBottlePrice140(wine), vintage: wine.anada, text: [wine.nombre, wine.texto_fuente, literalMenuServingFormat95(wine)].filter(Boolean).join(' '), typical: verdict?.kind === 'estimate' ? verdict.estimate.typicalPrice : null,
-      wine: named && ((verdict?.kind === 'estimate' && verdict.chosen) || sameWine209(line, named)) ? named : null }; }), [isNative, scannedWines, verdicts139]);
-  const good209 = useGoodPrices209(lines209, !loading && !live202 && pendingEstimates139 === 0), [onlyGood209, setOnlyGood209] = useState(false), showGood209 = onlyGood209 && good209.size > 0;
+  const lines209 = useMemo(() => isNative ? scannedWines.map((wine, index) => pricedLine209(wine, verdicts139[index], menuBottlePrice140(wine))) : [], [isNative, scannedWines, verdicts139]);
+  const good209 = useGoodPrices209(lines209, !loading && !live202 && pendingEstimates139 === 0), [onlyGood209, setOnlyGood209] = useState(false);
   // 206: with somebody else at the table, each line has the number of everybody, and the one who would enjoy it least decides the order and the choice.
   const { seated: seated206 } = useCompany206(isNative ? user?.id : null), company206 = profile139 ? seated206 : [];
   const table206 = useMemo(() => company206.length ? verdicts139.map((verdict, index) => tableLine206(verdict, said202[index], company206, profile139, () => nativeMenuWineAffinity(scannedWines[index], profile139), scannedWines[index].tipo, { name: scannedWines[index].nombre, producer: scannedWines[index].productor, vintage: scannedWines[index].anada })) : null,
@@ -901,8 +898,8 @@ const WineMenuScannerSession = ({
     [scannedWines]
   );
   // 204: the number of each row, for the filter and the comparison: theirs, the verified one or the estimate (the middle of «64–79»).
-  const figure204 = useMemo(() => said202.map(verdict => { const own = verdict.own202, score = menuVerdictScore140(verdict);
-    return { score, affinity: own ? verdict.matchrim202 ?? (own.score ? null : score) : score, place: saidRank202(verdict), known: menuVerdictCertain140(verdict),
+  const figure204 = useMemo(() => said202.map((verdict, index) => { const own = verdict.own202, score = menuVerdictScore140(verdict);
+    return { score, affinity: own ? verdict.matchrim202 ?? (own.score ? null : score) : score, /* 209: of two wines with the same score, the comparison chose the first of the alphabet and the card the first of the list. */ place: saidRank202(verdict) - index / 1e6, known: menuVerdictCertain140(verdict),
       shown: own?.score ? String(own.score.value) : verdict.kind === 'range' && verdict.low !== verdict.high ? `${verdict.low}–${verdict.high}` : score === null ? null : `≈${Math.round(score)}` }; }), [said202]);
   // 204: the group keeps places in the list: with another menu, or a page more, they are other wines.
   useEffect(() => { setGroup204([]); }, [scannedWines.length, loading]);
@@ -927,6 +924,9 @@ const WineMenuScannerSession = ({
   const menuCurrency = listPriceFormat ? singlePriceCurrency(menuPriceRows) : null;
 
   useEffect(() => { setScanMaxPrice(''); }, [listPriceFormat, menuCurrency]);
+  // 209: with the glass prices on the screen the tag of the bottle would stand next to them.
+  const tagged209 = useMemo((): ReadonlyMap<number, GoodPrice209> => listPriceFormat === 'glass' ? new Map() : good209, [listPriceFormat, good209]), showGood209 = onlyGood209 && tagged209.size > 0;
+  useEffect(() => { if (tagged209.size === 0) setOnlyGood209(false); }, [tagged209.size]);
   useEffect(() => {
     if (!menuCurrency && (scanSortMode === 'price-asc' || scanSortMode === 'price-desc')) setScanSortMode('name');
   }, [menuCurrency, scanSortMode]);
@@ -1008,7 +1008,7 @@ const WineMenuScannerSession = ({
     const maxPrice = menuCurrency ? parseNullableNumber(scanMaxPrice.replace(',', '.')) : null;
 
     const rows = menuPriceRows
-      .filter(({ index }) => !showGood209 || good209.has(index))
+      .filter(({ index }) => !showGood209 || tagged209.has(index))
       .filter(({ price, currency }) => maxPrice === null || (currency === menuCurrency && price !== null && price <= maxPrice));
     // 139: iOS orders verified and estimated scores together, unmatched lines last.
     // 140: ranges go below every certain answer, by their midpoint (see menuVerdictRank139).
@@ -1028,7 +1028,7 @@ const WineMenuScannerSession = ({
 
         return (b.wine.compatibilidad ?? -1) - (a.wine.compatibilidad ?? -1);
       });
-  }, [scanMaxPrice, scanSortMode, menuPriceRows, menuCurrency, isNative, said202, table206, showGood209, good209]);
+  }, [scanMaxPrice, scanSortMode, menuPriceRows, menuCurrency, isNative, said202, table206, showGood209, tagged209]);
 
   // 204: with a filter on, the list said «(20)» over two rows, and the filters are at the end of the page.
   const filtered204 = isNative && (showGood209 || [scanTypeFilter, scanRegionFilter, scanServiceFilter, scanMinScore, scanMinConfidence].some(value => value !== 'all') || (menuCurrency !== null && scanMaxPrice.trim() !== ''));
@@ -1198,7 +1198,7 @@ const WineMenuScannerSession = ({
       setRecoveryLayout('auto'); setRecoveryColumnSplit(50);
       // 134: filters and row state from the previous menu hid rows of the new one.
       setScanSortMode('compatibility'); setScanTypeFilter('all'); setScanRegionFilter('all'); setScanServiceFilter('all');
-      setScanMinScore('all'); setScanMinConfidence('all'); setScanMaxPrice('');
+      setScanMinScore('all'); setScanMinConfidence('all'); setScanMaxPrice(''); setOnlyGood209(false);
       setEditingWineIndex(null); setExpandedWineActionsIndex(null); setHighlightedWineIndex(null); setImageZoom(1);
     }
     trackAppEvent("wine_menu_scan_started", {
@@ -1797,6 +1797,7 @@ const WineMenuScannerSession = ({
     setScanMinScore('all');
     setScanMinConfidence('all');
     setScanMaxPrice('');
+    setOnlyGood209(false);
     setEditingWineIndex(null);
     setExpandedWineActionsIndex(null);
     setHighlightedWineIndex(null);
@@ -3130,7 +3131,7 @@ const WineMenuScannerSession = ({
                   <p className="text-sm font-semibold text-red-900" data-testid="native-menu-among191">{among191?.title ?? (best206 ? `${lead206}${live202 || partial204 ? ', de lo leído hasta ahora' : ''}` : null) ?? (live202 || partial204 ? 'El que más encaja contigo de lo leído hasta ahora' : 'El que más encaja contigo de esta carta')}</p>
                   <Button variant="ghost" className="h-auto min-h-11 w-full min-w-0 justify-between gap-3 whitespace-normal px-0 text-left [html.matchrim-accessibility-text_&]:flex-wrap [html.matchrim-accessibility-text_&]:gap-[8px]" onClick={(event) => openWineDetail(menuDecision.best!.index, event.currentTarget)}>
                     {/* 140: an exact or likely wine is named as Winerim knows it, not in the capitals of the list. */}
-                    <span className="min-w-0 [html.matchrim-accessibility-text_&]:basis-full"><span className="block text-lg font-semibold leading-6 text-stone-950 [html.matchrim-accessibility-text_&]:leading-tight">{shownName140(menuDecision.best.wine, menuDecision.best.verdict).name}</span>{kind191(menuDecision.best.wine, menuDecision.best.verdict) && <span className="mt-1 block text-sm font-normal text-stone-600" data-testid="native-menu-kind191">{kind191(menuDecision.best.wine, menuDecision.best.verdict)}</span>}<span className="mt-1 block text-sm font-normal text-stone-600">{rowPrice191(menuDecision.best.wine, menuDecision.best.index)}{good209.has(menuDecision.best.index) && <GoodPriceTag209 dark className="ml-2 align-[1px]" />}</span>
+                    <span className="min-w-0 [html.matchrim-accessibility-text_&]:basis-full"><span className="block text-lg font-semibold leading-6 text-stone-950 [html.matchrim-accessibility-text_&]:leading-tight">{shownName140(menuDecision.best.wine, menuDecision.best.verdict).name}</span>{kind191(menuDecision.best.wine, menuDecision.best.verdict) && <span className="mt-1 block text-sm font-normal text-stone-600" data-testid="native-menu-kind191">{kind191(menuDecision.best.wine, menuDecision.best.verdict)}</span>}<span className="mt-1 block text-sm font-normal text-stone-600">{rowPrice191(menuDecision.best.wine, menuDecision.best.index)}{tagged209.has(menuDecision.best.index) && <GoodPriceTag209 dark className="ml-2 align-[1px]" />}</span>
                       {shownName140(menuDecision.best.wine, menuDecision.best.verdict).listed && <span className="block break-words text-xs font-normal leading-5 text-stone-500">En la carta: {menuDecision.best.wine.nombre}</span>}</span>
                     {!best206 && <span data-keep154 className="shrink-0 rounded-full bg-white px-3 py-1.5 text-xl font-bold tabular-nums text-red-950 [html.matchrim-accessibility-text_&]:px-[12px] [html.matchrim-accessibility-text_&]:py-[6px] [html.matchrim-accessibility-text_&]:text-[30px]">{menuDecision.best.verdict?.kind === 'range' && menuDecision.best.verdict.low !== menuDecision.best.verdict.high
                       ? `${menuDecision.best.verdict.low}–${menuDecision.best.verdict.high}` : `${menuDecision.best.verdict?.own202?.score ? '' : '≈'}${menuDecision.best.score}`}<span className="text-sm font-medium text-stone-500">/100</span></span>}
@@ -3228,7 +3229,7 @@ const WineMenuScannerSession = ({
                 {isNative ? noPrices204 ? 'Comprueba los nombres con la carta. No hemos visto precios en ella.' : `Comprueba nombre y precio con la carta.${noCurrency191 ? ' La carta no indica la moneda de los precios.' : ''}` : 'La lectura puede tener errores: comprueba nombre, añada y precio con la carta.'}
               </p>
               {/* 209: in a list of eighty wines, the three with a good price are one tap away. */}
-              {good209.size > 0 && !filtered204 && <button type="button" className="matchrim-pressable mt-1 flex min-h-11 min-w-0 flex-wrap items-center gap-2 text-left text-sm font-semibold text-red-900 underline underline-offset-4" data-testid="native-menu-good209" onClick={() => setOnlyGood209(true)}>{good209.size === 1 ? 'Ver el que está a buen precio' : `Ver los ${good209.size} a buen precio`}</button>}
+              {tagged209.size > 0 && !filtered204 && <button type="button" className="matchrim-pressable mt-1 flex min-h-11 min-w-0 flex-wrap items-center gap-2 text-left text-sm font-semibold text-red-900 underline underline-offset-4" data-testid="native-menu-good209" onClick={() => setOnlyGood209(true)}>{tagged209.size === 1 ? 'Ver 1 vino a buen precio' : `Ver ${tagged209.size} vinos a buen precio`}</button>}
               {filtered204 && <button type="button" className="min-h-11 text-left text-sm font-semibold text-red-900 underline underline-offset-4" data-testid="native-menu-unfilter204" onClick={clearFilters204}>Quitar los filtros y ver los {scannedWines.length}</button>}
               {renderProfileRecovery()}
             </div>
@@ -3477,13 +3478,13 @@ const WineMenuScannerSession = ({
                             <span className="block font-semibold text-stone-950">Leídos de la carta, sin nota todavía</span>
                             Están en la carta, pero aún no hemos dado con su ficha. Toca uno para buscarlo por su nombre.</p>}
                           <div className="flex min-w-0 items-stretch [html.matchrim-accessibility-text_&]:flex-col">
-                            <button type="button" aria-label={`${shown.name}${wine.anada ? ` ${wine.anada}` : ''}. ${shown.listed ? `En la carta: ${shown.listed}. ` : ''}${price}. ${good209.has(index) ? 'Buen precio. ' : ''}${spoken}${ordered207 ? '. Pedido' : ''}`}
+                            <button type="button" aria-label={`${shown.name}${wine.anada ? ` ${wine.anada}` : ''}. ${shown.listed ? `En la carta: ${shown.listed}. ` : ''}${price}. ${tagged209.has(index) ? 'Buen precio. ' : ''}${spoken}${ordered207 ? '. Pedido' : ''}`}
                               className={`matchrim-pressable flex min-h-[44px] min-w-0 flex-1 items-start gap-3 px-[12px] py-3 text-left [html.matchrim-accessibility-text_&]:flex-wrap [html.matchrim-accessibility-text_&]:gap-[8px] ${highlightedWineIndex === index ? 'bg-amber-50' : 'hover:bg-stone-50'}`}
                               onClick={(event) => openWineDetail(index, event.currentTarget)}>
                               {photo && <NativeWinePhoto98 src={photo} name={shown.name} className="h-[56px] w-[40px] [&>img]:p-[2px] [&_span_span]:hidden [&_svg]:h-5 [&_svg]:w-5" />}
                               <span className="min-w-0 flex-1 [html.matchrim-accessibility-text_&]:basis-full">
                                 <span className="block whitespace-normal break-words font-semibold text-slate-950">{shown.name}{wine.anada ? ` ${wine.anada}` : ''}</span>
-                                <span className={"block whitespace-normal break-words text-sm text-slate-600"}>{price}{good209.has(index) && <GoodPriceTag209 className="ml-2 align-[1px]" />}</span>
+                                <span className={"block whitespace-normal break-words text-sm text-slate-600"}>{price}{tagged209.has(index) && <GoodPriceTag209 className="ml-2 align-[1px]" />}</span>
                                 {shown.listed && <span className="line-clamp-2 text-xs leading-4 text-stone-500 [overflow-wrap:anywhere]">En la carta: {shown.listed}</span>}
                                 {renderNativeTakeawayPrice(wine, requestedServiceFormat === 'any' ? null : requestedServiceFormat)}
                                 <span hidden={!answer} className={`mt-1 flex items-center gap-2 whitespace-normal break-words text-sm ${menuVerdictCertain140(verdict) || verdict.kind === 'range' ? 'text-stone-800' : 'text-stone-500'}`} data-testid="native-menu-verdict139">
@@ -3627,7 +3628,7 @@ const WineMenuScannerSession = ({
                 {isNative && renderWineAffinityExplanation(selectedPinWine)}
                 {isNative && <p className="my-3 text-sm text-slate-600">{[selectedPinWine.productor, selectedPinWine.region,
                   formatPrice(selectedPinWine.precio, selectedPinWine.moneda)].filter(Boolean).join(' · ')}</p>}
-                {good209.has(selectedPinIndex) && <GoodPriceNote209 usual={good209.get(selectedPinIndex)!} />}
+                {good209.has(selectedPinIndex) && <GoodPriceNote209 good={good209.get(selectedPinIndex)!} />}
                 {isNative && (!loading || live202) && <MenuLineFix198 key={`fix198-${rowKey202(selectedPinWine) ?? `i${selectedPinIndex}`}`} wine={selectedPinWine} index={selectedPinIndex} onFix={fix => fixLine198(selectedPinIndex, fix)} onPrice={updated => updateScannedWine(selectedPinIndex, updated)}
                   locked={Boolean(savedCardsRef.current.has(selectedPinIndex) || pendingIdentitiesRef.current.has(selectedPinIndex) || unconfirmedWineIndexes.has(selectedPinIndex) || identityHoldIndexes.has(selectedPinIndex) || savingWineKey)} />}
                 {renderNativeTakeawayPrice(selectedPinWine)}

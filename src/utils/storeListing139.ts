@@ -6,7 +6,7 @@ import { buildConsumerAffinity, type ConsumerAffinityResult } from './consumerAf
 import { calculateLocalMatchrimAffinity } from './wineAffinityExplanation';
 import type { MatchrimProfileLike } from './matchrimPassport';
 import { usableStoreSensory138, type StoreAttributes138, type StoreEstimate138 } from './storeEstimate138';
-import { usualPrice209, type PlacePrice209, type UsualPrice209 } from './fairPrice209';
+import { otherSize209, usualPrice209, type PlacePrice209, type UsualPrice209 } from './fairPrice209';
 
 // 139: on a real iPhone a wine list printed «RODA – Tempranillo» or «LUIS R.» and got no verdict at all, because
 // only an exact name + winery reached Winerim. A list line is matched to the public store by exact name first and,
@@ -25,6 +25,7 @@ const brandKey = (value: string) => key(value).replace(/^(bodegas?|vinedos|vinos
 const plainWinery191 = (value: string) => brandKey(value).split(' ').filter(word => !/^(de|del|la|el|los|las|y|e|d|l|do|da|di|le|les)$/.test(word)).join(' ');
 export const sameWinery191 = (one: string, other: string): boolean => { const a = plainWinery191(one), b = plainWinery191(other); if (!a || !b) return false; if (a === b) return true;
   const [long, short] = a.length >= b.length ? [a, b] : [b, a]; return short.length >= 4 && ` ${long} `.includes(` ${short} `); };
+export const colour209 = (value?: string | null) => colour(value);
 const colour = (value?: string | null) => { const text = key(value ?? '');
   return /tinto|red|rouge|negre/.test(text) ? 'tinto' : /blanc|white/.test(text) ? 'blanco' : /rosad|rose/.test(text) ? 'rosado'
     : /espumos|cava|champ|sparkl/.test(text) ? 'espumoso' : null; };
@@ -217,23 +218,31 @@ export type PricedWine209 = { name: string; subname?: string | null; winery: str
 const wineName209 = (wine: PricedWine209) => rowName(wine as PublicGlobalRow103).replace(FORMAT192, '');
 export const priceQuery209 = (wine: PricedWine209) => { const brand = brandKey(wine.winery), name = [wine.name, wine.subname && !/^\W*(?:19|20)\d{2}\W*$/.test(wine.subname) ? wine.subname : ''].filter(Boolean).join(' ').replace(/\b(?:19|20)\d{2}\b/g, ' ').replace(/\s+/g, ' ').trim();
   return (` ${key(name)} `.includes(` ${brand} `) ? name : `${name} ${wine.winery}`).slice(0, 120); };
-export const placePrices209 = (wine: PricedWine209, results: readonly unknown[]): PlacePrice209[] => { const name = wineName209(wine), tint = colour(wine.type);
+const bottles209 = (wine: PricedWine209, results: readonly unknown[]): Array<PlacePrice209 & { name: string }> => { const tint = colour(wine.type);
   return results.flatMap(value => { const raw = value && typeof value === 'object' ? value as Record<string, unknown> : {};
-    if (typeof raw.name !== 'string' || typeof raw.winery !== 'string' || raw.showPrices === false || BOX191.test(`${raw.name} ${raw.subname ?? ''}`)) return [];
+    if (typeof raw.name !== 'string' || typeof raw.winery !== 'string' || raw.showPrices === false || BOX191.test(`${raw.name} ${raw.subname ?? ''}`) || otherSize209(`${raw.name} ${raw.subname ?? ''}`)) return [];
     const row = { name: raw.name, subname: typeof raw.subname === 'string' ? raw.subname : null, winery: raw.winery, type: typeof raw.type === 'string' ? raw.type : null }, own = colour(row.type);
-    if (wineName209(row) !== name || !sameWinery191(row.winery, wine.winery) || (tint && own && tint !== own)) return [];
+    if (!sameWinery191(row.winery, wine.winery) || (tint && own && tint !== own)) return [];
     const bottle = (Array.isArray(raw.prices) ? raw.prices : []).find(price => price?.variant === 'botella' && price.capacity === '750ml' && price.currency?.name === 'euro'), price = Number(bottle?.price);
-    return bottle && Number.isFinite(price) ? [{ price, year: rowYear192(row as PublicGlobalRow103) || (/^(?:19|20)\d{2}$/.test(String(raw.vintage ?? '')) ? String(raw.vintage) : '') }] : []; }); };
+    return bottle && Number.isFinite(price) ? [{ name: wineName209(row), price, year: rowYear192(row as PublicGlobalRow103) || (/^(?:19|20)\d{2}$/.test(String(raw.vintage ?? '')) ? String(raw.vintage) : '') }] : []; }); };
+export const placePrices209 = (wine: PricedWine209, results: readonly unknown[]): PlacePrice209[] => { const own = wineName209(wine); return bottles209(wine, results).filter(({ name }) => name === own).map(({ price, year }) => ({ price, year })); };
+/** The cheapest of the wines of that winery whose name holds this one («Protos Roble», 19 €, for «Protos», 30 €), when five restaurants have it. */
+export const rivalPrice209 = (wine: PricedWine209, results: readonly unknown[]): number | null => { const own = wineName209(wine), others = new Map<string, number[]>();
+  bottles209(wine, results).forEach(({ name, price }) => { if (name !== own && ` ${name} `.includes(` ${own} `)) others.set(name, [...(others.get(name) ?? []), price]); });
+  const usual = [...others.values()].filter(prices => prices.length >= 5).map(prices => prices.sort((a, b) => a - b)[Math.floor((prices.length - 1) / 2)]); return usual.length ? Math.min(...usual) : null; };
+/** The answer weighs 100 KB: two at a time, whatever asks for them. */
+const two209 = (() => { let busy = 0; const waiting: Array<() => void> = [];
+  return async <T,>(work: () => Promise<T>): Promise<T> => { if (busy >= 2) await new Promise<void>(go => waiting.push(go)); else busy += 1; try { return await work(); } finally { const next = waiting.shift(); if (next) next(); else busy -= 1; } }; })();
 const PRICES_DISK209 = 'matchrim.usual_price.v1', prices209 = new Map<string, Promise<UsualPrice209 | null>>();
 export const usualPriceId209 = (wine: PricedWine209): string => [wineName209(wine), brandKey(wine.winery), colour(wine.type) ?? ''].join('|');
 export const askUsualPrice209 = (wine: PricedWine209): Promise<UsualPrice209 | null> => {
   const id = usualPriceId209(wine), known = prices209.get(id); if (known) return known;
   const kept = diskGet145<{ found: UsualPrice209 | null }>(PRICES_DISK209, id); if (kept && typeof kept === 'object' && 'found' in kept) return Promise.resolve(kept.found);
-  const asking = slot(async () => { const controller = new AbortController(), timer = setTimeout(() => controller.abort(), 12000);
+  const asking = two209(async () => { const controller = new AbortController(), timer = setTimeout(() => controller.abort(), 12000);
     try { const response = await fetch(`${STORE139}?${new URLSearchParams({ page: '1', text: priceQuery209(wine), store: '1', limit: '100' })}`,
         { method: 'GET', credentials: 'omit', redirect: 'error', referrerPolicy: 'no-referrer', headers: { Accept: 'application/json' }, signal: controller.signal });
       if (!response.ok) throw new Error('STORE_UNAVAILABLE');
-      const body = await response.json() as { results?: unknown }, found = usualPrice209(placePrices209(wine, Array.isArray(body.results) ? body.results : []));
+      const body = await response.json() as { results?: unknown }, rows = Array.isArray(body.results) ? body.results : [], usual = usualPrice209(placePrices209(wine, rows)), rival = usual && rivalPrice209(wine, rows), found = usual && { ...usual, ...(rival ? { rival } : {}) };
       diskSet145(PRICES_DISK209, id, { found }, 120); return found;
     } finally { clearTimeout(timer); } });
   prices209.set(id, asking); asking.catch(() => prices209.delete(id)); return asking; };

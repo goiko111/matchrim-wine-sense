@@ -238,7 +238,7 @@ export const WineComparisonWorkspace = ({ wines }: WineComparisonWorkspaceProps)
           {decision.primary && (!isNative || hasAffinities) && (
             <div className={`mt-5 rounded-lg border-l-4 px-4 py-3 ${decision.actionability === 'ready' ? 'border-red-900 bg-stone-50' : 'border-amber-500 bg-amber-50'}`}>
               <div className="flex flex-wrap items-start justify-between gap-3">
-                <div>
+                <div className={isNative ? 'min-w-0 max-w-full break-words' : undefined}>
                   <div className={`flex items-center gap-2 text-sm font-semibold ${decision.actionability === 'ready' ? 'text-red-950' : 'text-amber-950'}`}>
                     {priority === 'certainty' ? <ShieldCheck className="h-4 w-4" /> : <Scale className="h-4 w-4" />}
                     {decisionLabel}
@@ -282,7 +282,7 @@ export const WineComparisonWorkspace = ({ wines }: WineComparisonWorkspaceProps)
             {decision.ordered.map(({ wine, cautions }, index) => (
               <div key={wine.id} className={isNative ? 'px-3 py-3' : 'py-3'}>
                 <div className="flex items-start justify-between gap-3">
-                  <div className="min-w-0"><span className="mr-2 text-xs font-bold text-red-900">{index + 1}</span><span className="font-semibold text-slate-950">{wine.name}</span></div>
+                  <div className={isNative ? 'min-w-0 break-words' : 'min-w-0'}><span className="mr-2 text-xs font-bold text-red-900">{index + 1}</span><span className="font-semibold text-slate-950">{wine.name}</span></div>
                   {figure202(wine) != null && <span className="shrink-0 font-bold text-red-900">{shown204(wine)}</span>}
                 </div>
                 <p className="mt-1 text-xs text-slate-500">{[hasPrices ? formatPrice(wine) : null, hasServiceFormats ? formatService(wine.service) : null].filter(Boolean).join(' · ')}</p>
