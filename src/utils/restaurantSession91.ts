@@ -1,7 +1,6 @@
 import { newId201 } from './newId201';
 import type { RestaurantRow91, RestaurantPair91 } from '../../supabase/functions/_shared/matchrim-restaurant91';
 
-import type { StoreAttributes138 } from './storeEstimate138';
 export type MenuKind91 = 'food' | 'wine';
 export type RestaurantDocument91 = {
   id: string; kind: MenuKind91; name: string; digest: string; pageCount: number;
@@ -19,7 +18,7 @@ export type SourcedRestaurantRow91 = RestaurantRow91 & {
   /** 210: it comes from a wine list already read in the scanner; `glass210` is its price by the glass when the bottle has another. */
   list210?: boolean; glass210?: number;
   /** 210: how it tastes, from the shop of Winerim, as the list knew it: its figure is the same here and there. */
-  taste210?: StoreAttributes138;
+  taste210?: { scale: 'winerim-0-5'; power: number; acidity: number; sweetness: number; tannin: number; fruity: number };
 };
 export type RestaurantSession91 = {
   version: 1; id: string; restaurant: string; revision: number;
