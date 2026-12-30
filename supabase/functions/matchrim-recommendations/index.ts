@@ -1,6 +1,8 @@
 import { corsHeaders } from 'npm:@supabase/supabase-js@2/cors';
+import { createAsk211 } from '../_shared/winerim-ask211.ts';
 
 const WINERIM_API_URL = Deno.env.get('WINERIM_API_URL') ?? 'https://app.winerim.com';
+const askWinerim = createAsk211({ readKey: () => Deno.env.get('MATCHRIM_GOIKO_KEY') });
 
 const isInt = (v: string | null) => v !== null && /^-?\d+$/.test(v);
 
@@ -31,7 +33,7 @@ Deno.serve(async (req) => {
     const restaurantUuid = sp.get('restaurantUuid');
     if (restaurantUuid) upstream.searchParams.set('restaurantUuid', restaurantUuid);
 
-    const upstreamRes = await fetch(upstream.toString(), {
+    const upstreamRes = await askWinerim(upstream.toString(), {
       method: 'GET',
       headers: { Accept: 'application/json' },
     });
