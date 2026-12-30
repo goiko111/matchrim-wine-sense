@@ -2241,8 +2241,9 @@ const WineMenuScannerSession = ({
 
   const nativeResultPreview = isNative && Boolean(preview) && scannedWines.length > 0 && !loading && !convertingPdf;
   // 141: while photos wait in the tray the screen is only the tray; an earlier list comes back if the tray is emptied.
-  // 210: the pages of a PDF go before the tray: the photo of its QR is still there.
-  const pdfOpen210 = isNative && Boolean(link210.pdf) && !loading && !convertingPdf, trayOpen141 = isNative && tray141.length > 0 && !loading && !convertingPdf && !pdfOpen210;
+  // 210: the pages of a PDF go before the tray: the photo of its QR is still there. While a PDF is looked at or its pages are chosen, it is the only
+  // thing on screen: what was there (a list, the ones kept) waits behind, untouched, and is back with the X.
+  const pdfOpen210 = isNative && Boolean(link210.pdf) && !loading && !convertingPdf, onlyPdf210 = pdfOpen210 || (isNative && convertingPdf), trayOpen141 = isNative && tray141.length > 0 && !loading && !convertingPdf && !pdfOpen210;
   // 210: back from «¿Qué vais a comer?», the list comes first, and not the screen to photograph another one.
   const back210 = isNative && !pdfOpen210 && !opened163 && scannedWines.length > 0 && !preview && !loading && !convertingPdf && !trayOpen141 && (Boolean(from210) || new URLSearchParams(location.search).has('seguir'));
   const savedOnScreen197 = isNative && !pdfOpen210 && Boolean(opened163) && scannedWines.length > 0 && !preview && !loading && !convertingPdf && !trayOpen141;
@@ -2821,7 +2822,7 @@ const WineMenuScannerSession = ({
 
       {/* 203: a photo that could not be read said so under itself, off the screen, and offered to read the same photo again or
           choose a file, never to take another one. It says what happened and what to do first, above the photo. */}
-      {isNative && scanFeedback && scannedWines.length === 0 && !loading && !convertingPdf && !pdfOpen210 && !trayOpen141 && (() => {
+      {isNative && scanFeedback && scannedWines.length === 0 && !loading && !onlyPdf210 && !trayOpen141 && (() => {
         const how = unread198.length > 0 ? 'failed' : outcome198.current, again = <Button type="button" variant={how === 'blurred' || how === 'completed' ? 'default' : 'outline'} className={`h-auto min-h-12 w-full gap-2 whitespace-normal ${how === 'blurred' || how === 'completed' ? 'bg-red-900 text-white hover:bg-red-950' : 'bg-white'}`}
           data-testid="menu-photo-again203" onClick={() => void openCamera133(cameraInputRef.current)}><Camera aria-hidden="true" className="shrink-0" style={{ width: 20, height: 20 }} />Hacer otra foto</Button>;
         return <Card className="rounded-lg border-amber-200 bg-amber-50" data-testid="menu-failed203">
@@ -2849,7 +2850,7 @@ const WineMenuScannerSession = ({
         </Card>; })()}
 
       {/* Scanner Section */}
-      <section aria-labelledby="wine-menu-upload-title" hidden={savedOnScreen197} {...(live202 || back210 || (half203 && !trayOpen141 && !pdfOpen210 && !convertingPdf) ? { hidden: true } : {})}>
+      <section aria-labelledby="wine-menu-upload-title" hidden={savedOnScreen197} {...(live202 || back210 || (half203 && !trayOpen141 && !onlyPdf210) ? { hidden: true } : {})}>
           <div className={trayOpen141 || pdfOpen210 ? "min-w-0 rounded-lg border border-slate-200 bg-white p-4 shadow-sm"
             // 141: the wait is the screen, not a small dark box: it takes the height there is, with the card in the middle.
             : isNative && (loading || convertingPdf) ? "flex min-h-[calc(100dvh-16rem)] min-w-0 flex-col justify-center"
@@ -3146,13 +3147,13 @@ const WineMenuScannerSession = ({
       )}
 
       {/* Results Section */}
-      {lastMenu198 && !loading && !convertingPdf && !trayOpen141 && <LastReadingCard198 {...keptMenuWords203(lastMenu198)}
+      {lastMenu198 && !loading && !convertingPdf && !onlyPdf210 && !trayOpen141 && <LastReadingCard198 {...keptMenuWords203(lastMenu198)}
         onOpen={() => void openKept203(lastMenu198)} />}
       {/* 162: lists kept on this phone with their restaurant open again without a photo. */}
-      {isNative && scannedWines.length === 0 && !loading && !convertingPdf && !trayOpen141 && <SavedMenus162 ownerId={user?.id ?? null}
+      {isNative && scannedWines.length === 0 && !loading && !onlyPdf210 && !trayOpen141 && <SavedMenus162 ownerId={user?.id ?? null}
         onOpen={openSaved163} />}
       {scannedWines.length > 0 && !trayOpen141 && (
-        <div ref={resultsRef} className="scroll-mt-24 space-y-4 break-words" {...(isNative ? { onPointerDownCapture: () => touching202(true), onPointerUpCapture: () => touching202(false), onPointerCancelCapture: () => touching202(false),
+        <div ref={resultsRef} className="scroll-mt-24 space-y-4 break-words" {...(isNative ? { hidden: onlyPdf210, onPointerDownCapture: () => touching202(true), onPointerUpCapture: () => touching202(false), onPointerCancelCapture: () => touching202(false),
           onTouchMoveCapture: () => touching202(false), onTouchEndCapture: () => touching202(false) } : {})}>
           {/* 202: the wines read so far, while the rest of the photo is read. It says so above the list and at its end. */}
           {live202 && <div className="flex min-w-0 flex-wrap items-center gap-3 rounded-2xl bg-white p-4 text-left ring-1 ring-stone-200" data-testid="native-menu-live202">
@@ -3687,7 +3688,7 @@ const WineMenuScannerSession = ({
                 {/* 210: the list already says what the figures are based on; here it stays only when there is something to do. */}
                 {!(isNative && scanProfile?.status === 'ready' && !retryingProfile) && renderProfileRecovery()}
                 {isNative && (() => { const verdict = verdicts139[selectedPinIndex], row = verdict && (verdict.kind === 'estimate' || verdict.kind === 'likely') ? verdict.estimate.row : null, sheet = verdict?.kind === 'verified' ? selectedPinWine.originalSheet : null, good = tagged209.get(selectedPinIndex);
-                  const known = row ? { name: storeOptionName139((verdict as { estimate: Parameters<typeof storeOptionName139>[0] }).estimate), winery: row.winery, region: row.region, country: row.country, grapes: row.grapes }
+                  const known = row ? { name: withNote210(storeOptionName139((verdict as { estimate: Parameters<typeof storeOptionName139>[0] }).estimate), selectedPinWine.nombre), winery: row.winery, region: row.region, country: row.country, grapes: row.grapes }
                     : sheet ? { name: sheet.name, winery: sheet.producer, region: sheet.region, country: sheet.country, grapes: sheet.grapes } : { winery: selectedPinWine.productor, region: selectedPinWine.region };
                   return <WineFacts210 photo={row?.photo ?? null} type={row?.type || sheet?.type || selectedPinWine.tipo} name={shownName140(selectedPinWine, verdict).name} facts={wineFacts210({ title: selectedPinWine.nombre, vintage: selectedPinWine.anada, type: row?.type || sheet?.type || selectedPinWine.tipo, ...known })}
                     price={rowPrice191(selectedPinWine, selectedPinIndex)} tag={good && <GoodPriceTag209 className="ml-2 align-[1px]" />}>

@@ -3,7 +3,8 @@ import { readFileSync } from 'node:fs';
 import { listCode210, listLink210 } from '../src/utils/listLink210';
 import { ListError210, readWinerimList210, shopOf210, winerimLine210 } from '../src/utils/winerimList210';
 import { menuRowName140 } from '../src/utils/menuEstimates139';
-import { matchListing139 } from '../src/utils/storeListing139';
+import { matchListing139, readListingLine139 } from '../src/utils/storeListing139';
+import { nameKeys202 } from '../src/utils/evolution164';
 import { withNote210, withoutNote210 } from '../src/utils/lineNote210';
 import { formatScanPrice } from '../src/utils/scanMoney';
 import { fromTitle210, fromWords210, validFrom210 } from '../src/utils/from210';
@@ -48,8 +49,10 @@ await checkAsync('a list left for the taste test comes back whole', async () => 
 check('the size and the years go with the name, and do not get in the way of the shop', () => { const magnum = winerimLine210(raw({ prices: [price('magnum', '110', '1500ml')] }))!, estimate = shopOf210(magnum)!;
   assert.deepEqual(menuRowName140(magnum.nombre, { kind: 'estimate', score: 80, estimate } as never), { name: 'Roda Reserva (Magnum)', listed: null }); assert.deepEqual(menuRowName140('RODA RVA', { kind: 'estimate', score: 80, estimate } as never), { name: 'Roda Reserva', listed: 'RODA RVA' });
   assert.deepEqual(['Roda Reserva (Magnum)', 'Noctiluca (50 cl)', 'Oro (37,5 cl)', 'Único (2009-2010-2011) (Doble magnum)', 'Viña Tondonia (Blanco)', 'Cuvée (2012)', '(Magnum)', 'Magnum de Roda'].map(withoutNote210), ['Roda Reserva', 'Noctiluca', 'Oro', 'Único', 'Viña Tondonia (Blanco)', 'Cuvée (2012)', '(Magnum)', 'Magnum de Roda']);
+  // What the person said of the wine reaches its other sizes, and back.
+  const keys = (name: string) => nameKeys202({ name, producer: 'Bodegas Roda' }); assert.deepEqual(keys(magnum.nombre), keys('Roda Reserva')); assert.deepEqual([readListingLine139({ name: magnum.nombre }).query, readListingLine139({ name: 'Único Reserva Especial (2009-2010-2011)' }).vintage], ['Roda Reserva', '']);
   assert.equal(withNote210('Roda', 'Otra cosa (Media botella)'), 'Roda (Media botella)'); assert.equal(withNote210('Roda (Magnum)', 'Roda (Magnum)'), 'Roda (Magnum)'); assert.equal(withNote210('Roda', 'Roda'), 'Roda');
-  const rows = [{ ...estimate.row, tastingAttributes: raw().tastingAttributes }] as never; assert.equal(matchListing139({ name: withoutNote210(magnum.nombre), producer: 'Bodegas Roda', vintage: 2019 }, rows)?.kind, 'exact'); assert.equal(matchListing139({ name: magnum.nombre, producer: 'Bodegas Roda', vintage: 2019 }, rows)?.kind ?? null, null); });
+  const rows = [{ ...estimate.row, tastingAttributes: raw().tastingAttributes }] as never; assert.equal(matchListing139({ name: withoutNote210(magnum.nombre), producer: 'Bodegas Roda', vintage: 2019 }, rows)?.kind, 'exact'); assert.equal(matchListing139({ name: magnum.nombre, producer: 'Bodegas Roda', vintage: 2019 }, rows)?.kind, 'exact'); });
 await checkAsync('the same wine put in twice is one line', async () => { const twice = (async (input: unknown) => { const path = new URL(String(input)).pathname; return new Response(JSON.stringify(path.endsWith('slugname') ? { restaurant: WHO } : !path.endsWith('/wines') ? { name: 'x' } : { count: 4, results: [raw({ id: 1 }), raw({ id: 2 }), raw({ id: 3, prices: [price('botella', '60', '750ml')] }), raw({ id: 4, vintage: 2018 })] })); }) as typeof fetch;
   assert.deepEqual((await readWinerimList210('x', undefined, twice)).wines.map(wine => [wine.anada, wine.precio]), [[2019, 55], [2019, 60], [2018, 55]]); });
 check('what is said of a list', () => { const from = { name: 'Ikili', host: null, soldOut: 2, at: 1_000_000_000 }, later = from.at + 5 * 3_600_000; assert.equal(fromWords210(from, true, from.at), 'Los vinos y los precios que publica ahora el restaurante, sin los 2 que tiene agotados.');

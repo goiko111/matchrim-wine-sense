@@ -1,3 +1,4 @@
+import { withoutNote210 } from './lineNote210';
 // 164 (owner: «al principio no me gustó mucho, pasados 20 minutos me gustó bastante»). A wine can change in the
 // glass. The rating stays the final impression; this only remembers which way the wine moved, so the app can say
 // «dale tiempo» the next time. It lives inside place_details (no schema change) and never trains the profile.
@@ -28,7 +29,7 @@ const clean166 = (text: string) => text.normalize('NFD').replace(/[\u0300-\u036f
 // 202: a list of forty lines beside a cellar of a thousand wines cleaned the same names forty times over.
 const cleaned202 = new Map<string, string>();
 const fold166 = (text: string | null | undefined) => { const raw = text ?? ''; let clean = cleaned202.get(raw);
-  if (clean === undefined) { if (cleaned202.size > 6000) cleaned202.clear(); cleaned202.set(raw, clean = clean166(raw)); } return clean; };
+  if (clean === undefined) { if (cleaned202.size > 6000) cleaned202.clear(); cleaned202.set(raw, clean = clean166(withoutNote210(raw))); } return clean; };
 const brand166 = (text: string | null | undefined) => fold166(text).replace(/^(?:bodegas?|vinedos|vinos|pago de|pagos de|dominio de|adega|celler|cellers) /, '');
 export const evolutionFor166 = (rows: ReadonlyArray<{ rating?: string | null; name?: string | null; producer?: string | null; place_details?: unknown }>,
   wine: { name?: string | null; producer?: string | null }): Evolution164 | null => {

@@ -46,9 +46,9 @@ const FORMAT192 = /\s+(?:magnum|doble magnum|jeroboam|media botella|\d+(?: \d+)?
 const expand166 = (name: string) => name.replace(/\s+(?:g\.?\s?r|gran\s+r(?:va|sva|sv|es))\.?\s*$/i, ' Gran Reserva')
   .replace(/\s+(?:rva|rsva|rsv|res)\.?\s*$/i, ' Reserva').replace(/\s+(?:cr|cza|crza|crz)\.?\s*$/i, ' Crianza');
 export const readListingLine139 = (line: ListingLine139) => {
-  const year = line.name.match(/\b((?:19|20)\d{2})\b/);
+  const printed = withoutNote210(line.name), year = printed.match(/\b((?:19|20)\d{2})\b/);
   const vintage = line.vintage == null || line.vintage === '' ? year?.[1] ?? '' : String(line.vintage);
-  const [first, ...tail] = line.name.replace(/\b(?:19|20)\d{2}\b/g, ' ').split(/\s+[–—-]\s+/);
+  const [first, ...tail] = printed.replace(/\b(?:19|20)\d{2}\b/g, ' ').split(/\s+[–—-]\s+/);
   const head = expand166(first);
   const hints = [...tail, ...(line.grapes ?? [])].map(key).filter(Boolean);
   return { name: key(head), vintage, hints, query: head.replace(/[()]/g, ' ').replace(/\s+/g, ' ').trim() };
