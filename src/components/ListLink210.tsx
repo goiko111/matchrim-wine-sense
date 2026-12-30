@@ -105,9 +105,10 @@ export const PdfPages210 = ({ pdf, onRead, onCancel }: { pdf: Pdf210; onRead: (f
       const url = file && URL.createObjectURL(file); if (url) mine.push(url); setViews(current => ({ ...current, [page]: file && url ? { file, url } : null })); } })();
     return () => { controller.abort(); mine.splice(0).forEach(url => URL.revokeObjectURL(url)); }; }, [pdf, shown]);
   const none = Array.from({ length: shown }, (_, index) => views[index + 1]).every(view => view === null), top = useRef<HTMLElement>(null);
-  useEffect(() => { top.current?.scrollIntoView({ block: 'nearest' }); }, []);
+  // With a list already on screen it opens above, out of sight.
+  useEffect(() => { const timer = window.setTimeout(() => top.current?.scrollIntoView({ block: 'start' }), 60); return () => window.clearTimeout(timer); }, []);
   const ready = picked.length > 0 && picked.every(page => views[page]), full = picked.length >= PDF_PAGES210;
-  return <section ref={top} className="min-w-0 scroll-mt-4 space-y-3 text-left" aria-labelledby="pdf-pages210" data-testid="pdf-pages210">
+  return <section ref={top} className="min-w-0 scroll-mt-24 space-y-3 text-left" aria-labelledby="pdf-pages210" data-testid="pdf-pages210">
     <div className="flex min-w-0 items-start gap-3"><h2 id="pdf-pages210" className="min-w-0 flex-1 text-lg font-bold leading-6 text-slate-950">{few ? `El PDF tiene ${pdf.pages} páginas` : '¿En qué páginas están los vinos?'}</h2><button type="button" aria-label="Cerrar el PDF" className="-mr-2 -mt-2 flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-stone-700" onClick={onCancel}><X aria-hidden="true" className="h-5 w-5" /></button></div>
     <p className="text-sm leading-5 text-slate-600">{few ? 'Quita las que no tengan vinos.' : `El PDF tiene ${pdf.pages}. Toca hasta ${PDF_PAGES210}, las de los vinos que te interesen.`}{pdf.pages > shown ? ` Aquí salen las ${shown} primeras.` : ''}</p>
     <ul className="grid min-w-0 grid-cols-3 gap-2 [html.matchrim-accessibility-text_&]:grid-cols-2">{Array.from({ length: shown }, (_, index) => index + 1).map(page => { const on = picked.includes(page), view = views[page];

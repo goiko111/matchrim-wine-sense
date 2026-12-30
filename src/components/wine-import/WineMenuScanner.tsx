@@ -2846,7 +2846,7 @@ const WineMenuScannerSession = ({
 
       {/* Scanner Section */}
       <section aria-labelledby="wine-menu-upload-title" hidden={savedOnScreen197} {...(live202 || back210 || (half203 && !trayOpen141) ? { hidden: true } : {})}>
-          <div className={trayOpen141 ? "min-w-0 rounded-lg border border-slate-200 bg-white p-4 shadow-sm"
+          <div className={trayOpen141 || pdfOpen210 ? "min-w-0 rounded-lg border border-slate-200 bg-white p-4 shadow-sm"
             // 141: the wait is the screen, not a small dark box: it takes the height there is, with the card in the middle.
             : isNative && (loading || convertingPdf) ? "flex min-h-[calc(100dvh-16rem)] min-w-0 flex-col justify-center"
             : nativeResultPreview ? "matchrim-scan-stage min-w-0 rounded-lg p-[12px] text-left text-white" : preview || loading || convertingPdf
@@ -2900,7 +2900,7 @@ const WineMenuScannerSession = ({
                     disabled={menuTrayFull141(tray141.length)} onClick={addTrayPhoto141}><Camera className="h-4 w-4 shrink-0" aria-hidden="true" />Añadir otra foto</Button>
                 </div>
               </div>
-            ) : (preview || convertingPdf) && !loading ? renderMenuPreview(
+            ) : pdfOpen210 ? null : (preview || convertingPdf) && !loading ? renderMenuPreview(
 	              <div className="space-y-4">
 	                <div className="relative inline-block max-w-full">
 		                  {preview ? (
@@ -3044,7 +3044,7 @@ const WineMenuScannerSession = ({
                 </div>
               </div>
             ) : (
-              <div className="text-left" hidden={pdfOpen210}>
+              <div className="text-left">
                 <div className="flex items-start gap-3">
                   <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-emerald-50 text-emerald-900">
                     <Camera className="h-5 w-5" />
