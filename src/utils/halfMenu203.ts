@@ -1,5 +1,6 @@
 import type { MenuScanTile, MenuScanWine, MenuTileResult } from './wineMenuScan';
 import { menuLines199 } from './savedMenus162';
+import { validFrom210, type From210 } from './from210';
 import { keepReading198, readingAge198, readReading198, type LastReading198 } from './lastReading198';
 import { ROW202, rowPage202, rowRead202, tagRows202, type LiveWine202 } from './menuLive202';
 
@@ -36,14 +37,11 @@ export const restoreRows203 = (wines: readonly MenuScanWine[], half: HalfRows203
     return { ...wine, pagina141: page, [ROW202]: { ...id, page, read: was?.read ?? id.read } }; });
   return { wines: rows, touched };
 };
-/** 210: whose list it is, when it came from its QR or its link. */
-export type From210 = { name: string; host: string | null; soldOut: number };
-const from210 = (value: unknown): From210 | undefined => { const it = value as From210 | null | undefined; return it && typeof it.name === 'string' && (it.host === null || typeof it.host === 'string') && Number.isInteger(it.soldOut) ? it : undefined; };
 export type KeptMenu203 = Omit<LastReading198<Record<string, unknown>[]>, 'half' | 'from210'> & { half?: HalfRows203; from210?: From210 };
 /** The last list read on this phone and not saved, whole or left half-way. */
 export const keptMenu203 = (owner: string | null): KeptMenu203 | null => {
   const kept = readReading198<Record<string, unknown>[]>('wine-menu', owner, data => Array.isArray(data) && data.length > 0 && menuLines199(data).length === data.length);
-  return kept && { ...kept, half: validHalf203(kept.half, kept.data.length) ? kept.half : undefined, from210: from210(kept.from210) };
+  return kept && { ...kept, half: validHalf203(kept.half, kept.data.length) ? kept.half : undefined, from210: validFrom210(kept.from210) };
 };
 /** The photo of that list could not be kept: its card must not promise to go on with it. */
 export const photoLost203 = (owner: string | null, at: number) => { const kept = keptMenu203(owner); if (kept?.half && kept.at === at) keepReading198('wine-menu', owner, kept.data, at, { ...kept.half, lost: true }, at, kept.from210); };

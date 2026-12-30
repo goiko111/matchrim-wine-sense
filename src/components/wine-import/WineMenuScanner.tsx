@@ -37,7 +37,7 @@ import { watchAway198 } from '@/utils/away198';
 import { arePhotos198, dropFiles198, keepFiles198, readFiles198 } from '@/utils/keptFiles198';
 import { menuRecoveryTiles95, type MenuRecoveryLayout } from '@/utils/menuRecovery95';
 import { MenuRecoveryControls95 } from './MenuRecoveryControls95';
-import { renderRestaurantPage, RestaurantDocumentError91 } from '@/utils/restaurantDocuments91';
+import { inspectRestaurantFile, renderRestaurantPage, RestaurantDocumentError91 } from '@/utils/restaurantDocuments91';
 import { AiRimContextGuide } from "@/components/AiRimContextGuide";
 import { WineComparisonWorkspace } from "@/components/wine-import/WineComparisonWorkspace";
 import { MenuPriceEditor } from '@/components/wine-import/MenuPriceEditor';
@@ -65,9 +65,10 @@ import { trackAppEvent } from "@/lib/analytics";
 import { toast } from "sonner";
 import { cropImageRegion, NATIVE_IMAGE_PREPARATION_LIMITS, prepareImageForAnalysis, shouldRejectTextAnalysis } from "@/utils/imageAnalysis";
 import { invokeEdgeFunction } from "@/utils/invokeEdgeFunction";
-import { ListLinkForm210, PdfPages210, PhotoCode210, useListLink210 } from "@/components/ListLink210";
+import { ListLinkForm210, pdfSaid210, PdfPages210, PhotoCode210, useListLink210 } from "@/components/ListLink210";
 import { listInPhoto210 } from "@/utils/nativeCodes210";
 import type { ListLink210 } from "@/utils/listLink210";
+import { fresh210, fromTitle210, fromWords210, type From210 } from "@/utils/from210";
 import { shopLines210 } from "@/utils/winerimList210";
 import { createMenuScanRun93, planNativeMenuInitialRead96, planNativeMenuRefinement93, type MenuScanMetrics93 } from '@/utils/wineMenuExecution93';
 import { isMatchrimFixtureQaEnabled } from "@/utils/matchrimQaMode";
@@ -138,7 +139,7 @@ import { LastReadingCard198 } from '@/components/LastReading198';
 import { dropReading198, keepReading198 } from '@/utils/lastReading198';
 import { AnonymousTest196 } from '@/components/AnonymousTest196';
 import { readAnonymousTest196 } from '@/utils/anonymousTest196';
-import { areHalf203, HALF_OPEN_MS203, halfPhoto203, halfRows203, keptMenu203, keptMenuWords203, photoLost203, restoreRows203, type HalfPhoto203, type From210, type HalfRows203, type KeptMenu203 } from '@/utils/halfMenu203';
+import { areHalf203, HALF_OPEN_MS203, halfPhoto203, halfRows203, keptMenu203, keptMenuWords203, photoLost203, restoreRows203, type HalfPhoto203, type HalfRows203, type KeptMenu203 } from '@/utils/halfMenu203';
 import { useWineLevel188 } from '@/utils/wineLevel188';
 import { askWaiter189, levelPhrase189, levelPhrases189 } from '@/utils/affinityLevel189';
 import { GoodPriceNote209, GoodPriceTag209, useGoodPrices209, type GoodPrice209 } from '@/components/GoodPrice209';
@@ -404,7 +405,7 @@ const WineMenuScannerSession = ({
   const rendered197 = useRef<File | null>(null);
   const [opened163, setOpened163] = useState<SavedMenu162 | null>(null);
   // 210: the list came from its QR or its link, and not from a photo.
-  const [from210, setFrom210] = useState<From210 | null>(null), [code210, setCode210] = useState<{ url: string; code: ListLink210 | null } | null>(null), onePage210 = useRef(false);
+  const [from210, setFrom210] = useState<From210 | null>(null), [code210, setCode210] = useState<{ url: string; code: ListLink210 | null } | null>(null);
   // 198: the list as it was last saved from this screen, and whether something was corrected on it afterwards.
   const [kept198, setKept198] = useState<SavedMenu162 | null>(null), [changed198, setChanged198] = useState(false), [failed198, setFailed198] = useState(false);
   // 202: a photo's wines are shown as each part of it is read, and Winerim's sheets come after the list is on screen.
@@ -1188,7 +1189,7 @@ const WineMenuScannerSession = ({
     // 141: on iOS a photo waits in the tray, so a list of several pages is photographed first and read in one go.
     // «Analizar la carta» comes back here with the whole tray. A PDF, «Añadir otra página» and the deterministic
     // fixture QA build (its journeys deliver one file and expect the list) are read at once, as before.
-    const batch = trayRun141.current; trayRun141.current = null;
+    const batch = trayRun141.current; trayRun141.current = null; if (isNative) link210.cancel(); // 210: a link still opening does not come later over this photo
     if (!batch && isNative && !addPage && !isMatchrimFixtureQaEnabled && file.type.startsWith('image/')) {
       if (menuTrayFull141(trayRef141.current.length)) return;
       traySource141.current = e.target === cameraInputRef.current ? 'camera' : 'file';
@@ -1197,9 +1198,14 @@ const WineMenuScannerSession = ({
       return;
     }
     // 210: of a PDF only the first page was read, and nobody was told. With several, the person says which ones.
-    if (isNative && !batch && !addPage && !isMatchrimFixtureQaEnabled && file.type === 'application/pdf' && !onePage210.current) {
-      const input = e.target; link210.openFile(file, () => { onePage210.current = true; void handleFileSelect({ target: { files: [file] } } as unknown as React.ChangeEvent<HTMLInputElement>).finally(() => { onePage210.current = false; }); }); if (input && 'value' in input) try { input.value = ''; } catch { /* it is not the field */ }
-      return;
+    if (isNative && !batch && !addPage && !isMatchrimFixtureQaEnabled && file.type === 'application/pdf') {
+      scanAbortRef.current?.abort(); const controller = scanAbortRef.current = new AbortController(), input = e.target; let pages = 0;
+      setScanFeedback(null); setLoading(true); setConvertingPdf(true);
+      try { pages = (await inspectRestaurantFile(file, controller.signal)).pageCount; }
+      catch (failure) { if (!controller.signal.aborted && alive143.current) { const said = pdfSaid210(failure); if (scannedWines.length) toast.error(said); else setScanFeedback(said); } }
+      if (scanAbortRef.current !== controller || !alive143.current) return;
+      setLoading(false); setConvertingPdf(false);
+      if (pages !== 1 || controller.signal.aborted) { if (pages > 1 && !controller.signal.aborted) link210.showPdf({ file, pages }); try { input.value = ''; } catch { /* it is not the field */ } return; }
     }
     if (trayRef141.current.length) clearTray141();
     if (isNative && !batch && !addPage && !isMatchrimFixtureQaEnabled) void dropFiles198('menu-photos', user?.id ?? null); // another list instead of those photos
@@ -1785,12 +1791,13 @@ const WineMenuScannerSession = ({
     void handleFileSelect({ target: { files: [files[0]] } } as unknown as React.ChangeEvent<HTMLInputElement>);
   };
   // 210: the list behind a QR or a link opens as a saved one does: with no photo, and with everything one can do with a list.
-  const openList210 = (wines: readonly ScannedWine[], from: From210) => {
-    clearScan(); void dropFiles198('menu-photos', user?.id ?? null);
-    openSaved163({ id: 'enlace210', at: Date.now(), place: { name: from.name || 'Carta' } as SavedMenu162['place'], wines: wines as unknown as Record<string, unknown>[] }, false); setFrom210(from);
+  const openList210 = (wines: readonly ScannedWine[], from: Omit<From210, 'at'>) => {
+    // The photos of another list, also those left unread, are not of this one. The profile already loaded stays while it is read again.
+    const profile = scanProfile, at = Date.now(); clearScan(); for (const kind of ['menu-photos', 'menu-half', 'menu-unread'] as const) void dropFiles198(kind, user?.id ?? null);
+    openSaved163({ id: 'enlace210', at, place: { name: from.name || 'Carta' } as SavedMenu162['place'], wines: wines as unknown as Record<string, unknown>[] }, false); setFrom210({ ...from, at }); if (profile?.profile) { setScanProfile(profile); loadProfile203(); }
     window.setTimeout(() => window.scrollTo({ top: 0 }), 80); };
   const readPages210 = (files: File[]) => { if (!files.length || loading) return; if (trayRef141.current.length) clearTray141(); trayReading198.current = true; trayRun141.current = files; void handleFileSelect({ target: { files: [files[0]] } } as unknown as React.ChangeEvent<HTMLInputElement>); };
-  const link210 = useListLink210({ userId: user?.id ?? null, onWinerim: list => openList210(list.wines, { name: list.name, host: null, soldOut: list.soldOut }), onLines: (lines, host) => openList210(lines, { name: restaurantName || '', host, soldOut: 0 }), onPages: readPages210 });
+  const link210 = useListLink210({ userId: user?.id ?? null, onWinerim: list => openList210(list.wines, { name: list.name, host: null, soldOut: list.soldOut, more: list.more }), onLines: (lines, host, more) => openList210(lines, { name: restaurantName || '', host, soldOut: 0, more }), onPages: readPages210 });
   // The photo of a list may be the photo of its QR: the phone looks at it by itself, without sending it.
   const lonePhoto210 = isNative && !isMatchrimFixtureQaEnabled && tray141.length === 1 ? tray141[0] : null;
   useEffect(() => { if (!lonePhoto210) return; const controller = new AbortController(), { url, file } = lonePhoto210; void listInPhoto210(file, controller.signal).then(code => { if (!controller.signal.aborted) setCode210({ url, code }); }); return () => controller.abort(); }, [lonePhoto210]);
@@ -2230,10 +2237,11 @@ const WineMenuScannerSession = ({
 
   const nativeResultPreview = isNative && Boolean(preview) && scannedWines.length > 0 && !loading && !convertingPdf;
   // 141: while photos wait in the tray the screen is only the tray; an earlier list comes back if the tray is emptied.
-  const trayOpen141 = isNative && tray141.length > 0 && !loading && !convertingPdf;
+  // 210: the pages of a PDF go before the tray: the photo of its QR is still there.
+  const pdfOpen210 = isNative && Boolean(link210.pdf) && !loading && !convertingPdf, trayOpen141 = isNative && tray141.length > 0 && !loading && !convertingPdf && !pdfOpen210;
   // 210: back from «¿Qué vais a comer?», the list comes first, and not the screen to photograph another one.
-  const back210 = isNative && !opened163 && scannedWines.length > 0 && !preview && !loading && !convertingPdf && !trayOpen141 && (Boolean(from210) || new URLSearchParams(location.search).has('seguir'));
-  const savedOnScreen197 = isNative && Boolean(opened163) && scannedWines.length > 0 && !preview && !loading && !convertingPdf && !trayOpen141;
+  const back210 = isNative && !pdfOpen210 && !opened163 && scannedWines.length > 0 && !preview && !loading && !convertingPdf && !trayOpen141 && (Boolean(from210) || new URLSearchParams(location.search).has('seguir'));
+  const savedOnScreen197 = isNative && !pdfOpen210 && Boolean(opened163) && scannedWines.length > 0 && !preview && !loading && !convertingPdf && !trayOpen141;
   // 141: the photos that gave rows, each with its rows. A photo carries numbers only when the reader placed its wines.
   const photoPages141 = !isNative ? [] : Array.from(pagePhotos141, (src, page) => ({ src, page,
     rows: scannedWines.flatMap((wine, index) => menuPage141(wine) === page ? [{ wine, index }] : []) }))
@@ -2801,10 +2809,10 @@ const WineMenuScannerSession = ({
       </section>}
       {from210 && back210 && <section className="min-w-0 rounded-2xl bg-white p-4 text-left ring-1 ring-stone-200" aria-labelledby="menu-from210" data-testid="menu-from210">
         <div className="flex min-w-0 items-start gap-3 [html.matchrim-accessibility-text_&]:flex-wrap">
-          <h2 id="menu-from210" className="min-w-0 flex-1 text-xl font-bold leading-7 text-stone-950 [overflow-wrap:anywhere]">{from210.name ? `Carta de ${from210.name}` : `Carta de ${from210.host}`}</h2>
+          <h2 id="menu-from210" className="min-w-0 flex-1 text-xl font-bold leading-7 text-stone-950 [overflow-wrap:anywhere]">{fromTitle210(from210)}</h2>
           <button type="button" className="flex min-h-11 shrink-0 items-center text-sm font-semibold text-red-900 underline underline-offset-4" onClick={clearScan} data-testid="menu-from-close210">Cerrar</button>
         </div>
-        <p className="mt-1 text-sm leading-5 text-stone-600 [overflow-wrap:anywhere]">{from210.host ? `Leída de ${from210.host}. Antes de pedir, confirma el precio con el restaurante.` : `Los vinos y los precios que publica ahora el restaurante${from210.soldOut ? `, sin ${from210.soldOut === 1 ? 'el que tiene agotado' : `los ${from210.soldOut} que tiene agotados`}` : ''}.`}</p>
+        <p className="mt-1 text-sm leading-5 text-stone-600 [overflow-wrap:anywhere]">{fromWords210(from210, scannedWines.some(wine => wine.precio || wine.precios?.botella || wine.precios?.copa))}</p>
       </section>}
 
       {/* 203: a photo that could not be read said so under itself, off the screen, and offered to read the same photo again or
@@ -2862,7 +2870,7 @@ const WineMenuScannerSession = ({
               className="hidden"
               disabled={loading}
             />
-            {isNative && link210.pdf && !loading && !convertingPdf && !trayOpen141 ? <PdfPages210 key={`${link210.pdf.file.name}${link210.pdf.file.size}`} pdf={link210.pdf} onCancel={link210.cancel} onRead={files => { link210.cancel(); readPages210(files); }} /> : null}
+            {pdfOpen210 && link210.pdf ? <PdfPages210 key={`${link210.pdf.file.name}${link210.pdf.file.size}`} pdf={link210.pdf} onCancel={link210.cancel} onRead={files => { link210.cancel(); readPages210(files); }} /> : null}
             {isNative && <>
               <input ref={addCameraInputRef139} type="file" accept="image/*" capture="environment" onChange={event => void handleFileSelect(event, true)} className="hidden" disabled={loading} />
               <input ref={addFileInputRef139} type="file" accept="image/*" onChange={event => void handleFileSelect(event, true)} className="hidden" disabled={loading} />
@@ -3036,7 +3044,7 @@ const WineMenuScannerSession = ({
                 </div>
               </div>
             ) : (
-              <div className="text-left" hidden={isNative && Boolean(link210.pdf)}>
+              <div className="text-left" hidden={pdfOpen210}>
                 <div className="flex items-start gap-3">
                   <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-emerald-50 text-emerald-900">
                     <Camera className="h-5 w-5" />
@@ -3284,7 +3292,7 @@ const WineMenuScannerSession = ({
                 {isNative ? 'Vinos de la carta' : 'Vinos Detectados'} ({filtered204 ? `${visibleScannedWines.length} de ` : ''}{scannedWines.length}{live202 || partial204 ? ' hasta ahora' : ''})
               </h3>
               <p className="mt-1 text-sm text-muted-foreground">
-                {isNative ? from210 && !from210.host && back210 ? null : noPrices204 ? 'Comprueba los nombres con la carta. No hemos visto precios en ella.' : `Comprueba nombre y precio con la carta.${noCurrency191 ? ' La carta no indica la moneda de los precios.' : ''}` : 'La lectura puede tener errores: comprueba nombre, añada y precio con la carta.'}
+                {isNative ? from210 && !from210.host && back210 && fresh210(from210) ? null : noPrices204 ? 'Comprueba los nombres con la carta. No hemos visto precios en ella.' : `Comprueba nombre y precio con la carta.${noCurrency191 ? ' La carta no indica la moneda de los precios.' : ''}` : 'La lectura puede tener errores: comprueba nombre, añada y precio con la carta.'}
               </p>
               {/* 210: what there is, and one tap to see only that. In a short list, the ones with a good price keep their line (209). */}
               <MenuChips210 chips={chips210} on={chipOn210} onFlip={flipChip210} />

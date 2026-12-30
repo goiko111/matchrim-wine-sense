@@ -754,16 +754,17 @@ extension MatchrimOCRPlugin106 {
             try checkpoint(job)
             let request = VNDetectBarcodesRequest()
             request.symbologies = [.qr]
-            do {
-                try VNImageRequestHandler(cgImage: page, orientation: .up, options: [:]).perform([request])
-            } catch {
-                throw Failure.recognitionFailed
-            }
+            try? VNImageRequestHandler(cgImage: page, orientation: .up, options: [:]).perform([request])
             try checkpoint(job)
-            let codes = (request.results ?? []).prefix(8).compactMap { $0.payloadStringValue }
-                .filter { !$0.isEmpty && $0.utf16.count <= 2_000 }
+            var found = (request.results ?? []).compactMap { $0.payloadStringValue }
+            // Vision cannot run everywhere (it fails in the simulator): the older reader of the system looks when it finds nothing.
+            if found.isEmpty, let reader = CIDetector(ofType: CIDetectorTypeQRCode, context: nil, options: [CIDetectorAccuracy: CIDetectorAccuracyHigh]) {
+                found = reader.features(in: CIImage(cgImage: page)).compactMap { ($0 as? CIQRCodeFeature)?.messageString }
+                try checkpoint(job)
+            }
+            let codes = found.prefix(8).filter { !$0.isEmpty && $0.utf16.count <= 2_000 }
             settle(job, as: .success([
-                "source": "apple-vision-device-codes",
+                "source": "apple-device-codes",
                 "requestId": job.requestID,
                 "codes": Array(codes)
             ]))

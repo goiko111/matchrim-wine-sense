@@ -1,6 +1,8 @@
-import { normalizeScanCurrency, normalizeScanPrice } from '../../supabase/functions/_shared/matchrim-scan-money';
+import { normalizeScanCurrency as readCurrency, normalizeScanPrice } from '../../supabase/functions/_shared/matchrim-scan-money';
 
-export { normalizeScanCurrency, normalizeScanPrice, resolveScanCurrency } from '../../supabase/functions/_shared/matchrim-scan-money';
+export { normalizeScanPrice, resolveScanCurrency } from '../../supabase/functions/_shared/matchrim-scan-money';
+/** 210: the reader of photos never says Mexican pesos; the list a restaurant publishes with Winerim may. */
+export const normalizeScanCurrency = (value: unknown): string | null => readCurrency(value) ?? (typeof value === 'string' && value.trim().toUpperCase() === 'MXN' ? 'MXN' : null);
 
 // 202: making a formatter costs far more than using it, and a list of 300 wines made three per row on every paint.
 // One is kept per currency; the text is the same.
