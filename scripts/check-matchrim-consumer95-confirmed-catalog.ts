@@ -52,7 +52,7 @@ check('A missing profile confirms identity only, without manufacturing a persona
 check('Menu selection preserves the literal receipt and price uncertainty, removing only replaced identity inferences', () => {
   const chosen = confirmedMenuCatalogIdentity95(menu, sheet, profile)!;
   assert.equal(chosen.nombre, sheet.name); assert.equal(chosen.texto_fuente, menu.texto_fuente);
-  assert.equal(chosen.tipo, 'Sin tipo', 'Do not transfer the former proposed wine type to the selected reference');
+  assert.equal(chosen.tipo, 'generoso', 'The kind of the selected reference («Fortificado»), never the former proposed one'); assert.notEqual(chosen.tipo, menu.tipo);
   assert.equal(chosen.precio, 7); assert.equal(chosen.moneda, null);
   assert.deepEqual(chosen.campos_inferidos, ['precio', 'servicio']);
   assert.equal(chosen.atributos?.taninos, 0); assert.equal(chosen.compatibilidad, 93);

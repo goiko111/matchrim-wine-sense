@@ -1,6 +1,7 @@
 import type { MatchrimProfileLike } from './matchrimPassport';
 import { correctWineCandidateIdentity, type WineCandidate } from './multiWineScan';
 import { applyMenuWineEvidence, applyScanWineEvidence, updateMenuWineEvidence } from './scanWineEvidence';
+import { kindOf195 } from './typeLeaning195';
 import { catalogWineFromVerifiedSheet, type WinerimOriginalSheet } from './winerimOriginalSheet';
 import type { MenuScanWine } from './wineMenuScan';
 
@@ -33,7 +34,7 @@ export const confirmedMenuCatalogIdentity95 = (
     leido: { region: current.region, pais: current.pais, uvas: current.uvas, tipo: current.tipo, descripcion: current.descripcion } }); // chosen already by an earlier app: what the row says is the shop's
   const manual = updateMenuWineEvidence(current, {
     nombre: sheet.name, productor: sheet.producer, anada: sheet.vintage ? Number(sheet.vintage) : null,
-    region: sheet.region, pais: sheet.country ?? null, uvas: sheet.grapes, tipo: 'Sin tipo', descripcion: null,
+    region: sheet.region, pais: sheet.country ?? null, uvas: sheet.grapes, tipo: kindOf195(sheet.type) ?? 'Sin tipo', descripcion: null, // 211: the kind the shop says, never the one the reader guessed: «tintos» over the list finds it
   });
   manual.campos_inferidos = (manual.campos_inferidos ?? []).filter(field =>
     !IDENTITY95.test(field));
@@ -43,6 +44,6 @@ export const confirmedMenuCatalogIdentity95 = (
   if (!catalog) return null;
   const next = applyMenuWineEvidence(manual, profile, catalog);
   return next.originalSheet?.id === sheet.id && next.canonicalId === sheet.id
-    ? { ...next, ...(lista211 ? { lista211 } : {}), dudas: Array.from(new Set([...(manual.dudas ?? []), 'Referencia de catálogo elegida por ti; revisa que corresponda a la carta.'])) }
+    ? { ...next, ...(lista211 ? { lista211: { ...lista211, vino: manual.nombre } } : {}), dudas: Array.from(new Set([...(manual.dudas ?? []), 'Referencia de catálogo elegida por ti; revisa que corresponda a la carta.'])) }
     : null;
 };

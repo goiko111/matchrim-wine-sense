@@ -21,7 +21,7 @@ const ext = read('ios/App/ShareExtension/ShareViewController.swift'), plugin = r
 const group = 'group.wine.matchrim.app', file = 'shared-photo155.jpg';
 ok('extension and app agree on the group and the file', [ext, plugin].every(source => source.includes(`"${group}"`) && source.includes(`"${file}"`))
   && [read('ios/App/App/App.entitlements'), read('ios/App/ShareExtension/ShareExtension.entitlements')].every(source => source.includes(`<string>${group}</string>`)));
-ok('the extension takes one image and sends nothing anywhere', /UTI-CONFORMS-TO "public\.image"\)\.@count &lt;= 1/.test(read('ios/App/ShareExtension/Info.plist')) && !/URLSession|http/.test(ext) && ext.includes('matchrim://shared'));
+ok('the extension takes one image and sends nothing anywhere', /UTI-CONFORMS-TO "public\.image"\)\.@count &gt;= 2\)\.@count == 0/.test(read('ios/App/ShareExtension/Info.plist')) && /UTI-CONFORMS-TO "public\.image"\)\.@count &gt;= 1\)\.@count &lt;= 1/.test(read('ios/App/ShareExtension/Info.plist')) && !/URLSession|http/.test(ext) && ext.includes('matchrim://shared'));
 ok('the app takes the photo once and announces a waiting one when it comes to the front', plugin.includes('CAPPluginMethod(name: "takeSharedImage"') && /takeSharedImage[\s\S]{0,300}removeItem\(at: url\)/.test(plugin) && plugin.includes('UIApplication.didBecomeActiveNotification') && plugin.includes('notifyListeners("sharedImage"'));
 ok('the app answers to matchrim://', /<string>matchrim<\/string>/.test(read('ios/App/App/Info.plist')));
 ok('the project embeds the extension, same version and team, its own identifier', project.includes('ShareExtension.appex in Embed Foundation Extensions') && project.includes('PRODUCT_BUNDLE_IDENTIFIER = wine.matchrim.app.share;')

@@ -35,7 +35,7 @@ export interface MenuScanWine {
   originalSheet?: WinerimOriginalSheet | null;
   sensorySource?: 'catalog' | 'inference';
   /** 211: what the list says, kept when the person says which wine of Winerim it is and the row takes the shop's name, winery and year. */
-  lista211?: { nombre: string; productor: string | null; anada: number | null; campos_inferidos: string[];
+  lista211?: { nombre: string; productor: string | null; anada: number | null; campos_inferidos: string[]; /** The name of the wine chosen: while the row has it, it is still that one. */ vino?: string;
     /** What the choice also covered, to go back if it was not that wine. */ leido?: Pick<MenuScanWine, 'region' | 'pais' | 'uvas' | 'tipo' | 'descripcion'> };
   nombre: string;
   productor: string | null;
