@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Capacitor } from '@capacitor/core';
+import { useWaitingList211 } from '@/utils/sharedList211';
 import { NATIVE_SCAN_PRIVACY_KEY97, NATIVE_SCAN_PROVIDER_NOTICE97 } from '@/utils/nativePrivacy97';
 
 const ACKNOWLEDGEMENT_KEY = 'matchrim.scan_privacy_notice.v2';
@@ -25,6 +26,7 @@ export const ScanPrivacyGate = ({ children }: ScanPrivacyGateProps) => {
   const isNative = Capacitor.isNativePlatform();
   const [accepted, setAccepted] = useState(() => hasAcknowledgedNotice(isNative));
   const [checked, setChecked] = useState(false);
+  const shared211 = useWaitingList211();
   const justAcceptedRef = useRef(false);
 
   useLayoutEffect(() => {
@@ -63,7 +65,8 @@ export const ScanPrivacyGate = ({ children }: ScanPrivacyGateProps) => {
       </div>
   );
 
-  return (
+  return (<>
+    {isNative && shared211 && <p role="status" className="mb-3 min-w-0 rounded-xl bg-emerald-50 px-3 py-2 text-sm leading-5 text-emerald-950" data-testid="shared-waits211">Tu carta está esperando: acepta este aviso y la tendrás delante.</p>}
     <section className={isNative ? 'matchrim-native-scan-privacy matchrim-surface min-w-0 rounded-lg p-[12px]' : 'matchrim-surface rounded-lg p-4 sm:p-6'} aria-labelledby="scan-privacy-title">
       <div className={isNative ? 'grid min-w-0 gap-[8px]' : 'flex items-start gap-3'}>
         <div className={isNative ? 'flex h-[44px] w-[44px] items-center justify-center rounded-full bg-emerald-50 text-emerald-800' : 'flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-emerald-50 text-emerald-800'}>
@@ -101,6 +104,6 @@ export const ScanPrivacyGate = ({ children }: ScanPrivacyGateProps) => {
       >
         Entiendo y continuar
       </Button>
-    </section>
+    </section></>
   );
 };

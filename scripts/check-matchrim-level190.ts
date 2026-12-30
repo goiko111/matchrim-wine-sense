@@ -67,7 +67,7 @@ const read = (file: string) => fs.readFileSync(file, 'utf8');
   await test('restaurant list: the other good options say why, and how to ask for them when starting', () => {
     const source = read('src/components/wine-import/WineMenuScanner.tsx');
     assert.match(source, /data-testid="native-menu-other-reason190">\{reason190\(option\.entry\)\}/);
-    assert.match(source, /level189 === 'starting' && askWaiter189\(option\.entry\.wine\.nombre\) && <p[^>]*data-testid="native-menu-other-ask190"/);
+    assert.match(source, /level189 === 'starting' && askWaiter189\(option\.entry\.wine\.nombre, false\) && <p[^>]*data-testid="native-menu-other-ask190"/);
     assert.match(source, /const result = affinity190\(menuDecision\.best\);/, 'the best wine and the others share one reason');
     assert.match(source, /levelPhrases189\(result\.matches\.slice\(0, 2\), level189\)/);
   });

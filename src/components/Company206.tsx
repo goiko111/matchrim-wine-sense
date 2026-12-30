@@ -6,6 +6,7 @@ import type { MatchrimProfileLike } from '@/utils/matchrimPassport';
 import { DISLIKES206, LIKES206, readCompany206, sameName206, MOST_PEOPLE206, NAME206, dropPerson206, fitFor206, fitWords206, flavourOf206, personWords206, readTaste206, SAID_WORDS207, saidWords207, tellTried207, type Named207, savePerson206, sitWith206, tasteMessage206, tidyName206, useCompany206,
   type Dislike206, type Like206, type Person206 } from '@/utils/company206';
 import type { TableLine206 } from '@/utils/menuCompany206';
+import { usedTaste211, useSharedTaste211 } from '@/utils/sharedList211';
 
 // 206: «Con quién bebes». The same pieces in the wine list, in Mis vinos, in the sheet of a wine and in Perfil.
 const pill = (on: boolean) => `matchrim-pressable inline-flex min-h-[44px] max-w-full items-center gap-[6px] rounded-full border px-[14px] py-[8px] text-left text-sm font-semibold leading-5 ${on ? 'border-red-900 bg-red-900 text-white' : 'border-stone-300 bg-white text-stone-900'}`;
@@ -13,9 +14,9 @@ const box = 'min-w-0 rounded-2xl bg-white p-4 text-left ring-1 ring-stone-200 [h
 const underlined = 'min-h-[44px] text-left text-sm font-semibold text-red-900 underline underline-offset-4';
 
 /** Somebody new, or changing what was said of somebody. Closes itself with their id when it is kept. */
-export const CompanyForm206 = ({ owner, person, sits = true, onDone }: { owner: string; person?: Person206; /** They sit at the table as soon as they are added. */ sits?: boolean; onDone: (id: string | null) => void }) => {
+export const CompanyForm206 = ({ owner, person, sits = true, message = '', onDone }: { owner: string; person?: Person206; /** 211: the message with their tastes, when it came with «Compartir». */ message?: string; /** They sit at the table as soon as they are added. */ sits?: boolean; onDone: (id: string | null) => void }) => {
   const id = useId(), form = useRef<HTMLFormElement>(null), [name, setName] = useState(person?.name ?? ''), [likes, setLikes] = useState<Like206[]>(person?.likes ?? []), [dislikes, setDislikes] = useState<Dislike206[]>(person?.dislikes ?? []);
-  const [pasted, setPasted] = useState(''), [error, setError] = useState<{ at: 'name' | 'likes' | 'paste' | 'save'; text: string } | null>(null), [asked, setAsked] = useState(false), [sure, setSure] = useState<string | null>(null), [own, setOwn] = useState(person?.taste ?? null);
+  const [pasted, setPasted] = useState(message), [error, setError] = useState<{ at: 'name' | 'likes' | 'paste' | 'save'; text: string } | null>(null), [asked, setAsked] = useState(false), [sure, setSure] = useState<string | null>(null), [own, setOwn] = useState(person?.taste ?? null);
   const { people: people207 } = useCompany206(owner), tried207 = people207.find(item => item.id === person?.id)?.tried ?? [];
   useEffect(() => { form.current?.scrollIntoView({ block: 'nearest' }); }, []);
   const read = pasted.trim() ? readTaste206(pasted) : null, taste = read ?? own;
@@ -31,7 +32,7 @@ export const CompanyForm206 = ({ owner, person, sits = true, onDone }: { owner: 
     const same = readCompany206(owner).people.find(item => item.id !== person?.id && sameName206(item.name, name));
     if (same && !(read && !person)) { setError({ at: 'name', text: `Ya tienes a alguien que se llama ${same.name}. Añade algo al nombre para distinguirlos.` }); form.current?.querySelector<HTMLInputElement>('input')?.focus(); return; }
     if (same && sure !== same.id) { setSure(same.id); setError({ at: 'save', text: `Ya tienes a ${same.name}. Si son sus gustos, toca «Guardar» otra vez y se cambiarán. Si es otra persona, añade algo al nombre.` }); return; }
-    const kept = savePerson206(owner, { id: person?.id ?? same?.id, name, likes: taste ? [] : likes, dislikes: taste ? [] : dislikes, taste }, sits); if (!kept) { setError({ at: 'save', text: 'El teléfono no ha podido guardarlo. Vuelve a intentarlo.' }); return; } onDone(kept); }}>
+    const kept = savePerson206(owner, { id: person?.id ?? same?.id, name, likes: taste ? [] : likes, dislikes: taste ? [] : dislikes, taste }, sits); if (!kept) { setError({ at: 'save', text: !person && !same && readCompany206(owner).people.length >= MOST_PEOPLE206 ? `Ya tienes a ${MOST_PEOPLE206} personas. Quita a alguien para añadir a otra.` : 'El teléfono no ha podido guardarlo. Vuelve a intentarlo.' }); return; } onDone(kept); }}>
     <h3 id={`${id}-title`} className="text-lg font-semibold leading-6 text-stone-950">{person ? `Los gustos de ${person.name}` : '¿Con quién bebes?'}</h3>
     <label className="block text-sm font-semibold text-stone-900" htmlFor={`${id}-field`}>Su nombre
       <input id={`${id}-field`} type="text" autoComplete="off" autoCapitalize="words" enterKeyHint="done" maxLength={NAME206} value={name} onChange={event => { setName(event.target.value); setSure(null); setError(null); }} onKeyDown={event => { if (event.key !== 'Enter' || event.nativeEvent.isComposing) return; event.preventDefault(); event.currentTarget.blur(); }} aria-invalid={error?.at === 'name' || undefined} aria-describedby={error?.at === 'name' ? `${id}-name` : undefined}
@@ -86,18 +87,23 @@ export const ForThem206 = ({ flavour, type, named207, className }: { flavour: Pa
 
 /** In Perfil: who they are, and sending one's own tastes to somebody. */
 export const CompanyProfile206 = ({ taste }: { /** The tastes of today, with what has been learned. */ taste: MatchrimProfileLike | null }) => {
-  const { user } = useAuth(), owner = user?.id, { people } = useCompany206(owner), [editing, setEditing] = useState<string | null>(null), busy = useRef(false); if (!owner) return null;
+  const { user } = useAuth(), owner = user?.id, { people } = useCompany206(owner), [editing, setEditing] = useState<string | null>(null), busy = useRef(false), section = useRef<HTMLElement>(null);
+  // 211: the tastes of a friend, shared from their message: only the name is missing.
+  const arrived211 = useSharedTaste211(), [message211, setMessage211] = useState('');
+  useEffect(() => { if (!arrived211 || !owner) return; setMessage211(arrived211); setEditing('new'); usedTaste211(); }, [arrived211, owner]);
+  useEffect(() => { if (!message211) return; const timer = window.setTimeout(() => section.current?.scrollIntoView({ block: 'start' }), 700); return () => window.clearTimeout(timer); }, [message211]); // the page goes to its top for half a second on opening
+  if (!owner) return null;
   const send = async () => { if (!taste || busy.current) return; busy.current = true;
     try { const { text, url } = tasteMessage206(taste);
       if (typeof navigator.share === 'function') try { await navigator.share({ title: 'Mis gustos de vino', text, url }); return; } catch (failure) { if ((failure as { name?: string })?.name === 'AbortError') return; }
       await navigator.clipboard.writeText(`${text} ${url}`); toast({ title: 'Copiado', description: 'Pégalo en el mensaje que quieras.' });
     } catch { toast({ title: 'No se ha podido enviar', description: 'Vuelve a intentarlo.', variant: 'destructive' }); } finally { busy.current = false; } };
-  return <section aria-labelledby="profile-company206" data-testid="profile-company206"><h2 id="profile-company206" className="text-[20px] font-bold leading-7 tracking-tight text-stone-950">Con quién bebes</h2>
+  return <section ref={section} aria-labelledby="profile-company206" className="scroll-mt-24" data-testid="profile-company206"><h2 id="profile-company206" className="text-[20px] font-bold leading-7 tracking-tight text-stone-950">Con quién bebes</h2>
     <p className="mt-1 text-sm leading-6 text-stone-600">Dinos qué le gusta a quien bebe contigo. En las cartas y en Mis vinos podrás elegir para los dos.</p>
     <div className="mt-3 space-y-3">{people.map(person => editing === person.id ? <CompanyForm206 key={person.id} owner={owner} person={person} sits={false} onDone={() => setEditing(null)} />
       : <div key={person.id} className={`${box} flex items-start justify-between gap-3 [html.matchrim-accessibility-text_&]:flex-col`} data-testid="profile-person206"><p className="min-w-0 text-sm leading-6 text-stone-700"><span className="block break-words text-base font-semibold text-stone-950">{person.name}</span>{personWords206(person)}{person.tried && <span className="block" data-testid="person-tried207">{person.tried.length === 1 ? 'Sabemos qué le pareció un vino.' : `Sabemos qué le parecieron ${person.tried.length} vinos.`}</span>}</p>
         <button type="button" aria-label={`Cambiar los gustos de ${person.name}`} className="flex min-h-[44px] shrink-0 items-center gap-2 text-sm font-semibold text-red-900" onClick={() => setEditing(person.id)}><Pencil style={{ width: 16, height: 16 }} aria-hidden="true" />Cambiar</button></div>)}
-      {editing === 'new' ? <CompanyForm206 owner={owner} sits={false} onDone={() => setEditing(null)} />
+      {editing === 'new' ? <CompanyForm206 key={message211} owner={owner} sits={false} message={message211} onDone={() => { setEditing(null); setMessage211(''); }} />
         : people.length < MOST_PEOPLE206 && <button type="button" data-testid="profile-add206" className="matchrim-pressable flex min-h-[48px] w-full items-center justify-center gap-2 rounded-full border border-stone-300 bg-white px-4 py-3 text-sm font-semibold text-stone-900" onClick={() => setEditing('new')}><Plus style={{ width: 18, height: 18 }} aria-hidden="true" />{people.length ? 'Añadir a alguien más' : 'Añadir a alguien'}</button>}
       {taste && <button type="button" data-testid="profile-send206" className="flex min-h-[44px] items-center gap-2 text-left text-sm font-semibold text-red-900" onClick={() => void send()}><Send className="shrink-0" style={{ width: 18, height: 18 }} aria-hidden="true" /><span className="min-w-0 flex-1">Enviar mis gustos a quien bebe conmigo</span></button>}</div>
   </section>; };

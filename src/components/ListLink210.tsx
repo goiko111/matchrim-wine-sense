@@ -33,10 +33,10 @@ export const useListLink210 = ({ userId, onWinerim, onLines, onPages }: { userId
   const cancel = useCallback(() => { running.current?.abort(); running.current = null; setState(NONE); }, []);
   useEffect(() => () => { running.current?.abort(); }, []);
   useEffect(() => cancel(), [userId, cancel]);
-  const run = async (busy: string, host: string | null, work: (signal: AbortSignal) => Promise<Partial<State210> | null>) => {
+  const run = async (busy: string, host: string | null, work: (signal: AbortSignal) => Promise<Partial<State210> | null>, words = said) => {
     running.current?.abort(); const mine = running.current = new AbortController(); setState({ ...NONE, busy });
     try { const next = await work(mine.signal); if (running.current === mine) setState({ ...NONE, ...next }); }
-    catch (error) { if (running.current === mine) setState({ ...NONE, error: said(error, host) }); }
+    catch (error) { if (running.current === mine) setState({ ...NONE, error: words(error, host) }); }
     finally { if (running.current === mine) running.current = null; }
   };
   const readText = async (text: string, host: string, signal: AbortSignal) => {
@@ -62,11 +62,15 @@ export const useListLink210 = ({ userId, onWinerim, onLines, onPages }: { userId
       if (!page && links.length) return { links: [...links, ...(result.text.trim().length > 200 ? [{ url: '', label: 'Los vinos están en esta misma página' }] : [])].map(item => ({ ...item, url: item.url || link.url })) };
       return result.text.trim() ? readText(result.text, link.host, signal) : { error: said(null, link.host) }; });
   };
-  return { ...state, open, cancel, showPdf: (pdf: Pdf210) => setState({ ...NONE, pdf }) };
+  // 211: a PDF that comes from outside: its pages are chosen; with only one there is nothing to choose.
+  const openFile = (load: (signal: AbortSignal) => Promise<File>) => void run('Abriendo el PDF…', null, async signal => {
+    const file = await load(signal), { pageCount } = await inspectRestaurantFile(file, signal); if (signal.aborted) return null; if (pageCount > 1) return { pdf: { file, pages: pageCount } };
+    const image = await renderRestaurantPage(file, 1, signal); if (!signal.aborted) out.current.onPages([image]); return null; }, pdfSaid210);
+  return { ...state, open, openFile, cancel, showPdf: (pdf: Pdf210) => setState({ ...NONE, pdf }) };
 };
 export type ListLinkState210 = ReturnType<typeof useListLink210>;
 
-const Said = ({ link }: { link: ListLinkState210 }) => <>
+export const SaidLink210 = ({ link }: { link: ListLinkState210 }) => <>
   {link.busy && <div role="status" className="flex min-h-12 min-w-0 items-center gap-3 rounded-xl bg-stone-50 px-3 py-2 text-sm text-stone-800" data-testid="list-link-busy210"><Loader2 aria-hidden="true" className="h-5 w-5 shrink-0 animate-spin text-red-900" /><span className="min-w-0 flex-1 [overflow-wrap:anywhere]">{link.busy}</span>
     <button type="button" className="min-h-11 shrink-0 text-sm font-semibold text-red-900 underline underline-offset-4" onClick={link.cancel}>Parar</button></div>}
   {link.error && <p role="alert" className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-sm leading-5 text-amber-950 [overflow-wrap:anywhere]" data-testid="list-link-error210">{link.error}</p>}
@@ -76,7 +80,7 @@ const Said = ({ link }: { link: ListLinkState210 }) => <>
 </>;
 
 /** Under the camera buttons: the link, for whoever has it. The QR itself is photographed with the same button as the list. */
-export const ListLinkForm210 = ({ link }: { link: ListLinkState210 }) => {
+export const ListLinkForm210 = ({ link, quiet = false }: { link: ListLinkState210; /** 211: what is being opened is said somewhere else. */ quiet?: boolean }) => {
   const [value, setValue] = useState('');
   return <div className="mt-4 min-w-0 space-y-3 border-t border-stone-200 pt-4" data-testid="list-link210">
     <div className="flex min-w-0 items-start gap-2"><QrCode aria-hidden="true" className="mt-[2px] h-5 w-5 shrink-0 text-red-900 [html.matchrim-accessibility-text_&]:hidden" /><p className="min-w-0 text-sm leading-5 text-stone-700"><span className="font-semibold text-stone-950">¿La carta está en un QR?</span> Hazle una foto y la abrimos. También puedes pegar su enlace:</p></div>
@@ -84,15 +88,15 @@ export const ListLinkForm210 = ({ link }: { link: ListLinkState210 }) => {
       <Input type="text" inputMode="url" autoCapitalize="none" autoCorrect="off" spellCheck={false} autoComplete="off" maxLength={2000} value={value} onChange={event => setValue(event.target.value)} aria-label="Enlace de la carta" placeholder="Pega el enlace" className="h-auto min-h-12 min-w-0 flex-1 bg-white text-base" data-testid="list-link-input210" />
       <Button type="submit" variant="outline" disabled={!value.trim() || Boolean(link.busy)} className="h-auto min-h-12 shrink-0 gap-2 whitespace-normal border-slate-300 bg-white text-slate-950" data-testid="list-link-open210"><Link2 aria-hidden="true" className="h-4 w-4 shrink-0" />Abrir</Button>
     </form>
-    <Said link={link} />
+    {!quiet && <SaidLink210 link={link} />}
   </div>;
 };
 /** Over the photo that has a QR. The photo can still be read: the QR may be of something else. */
-export const PhotoCode210 = ({ code, link }: { code: ListLink210; link: ListLinkState210 }) => <div className="min-w-0 space-y-3 rounded-2xl bg-emerald-50 p-4 ring-1 ring-emerald-200" data-testid="menu-code210">
+export const PhotoCode210 = ({ code, link, quiet = false }: { code: ListLink210; link: ListLinkState210; quiet?: boolean }) => <div className="min-w-0 space-y-3 rounded-2xl bg-emerald-50 p-4 ring-1 ring-emerald-200" data-testid="menu-code210">
   <div role="status" className="flex min-w-0 items-start gap-3"><QrCode aria-hidden="true" className="mt-[2px] h-6 w-6 shrink-0 text-emerald-900 [html.matchrim-accessibility-text_&]:hidden" /><p className="min-w-0 text-sm leading-5 text-emerald-950"><span className="block text-base font-semibold">{code.kind === 'winerim' ? 'Este QR abre la carta entera' : 'Hay un QR en la foto'}</span>
     {code.kind === 'winerim' ? 'Con los vinos que publica el restaurante, sin leer la foto.' : <span className="[overflow-wrap:anywhere]">Lleva a {code.host}. Si es la carta, la abrimos desde ahí.</span>}</p></div>
-  {!link.busy && <Button type="button" className="matchrim-pressable h-auto min-h-12 w-full gap-2 whitespace-normal bg-red-900 text-white hover:bg-red-800" onClick={() => link.open(code)} data-testid="menu-code-open210">Abrir la carta del QR</Button>}
-  <Said link={link} />
+  {(quiet || !link.busy) && <Button type="button" className="matchrim-pressable h-auto min-h-12 w-full gap-2 whitespace-normal bg-red-900 text-white hover:bg-red-800" onClick={() => link.open(code)} data-testid="menu-code-open210">Abrir la carta del QR</Button>}
+  {!quiet && <SaidLink210 link={link} />}
 </div>;
 
 /** Which pages of a PDF have the wines: only the first one was read, without saying so. */

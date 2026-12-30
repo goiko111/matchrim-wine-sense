@@ -68,7 +68,8 @@ test('asked on the first screen of the tour, without having to answer; an answer
   assert.doesNotMatch(store, /supabase|fetch\(/);
 });
 test('restaurant list and Inicio: the reason in the words of the level, and how to ask for the wine when starting', () => {
-  assert.equal(askWaiter189('  RODA I  RESERVA '), 'Para pedirlo: «RODA I RESERVA, por favor». Si no lo encuentran, enseña esta pantalla.');
+  assert.equal(askWaiter189('  RODA I  RESERVA '), 'Para pedirlo: «RODA I RESERVA, por favor». Si no lo encuentran, toca «Enseñar al camarero».');
+  assert.equal(askWaiter189('RODA I', false), 'Para pedirlo: «RODA I, por favor».');
   assert.equal(askWaiter189('   '), ''); assert.equal(askWaiter189(null), '');
   const menu = read('src/components/wine-import/WineMenuScanner.tsx'), home = read('src/components/NativeHome98.tsx');
   assert.match(menu, /levelPhrases189\(result\.matches\.slice\(0, 2\), level189\)\.join\(' '\) \|\| \(result\.caution \? levelPhrase189\(result\.caution, level189\) : ''\) \|\| result\.title/);

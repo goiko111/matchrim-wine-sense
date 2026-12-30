@@ -12,6 +12,7 @@ import { AppErrorBoundary } from '@/components/AppErrorBoundary';
 import './App.css';
 import { I18nProvider } from '@/i18n';
 import { useSharedPhoto155 } from '@/utils/sharedPhoto155';
+import { useSharedList211 } from '@/utils/sharedList211';
 import { useShortcuts206 } from '@/utils/shortcuts206';
 import { SessionExpired198 } from '@/components/SessionExpired198';
 import { WarmCellar202 } from '@/components/WarmCellar202';
@@ -91,6 +92,7 @@ function AppRoutes() {
   const location = useLocation();
   const resetKey = `${location.pathname}${location.search}`;
   useSharedPhoto155();
+  useSharedList211();
   useShortcuts206();
   useLayoutEffect(() => {
     if (!Capacitor.isNativePlatform()) return;

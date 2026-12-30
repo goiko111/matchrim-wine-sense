@@ -33,8 +33,9 @@ export const EXPERT_PHRASES189: ReadonlyMap<string, string> = EXPERT;
 export const levelPhrase189 = (text: string, level: WineLevel188 | null | undefined): string => level === 'expert' ? EXPERT.get(text) ?? text : text;
 export const levelPhrases189 = (texts: readonly string[], level: WineLevel188 | null | undefined): string[] => texts.map(text => levelPhrase189(text, level));
 
-/** 189, «Empiezo» in a restaurant: how to ask for the wine, with the words of the list in front of the waiter. */
-export const askWaiter189 = (listed: string | null | undefined): string => {
+/** 189, «Empiezo» in a restaurant: how to ask for the wine, with the words of the list in front of the waiter. 211: this screen has the person's figures and tastes;
+ *  what is shown is the card with the wine alone. `card`: its button is under these words. */
+export const askWaiter189 = (listed: string | null | undefined, card = true): string => {
   const name = (listed ?? '').replace(/\s+/g, ' ').trim();
-  return name ? `Para pedirlo: «${name}, por favor». Si no lo encuentran, enseña esta pantalla.` : '';
+  return name ? `Para pedirlo: «${name}, por favor».${card ? ' Si no lo encuentran, toca «Enseñar al camarero».' : ''}` : '';
 };

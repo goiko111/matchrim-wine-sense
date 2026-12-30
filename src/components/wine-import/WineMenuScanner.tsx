@@ -143,6 +143,10 @@ import { readAnonymousTest196 } from '@/utils/anonymousTest196';
 import { areHalf203, HALF_OPEN_MS203, halfPhoto203, halfRows203, keptMenu203, keptMenuWords203, photoLost203, restoreRows203, type HalfPhoto203, type HalfRows203, type KeptMenu203 } from '@/utils/halfMenu203';
 import { useWineLevel188 } from '@/utils/wineLevel188';
 import { askWaiter189, levelPhrase189, levelPhrases189 } from '@/utils/affinityLevel189';
+import { ShowWaiter211, WaiterCard211 } from '@/components/WaiterCard211';
+import { waiterCard211, type WaiterCard211 as WaiterText211 } from '@/utils/waiterCard211';
+import { SharedListCard211 } from '@/components/SharedList211';
+import { dropShared211, sharedPdf211, SHARED_LIST_ROUTE211, useWaitingList211 } from '@/utils/sharedList211';
 import { GoodPriceNote209, GoodPriceTag209, useGoodPrices209, type GoodPrice209 } from '@/components/GoodPrice209';
 import { MenuChips210, WineFacts210 } from '@/components/MenuSummary210';
 import { menuChips210, STYLE210, wineFacts210, type Chip210 } from '@/utils/menuSummary210';
@@ -449,6 +453,7 @@ const WineMenuScannerSession = ({
   const profileRetryRef = useRef<AbortController | null>(null);
   const profileRetryLifetime = useRef({ active: false, generation: 0, ownerId: user?.id });
   const detectionNoticeRef = useRef({ active: false, generation: 0, id: null as string | number | null });
+  const [waiter211, setWaiter211] = useState<WaiterText211 | null>(null), waiterFrom211 = useRef<HTMLElement | null>(null);
   const detailFocusRef = useRef({ active: false, open: false, generation: 0, opener: null as HTMLElement | null });
 
   useLayoutEffect(() => () => comparisonReturnCleanup.current?.(), [user?.id, preview, loading]);
@@ -1102,6 +1107,8 @@ const WineMenuScannerSession = ({
   const rowPrice191 = (wine: ScannedWine, index: number) => isNative && listPriceText(wine, index) === 'Precio pendiente' ? pricesComing204 ? 'Precio pendiente' : noPrices204 ? '' : 'Sin precio' : noCurrency191 ? plainPrice191(listPriceText(wine, index)) : listPriceText(wine, index);
   const kind191 = (wine: ScannedWine, verdict?: MenuVerdict139) => { const row = verdict?.kind === 'estimate' || verdict?.kind === 'likely' ? verdict.estimate.row : null;
     return kindOfWine191(row?.type || wine.tipo, row?.region || wine.region); };
+  // 211: a copy of the words of now: with the list still being read, a row may change place or name under the card.
+  const showWaiter211 = (index: number, from: HTMLElement) => { const wine = scannedWines[index], card = wine && waiterCard211(wine, rowPrice191(wine, index)); if (card) { waiterFrom211.current = from; setWaiter211(card); } };
   const among191 = isNative ? choiceAmong191(verdicts139.filter(verdict => menuVerdictScore140(verdict) !== null).length, scannedWines.length, pendingEstimates139, best206 ? lead206 : null) : null;
 
   // 210: the list goes to «Comida y vino» as it was read. Coming back opens this list, and not the screen to take a photo.
@@ -1801,7 +1808,12 @@ const WineMenuScannerSession = ({
     openSaved163({ id: 'enlace210', at, place: { name: from.name || 'Carta' } as SavedMenu162['place'], wines: wines as unknown as Record<string, unknown>[] }, false); setFrom210({ ...from, at }); if (profile?.profile) { setScanProfile(profile); loadProfile203(); }
     window.setTimeout(() => window.scrollTo({ top: 0 }), 80); };
   const readPages210 = (files: File[]) => { if (!files.length || loading) return; if (trayRef141.current.length) clearTray141(); trayReading198.current = true; trayRun141.current = files; void handleFileSelect({ target: { files: [files[0]] } } as unknown as React.ChangeEvent<HTMLInputElement>); };
-  const link210 = useListLink210({ userId: user?.id ?? null, onWinerim: list => openList210(list.wines, { name: list.name, host: null, soldOut: list.soldOut, more: list.more }), onLines: (lines, host, more) => openList210(lines, { name: restaurantName || '', host, soldOut: 0, more }), onPages: readPages210 });
+  // 211: what came with «Compartir» goes when it has been opened. `sharing211`: what the link is doing is about it, and is said in its card and nowhere else.
+  const shared211 = useWaitingList211(), [sharing211, setSharing211] = useState(false), sharingNow211 = useRef(false), aboutShared211 = (yes: boolean) => { sharingNow211.current = yes; setSharing211(yes); };
+  const arrived211 = () => { if (sharingNow211.current && shared211) dropShared211(shared211.id); aboutShared211(false); };
+  const opening210 = useListLink210({ userId: user?.id ?? null, onWinerim: list => { arrived211(); openList210(list.wines, { name: list.name, host: null, soldOut: list.soldOut, more: list.more }); }, onLines: (lines, host, more) => { arrived211(); openList210(lines, { name: restaurantName || '', host, soldOut: 0, more }); }, onPages: files => { arrived211(); readPages210(files); } });
+  const link210 = { ...opening210, open: (...given: Parameters<typeof opening210.open>) => { aboutShared211(false); opening210.open(...given); } };
+  const openShared211 = () => { if (!shared211 || loading || convertingPdf) return; aboutShared211(true); if (shared211.kind === 'link') opening210.open(shared211.link); else if (shared211.kind === 'pdf') opening210.openFile(signal => sharedPdf211(shared211, signal)); };
   // The photo of a list may be the photo of its QR: the phone looks at it by itself, without sending it.
   const lonePhoto210 = isNative && !isMatchrimFixtureQaEnabled && tray141.length === 1 ? tray141[0] : null;
   useEffect(() => { if (!lonePhoto210) return; const controller = new AbortController(), { url, file } = lonePhoto210; void listInPhoto210(file, controller.signal).then(code => { if (!controller.signal.aborted) setCode210({ url, code }); }); return () => controller.abort(); }, [lonePhoto210]);
@@ -2774,6 +2786,9 @@ const WineMenuScannerSession = ({
 
   return (
     <div className="space-y-6">
+      {isNative && shared211 && !onlyPdf210 && <SharedListCard211 shared={shared211} link={sharing211 ? opening210 : null} signedIn={Boolean(user)} wait={loading || savingWineKey !== null}
+        replaces={trayRef141.current.length > 0 ? 'photos' : !scannedWines.length ? null : menu198 && !stale198 ? 'list' : 'unsaved'} onOpen={openShared211} onSignIn={() => navigate(buildAuthRedirectPath(SHARED_LIST_ROUTE211))}
+        onDrop={() => { if (sharing211) { opening210.cancel(); aboutShared211(false); } dropShared211(shared211.id); }} />}
       {isMatchrimFixtureQaEnabled && (
         <div role="status" className="rounded-lg border-l-4 border-amber-500 bg-amber-50 px-3 py-2 text-sm text-amber-950">
           QA local: respuestas deterministas. Este build valida el flujo, no la precisión del OCR.
@@ -2875,7 +2890,7 @@ const WineMenuScannerSession = ({
               className="hidden"
               disabled={loading}
             />
-            {pdfOpen210 && link210.pdf ? <PdfPages210 key={`${link210.pdf.file.name}${link210.pdf.file.size}`} pdf={link210.pdf} onCancel={link210.cancel} onRead={files => { link210.cancel(); readPages210(files); }} /> : null}
+            {pdfOpen210 && link210.pdf ? <PdfPages210 key={`${link210.pdf.file.name}${link210.pdf.file.size}`} pdf={link210.pdf} onCancel={link210.cancel} onRead={files => { arrived211(); link210.cancel(); readPages210(files); }} /> : null}
             {isNative && <>
               <input ref={addCameraInputRef139} type="file" accept="image/*" capture="environment" onChange={event => void handleFileSelect(event, true)} className="hidden" disabled={loading} />
               <input ref={addFileInputRef139} type="file" accept="image/*" onChange={event => void handleFileSelect(event, true)} className="hidden" disabled={loading} />
@@ -2897,7 +2912,7 @@ const WineMenuScannerSession = ({
                     </button>
                   </li>)}
                 </ul>
-                {lonePhoto210 && code210?.url === lonePhoto210.url && code210.code && <PhotoCode210 code={code210.code} link={link210} />}
+                {lonePhoto210 && code210?.url === lonePhoto210.url && code210.code && <PhotoCode210 code={code210.code} link={link210} quiet={sharing211} />}
                 <div className="grid min-w-0 grid-cols-1 gap-2">
                   <Button type="button" className={`matchrim-pressable h-auto min-h-12 gap-2 whitespace-normal ${lonePhoto210 && code210?.url === lonePhoto210.url && code210.code ? 'border border-slate-300 bg-white text-slate-950 hover:bg-slate-50' : 'bg-red-900 text-white hover:bg-red-800'}`} data-testid="native-menu-analyse141"
                     onClick={analyseTray141}>Analizar la carta</Button>
@@ -3109,7 +3124,7 @@ const WineMenuScannerSession = ({
 	                    Subir archivo
 	                  </Button>
                 </div>
-                {isNative && !isMatchrimFixtureQaEnabled && !scannedWines.length && <ListLinkForm210 link={link210} />}
+                {isNative && !isMatchrimFixtureQaEnabled && !scannedWines.length && <ListLinkForm210 link={link210} quiet={sharing211} />}
               </div>
             )}
           </div>
@@ -3224,6 +3239,7 @@ const WineMenuScannerSession = ({
                       {verdict && verdict.kind !== 'verified' && !verdict.own202?.score && <p className="text-xs leading-5 text-stone-500" data-testid="native-menu-decision-estimate139">Es una estimación con los datos de la tienda de Winerim.</p>}
                     </>;
                   })()}
+                  {!live202 && !partial204 && <ShowWaiter211 dark onShow={from => showWaiter211(menuDecision.best!.index, from)} />}
                   {/* 207: what they asked for in the end is what the app learns from. */}
                   {user && !live202 && !partial204 && !isLiteralWineStyle95(menuDecision.best.wine) && <OrderedThis207 owner={user.id} order={orderedAt207(here207, menuLineKey139(menuDecision.best.wine))} dark several={company206.length > 0} draft={ordering207(menuDecision.best.index)} />}
                   {[menuDecision.safeAlternative, menuDecision.value].some(entry => entry && entry.index !== menuDecision.best?.index) && <details className="border-t border-stone-200 pt-2">
@@ -3239,7 +3255,7 @@ const WineMenuScannerSession = ({
                       </Button>
                       {/* 190: the other options say why, as the best one does; «Empiezo» also gets how to ask for them. */}
                       {reason190(option.entry) && <p className="text-sm leading-6 text-stone-700" data-testid="native-menu-other-reason190">{reason190(option.entry)}</p>}
-                      {level189 === 'starting' && askWaiter189(option.entry.wine.nombre) && <p className="pb-2 text-sm leading-6 text-stone-700" data-testid="native-menu-other-ask190">{askWaiter189(option.entry.wine.nombre)}</p>}
+                      {level189 === 'starting' && askWaiter189(option.entry.wine.nombre, false) && <p className="pb-2 text-sm leading-6 text-stone-700" data-testid="native-menu-other-ask190">{askWaiter189(option.entry.wine.nombre, false)}</p>}
                       </div>)}
                   </details>}
                   {pendingEstimates139 > 0 && <p role="status" className="flex items-center gap-2 text-xs leading-5 text-stone-500"><Loader2 className="h-3 w-3 shrink-0 animate-spin" aria-hidden="true" />
@@ -3665,6 +3681,7 @@ const WineMenuScannerSession = ({
 	      )}
 
 	      {back210 && !half203 && <button type="button" disabled={Boolean(savingWineKey)} className="min-h-11 text-left text-sm font-semibold text-red-900 underline underline-offset-4" data-testid="native-menu-other210" onClick={clearScan}>Leer otra carta</button>}
+	      {isNative && <WaiterCard211 card={waiter211} onClose={() => setWaiter211(null)} onClosed={() => { if (waiterFrom211.current?.isConnected) waiterFrom211.current.focus(); }} />}
 	      <Drawer autoFocus open={selectedPinIndex !== null} onOpenChange={(open) => {
           if (!open) { detailFocusRef.current.open = false; if (profileRetryRef.current) invalidateProfileRetry(); setSelectedPinIndex(null); }
         }}>
@@ -3693,6 +3710,7 @@ const WineMenuScannerSession = ({
                   return <WineFacts210 photo={row?.photo ?? null} type={row?.type || sheet?.type || selectedPinWine.tipo} name={shownName140(selectedPinWine, verdict).name} facts={wineFacts210({ title: selectedPinWine.nombre, vintage: selectedPinWine.anada, type: row?.type || sheet?.type || selectedPinWine.tipo, ...known })}
                     price={rowPrice191(selectedPinWine, selectedPinIndex)} tag={good && <GoodPriceTag209 className="ml-2 align-[1px]" />}>
                     {renderNativeTakeawayPrice(selectedPinWine)}{good && <GoodPriceNote209 good={good} bare />}</WineFacts210>; })()}
+                {isNative && scannedWines[selectedPinIndex] && <ShowWaiter211 onShow={from => showWaiter211(selectedPinIndex, from)} />}
                 {isNative && (() => { const verdict = verdicts139[selectedPinIndex]; const row = verdict && (verdict.kind === 'estimate' || verdict.kind === 'likely') ? verdict.estimate.row : null;
                   return <EvolutionAdvice166 name={row ? [row.name, row.subname].filter(Boolean).join(' ') : selectedPinWine.nombre} producer={row ? row.winery : selectedPinWine.productor} className="mb-3" />; })()}
                 {isNative && renderWineAffinityExplanation(selectedPinWine, true)}

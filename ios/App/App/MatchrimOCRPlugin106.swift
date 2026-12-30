@@ -18,6 +18,8 @@ public final class MatchrimOCRPlugin106: CAPPlugin, CAPBridgedPlugin {
         CAPPluginMethod(name: "pickPhoto", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "pasteImage", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "takeSharedImage", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "takeSharedList", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "dropSharedList", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "takeShortcut", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "confirm", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "recognizeLines", returnType: CAPPluginReturnPromise),
@@ -563,8 +565,10 @@ extension MatchrimOCRPlugin106: UIImagePickerControllerDelegate, UINavigationCon
 
     override public func load() {
         NotificationCenter.default.addObserver(forName: UIApplication.didBecomeActiveNotification, object: nil, queue: .main) { [weak self] _ in
-            guard let url = Self.sharedURL155, FileManager.default.fileExists(atPath: url.path) else { return }
-            self?.notifyListeners("sharedImage", data: [:], retainUntilConsumed: true)
+            // 211: what somebody shared and never came to see does not open the app on it days later.
+            let photo = Self.sharedURL155.map { !Self.forgotten211($0) && FileManager.default.fileExists(atPath: $0.path) } ?? false
+            if photo { self?.notifyListeners("sharedImage", data: [:], retainUntilConsumed: true) }
+            if photo || Self.waitingList211() != nil { self?.notifyListeners("sharedList", data: [:], retainUntilConsumed: true) }
         }
         NotificationCenter.default.addObserver(forName: Self.shortcutChosen206, object: nil, queue: .main) { [weak self] _ in
             self?.notifyListeners("shortcut", data: [:], retainUntilConsumed: true)
@@ -588,6 +592,50 @@ extension MatchrimOCRPlugin106: UIImagePickerControllerDelegate, UINavigationCon
         try? FileManager.default.removeItem(at: url)
         guard data.count <= 16 * 1024 * 1024, UIImage(data: data) != nil else { call.resolve(["status": "empty"]); return }
         call.resolve(["status": "captured", "image": "data:image/jpeg;base64," + data.base64EncodedString()])
+    }
+
+    // 211: «Compartir → Matchrim» with the address of a list, or its PDF. Unlike the photo it is not taken away as it is read: it waits until the page has opened it or the
+    // person has said no, so that closing the app in between does not lose it. A day later it is gone.
+    private static let sharedList211 = "shared-list211.json"
+    private static let sharedPdf211 = "shared-list211.pdf"
+
+    private static func inGroup211(_ name: String) -> URL? {
+        FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: sharedGroup155)?.appendingPathComponent(name)
+    }
+
+    /// Takes the file away when it is more than a day old, and says so.
+    private static func forgotten211(_ url: URL) -> Bool {
+        guard let left = (try? FileManager.default.attributesOfItem(atPath: url.path))?[.modificationDate] as? Date, Date().timeIntervalSince(left) > 86_400 else { return false }
+        try? FileManager.default.removeItem(at: url)
+        return true
+    }
+
+    private static func dropList211() {
+        for name in [sharedList211, sharedPdf211] {
+            if let url = inGroup211(name) { try? FileManager.default.removeItem(at: url) }
+        }
+    }
+
+    private static func waitingList211() -> [String: Any]? {
+        guard let url = inGroup211(sharedList211), FileManager.default.fileExists(atPath: url.path) else { return nil }
+        guard !forgotten211(url), let data = try? Data(contentsOf: url),
+              var said = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any], said["id"] is String else { dropList211(); return nil }
+        if said["kind"] as? String == "pdf" {
+            guard let pdf = inGroup211(sharedPdf211), FileManager.default.fileExists(atPath: pdf.path) else { dropList211(); return nil }
+            said["path"] = pdf.path
+        }
+        return said
+    }
+
+    @objc func takeSharedList(_ call: CAPPluginCall) {
+        guard var said = Self.waitingList211() else { call.resolve(["status": "empty"]); return }
+        said["status"] = "waiting"
+        call.resolve(said)
+    }
+
+    @objc func dropSharedList(_ call: CAPPluginCall) {
+        if let id = call.getString("id"), Self.waitingList211()?["id"] as? String == id { Self.dropList211() }
+        call.resolve()
     }
 
     // Drawing applies the EXIF orientation, so the page always receives an upright image.
