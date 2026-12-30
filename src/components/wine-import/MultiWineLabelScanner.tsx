@@ -136,6 +136,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { readingAge198 } from '@/utils/lastReading198';
 import { LastReadingCard198 } from '@/components/LastReading198';
 import { saveOwnWinePhoto133 } from '@/utils/ownWinePhoto133';
+import { savedIn212 } from '@/utils/cellarSection212';
 
 interface MultiWineLabelScannerProps {
   onExtractComplete: LabelSaveCallback;
@@ -1285,7 +1286,7 @@ const MultiWineLabelScannerSession = ({ onExtractComplete }: MultiWineLabelScann
       },
     });
     setConfirmed(true);
-    keepShelf198.current?.();
+    keepShelf198.current?.(); if (isNative && batch.ownerId) savedIn212(batch.ownerId, (groups.length === 1 && batch.had198?.[0]) || 'wishlist');
     // 146: saved from the bottle's own sheet: the scan is over, so the camera screen comes back instead of «Lectura terminada · Vinos (1)».
     if (closeAfterSave146.current) { closeAfterSave146.current = false; toast.success(savedSaid198(batch.had198 ?? [], 1, groups[0]?.candidate.name)); resetAfterSave146.current?.(); return; }
     toast.success(isNative ? savedSaid198(batch.had198 ?? [], groups.length, groups[0]?.candidate.name) : `Lote confirmado: ${groups.length} referencias`);

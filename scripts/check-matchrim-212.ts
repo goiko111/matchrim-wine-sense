@@ -5,6 +5,7 @@ import fs from 'node:fs';
 import { yearAfter212 } from '../src/utils/yearAfter212.ts';
 import { keepSection212, savedIn212, sectionLeft212 } from '../src/utils/cellarSection212.ts';
 import { menuPriceSnapshot, readMenuPrice } from '../src/utils/menuWineSave.ts';
+import { mergePatch191 } from '../src/utils/twinWines191.ts';
 import { winerimLine210 } from '../src/utils/winerimList210.ts';
 
 let n = 0; const ok = (label: string, run: () => void) => { run(); n += 1; console.log(`✓ ${label}`); };
@@ -40,10 +41,19 @@ ok('read again, it is the same', () => { const once = readMenuPrice(both, 5, tru
 ok('on the published web, as before', () => { const read = readMenuPrice(both, 5)!; assert.equal(read.price, null); assert.ok(read.lines.includes('Precio guardado incoherente, sin confirmar')); });
 ok('in the oldest ones, only what is surely by hand', () => { const old = { source: 'menu_scanner', scanned_price: 30, scanned_currency: 'EUR' }; assert.equal(readMenuPrice(old, 25, true)!.price, 25); assert.equal(readMenuPrice(old, 30, true)!.price, null); assert.equal(readMenuPrice({ source: 'menu_scanner' }, 25, true)!.price, null); assert.equal(readMenuPrice(old, 25)!.price, null); });
 
+const twin = (row: object) => ({ id: '1', name: 'Pintia', producer: null, vintage: 2019, status: 'tasted', rating: null, quantity: null, is_favorite: false, use_for_profile_training: false, sensory_attributes: null, ...row }) as unknown as Parameters<typeof mergePatch191>[0];
+const flavour = { potencia: 4, acidez: 3, dulzura: 1, taninos: 4, afrutado: 3 };
+ok('joined with the one of a list, a wine brought from a file keeps the price its owner wrote', () => { for (const source of ['file_import199', 'label_only']) { const mine = twin({ rating: 'love', price: 45, consumption_place: 'Tienda Luis', sensory_attributes: flavour, use_for_profile_training: true, place_details: { source } });
+  const patch = mergePatch191(mine, twin({ id: '2', producer: 'Pintia', status: 'wishlist', consumption_place: 'Ikili', place_details: both })), whole = { ...mine, ...patch }, read = readMenuPrice(whole.place_details, whole.price, true); assert.equal(read ? read.price : whole.price, 45, source); } });
+ok('and one with nothing of its own still takes what the list said', () => { const patch = mergePatch191(twin({ place_details: { source: 'label_only' } }), twin({ id: '2', consumption_place: 'Ikili', price: 27, place_details: bottle })); assert.equal(patch.consumption_place, 'Ikili'); assert.equal(readMenuPrice(patch.place_details, patch.price, true)!.price, 27); });
+ok('the price of a restaurant is not shown under another', () => { const patch = mergePatch191(twin({ consumption_place: 'Bar A', place_details: both }), twin({ id: '2', consumption_place: 'Bar B', price: 60, place_details: bottle })); assert.equal(patch.price, undefined);
+  assert.equal(mergePatch191(twin({ consumption_place: 'Bar A', place_details: both }), twin({ id: '2', consumption_place: 'Bar A', price: 60, place_details: bottle })).price, 60); });
+
 const menu = src('components/wine-import/WineMenuScanner.tsx');
 ok('from a list opened by its link, the wine keeps the restaurant', () => { assert.match(menu, /const place212 = restaurantName \|\| menu198\?\.place\.name \|\| from210\?\.name \|\| null;/); assert.match(menu, /place: place212, price: menuFinancialPrice\(snapshot\)/); });
 ok('«Lo he probado» does not say that it was there', () => { assert.match(menu, /const seen212 = \(isNative && status === 'wishlist' \? place212 : restaurantName\) \|\| null;/); assert.match(menu, /consumption_place: seen212,\n\s+consumption_place_type: seen212 \? "restaurant" : null,/); });
 ok('the list of another restaurant does not change where a wine was asked for', () => { assert.match(menu, /if \(!restaurantName && !menu198\?\.place\.name && from210\?\.name && order\.place && order\.place !== from210\.name\) continue;/); });
 ok('a photo read again is not of the list of the link', () => { assert.match(menu, /if \(!append\) \{ setScannedWines\(\[\]\);[^}]*setFrom210\(null\);/); });
+ok('everything saved from another screen tells the tab', () => { for (const file of ['components/NativeSaveChoice142.tsx', 'components/NativeHome98.tsx', 'components/Ordered207.tsx', 'components/wine-import/WineMenuScanner.tsx', 'components/wine-import/MultiWineLabelScanner.tsx', 'components/wine-import/FoodPairingScanner.tsx']) assert.match(src(file), /savedIn212\(/, file); });
 ok('only on the phone', () => { assert.match(src('components/MobileBottomNav.tsx'), /if \(isNative && user && link\.path === '\/my-wines' && !location\.pathname\.startsWith\('\/my-wines'\)\) return left212 \?\? link\.path;/); assert.match(src('components/MobileBottomNav.tsx'), /useSectionLeft212\(isNative && user \? user\.id : null\)/); assert.match(src('pages/MyWines.tsx'), /readMenuPrice\(wine\.place_details, wine\.price, Capacitor\.isNativePlatform\(\)\)/); });
 console.log(`212: ${n} OK`);

@@ -51,9 +51,10 @@ export const mergePatch191 = (kept: Twin191, other: Twin191): Partial<Twin191> =
   // 201: tried again after a cut, the note of the other one is already in this one: it was written twice.
   const noted = kept.personal_note?.trim() ?? '', theirNote = other.personal_note?.trim() ?? '';
   if (theirNote && !`\n\n${noted}\n\n`.includes(`\n\n${theirNote}\n\n`)) patch.personal_note = [noted, theirNote].filter(Boolean).join('\n\n');
-  // 195: the zone, the grapes and the link to Winerim of the other one were lost with it.
+  // 195: the zone, the grapes and the link to Winerim of the other one were lost with it. 212: the price is the one of its place: under another one it is not true.
+  const elsewhere212 = Boolean(kept.consumption_place && other.consumption_place && kept.consumption_place !== other.consumption_place);
   for (const field of ['producer', 'tasting_notes', 'consumption_place', 'consumption_place_type', 'consumption_date', 'price', 'image_url', 'region', 'country', 'alcohol_content'] as const)
-    if ((kept[field] ?? null) === null && (other[field] ?? null) !== null) Object.assign(patch, { [field]: other[field] });
+    if ((kept[field] ?? null) === null && (other[field] ?? null) !== null && !(field === 'price' && elsewhere212)) Object.assign(patch, { [field]: other[field] });
   if (!kept.grape_varieties?.length && other.grape_varieties?.length) patch.grape_varieties = other.grape_varieties;
   // 200: with the zone or the country of the other one it is still the same wine: what was verified of either stays verified.
   const whole = { ...kept, ...patch }, before = details(kept.place_details), mine = resigned200(ofThisYear(kept), kept, whole), theirs = resigned200(ofThisYear(other), other, whole);
@@ -91,7 +92,8 @@ export const mergePatch191 = (kept: Twin191, other: Twin191): Partial<Twin191> =
   // 202: «Me gustó» and the person's number are of the rating that stays, never of the other one; the number of the other is kept only
   // if both say the same and this one had none.
   both = withOpinion202(both, joined202(opinion202(rated), opinion202(rated === kept ? other : kept)));
-  if ((mine.source === 'label_only' || mine.source === 'file_import199') && theirs.source) both.source = theirs.source;
+  // 212: «from a list» without what the list said of its price hid the one the person had written, and it was erased when they corrected the place.
+  if ((mine.source === 'label_only' || mine.source === 'file_import199') && theirs.source && (bare || theirs.source !== 'menu_scanner')) both.source = theirs.source;
   // 200: «No es este vino», said in either of the two, holds for the one that stays, whichever way its winery is written; not over a
   // flavour of its own that nobody has rejected.
   if (winerimRejected198(kept) || (winerimRejected198(other) && !flavour200(kept))) { both[REJECTED198] = wineSignature198(whole);

@@ -46,6 +46,7 @@ import { LastReadingCard198 } from "@/components/LastReading198";
 import { keepReading198, readingAge198, readReading198 } from "@/utils/lastReading198";
 import { readRestaurantCarry, restaurantCarryIsForeign, restaurantCarryState, restaurantScanPath, unsupportedRestaurantClaim } from "@/utils/restaurantPairingContext";
 import { openCamera133 } from '@/utils/nativeCamera133';
+import { savedIn212 } from '@/utils/cellarSection212';
 
 type FoodScanMode = "menu" | "dish";
 
@@ -416,6 +417,7 @@ const FoodPairingScannerSession = ({ initialMode = "menu", restaurantName, lockM
           match: recommendation.match,
         },
       });
+      if (isNative) savedIn212(user.id, 'wishlist');
       toast.success(
         favorite
           ? `${recommendation.nombre} guardado en ${isNative ? 'Por probar' : 'Quiero Probar'} y Favoritos`

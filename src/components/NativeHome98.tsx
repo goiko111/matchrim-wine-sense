@@ -40,6 +40,7 @@ import { buildAuthRedirectPath } from '@/utils/navigation';
 import type { WinerimWineWithMatch } from '@/services/winerimApi';
 import type { MatchrimProfileLike } from '@/utils/matchrimPassport';
 import type { ScanHistoryItem } from '@/utils/scanHistory';
+import { savedIn212 } from '@/utils/cellarSection212';
 
 interface Props {
   /** 195: why a kind of wine is not proposed. */
@@ -203,7 +204,7 @@ export const NativeHome98 = ({ ownerId, hasProfile, loading, unavailable, exhaus
             : <>{liked?.key === scanKey(scanned[0]) ? <span role="alert" className="min-w-0 text-sm text-red-800" data-testid="home-liked-failed198">No se ha podido guardar. Toca otra vez.</span> : <span className="text-sm text-stone-700">¿Lo has probado?</span>}
               {/* 202: «Me gustó» was kept here as «Me encantó». Now the four faces, as in Mis vinos. */}
               <QuickRate202 onSay={state => { const wine = scanned[0], told = tellMove202(ownerId); void saveStoreWine196(ownerId, { name: wine.name, producer: wine.winery, vintage: wine.vintage }, 'tasted', state).catch((): SaveResult196 => ({ ok: false })).then(({ ok, id, was }) => { void told(ok ? id : null, was);
-                if (!ok && !here201.current && localAccount198() === ownerId) toast.error(`No sabemos si se ha guardado «${wine.name}». Míralo en Mis vinos.`); setLiked({ key: scanKey(wine), ok }); if (ok) markScannedSaved144(ownerId, wine); }); }} /></>}
+                if (!ok && !here201.current && localAccount198() === ownerId) toast.error(`No sabemos si se ha guardado «${wine.name}». Míralo en Mis vinos.`); setLiked({ key: scanKey(wine), ok }); if (ok) { markScannedSaved144(ownerId, wine); savedIn212(ownerId, 'tasted'); } }); }} /></>}
         </div>}
       </div>}
       <section aria-labelledby="home-wines98-title">

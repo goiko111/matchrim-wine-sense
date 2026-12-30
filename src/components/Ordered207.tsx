@@ -15,6 +15,7 @@ import { answerOrder208, changeOrder207, dayOf207, dropOrder207, order207, remin
 import { dropScore202 } from '@/utils/privateDraft198';
 import { useReminderChoice207 } from '@/utils/reminders207';
 import { yearAfter212 } from '@/utils/yearAfter212';
+import { savedIn212 } from '@/utils/cellarSection212';
 
 // 207: «Hemos pedido este» in a wine list, and the question about it in Inicio (see utils/ordered207).
 const link = 'min-h-[44px] text-left text-sm font-semibold underline underline-offset-4';
@@ -70,7 +71,7 @@ export const AskOrdered207 = ({ owner }: { owner: string }) => { const orders = 
     // 208: first on the phone, and from there to Mis vinos. Only if the phone cannot keep it is the answer lost when it cannot be saved, and they are told.
     const noted = answerOrder208(owner, order.id, said); if (noted) dropScore202(owner, `ordered207|${order.id}`);
     const result: Awaited<ReturnType<typeof saveOrdered207>> = noted ? await soon208(sendOrdered208(owner, order.id), { ok: false }) : await saveOrdered207(owner, order, said).catch(() => ({ ok: false })); void move(result.ok ? result.id ?? null : null, result.was ?? null);
-    if (result.ok) { if (result.id) saved.current.set(order.id, result.id); if (!noted) { changeOrder207(owner, order.id, { said: true }); dropScore202(owner, `ordered207|${order.id}`); } }
+    if (result.ok) { savedIn212(owner, 'tasted'); if (result.id) saved.current.set(order.id, result.id); if (!noted) { changeOrder207(owner, order.id, { said: true }); dropScore202(owner, `ordered207|${order.id}`); } }
     if (!here.current) { if (!result.ok && !noted && localAccount198() === owner) toast.error(`No se ha guardado qué te pareció «${order.name}». Sigue en Inicio.`); return; }
     setBusy(false); if (result.ok || noted || result.gone) setHeld(null); const state = (result.own ?? after202(NOTHING, said, '')).state;
     if (result.ok) setTold(savedLine202(said, state, result.was ? lostScore202(result.was, said) : null, 'Está en Mis vinos, en Probados.', unsaved?.score ?? null));
