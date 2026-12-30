@@ -1,4 +1,5 @@
 import { CHOSEN211 } from './confirmedCatalogIdentity95';
+import { toldByHand211 } from './scanWineEvidence';
 import type { MenuScanWine } from './wineMenuScan';
 
 // 211: a wine of the list that the person has looked for in Winerim keeps, beside the shop's data, what the list says (`lista211`).
@@ -18,3 +19,19 @@ export const unchosen211 = (wine: MenuScanWine, listed: MenuScanWine['lista211']
   dudas: (wine.dudas ?? []).filter(doubt => !CHOSEN211.test(doubt)), lista211: undefined,
   canonicalId: null, originalSheet: null, sensorySource: 'inference', atributos: null, compatibilidad: null, affinity_calibrated: false, confidence: null, razon: null,
 } : null;
+
+/** Mended towards the wine that was chosen («Rcda» → «Roda»), and not away from it («Ardanza» → «Arana», when the one chosen is Ardanza). */
+const mended211 = (chosen: string, before: string, after: string) => [before, chosen].some(name => sameName211(name, after)) && distance(words(chosen), words(after)) <= distance(words(chosen), words(before));
+const only = (given: Partial<MenuScanWine>, fields: ReadonlyArray<keyof MenuScanWine>) => Object.fromEntries(fields.flatMap(field => field in given ? [[field, given[field] ?? null]] : [])) as Partial<MenuScanWine>;
+/** What a correction made in the sheet does to the row. It corrects what the LIST says: the wine chosen stays, unless what is written is not that wine, and then the line goes
+ *  back to the list. Another year is the same wine without that sheet, as it always was. A row that has lost its sheet (written over by hand) is corrected as any other. */
+export const fixListed211 = (wine: MenuScanWine, given: Partial<MenuScanWine>): Partial<MenuScanWine> => {
+  const was = wine.lista211; if (!was) return given;
+  const listed = { ...was, ...only(given, ['nombre', 'productor', 'anada']), campos_inferidos: toldByHand211(was.campos_inferidos, given), leido: { ...was.leido, ...only(given, ['region', 'tipo']) } } as NonNullable<MenuScanWine['lista211']>;
+  const chosen = Boolean(wine.canonicalId), another = chosen
+    ? !mended211(wine.nombre, was.nombre, listed.nombre) || Boolean(given.productor) && ![was.productor, wine.productor].some(maker => maker && sameName211(maker, given.productor!))
+    : 'nombre' in given || 'productor' in given;
+  if (another) return { ...unchosen211(wine, listed), ...only(given, ['region', 'tipo']) };
+  const year = given.anada && given.anada !== wine.anada ? { anada: given.anada } : null;
+  return { ...year, ...(chosen && !year ? null : only(given, ['region', 'tipo'])), lista211: listed };
+};

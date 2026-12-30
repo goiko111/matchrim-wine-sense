@@ -21,21 +21,26 @@ const lineOf = (wine: MenuScanWine) => {
 // Lists saved before the 211 say that the shop's wine was chosen, and no longer what the row was: only what its line has is said, and the line goes below.
 const WINERY = /^(?:producer|productor|winery|bodega)$/i, YEAR = /^(?:vintage|anada|añada|year)$/i, SIZE = /^(?:format|formato|size|tamaño)$/i, PRICE = /^(?:precios?|prices?|moneda|currency)(?!.*llevar)/i;
 // No reader gives the size apart: it is in the line («… Magnum 90 €») or over it («Medias botellas (37,5 cl)»). A glass of 12 cl is not a size, nor 75 cl.
-const SIZES = /(?:(?:\bdobles?|\bdouble)[\s-]+m[aá]gnums?|\bm[aá]gnums?|\bj[eé]roboam|\bmedias?\s+botellas?|(?:\b1\/2|½)\s*bot(?:ellas?|\.)?|\b\d{1,4}(?:[.,]\d{1,2})?\s*(?:cl|ml|l|litros?))(?![a-záéíóúñ'’´])/gi;
+const SIZES = /(?:(?:\bdobles?|\bdouble)[\s-]+m[aá]gnums?|\bm[aá]gnums?|\bj[eé]roboam|\bmedias?\s+botellas?|(?:\b1\/2|½)\s*bot(?:ellas?|\.)?|\b\d{1,4}(?:[.,]\d{1,3})?\s*(?:cl|ml|l|litros?))(?![a-záéíóúñ'’´])/gi;
+const HALF = /\bmedias?\s+botellas?|(?:\b1\/2|½)\s*bot(?:ellas?|\.)?/gi, thousands = (value: string) => value.replace(/\b([1-9]\d{0,2})\.(?=\d{3}(?!\d))/g, '$1'); // «1.500 ml», «1.250 €»
 const sizeIn = (value: string): string => { const named = new Map<string, number>(), litres = new Map<number, string>();
-  for (const raw of value.match(SIZES) ?? []) { const text = tidy(raw), volume = /^(\d+(?:[.,]\d+)?)\s*(cl|ml|l)/i.exec(text);
+  for (const raw of thousands(value).match(SIZES) ?? []) { const text = tidy(raw), volume = /^(\d+(?:[.,]\d+)?)\s*(cl|ml|l)/i.exec(text);
     if (!volume) { const word = /^(?:medias?|1\/2|½)/i.test(text) ? 'Media botella' : /^do/i.test(text) ? 'Doble magnum' : /^m/i.test(text) ? 'Magnum' : 'Jeroboam'; named.set(word, { 'Media botella': 37.5, Magnum: 150 }[word] ?? 300); continue; }
-    const unit = volume[2].toLowerCase(), cl = Number(volume[1].replace(',', '.')) * (unit === 'ml' ? 0.1 : unit === 'l' ? 100 : 1); if (cl >= 35 && cl <= 1800 && Math.abs(cl - 75) >= 1) litres.set(cl, text); }
+    const unit = volume[2].toLowerCase(), cl = Number(volume[1].replace(',', '.')) * (unit === 'ml' ? 0.1 : unit === 'l' ? 100 : 1); if (Math.abs(cl - 75) < 1) return ''; if (cl >= 35 && cl <= 1800) litres.set(cl, text); } // the usual bottle beside another size: nobody knows which
   if (named.size > 1 || litres.size > 1) return ''; const [word, cl] = [...named][0] ?? ['', 0], [given, text] = [...litres][0] ?? [0, ''];
   return word && (!text || Math.abs(cl - given) < 8) ? word : text; }; // «Magnum 1,5 l» is one size; of «medias botellas de 50 cl», the figure
-const figures = (value: string): string[] => value.replace(/\b(?:19|20)\d{2}\b/g, ' ').replace(/(\d)\.(?=\d{3}(?:\D|$))/g, '$1').match(/\d+(?:[.,]\d+)?/g) ?? [];
-/** Of a line with two prices («38 € · Magnum 90 €») nobody knows which one is of that size: nothing is said. The numbers of its name («904») are not prices. */
+/** The prices of a line: not its years (unless they carry a currency), nor the numbers of the wine's own name («904»). */
+const pricesIn = (value: string, own: string): string[] => { const figures = (text: string): string[] => thousands(text).replace(/([€$£]\s*)?\b(?:19|20)\d{2}\b(?!\s*(?:€|\$|£|eur)(?!\s*\d))/gi, (all: string, coin?: string) => coin ? all : ' ').match(/\d+(?:[.,]\d+)?/g) ?? [];
+  const mine = figures(own); return figures(value.replace(SIZES, ' ')).filter(figure => { const place = mine.indexOf(figure); if (place < 0) return true; mine.splice(place, 1); return false; }); };
+/** Nothing is said when the price may be of the usual bottle: two prices («38 € · Magnum 90 €»), the size after the price («38 € (también en magnum)») or a heading with both («Botella / Magnum»). */
 const sizeOf = (wine: MenuScanWine, source: string): string => {
-  const mine = sizeIn(source); if (mine) { const own = figures(`${tidy(wine.nombre)} ${tidy(wine.productor)}`); return figures(source.replace(SIZES, ' ').replace(/^\s*\d{1,3}\s*[.)-]\s+/, '')).filter(figure => { const place = own.indexOf(figure); if (place < 0) return true; own.splice(place, 1); return false; }).length > 1 ? '' : mine; }
+  if (thousands(source).match(SIZES)) { const mine = sizeIn(source), line = thousands(source.replace(/^\s*\d{1,3}\s*[.)-]\s+/, '')), own = `${tidy(wine.nombre)} ${tidy(wine.productor)}`;
+    return !mine || pricesIn(line, own).length > 1 || pricesIn(line.slice(0, Math.max(0, line.search(SIZES))), own).length || /agotad|dispon|tambi[eé]n|consult|s\/p|\balso\b|available|sold out/i.test(line) ? '' : mine; }
+  const over = tidy(wine.seccion), both = /\bbotellas?\b(?!\s+(?:de\s+)?(?:doble|m[aá]gnum|j[eé]rob|\d))/i.test(over.replace(HALF, ' ')) && /[,/|·+]|\s[yeo]\s/i.test(over.replace(HALF, ' '));
   const glass = wine.servicio === 'copa' || (typeof wine.precios?.copa === 'number' && typeof wine.precios?.botella !== 'number');
-  return glass || guessed(wine, /^(?:seccion|sección|section)$/i) ? '' : sizeIn(tidy(wine.seccion)); };
-/** The row with the name, winery and year of the list, when it has taken those of the shop: what is asked for aloud, and what is corrected. */
-export const listed211 = <T extends MenuScanWine>(wine: T): T => wine.lista211 && tidy(wine.lista211.nombre) ? { ...wine, nombre: wine.lista211.nombre, productor: wine.lista211.productor, anada: wine.lista211.anada } : wine;
+  return both || glass || guessed(wine, /^(?:seccion|sección|section)$/i) ? '' : sizeIn(over); };
+/** The row with the name, winery, year, area and type of the list, when it has taken those of the shop: what is asked for aloud, and what is corrected. */
+export const listed211 = <T extends MenuScanWine>(wine: T): T => wine.lista211 && tidy(wine.lista211.nombre) ? { ...wine, nombre: wine.lista211.nombre, productor: wine.lista211.productor, anada: wine.lista211.anada, ...(wine.lista211.leido ? { region: wine.lista211.leido.region, tipo: wine.lista211.leido.tipo } : {}) } : wine;
 
 /** `price`: with its format, as the list on screen writes it without filters («Copa 5,00 € · Botella 38,00 €»). */
 export const waiterCard211 = (wine: MenuScanWine, price: string): WaiterCard211 | null => {

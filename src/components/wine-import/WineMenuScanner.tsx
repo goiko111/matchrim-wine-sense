@@ -143,7 +143,7 @@ import { readAnonymousTest196 } from '@/utils/anonymousTest196';
 import { areHalf203, HALF_OPEN_MS203, halfPhoto203, halfRows203, keptMenu203, keptMenuWords203, photoLost203, restoreRows203, type HalfPhoto203, type HalfRows203, type KeptMenu203 } from '@/utils/halfMenu203';
 import { useWineLevel188 } from '@/utils/wineLevel188';
 import { askWaiter189, levelPhrase189, levelPhrases189 } from '@/utils/affinityLevel189';
-import { sameName211, unchosen211 } from '@/utils/chosenWine211';
+import { fixListed211, unchosen211 } from '@/utils/chosenWine211';
 import { listed211 } from '@/utils/waiterCard211';
 import { ShowWaiter211, WaiterCard211 } from '@/components/WaiterCard211';
 import { waiterCard211, type WaiterCard211 as WaiterText211 } from '@/utils/waiterCard211';
@@ -222,7 +222,7 @@ const menuPage141 = (wine: ScannedWine) => (wine as ScannedWine & { pagina141?: 
 // so a name corrected by hand still finds its line), words that may sit beside the name, and every price of the row.
 /** 197: what the person can change of a list: with nothing changed there is nothing to save. */
 const menuSignature197 = (wines: readonly ScannedWine[]) => JSON.stringify(wines.map(wine => [wine.nombre, wine.productor ?? null, wine.anada ?? null, wine.region ?? null, wine.tipo ?? null, wine.precio ?? null,
-  wine.precios?.copa ?? null, wine.precios?.botella ?? null, wine.precios?.llevar ?? null, wine.moneda ?? null, wine.uvas ?? [], wine.pais ?? null, wine.descripcion ?? null, wine.servicio ?? null, wine.formato ?? null, wine.canonicalId ?? null, choiceKey197(wine), wine.lista211 ? [wine.lista211.nombre, wine.lista211.productor ?? null, wine.lista211.anada ?? null] : null]));
+  wine.precios?.copa ?? null, wine.precios?.botella ?? null, wine.precios?.llevar ?? null, wine.moneda ?? null, wine.uvas ?? [], wine.pais ?? null, wine.descripcion ?? null, wine.servicio ?? null, wine.formato ?? null, wine.canonicalId ?? null, choiceKey197(wine), wine.lista211 ? [wine.lista211.nombre, wine.lista211.productor ?? null, wine.lista211.anada ?? null, wine.lista211.leido?.region ?? null, wine.lista211.leido?.tipo ?? null] : null]));
 const menuRow143 = (wine: ScannedWine): MenuRow143 => ({ name: wine.nombre, producer: wine.productor, source: wine.texto_fuente,
   extra: [wine.region, ...(wine.uvas ?? [])], prices: [wine.precio, wine.precios?.copa, wine.precios?.botella] });
 const formatWineType = (type?: string | null) => type?.trim() || 'Sin tipo';
@@ -1911,10 +1911,7 @@ const WineMenuScannerSession = ({
   };
 
   const fixLine198 = (index: number, given: Partial<ScannedWine>) => { const wine = scannedWines[index]; if (!wine) return;
-    // 211: of a wine chosen in the shop, what is corrected is what the list says, and it stays chosen. Another name is another wine: the line goes back to the list.
-    const listed = wine.lista211 ? { ...wine.lista211, ...Object.fromEntries((['nombre', 'productor', 'anada'] as const).flatMap(field => field in given ? [[field, given[field] ?? null]] : [])), campos_inferidos: toldByHand211(wine.lista211.campos_inferidos, given) } as NonNullable<ScannedWine['lista211']> : null;
-    const { nombre: _name, productor: _maker, anada: _year, ...rest } = given;
-    const fix: Partial<ScannedWine> = !listed ? given : [wine.lista211!.nombre, wine.nombre].some(name => sameName211(name, listed.nombre)) ? { ...rest, lista211: listed } : { ...unchosen211(wine, listed), ...rest };
+    const fix = fixListed211(wine, given) as Partial<ScannedWine>; // 211: of a wine chosen in the shop, what is corrected is what the list says
     if (sameWineLine198(wine, fix)) { const before = menuLineKey139(wine), after = menuLineKey139({ ...wine, ...fix }), chosen = hand197.get(before), match = estimates139.get(before), pick = picked139.get(before); // what the person chose or rejected is still said of this wine
       if (chosen) setHand197(current => new Map(current).set(after, chosen));
       if (chosen || (pick !== undefined && match)) { estimateRequested139.current.add(after); setEstimates139(current => new Map(current).set(after, chosen ? { kind: 'exact', estimate: chosen } : match!)); }
@@ -3808,7 +3805,7 @@ const WineMenuScannerSession = ({
                           || identityHoldsRef.current.has(selectedPinIndex)) return;
                         const identity = menuCardIdentity(selectedPinWine);
                         edited141.current.add(menuPage141(selectedPinWine));
-                        const found207 = confirmedMenuCatalogIdentity95(selectedPinWine, sheet, scanProfile?.profile ?? null); if (found207) follow207(selectedPinWine, found207);
+                        const found207 = confirmedMenuCatalogIdentity95(selectedPinWine, sheet, scanProfile?.profile ?? null); if (found207) { touchRow202(selectedPinWine, found207); follow207(selectedPinWine, found207); }
                         setScannedWines(current => current.map((wine, index) => index === selectedPinIndex && menuCardIdentity(wine) === identity
                           ? confirmedMenuCatalogIdentity95(wine, sheet, scanProfile?.profile ?? null) ?? wine : wine));
                       }}

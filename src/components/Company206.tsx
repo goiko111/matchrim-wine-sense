@@ -14,13 +14,13 @@ const box = 'min-w-0 rounded-2xl bg-white p-4 text-left ring-1 ring-stone-200 [h
 const underlined = 'min-h-[44px] text-left text-sm font-semibold text-red-900 underline underline-offset-4';
 
 /** Somebody new, or changing what was said of somebody. Closes itself with their id when it is kept. */
-export const CompanyForm206 = ({ owner, person, sits = true, message = '', onDone }: { owner: string; person?: Person206; /** 211: the message with their tastes, when it came with «Compartir». */ message?: string; /** They sit at the table as soon as they are added. */ sits?: boolean; onDone: (id: string | null) => void }) => {
+export const CompanyForm206 = ({ owner, person, sits = true, message = '', messageId, onDone }: { owner: string; person?: Person206; /** 211: the message with their tastes, when it came with «Compartir». */ message?: string; /** The same message sent again is another one. */ messageId?: string; /** They sit at the table as soon as they are added. */ sits?: boolean; onDone: (id: string | null) => void }) => {
   const id = useId(), form = useRef<HTMLFormElement>(null), [name, setName] = useState(person?.name ?? ''), [likes, setLikes] = useState<Like206[]>(person?.likes ?? []), [dislikes, setDislikes] = useState<Dislike206[]>(person?.dislikes ?? []);
   const [pasted, setPasted] = useState(message), [error, setError] = useState<{ at: 'name' | 'likes' | 'paste' | 'save'; text: string } | null>(null), [asked, setAsked] = useState(false), [sure, setSure] = useState<string | null>(null), [own, setOwn] = useState(person?.taste ?? null);
   const { people: people207 } = useCompany206(owner), tried207 = people207.find(item => item.id === person?.id)?.tried ?? [];
   useEffect(() => { form.current?.scrollIntoView({ block: 'nearest' }); }, []);
   // 211: with the name already written, their message only adds the tastes. A second message is of somebody else: the name was of the first.
-  const heard211 = useRef(''); useEffect(() => { if (!message) return; setPasted(message); setError(null); setSure(null); if (heard211.current && heard211.current !== message) setName(''); heard211.current = message; }, [message]);
+  const heard211 = useRef(''); useEffect(() => { if (!message) return; setPasted(message); setError(null); setSure(null); if (heard211.current && heard211.current !== message) setName(''); heard211.current = message; }, [message, messageId]);
   const read = pasted.trim() ? readTaste206(pasted) : null, taste = read ?? own;
   const flip = <T extends string>(list: T[], item: T) => list.includes(item) ? list.filter(one => one !== item) : [...list, item];
   const choice = (item: { id: string; label: string; hint?: string }, on: boolean, onFlip: () => void) => <button key={item.id} type="button" aria-pressed={on} data-company-choice206={item.id} className={pill(on)} onClick={() => { setError(null); onFlip(); }}>
@@ -92,7 +92,11 @@ export const CompanyProfile206 = ({ taste }: { /** The tastes of today, with wha
   const { user } = useAuth(), owner = user?.id, { people } = useCompany206(owner), [editing, setEditing] = useState<string | null>(null), busy = useRef(false), section = useRef<HTMLElement>(null);
   // 211: the tastes of a friend, shared from their message: only the name is missing.
   const taste211 = useSharedTaste211(), message211 = taste211?.text ?? null;
-  useEffect(() => { if (!message211) return; setEditing(now => now ?? 'new'); const timer = window.setTimeout(() => section.current?.querySelector('form')?.scrollIntoView({ block: 'start' }), 700); return () => window.clearTimeout(timer); }, [taste211, message211]); // the page goes to its top for half a second on opening
+  // The page goes to its top for half a second on opening, and what is over the form comes later and pushes it down: it stays in view until the person touches.
+  useEffect(() => { if (!message211) return; setEditing(now => now ?? 'new'); let ready = false; const show = () => { if (ready) section.current?.querySelector('form')?.scrollIntoView({ block: 'start' }); };
+    const first = window.setTimeout(() => { ready = true; show(); }, 700), grows = new ResizeObserver(show), touches = ['touchstart', 'pointerdown', 'wheel', 'keydown'] as const;
+    const stop = () => { window.clearTimeout(first); window.clearTimeout(last); grows.disconnect(); touches.forEach(kind => window.removeEventListener(kind, stop, true)); }, last = window.setTimeout(stop, 8_000);
+    grows.observe(document.body); touches.forEach(kind => window.addEventListener(kind, stop, { capture: true, passive: true })); return stop; }, [taste211, message211]);
   if (!owner) return null;
   const send = async () => { if (!taste || busy.current) return; busy.current = true;
     try { const { text, url } = tasteMessage206(taste);
@@ -104,7 +108,7 @@ export const CompanyProfile206 = ({ taste }: { /** The tastes of today, with wha
     <div className="mt-3 space-y-3">{people.map(person => editing === person.id ? <CompanyForm206 key={person.id} owner={owner} person={person} sits={false} onDone={() => setEditing(message211 ? 'new' : null)} />
       : <div key={person.id} className={`${box} flex items-start justify-between gap-3 [html.matchrim-accessibility-text_&]:flex-col`} data-testid="profile-person206"><p className="min-w-0 text-sm leading-6 text-stone-700"><span className="block break-words text-base font-semibold text-stone-950">{person.name}</span>{personWords206(person)}{person.tried && <span className="block" data-testid="person-tried207">{person.tried.length === 1 ? 'Sabemos qué le pareció un vino.' : `Sabemos qué le parecieron ${person.tried.length} vinos.`}</span>}</p>
         <button type="button" aria-label={`Cambiar los gustos de ${person.name}`} className="flex min-h-[44px] shrink-0 items-center gap-2 text-sm font-semibold text-red-900" onClick={() => setEditing(person.id)}><Pencil style={{ width: 16, height: 16 }} aria-hidden="true" />Cambiar</button></div>)}
-      {editing === 'new' ? <CompanyForm206 owner={owner} sits={false} message={message211 ?? ''} onDone={() => { setEditing(null); usedTaste211(); }} />
+      {editing === 'new' ? <CompanyForm206 owner={owner} sits={false} message={message211 ?? ''} messageId={taste211?.id} onDone={() => { setEditing(null); usedTaste211(); }} />
         : people.length < MOST_PEOPLE206 && <button type="button" data-testid="profile-add206" className="matchrim-pressable flex min-h-[48px] w-full items-center justify-center gap-2 rounded-full border border-stone-300 bg-white px-4 py-3 text-sm font-semibold text-stone-900" onClick={() => setEditing('new')}><Plus style={{ width: 18, height: 18 }} aria-hidden="true" />{people.length ? 'Añadir a alguien más' : 'Añadir a alguien'}</button>}
       {taste && <button type="button" data-testid="profile-send206" className="flex min-h-[44px] items-center gap-2 text-left text-sm font-semibold text-red-900" onClick={() => void send()}><Send className="shrink-0" style={{ width: 18, height: 18 }} aria-hidden="true" /><span className="min-w-0 flex-1">Enviar mis gustos a quien bebe conmigo</span></button>}</div>
   </section>; };
