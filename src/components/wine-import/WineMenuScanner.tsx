@@ -65,6 +65,10 @@ import { trackAppEvent } from "@/lib/analytics";
 import { toast } from "sonner";
 import { cropImageRegion, NATIVE_IMAGE_PREPARATION_LIMITS, prepareImageForAnalysis, shouldRejectTextAnalysis } from "@/utils/imageAnalysis";
 import { invokeEdgeFunction } from "@/utils/invokeEdgeFunction";
+import { ListLinkForm210, PdfPages210, PhotoCode210, useListLink210 } from "@/components/ListLink210";
+import { listInPhoto210 } from "@/utils/nativeCodes210";
+import type { ListLink210 } from "@/utils/listLink210";
+import { shopOf210 } from "@/utils/winerimList210";
 import { createMenuScanRun93, planNativeMenuInitialRead96, planNativeMenuRefinement93, type MenuScanMetrics93 } from '@/utils/wineMenuExecution93';
 import { isMatchrimFixtureQaEnabled } from "@/utils/matchrimQaMode";
 import { isWineMenuItem } from "@/utils/wineMenuGrounding";
@@ -399,6 +403,8 @@ const WineMenuScannerSession = ({
   const asked143 = useRef(new Map<number, string>());
   const rendered197 = useRef<File | null>(null);
   const [opened163, setOpened163] = useState<SavedMenu162 | null>(null);
+  // 210: the list came from its QR or its link, and not from a photo.
+  const [from210, setFrom210] = useState<{ name: string; host: string | null; soldOut: number } | null>(null), [code210, setCode210] = useState<{ url: string; code: ListLink210 | null } | null>(null), onePage210 = useRef(false);
   // 198: the list as it was last saved from this screen, and whether something was corrected on it afterwards.
   const [kept198, setKept198] = useState<SavedMenu162 | null>(null), [changed198, setChanged198] = useState(false), [failed198, setFailed198] = useState(false);
   // 202: a photo's wines are shown as each part of it is read, and Winerim's sheets come after the list is on screen.
@@ -722,7 +728,7 @@ const WineMenuScannerSession = ({
   // and bottle photos are worked out again from the lines kept.
   const openSaved163 = (menu: SavedMenu162, saved = true, half: HalfRows203 | null = null) => {
     const kept = menu.wines as unknown as ScannedWine[]; readAt198.current = saved ? null : menu.at; setLeft203(Boolean(half));
-    resetEstimates139(); setOpened163(saved ? menu : null); setKept198(null); setChanged198(false); setFailed198(false);
+    resetEstimates139(); setOpened163(saved ? menu : null); setKept198(null); setChanged198(false); setFailed198(false); setFrom210(null);
     // 202: a sheet still to be looked for when the list was left is looked for now.
     if (half) { const back = restoreRows203(kept.map(withoutChoice197), half); back.touched.forEach((change, key) => touched202.current.set(key, change as Partial<ScannedWine>)); setScannedWines(back.wines as ScannedWine[]); }
     else setScannedWines(tagRows202(kept.map(withoutChoice197), -1).map((wine, line) => (wine as LiveWine202).pendiente202 ? wine : withoutChoice197(kept[line]))); setHasProfile(true);
@@ -730,7 +736,9 @@ const WineMenuScannerSession = ({
     const said = kept.flatMap(wine => { const choice = choiceOf197(wine); return choice ? [{ key: menuLineKey139(wine), choice }] : []; });
     const chosen = said.flatMap(({ key, choice }): [string, StoreEstimate138][] => 'none' in choice ? [] : [[key, choice.estimate]]);
     setRejected178(new Set(said.filter(({ choice }) => 'none' in choice).map(({ key }) => key))); setHand197(new Map(chosen));
-    setEstimates139(new Map(chosen.map(([key, estimate]) => [key, { kind: 'exact', estimate }]))); chosen.forEach(([key]) => estimateRequested139.current.add(key));
+    // 210: the wines of a list of Winerim come with what the shop says of each one.
+    const known = [...kept.flatMap((wine): [string, StoreEstimate138][] => { const estimate = shopOf210(wine); return estimate ? [[menuLineKey139(wine), estimate]] : []; }), ...chosen];
+    setEstimates139(new Map(known.map(([key, estimate]) => [key, { kind: 'exact', estimate }]))); known.forEach(([key]) => estimateRequested139.current.add(key));
     if (!scanProfile?.profile) loadProfile203();
   };
   const loadProfile203 = () => void loadMatchrimScanProfile(user?.id ?? null, new AbortController().signal).then(snapshot => {
@@ -1103,7 +1111,7 @@ const WineMenuScannerSession = ({
     // A saved list opens by its name; the others are the last one read, which stays on this phone.
     const here = new URLSearchParams(location.search); here.delete('carta'); here.delete('seguir'); askedMenu163.current = true;
     if (menu198) here.set('carta', menu198.id); else here.set('seguir', '1'); navigate(`${location.pathname}?${here}`, { replace: true, state: location.state });
-    navigate('/restaurante', { state: tableState210({ ownerId: user?.id ?? null, restaurant: restaurantName || menu198?.place.name || readRestaurantCarry(location.state, user?.id ?? null).restaurantName, dish: pairingDishName?.trim() ?? '', lines }) });
+    navigate('/restaurante', { state: tableState210({ ownerId: user?.id ?? null, restaurant: restaurantName || menu198?.place.name || from210?.name || readRestaurantCarry(location.state, user?.id ?? null).restaurantName, dish: pairingDishName?.trim() ?? '', lines }) });
   };
   const renderNativeTakeawayPrice = (wine: ScannedWine, filteredFormat: 'glass' | 'bottle' | null = null) => {
     const text = isNative ? nativeMenuTakeawayText96(wine, filteredFormat) : null;
@@ -1189,6 +1197,11 @@ const WineMenuScannerSession = ({
       trayRef141.current = next; setTray141(next);
       return;
     }
+    // 210: of a PDF only the first page was read, and nobody was told. With several, the person says which ones.
+    if (isNative && !batch && !addPage && !isMatchrimFixtureQaEnabled && file.type === 'application/pdf' && !onePage210.current) {
+      const input = e.target; link210.openFile(file, () => { onePage210.current = true; void handleFileSelect({ target: { files: [file] } } as unknown as React.ChangeEvent<HTMLInputElement>).finally(() => { onePage210.current = false; }); }); if (input && 'value' in input) try { input.value = ''; } catch { /* it is not the field */ }
+      return;
+    }
     if (trayRef141.current.length) clearTray141();
     if (isNative && !batch && !addPage && !isMatchrimFixtureQaEnabled) void dropFiles198('menu-photos', user?.id ?? null); // another list instead of those photos
     const append = addPage && isNative && scannedWines.length > 0 && file.type.startsWith('image/');
@@ -1211,7 +1224,7 @@ const WineMenuScannerSession = ({
     else { resetSaveBatch(); resetEstimates139(); }
     setLoading(true);
     // 196: a new reading is not the saved list that was open: saving it would have taken that list's place.
-    if (!append) { setScannedWines([]); setOpened163(null); setKept198(null); setChanged198(false); setFailed198(false); }
+    if (!append) { setScannedWines([]); setOpened163(null); setKept198(null); setChanged198(false); setFailed198(false); setFrom210(null); }
     setScanFeedback(null);
     setFileType(isPDF ? 'pdf' : 'image');
     if (isNative && !append) {
@@ -1772,6 +1785,16 @@ const WineMenuScannerSession = ({
     trayRun141.current = files;
     void handleFileSelect({ target: { files: [files[0]] } } as unknown as React.ChangeEvent<HTMLInputElement>);
   };
+  // 210: the list behind a QR or a link opens as a saved one does: with no photo, and with everything one can do with a list.
+  const openList210 = (wines: readonly ScannedWine[], from: { name: string; host: string | null; soldOut: number }) => {
+    clearScan(); void dropFiles198('menu-photos', user?.id ?? null);
+    openSaved163({ id: 'enlace210', at: Date.now(), place: { name: from.name || 'Carta' } as SavedMenu162['place'], wines: wines as unknown as Record<string, unknown>[] }, false); setFrom210(from);
+    window.setTimeout(() => window.scrollTo({ top: 0 }), 80); };
+  const readPages210 = (files: File[]) => { if (!files.length || loading) return; if (trayRef141.current.length) clearTray141(); trayReading198.current = true; trayRun141.current = files; void handleFileSelect({ target: { files: [files[0]] } } as unknown as React.ChangeEvent<HTMLInputElement>); };
+  const link210 = useListLink210({ userId: user?.id ?? null, onWinerim: list => openList210(list.wines, { name: list.name, host: null, soldOut: list.soldOut }), onLines: (lines, host) => openList210(lines, { name: restaurantName || '', host, soldOut: 0 }), onPages: readPages210 });
+  // The photo of a list may be the photo of its QR: the phone looks at it by itself, without sending it.
+  const lonePhoto210 = isNative && !isMatchrimFixtureQaEnabled && tray141.length === 1 ? tray141[0] : null;
+  useEffect(() => { if (!lonePhoto210) return; const controller = new AbortController(), { url, file } = lonePhoto210; void listInPhoto210(file, controller.signal).then(code => { if (!controller.signal.aborted) setCode210({ url, code }); }); return () => controller.abort(); }, [lonePhoto210]);
   const removeTrayPhoto141 = (index: number) => { const item = trayRef141.current[index]; if (!item) return;
     URL.revokeObjectURL(item.url); const next = removeFromMenuTray141(trayRef141.current, index); trayRef141.current = next; setTray141(next); };
   const addTrayPhoto141 = () => { if (traySource141.current === 'camera') void openCamera133(cameraInputRef.current);
@@ -1792,7 +1815,7 @@ const WineMenuScannerSession = ({
   };
 
   const clearScan = () => {
-    setLeft203(false); setOpened163(null); setKept198(null); setChanged198(false); setFailed198(false);
+    setLeft203(false); setOpened163(null); setKept198(null); setChanged198(false); setFailed198(false); setFrom210(null); link210.cancel();
     invalidateDetailFocus();
     dismissDetectionNotice();
     invalidateProfileRetry();
@@ -2210,7 +2233,7 @@ const WineMenuScannerSession = ({
   // 141: while photos wait in the tray the screen is only the tray; an earlier list comes back if the tray is emptied.
   const trayOpen141 = isNative && tray141.length > 0 && !loading && !convertingPdf;
   // 210: back from «¿Qué vais a comer?», the list comes first, and not the screen to photograph another one.
-  const back210 = isNative && !opened163 && scannedWines.length > 0 && !preview && !loading && !convertingPdf && !trayOpen141 && new URLSearchParams(location.search).has('seguir');
+  const back210 = isNative && !opened163 && scannedWines.length > 0 && !preview && !loading && !convertingPdf && !trayOpen141 && (Boolean(from210) || new URLSearchParams(location.search).has('seguir'));
   const savedOnScreen197 = isNative && Boolean(opened163) && scannedWines.length > 0 && !preview && !loading && !convertingPdf && !trayOpen141;
   // 141: the photos that gave rows, each with its rows. A photo carries numbers only when the reader placed its wines.
   const photoPages141 = !isNative ? [] : Array.from(pagePhotos141, (src, page) => ({ src, page,
@@ -2777,6 +2800,13 @@ const WineMenuScannerSession = ({
         <p className="mt-1 text-sm leading-5 text-stone-600 [overflow-wrap:anywhere]">Guardada el {new Date(opened163.at).toLocaleDateString('es-ES', { day: 'numeric', month: 'long', year: 'numeric' })}{opened163.place.address ? ` · ${opened163.place.address}` : ''}. Los vinos y los precios pueden haber cambiado.</p>
         <MapLinks163 place={opened163.place} />
       </section>}
+      {from210 && back210 && <section className="min-w-0 rounded-2xl bg-white p-4 text-left ring-1 ring-stone-200" aria-labelledby="menu-from210" data-testid="menu-from210">
+        <div className="flex min-w-0 items-start gap-3 [html.matchrim-accessibility-text_&]:flex-wrap">
+          <h2 id="menu-from210" className="min-w-0 flex-1 text-xl font-bold leading-7 text-stone-950 [overflow-wrap:anywhere]">{from210.name ? `Carta de ${from210.name}` : `Carta de ${from210.host}`}</h2>
+          <button type="button" className="flex min-h-11 shrink-0 items-center text-sm font-semibold text-red-900 underline underline-offset-4" onClick={clearScan} data-testid="menu-from-close210">Cerrar</button>
+        </div>
+        <p className="mt-1 text-sm leading-5 text-stone-600 [overflow-wrap:anywhere]">{from210.host ? `Leída de ${from210.host}. Antes de pedir, confirma el precio con el restaurante.` : `Los vinos y los precios que publica ahora el restaurante${from210.soldOut ? `, sin ${from210.soldOut === 1 ? 'el que tiene agotado' : `los ${from210.soldOut} que tiene agotados`}` : ''}.`}</p>
+      </section>}
 
       {/* 203: a photo that could not be read said so under itself, off the screen, and offered to read the same photo again or
           choose a file, never to take another one. It says what happened and what to do first, above the photo. */}
@@ -2833,6 +2863,7 @@ const WineMenuScannerSession = ({
               className="hidden"
               disabled={loading}
             />
+            {isNative && link210.pdf && !loading && !convertingPdf && !trayOpen141 ? <PdfPages210 key={`${link210.pdf.file.name}${link210.pdf.file.size}`} pdf={link210.pdf} onCancel={link210.cancel} onRead={files => { link210.cancel(); readPages210(files); }} /> : null}
             {isNative && <>
               <input ref={addCameraInputRef139} type="file" accept="image/*" capture="environment" onChange={event => void handleFileSelect(event, true)} className="hidden" disabled={loading} />
               <input ref={addFileInputRef139} type="file" accept="image/*" onChange={event => void handleFileSelect(event, true)} className="hidden" disabled={loading} />
@@ -2854,8 +2885,9 @@ const WineMenuScannerSession = ({
                     </button>
                   </li>)}
                 </ul>
+                {lonePhoto210 && code210?.url === lonePhoto210.url && code210.code && <PhotoCode210 code={code210.code} link={link210} />}
                 <div className="grid min-w-0 grid-cols-1 gap-2">
-                  <Button type="button" className="matchrim-pressable h-auto min-h-12 gap-2 whitespace-normal bg-red-900 text-white hover:bg-red-800" data-testid="native-menu-analyse141"
+                  <Button type="button" className={`matchrim-pressable h-auto min-h-12 gap-2 whitespace-normal ${lonePhoto210 && code210?.url === lonePhoto210.url && code210.code ? 'border border-slate-300 bg-white text-slate-950 hover:bg-slate-50' : 'bg-red-900 text-white hover:bg-red-800'}`} data-testid="native-menu-analyse141"
                     onClick={analyseTray141}>Analizar la carta</Button>
                   <Button type="button" variant="outline" className="matchrim-pressable h-auto min-h-12 gap-2 whitespace-normal border-slate-300 bg-white text-slate-950 hover:bg-slate-50"
                     disabled={menuTrayFull141(tray141.length)} onClick={addTrayPhoto141}><Camera className="h-4 w-4 shrink-0" aria-hidden="true" />Añadir otra foto</Button>
@@ -3005,7 +3037,7 @@ const WineMenuScannerSession = ({
                 </div>
               </div>
             ) : (
-              <div className="text-left">
+              <div className="text-left" hidden={isNative && Boolean(link210.pdf)}>
                 <div className="flex items-start gap-3">
                   <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-emerald-50 text-emerald-900">
                     <Camera className="h-5 w-5" />
@@ -3065,6 +3097,7 @@ const WineMenuScannerSession = ({
 	                    Subir archivo
 	                  </Button>
                 </div>
+                {isNative && !isMatchrimFixtureQaEnabled && !scannedWines.length && <ListLinkForm210 link={link210} />}
               </div>
             )}
           </div>
@@ -3263,7 +3296,7 @@ const WineMenuScannerSession = ({
             <div className="flex flex-wrap gap-2">
               {/* 203: a list left half-way was saved as if it were whole. What is missing can still be read afterwards, from «Escanear». */}
               {partial204 && !menu198 && <p className="w-full text-sm leading-5 text-stone-700" data-testid="native-menu-save-half203">Faltan vinos por leer. Si la guardas ahora, {scannedWines.length === 1 ? 'se guarda solo el que ya está leído' : `se guardan solo los ${scannedWines.length} que ya están leídos`}.</p>}
-              {isNative && !live202 && (!menu198 || (stale198 && (added198 || failed198))) && <SaveMenu162 key={menu198 ? `${menu198.id}:${scannedWines.length}` : 'nueva'} ownerId={user?.id ?? null} wines={said197 as unknown as Record<string, unknown>[]} restaurantName={restaurantName || menu198?.place.name} place={menu198?.place ?? null} replaceId={menu198?.id}
+              {isNative && !live202 && (!menu198 || (stale198 && (added198 || failed198))) && <SaveMenu162 key={menu198 ? `${menu198.id}:${scannedWines.length}` : 'nueva'} ownerId={user?.id ?? null} wines={said197 as unknown as Record<string, unknown>[]} restaurantName={restaurantName || menu198?.place.name || from210?.name} place={menu198?.place ?? null} replaceId={menu198?.id}
                 onSaved={done => { if (!half203) dropReading198('wine-menu', user?.id ?? null); setFailed198(false); setChanged198(Boolean(menu198)); if (opened163) setOpened163(done); else setKept198(done);
                   // 204: the keyboard goes and what says «guardada» was left above the screen.
                   for (const wait of [80, 450]) window.setTimeout(() => document.querySelector('[data-testid="menu-saved162"]')?.scrollIntoView({ block: 'center' }), wait); }} />}

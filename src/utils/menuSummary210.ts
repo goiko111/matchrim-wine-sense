@@ -20,7 +20,7 @@ export const menuChips210 = (lines: readonly SummaryLine210[]): Chip210[] => {
 };
 
 const plain = (value: string) => value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
-const COUNTRY210: Record<string, string> = { es: 'España', fr: 'Francia', it: 'Italia', pt: 'Portugal', de: 'Alemania', at: 'Austria', ar: 'Argentina', cl: 'Chile', us: 'Estados Unidos', za: 'Sudáfrica', nz: 'Nueva Zelanda', au: 'Australia', hu: 'Hungría', gr: 'Grecia' };
+export const COUNTRY210: Record<string, string> = { es: 'España', fr: 'Francia', it: 'Italia', pt: 'Portugal', de: 'Alemania', at: 'Austria', ar: 'Argentina', cl: 'Chile', us: 'Estados Unidos', za: 'Sudáfrica', nz: 'Nueva Zelanda', au: 'Australia', hu: 'Hungría', gr: 'Grecia' };
 export type Facts210 = { label: string; value: string }[];
 /** What the wine is, a word and its answer. Only what is known: a blank is worse than a line less. The winery is not repeated when the wine is called like it. */
 export const wineFacts210 = (wine: { title: string; name?: string | null; winery?: string | null; region?: string | null; country?: string | null; grapes?: readonly unknown[] | null; vintage?: string | number | null; type?: string | null }): Facts210 => {

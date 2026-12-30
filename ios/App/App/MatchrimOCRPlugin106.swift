@@ -20,7 +20,8 @@ public final class MatchrimOCRPlugin106: CAPPlugin, CAPBridgedPlugin {
         CAPPluginMethod(name: "takeSharedImage", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "takeShortcut", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "confirm", returnType: CAPPluginReturnPromise),
-        CAPPluginMethod(name: "recognizeLines", returnType: CAPPluginReturnPromise)
+        CAPPluginMethod(name: "recognizeLines", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "readCodes", returnType: CAPPluginReturnPromise)
     ]
 
     private static let maxEncodedBytes = 18 * 1024 * 1024
@@ -700,6 +701,71 @@ extension MatchrimOCRPlugin106 {
                 "totalMs": totalMs,
                 "revision": request.revision,
                 "lines": lines
+            ]))
+        } catch let failure as Failure {
+            settle(job, as: .failure(failure))
+        } catch {
+            settle(job, as: .failure(.recognitionFailed))
+        }
+    }
+
+    // 210: the QR codes of a photo, for the list of a restaurant that is behind one. Only their text goes back to the page: nothing is opened from here.
+    @objc func readCodes(_ call: CAPPluginCall) {
+        let started = DispatchTime.now()
+        guard let requestID = call.getString("requestId"), let id = Self.uuid(requestID) else {
+            call.reject(Failure.invalidRequestID.message, Failure.invalidRequestID.rawValue)
+            return
+        }
+        guard let image = call.getString("image") else {
+            call.reject(Failure.invalidImage.message, Failure.invalidImage.rawValue)
+            return
+        }
+
+        stateLock.lock()
+        guard activeJob == nil else {
+            stateLock.unlock()
+            call.reject(Failure.busy.message, Failure.busy.rawValue)
+            return
+        }
+        let job = Job(id: id, requestID: requestID, call: call, started: started)
+        let timer = DispatchSource.makeTimerSource(queue: deadlineQueue)
+        timer.schedule(deadline: job.deadline, leeway: .nanoseconds(0))
+        timer.setEventHandler { [weak self, weak job] in
+            guard let self = self, let job = job else { return }
+            self.settle(job, as: .failure(.timeout))
+        }
+        job.timer = timer
+        activeJob = job
+        timer.resume()
+        stateLock.unlock()
+
+        workerQueue.async {
+            autoreleasepool {
+                self.runCodes210(job, image: image)
+            }
+            self.releaseWorker(job)
+        }
+    }
+
+    private func runCodes210(_ job: Job, image: String) {
+        do {
+            try checkpoint(job)
+            let page = try decode(image, for: job)
+            try checkpoint(job)
+            let request = VNDetectBarcodesRequest()
+            request.symbologies = [.qr]
+            do {
+                try VNImageRequestHandler(cgImage: page, orientation: .up, options: [:]).perform([request])
+            } catch {
+                throw Failure.recognitionFailed
+            }
+            try checkpoint(job)
+            let codes = (request.results ?? []).prefix(8).compactMap { $0.payloadStringValue }
+                .filter { !$0.isEmpty && $0.utf16.count <= 2_000 }
+            settle(job, as: .success([
+                "source": "apple-vision-device-codes",
+                "requestId": job.requestID,
+                "codes": Array(codes)
             ]))
         } catch let failure as Failure {
             settle(job, as: .failure(failure))
