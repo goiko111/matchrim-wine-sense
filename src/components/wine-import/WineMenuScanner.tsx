@@ -68,6 +68,7 @@ import { invokeEdgeFunction } from "@/utils/invokeEdgeFunction";
 import { ListLinkForm210, pdfSaid210, PdfPages210, PhotoCode210, useListLink210 } from "@/components/ListLink210";
 import { listInPhoto210 } from "@/utils/nativeCodes210";
 import type { ListLink210 } from "@/utils/listLink210";
+import { withNote210, withoutNote210 } from "@/utils/lineNote210";
 import { fresh210, fromTitle210, fromWords210, type From210 } from "@/utils/from210";
 import { shopLines210 } from "@/utils/winerimList210";
 import { createMenuScanRun93, planNativeMenuInitialRead96, planNativeMenuRefinement93, type MenuScanMetrics93 } from '@/utils/wineMenuExecution93';
@@ -728,6 +729,7 @@ const WineMenuScannerSession = ({
   // photos, because the person's profile is only loaded by a scan. Opening a saved list loads it too, and the notes
   // and bottle photos are worked out again from the lines kept.
   const openSaved163 = (menu: SavedMenu162, saved = true, half: HalfRows203 | null = null) => {
+    if (isNative) link210.cancel(); // 210: a link still opening, or a PDF waiting for its pages, does not come over the list opened now
     const kept = menu.wines as unknown as ScannedWine[]; readAt198.current = saved ? null : menu.at; setLeft203(Boolean(half));
     resetEstimates139(); setOpened163(saved ? menu : null); setKept198(null); setChanged198(false); setFailed198(false); setFrom210(null);
     // 202: a sheet still to be looked for when the list was left is looked for now.
@@ -888,7 +890,7 @@ const WineMenuScannerSession = ({
   const orders207 = useOrdered207(isNative ? user?.id : null), lines207 = useMemo(() => isNative && user ? scannedWines.map(menuLineKey139) : [], [isNative, user, scannedWines]), here207 = useMemo(() => menuOrders207(orders207, lines207), [orders207, lines207]);
   const ordering207 = (index: number): Draft207 => { const wine = scannedWines[index], raw = verdicts139[index], said = said202[index], found = raw?.kind === 'estimate' || raw?.kind === 'likely' ? raw.estimate : null, certain = Boolean(raw && menuVerdictCertain140(raw)), snapshot = menuPriceSnapshot(wine);
     const fit = !certain ? null : found ? storeAffinity139(profile139, found.attributes) : nativeMenuWineAffinity(wine, profile139);
-    return { line: menuLineKey139(wine), among: among207(lines207, menuLineKey139(wine)), rowId: null, known: certain, name: found ? storeOptionName139(found) : wine.nombre, producer: found?.row.winery || wine.productor || null, vintage: Number(wine.anada) || null, type: found?.row.type || wine.tipo || null,
+    return { line: menuLineKey139(wine), among: among207(lines207, menuLineKey139(wine)), rowId: null, known: certain, name: found ? withNote210(storeOptionName139(found), wine.nombre) : wine.nombre, producer: found?.row.winery || wine.productor || null, vintage: Number(wine.anada) || null, type: found?.row.type || wine.tipo || null,
       region: found?.row.region || wine.region || null, country: found?.row.country || wine.pais || null, grapes: wine.uvas ?? [], photo: found?.row.photo || null, storeId: found?.row.id ?? null, storeSlug: found?.row.slugname ?? null, place: restaurantName || menu198?.place.name || null, price: menuFinancialPrice(snapshot),
       details: { scanned_price: wine.precio ?? null, scanned_currency: normalizeScanCurrency(wine.moneda), menu_price_snapshot: snapshot, ...(wine.tipo ? { scanned_type: wine.tipo } : {}) }, estimate: certain && said ? said.matchrim202 ?? ('score' in said ? said.score : null) : null, flavour: fit?.state === 'ready' ? flavourOf206(fit.dimensions) : null }; };
   useEffect(() => { if (!user) return; for (const order of here207) { const lines = lines207.flatMap((line, index) => line === order.line ? [index] : []), raw = verdicts139[lines[0]]; if (!raw || raw.kind === 'loading') continue;
@@ -1197,14 +1199,16 @@ const WineMenuScannerSession = ({
       trayRef141.current = next; setTray141(next);
       return;
     }
-    // 210: of a PDF only the first page was read, and nobody was told. With several, the person says which ones.
+    // 210: of a PDF only the first page was read, and nobody was told. With several, the person says which ones. Nothing is being read yet: the list,
+    // the photos or the failed photo on screen stay as they are until there is something to read.
     if (isNative && !batch && !addPage && !isMatchrimFixtureQaEnabled && file.type === 'application/pdf') {
       scanAbortRef.current?.abort(); const controller = scanAbortRef.current = new AbortController(), input = e.target; let pages = 0;
-      setScanFeedback(null); setLoading(true); setConvertingPdf(true);
+      setConvertingPdf(true);
       try { pages = (await inspectRestaurantFile(file, controller.signal)).pageCount; }
-      catch (failure) { if (!controller.signal.aborted && alive143.current) { const said = pdfSaid210(failure); if (scannedWines.length) toast.error(said); else setScanFeedback(said); } }
+      catch (failure) { if (!controller.signal.aborted && alive143.current) { const said = pdfSaid210(failure);
+        if (scannedWines.length || trayRef141.current.length || preview || scanFeedback) toast.error(said, { duration: 9000 }); else { outcome198.current = 'failed'; setScanFeedback(said); } } }
       if (scanAbortRef.current !== controller || !alive143.current) return;
-      setLoading(false); setConvertingPdf(false);
+      setConvertingPdf(false);
       if (pages !== 1 || controller.signal.aborted) { if (pages > 1 && !controller.signal.aborted) link210.showPdf({ file, pages }); try { input.value = ''; } catch { /* it is not the field */ } return; }
     }
     if (trayRef141.current.length) clearTray141();
@@ -2817,7 +2821,7 @@ const WineMenuScannerSession = ({
 
       {/* 203: a photo that could not be read said so under itself, off the screen, and offered to read the same photo again or
           choose a file, never to take another one. It says what happened and what to do first, above the photo. */}
-      {isNative && scanFeedback && scannedWines.length === 0 && !loading && !trayOpen141 && (() => {
+      {isNative && scanFeedback && scannedWines.length === 0 && !loading && !convertingPdf && !pdfOpen210 && !trayOpen141 && (() => {
         const how = unread198.length > 0 ? 'failed' : outcome198.current, again = <Button type="button" variant={how === 'blurred' || how === 'completed' ? 'default' : 'outline'} className={`h-auto min-h-12 w-full gap-2 whitespace-normal ${how === 'blurred' || how === 'completed' ? 'bg-red-900 text-white hover:bg-red-950' : 'bg-white'}`}
           data-testid="menu-photo-again203" onClick={() => void openCamera133(cameraInputRef.current)}><Camera aria-hidden="true" className="shrink-0" style={{ width: 20, height: 20 }} />Hacer otra foto</Button>;
         return <Card className="rounded-lg border-amber-200 bg-amber-50" data-testid="menu-failed203">
@@ -2845,7 +2849,7 @@ const WineMenuScannerSession = ({
         </Card>; })()}
 
       {/* Scanner Section */}
-      <section aria-labelledby="wine-menu-upload-title" hidden={savedOnScreen197} {...(live202 || back210 || (half203 && !trayOpen141) ? { hidden: true } : {})}>
+      <section aria-labelledby="wine-menu-upload-title" hidden={savedOnScreen197} {...(live202 || back210 || (half203 && !trayOpen141 && !pdfOpen210 && !convertingPdf) ? { hidden: true } : {})}>
           <div className={trayOpen141 || pdfOpen210 ? "min-w-0 rounded-lg border border-slate-200 bg-white p-4 shadow-sm"
             // 141: the wait is the screen, not a small dark box: it takes the height there is, with the card in the middle.
             : isNative && (loading || convertingPdf) ? "flex min-h-[calc(100dvh-16rem)] min-w-0 flex-col justify-center"
@@ -2900,7 +2904,7 @@ const WineMenuScannerSession = ({
                     disabled={menuTrayFull141(tray141.length)} onClick={addTrayPhoto141}><Camera className="h-4 w-4 shrink-0" aria-hidden="true" />Añadir otra foto</Button>
                 </div>
               </div>
-            ) : pdfOpen210 ? null : (preview || convertingPdf) && !loading ? renderMenuPreview(
+            ) : pdfOpen210 ? null : (preview || convertingPdf) && !loading && !(isNative && convertingPdf) ? renderMenuPreview(
 	              <div className="space-y-4">
 	                <div className="relative inline-block max-w-full">
 		                  {preview ? (
@@ -3702,7 +3706,7 @@ const WineMenuScannerSession = ({
                   const saveKey = `wishlist-${selectedPinWine.nombre}-${selectedPinIndex}`, saved = savedWineKeys.has(saveKey);
                   // 202: the rows of the photo being read can still change place: they are saved when it is complete.
                   const unsettled = live202 && rowPage202(selectedPinWine) === livePage202.current;
-                  const winerim = verdict.kind === 'verified' ? null : { nombre: storeOptionName139(verdict.estimate), productor: verdict.estimate.row.winery };
+                  const winerim = verdict.kind === 'verified' ? null : { nombre: withNote210(storeOptionName139(verdict.estimate), selectedPinWine.nombre), productor: verdict.estimate.row.winery };
                   return <div className="my-3 min-w-0" data-testid="native-menu-save140">
                     <Button type="button" variant="outline" className="h-auto min-h-[44px] w-full min-w-0 gap-2 whitespace-normal px-[12px] py-[10px]"
                       disabled={Boolean(savingWineKey) || !isNative && unconfirmedWineIndexes.has(selectedPinIndex) || identityHoldIndexes.has(selectedPinIndex) || saved || unsettled}
@@ -3758,7 +3762,7 @@ const WineMenuScannerSession = ({
 	                {isNative && !loading && !retryingProfile && !selectedPinWine.originalSheet?.detailVerified && !savingRef.current
                     && !savedCardsRef.current.has(selectedPinIndex) && !unconfirmedRef.current.has(selectedPinIndex)
                     && !identityHoldsRef.current.has(selectedPinIndex) && <WinerimCandidatePicker95
-                      initialQuery={selectedPinWine.nombre}
+                      initialQuery={withoutNote210(selectedPinWine.nombre)}
                       contextKey={JSON.stringify([selectedPinIndex, menuCardIdentity(selectedPinWine), scanProfile?.profile])}
                       onConfirmed={sheet => {
                         if (savingRef.current || savedCardsRef.current.has(selectedPinIndex) || unconfirmedRef.current.has(selectedPinIndex)

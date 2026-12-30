@@ -53,7 +53,7 @@ export function MenuPriceEditor({ wine, index, locked, onApply }: {
         <Select disabled={locked} value={currency} onValueChange={(value) => { setCurrency(value); setNotice(''); }}>
           <SelectTrigger id={`scan-currency-${index}`} className="h-auto min-h-11 [&>span]:line-clamp-none [&>span]:whitespace-normal [&>span]:text-left [&>svg]:shrink-0"><SelectValue /></SelectTrigger>
           <SelectContent className="max-h-[min(24rem,var(--radix-select-content-available-height))]"><SelectItem className="min-h-11" value="unknown">Sin confirmar</SelectItem>
-            {['EUR', 'GBP', 'USD', 'CHF', 'CAD', 'AUD', 'NZD', 'JPY', 'CNY', 'SEK', 'NOK', 'DKK'].map((code) => <SelectItem className="min-h-11" key={code} value={code}>{code}</SelectItem>)}
+            {[...new Set(['EUR', 'GBP', 'USD', 'CHF', 'CAD', 'AUD', 'NZD', 'JPY', 'CNY', 'SEK', 'NOK', 'DKK', normalizeScanCurrency(wine.moneda) ?? 'EUR'])].map((code) => <SelectItem className="min-h-11" key={code} value={code}>{code}</SelectItem>)}
           </SelectContent>
         </Select>
       </div>

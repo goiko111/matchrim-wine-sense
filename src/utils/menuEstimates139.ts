@@ -1,3 +1,4 @@
+import { withNote210 } from './lineNote210';
 import { cleanName192 } from './storeName192';
 import type { MatchrimProfileLike } from './matchrimPassport';
 import type { StoreEstimate138 } from './storeEstimate138';
@@ -106,7 +107,7 @@ export const sortMenuVerdicts139 = <T extends { verdict: MenuVerdict139 }>(rows:
 /** 140: the wine Winerim knows the line as, and the printed text when it is not the same words. */
 export const menuRowName140 = (listed: string, verdict: MenuVerdict139): { name: string; listed: string | null } => {
   if (verdict.kind !== 'estimate' && verdict.kind !== 'likely') return { name: listed, listed: null };
-  const name = storeOptionName139(verdict.estimate);
+  const name = withNote210(storeOptionName139(verdict.estimate), listed);
   return { name, listed: text(name) === text(listed) ? null : listed };
 };
 export const menuLikelyText140 = (verdict: Extract<MenuVerdict139, { kind: 'likely' }>) => `Probablemente ${storeOptionName139(verdict.estimate)} (por el precio)`;

@@ -1,3 +1,4 @@
+import { withoutNote210 } from './lineNote210';
 import { ocrNear166 } from './ocrNear166';
 import { commaReadings191, ofWinery191, rowHasGrape191 } from './listGrapes191';
 import type { PublicGlobalRow103 } from './nativeGlobalCatalogue103';
@@ -426,7 +427,8 @@ const estimateOne139 = async (line: ListingLine139, signal?: AbortSignal): Promi
 };
 
 /** 191: a line printed as «grape, wine, winery» that was not found as written is read again by its parts. */
-export const estimateListing139 = async (line: ListingLine139, signal?: AbortSignal): Promise<ListingMatch139 | null> => {
+export const estimateListing139 = async (printed: ListingLine139, signal?: AbortSignal): Promise<ListingMatch139 | null> => {
+  const line = { ...printed, name: withoutNote210(printed.name) };
   const found = await estimateOne139(line, signal); if (found) return found;
   const { grapes, readings } = commaReadings191(line.name); if (!readings.length) return null;
   const base: ListingLine139 = { ...line, vintage: readListingLine139(line).vintage, grapes: line.grapes?.length ? line.grapes : grapes, producer: null };

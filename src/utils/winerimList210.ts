@@ -14,6 +14,7 @@ export class ListError210 extends Error { constructor(readonly code: 'not-found'
 const text = (value: unknown, most = 240) => typeof value === 'string' ? value.replace(/\s+/g, ' ').trim().slice(0, most) || null : null;
 const TYPES: Record<string, string> = { tinto: 'tinto', blanco: 'blanco', rosado: 'rosado', espumoso: 'espumoso', fortificado: 'generoso', generoso: 'generoso', postre: 'dulce', dulce: 'dulce', naranja: 'naranja' };
 const SIZES: Record<string, string> = { magnum: 'Magnum', 'doble-magnum': 'Doble magnum', 'media-botella': 'Media botella' };
+const YEARS = /^(?:19|20)\d{2}(?:\s*[-–/,y]\s*(?:19|20)\d{2})+$/;
 // A price in a coin that is not known would be read as euros: it is left out.
 const COINS: ReadonlyArray<readonly [RegExp, string]> = [[/euro/, 'EUR'], [/peso mexicano/, 'MXN'], [/libra/, 'GBP'], [/franco suizo|^chf$/, 'CHF'], [/d[oó]lar (?:estadounidense|americano|de estados unidos)|^d[oó]lar$|us dollar/, 'USD']];
 const coin = (value: unknown) => { const raw = value as { name?: unknown; symbol?: unknown } | null | undefined, name = typeof raw?.name === 'string' ? raw.name.toLowerCase().trim() : ''; return COINS.find(([word]) => word.test(name))?.[1] ?? (raw?.symbol === '€' ? 'EUR' : /^[a-z]{3}$/.test(name) ? normalizeScanCurrency(name) : null); };
@@ -41,12 +42,14 @@ export const winerimLine210 = (value: unknown): MenuScanWine | null => {
     return price && typeof price.variant === 'string' && Number.isFinite(amount) && amount > 0 && currency ? [{ way: price.variant, amount, currency, size: text(price.capacity, 20) }] : []; });
   const whole = prices.find(price => price.way === 'botella' && (!price.size || /^75\s?cl$|^750\s?ml$/i.test(price.size))), glass = prices.find(price => price.way === 'copa'), home = prices.find(price => price.way === 'para-llevar' || price.way === 'botella-tienda');
   // A magnum or half a bottle is the price of the line only when there is no other, and it says so.
-  const other = whole || glass ? undefined : prices.find(price => SIZES[price.way]) ?? prices.find(price => price.way === 'botella'), bottle = whole ?? other, first = bottle ?? glass;
+  const other = whole || glass ? undefined : prices.find(price => SIZES[price.way]) ?? prices.find(price => price.way === 'botella' || price.way === 'botella-pequena'), bottle = whole ?? other, first = bottle ?? glass;
   const photo = typeof raw.photo === 'string' && /^https:\/\/app\.winerim\.com\//.test(raw.photo) ? raw.photo : null, grapes = [...new Set(flat(raw.grapes))].slice(0, 12);
   const row = { id: raw.id, name, winery: winery ?? '', slugname: text(raw.slugname) ?? '_', vintage: vintage === null ? null : String(vintage), subname: text(raw.subname), type: kind || null, region: text(raw.region), country, photo, grapes } as PublicGlobalRow103;
   const attributes = winery ? usableStoreSensory138({ type: row.type, tastingAttributes: raw.tastingAttributes }) : null;
   // A magnum or half a bottle says so in its name, as printed lists do: its price would pass for that of a bottle.
-  const size = !other ? null : SIZES[other.way] ?? sizeSaid(other.size), called = storeOptionName139({ row } as StoreEstimate138) || name;
+  const size = !other ? null : SIZES[other.way] ?? sizeSaid(other.size) ?? (other.way === 'botella' ? null : 'Botella pequeña'), plain = storeOptionName139({ row } as StoreEstimate138) || name;
+  // A wine of several years is told from its brothers only by them («Único Reserva Especial», four in the same list).
+  const called = row.subname && YEARS.test(row.subname) && !plain.includes(row.subname) ? `${plain} (${row.subname.match(/\d{4}/g)!.join('-')})` : plain;
   const wine: MenuScanWine = { nombre: size && !called.toLowerCase().includes(size.toLowerCase()) ? `${called} (${size})` : called, productor: winery, anada: vintage, region: row.region ?? null, pais: country ? COUNTRY210[country.toLowerCase()] ?? country : null, tipo: type, uvas: grapes,
     precio: first?.amount ?? null, moneda: first?.currency ?? null, precios: { botella: bottle?.amount ?? null, copa: glass?.amount ?? null, llevar: home?.amount ?? null }, servicio: bottle && glass ? 'ambos' : glass ? 'copa' : bottle ? 'botella' : null,
     formato: size, descripcion: null, seccion: null, texto_fuente: null, dudas: [], campos_inferidos: [], confidence: 1 };
@@ -68,7 +71,8 @@ export const readWinerimList210 = async (slug: string, signal?: AbortSignal, fet
   const [about, first] = await Promise.all([ask(`restaurant/${who}`, signal, fetcher).catch(error => { if (signal?.aborted) throw error; return null; }), page(1)]);
   const more = Math.min(Math.ceil(MOST / PAGE), Math.ceil(first.count / Math.max(1, first.rows.length || PAGE))), rest = first.rows.length ? await Promise.all(Array.from({ length: Math.max(0, more - 1) }, (_, index) => page(index + 2))) : [];
   const seen = new Set<number>(), rows = [first, ...rest].flatMap(({ rows }) => rows).filter(row => { const id = (row as { id?: unknown } | null)?.id; if (typeof id !== 'number' || seen.has(id)) return false; seen.add(id); return true; });
-  const there = rows.filter(row => (row as { soldout?: unknown }).soldout !== true), wines = there.flatMap(row => winerimLine210(row) ?? []);
+  // The same wine, year and prices put in twice is one line.
+  const once = new Set<string>(), there = rows.filter(row => (row as { soldout?: unknown }).soldout !== true), wines = there.flatMap(row => winerimLine210(row) ?? []).filter(wine => { const key = JSON.stringify([menuLineKey139(wine), wine.precios, wine.moneda, wine.formato]); return !once.has(key) && Boolean(once.add(key)); });
   if (!wines.length) throw new ListError210('empty');
   const name = text((about as { name?: unknown } | null)?.name, 120);
   return { name: name ? name[0].toLocaleUpperCase('es') + name.slice(1) : '', wines, soldOut: rows.length - there.length, more: first.count > rows.length };
