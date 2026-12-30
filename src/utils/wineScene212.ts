@@ -3,27 +3,32 @@ import { readMenuPrice } from '@/utils/menuWineSave';
 
 // 212: where a wine was, for how much and which day are one memory. Joining two entries took a piece of each: the price of one restaurant under the name of another, or a
 // dinner in a place where it never was. They go together now, and the question says which of the two is lost.
-type Row212 = { price?: number | null; consumption_place?: string | null; consumption_place_type?: string | null; consumption_date?: string | null; place_details?: unknown };
+type Row212 = { status?: string | null; price?: number | null; consumption_place?: string | null; consumption_place_type?: string | null; consumption_date?: string | null; place_details?: unknown };
 /** What a list said of the price of a wine: it belongs to that list, and to its restaurant. */
 export const LIST212 = ['scanned_price', 'scanned_currency', 'menu_price_snapshot'] as const;
 const record = (value: unknown): Record<string, unknown> => value && typeof value === 'object' && !Array.isArray(value) ? value as Record<string, unknown> : {};
 const fold = (value: string) => value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim().replace(/^(?:bar )?(?:restaurante?|rte) (?=.)/, '');
-const ANY = new Set(['casa', 'bar', 'tienda', 'vinoteca', 'bodega', 'hotel', 'taberna', 'asador', 'restaurante', 'el', 'la', 'los', 'las']), begins = (long: string, short: string) => !ANY.has(short) && long.startsWith(`${short} `);
-/** The same place written in two ways: a list says «Narru», who picks it from the map «Narru · San Martín 22, Donostia», who types it «narru donostia». */
+const ANY = new Set(['casa', 'bar', 'cafe', 'tienda', 'vinoteca', 'bodega', 'hotel', 'taberna', 'meson', 'mercado', 'cerveceria', 'sidreria', 'asador', 'restaurante', 'el', 'la', 'los', 'las']);
+const begins = (long: string, short: string) => !ANY.has(short) && long.startsWith(`${short} `) && !/^(?:de|del|y) /.test(long.slice(short.length + 1)), bare = (name: string) => name.replace(/^(?:casa|bar|cafe|taberna|meson|asador|bodega|hotel|el|la|los|las) (?=.)/, '');
+/** The same place written in two ways: a list says «Narru», who picks it from the map «Narru · San Martín 22, Donostia», who types it «narru donostia». «La Viña del Ensanche» is not «La Viña». */
 export const samePlace212 = (one: string, two: string): boolean => { const [[a, at], [b, bt]] = [one, two].map(text => { const [name, ...rest] = text.split(' · '); return [fold(name) || text.trim(), fold(rest.join(' '))]; });
-  return (a === b || begins(a, b) || begins(b, a)) && (!at || !bt || at === bt); };
+  return (a === b || begins(a, b) || begins(b, a) || bare(a) === b || a === bare(b)) && (!at || !bt || at === bt); };
 /** The price its sheet shows: the unconfirmed amount of an old list is not one. */
 export const shownPrice212 = (wine: Row212): number | null => { const read = readMenuPrice(wine.place_details, wine.price, true); return (read ? read.price : wine.price) || null; };
 const amounts = (wine: Row212): number[] => { const details = record(wine.place_details);
   return [shownPrice212(wine), ...(details.source === 'menu_scanner' ? [details.scanned_price, ...Object.values(record(record(details.menu_price_snapshot).prices))] : [])].filter((value): value is number => typeof value === 'number' && value > 0); };
 const AWAY = new Set(['online', 'home']);
-/** Whether they tell of two different times. With one of them not saying where, two prices or two days do. */
-export const elsewhere212 = (one: Row212, two: Row212): boolean => { const [a, b] = [one, two].map(wine => wine.consumption_place?.trim() || null), [x, y] = [one, two].map(wine => wine.consumption_place_type || null);
-  if (a && b) return !samePlace212(a, b);
-  if (!a && !b && !x && !y) return false;
+const seen = (wine: Row212) => wine.status === 'wishlist';
+/** Whether they tell of two different times: another place, another day or, with one of them not saying where, another price. */
+export const elsewhere212 = (one: Row212, two: Row212): boolean => { const [a, b] = [one, two].map(wine => wine.consumption_place?.trim() || null), [x, y] = [one, two].map(wine => wine.consumption_place_type || null), [day, other] = [one, two].map(wine => dayKey199(wine.consumption_date));
+  if (a && b && !samePlace212(a, b)) return true;
+  // Seen in a restaurant one day and drunk there another, what its list said is still of there.
+  if (day && other && day !== other) return !(a && b && seen(one) !== seen(two));
+  if (a && b) return false;
   if (x && y ? x !== y : (a && AWAY.has(y ?? '')) || (b && AWAY.has(x ?? ''))) return true;
-  const [paid, asked] = [one, two].map(amounts), [day, other] = [one, two].map(wine => dayKey199(wine.consumption_date));
-  return Boolean(paid.length && asked.length && !paid.some(value => asked.includes(value))) || Boolean(day && other && day !== other); };
+  const [paid, asked] = [one, two].map(amounts); if (paid.length && asked.length) return !paid.some(value => asked.includes(value));
+  // Drunk one day, or for a price, without saying where: where it was only seen is not where it was.
+  return Boolean(seen(two) && !seen(one) ? b && !a && (day || paid.length) : seen(one) && !seen(two) && a && !b && (other || asked.length)); };
 const KIND: Record<string, string> = { restaurant: 'un restaurante', store: 'una tienda', online: 'Internet', home: 'en casa', other: 'otro sitio' };
 /** «Ikili · 27,00 € · 12 dic 2026». */
 export const sceneLine212 = (wine: Row212): string => { const price = shownPrice212(wine);

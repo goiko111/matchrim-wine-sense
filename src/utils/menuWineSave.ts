@@ -102,6 +102,12 @@ export const menuSaveEvidence = (wine: MenuScanWine, sensoryAttributes: Json | n
   };
 };
 
+/** 212: the oldest entries from a list kept no reading of its price, or only an amount: the one the person writes was taken for that unconfirmed one, hidden the next
+ *  time and then erased. What goes with it to say that it is theirs, or null if nothing is needed. */
+export const ownPrice212 = (details: unknown, price: number | null | undefined): Record<string, unknown> | null => { const data = record(details);
+  if (!price || data?.source !== 'menu_scanner' || data.menu_price_snapshot || ('scanned_price' in data && data.scanned_price !== price)) return null;
+  const { scanned_currency: _currency, ...rest } = data; return { ...rest, scanned_price: null }; };
+
 /** 212: the same line of the same list: what the entry says now that the list did not has been written by the person. */
 export const sameMenuLine212 = (one: unknown, two: unknown): boolean => { const [a, b] = [one, two].map(details => priceSnapshotSchema.safeParse(record(details)?.menu_price_snapshot)); return a.success && b.success && sameJson(a.data, b.data); };
 
@@ -124,7 +130,7 @@ export const readMenuPrice = (details: unknown, storedPrice: unknown, phone212 =
   if (!parsed.success) {
     const raw = formatScanPrice(data.scanned_price, data.scanned_currency);
     const own212 = 'scanned_price' in data && stored212 !== data.scanned_price ? stored212 : null;
-    return { price: own212, state: 'legacy', lines: own212 !== null && !raw ? [] : [raw ? `Lectura anterior: ${raw}` : 'Precio no disponible', 'Formato y origen pendientes de confirmar'] };
+    return { price: own212, state: 'legacy', lines: !raw && (own212 !== null || (phone212 && data.scanned_price === null)) ? [] : [raw ? `Lectura anterior: ${raw}` : 'Precio no disponible', 'Formato y origen pendientes de confirmar'] };
   }
   const snapshot = parsed.data;
   const expected = menuFinancialPrice(snapshot);

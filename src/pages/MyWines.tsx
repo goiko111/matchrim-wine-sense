@@ -84,7 +84,7 @@ import { buildAuthRedirectPath } from "@/utils/navigation";
 import { trackAppEvent } from "@/lib/analytics";
 import { resolveMatchrimEdgeFunctionName } from '@/utils/matchrimEdgeRouting';
 import { confirmsWineMutation } from '@/utils/matchrimWineMutation';
-import { hasStoredMenuCatalogEvidence, readMenuPrice } from '@/utils/menuWineSave';
+import { hasStoredMenuCatalogEvidence, ownPrice212, readMenuPrice } from '@/utils/menuWineSave';
 import { toast } from "sonner";
 import { WinerimSheetLookup } from '@/components/WinerimSheetLookup';
 import {
@@ -1302,10 +1302,12 @@ const MyWinesForOwner = () => {
     try {
       const update = { consumption_place: where.place_name?.slice(0, 240) || null, consumption_place_type: where.location_type || null,
         consumption_date: where.purchase_date || null, price: where.price ?? null };
-      const { data, error } = await supabase.from("user_wines").update(update).eq("id", wineId).eq("user_id", action.ownerId).select('id').single();
+      const held212 = isNative ? wines.find(item => item.id === wineId) : undefined, own212 = (row: UserWine) => { const place_details = ownPrice212(row.place_details, update.price) as Json | null; return place_details ? { ...update, place_details } : update; };
+      const { data, error } = held212 && ownPrice212(held212.place_details, update.price) ? await saveOnRow200(action.ownerId, held212, own212, 'id')
+        : await supabase.from("user_wines").update(update).eq("id", wineId).eq("user_id", action.ownerId).select('id').single();
       if (error || data?.id !== wineId) throw error ?? new Error('Where update not confirmed');
       if (!action.isCurrent()) return false;
-      setWines(current => current.map(item => item.id === wineId ? { ...item, ...update } : item));
+      setWines(current => current.map(item => { if (item.id !== wineId) return item; const next = { ...item, ...(isNative ? own212(item) : update) }; return isNative ? { ...next, menu_price_view: readMenuPrice(next.place_details, next.price, true) } : next; }));
       toast.success(where.location_type || where.place_name || (isNative && (where.price != null || where.purchase_date)) ? 'Guardado' : 'Quitado');
       return true;
     } catch (error) {

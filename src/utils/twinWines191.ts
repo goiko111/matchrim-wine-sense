@@ -43,11 +43,11 @@ const details = (value: unknown): Record<string, unknown> => value && typeof val
 const ofThisYear = (wine: Twin191): Record<string, unknown> => { const now = identitySignature(wine), rejected = winerimRejected198(wine);
   return Object.fromEntries(Object.entries(details(wine.place_details)).filter(([key, item]) => key !== LEFT200 && (rejected || (key !== REJECTED198 && key !== UNTAUGHT198))
     && (!key.startsWith('matchrim_affinity_initial') || details(item).identity_signature === now))); };
-/** 212: a wine only seen in one place and drunk, or bought, in another: what happened stays, not where it was seen. */
+/** 212: a wine that was only seen, and drunk or bought in the other entry: what happened goes first. */
 const takes212 = (kept: Twin191, other: Twin191) => kept.status === 'wishlist' && other.status !== 'wishlist';
 /** 212: joined, a wine has one place, with its price and its day: the question says which one goes. Nothing if they tell of the same one. */
 export const mergeLoses212 = (kept: Twin191, other: Twin191): string => { if (!elsewhere212(kept, other)) return '';
-  const [stays, goes] = (takes212(kept, other) ? [other, kept] : [kept, other]).map(sceneLine212); return !goes ? '' : stays ? ` Se queda «${stays}» y se pierde «${goes}».` : ` Se pierde «${goes}».`; };
+  const [stays, goes] = (takes212(kept, other) ? [other, kept] : [kept, other]).map(sceneLine212); return !goes ? '' : stays === goes ? ' Solo queda lo que decía una de las dos cartas.' : stays ? ` Se queda «${stays}» y se pierde «${goes}».` : ` Se pierde «${goes}».`; };
 /** What the kept entry takes from the other one. Its own rating, notes and data always win; bottles are added up. */
 export const mergePatch191 = (kept: Twin191, other: Twin191): Partial<Twin191> => {
   const patch: Partial<Twin191> = {}, count = bottles(kept) + bottles(other);
@@ -60,11 +60,10 @@ export const mergePatch191 = (kept: Twin191, other: Twin191): Partial<Twin191> =
   // 195: the zone, the grapes and the link to Winerim of the other one were lost with it.
   for (const field of ['producer', 'tasting_notes', 'image_url', 'region', 'country', 'alcohol_content'] as const)
     if ((kept[field] ?? null) === null && (other[field] ?? null) !== null) Object.assign(patch, { [field]: other[field] });
-  // 212: the place, its price and its day come from one of the two when they tell of different times; if not, each fills what the other did not say.
-  const apart = elsewhere212(kept, other), takes = apart && takes212(kept, other), theirPrice = shownPrice212(other), price = takes ? theirPrice : shownPrice212(kept) ?? (apart ? null : theirPrice);
-  for (const field of ['consumption_place', 'consumption_place_type', 'consumption_date'] as const) { const own = kept[field] ?? null, their = other[field] ?? null;
-    if (takes ? own !== their : !apart && own === null && their !== null) Object.assign(patch, { [field]: their }); }
-  if (price !== (kept.price ?? null) && (takes || price !== null)) patch.price = price;
+  // 212: the place, its price and its day come from one of the two when they tell of different times; if not, the second fills what the first did not say.
+  const apart = elsewhere212(kept, other), takes = takes212(kept, other), [first, second] = takes ? [other, kept] : [kept, other], price = shownPrice212(first) ?? (apart ? null : shownPrice212(second));
+  for (const field of ['consumption_place', 'consumption_place_type', 'consumption_date'] as const) { const value = first[field] ?? (apart ? null : second[field] ?? null); if (value !== (kept[field] ?? null)) Object.assign(patch, { [field]: value }); }
+  if (price !== (kept.price ?? null) && ((takes && apart) || price !== null)) patch.price = price;
   if (!kept.grape_varieties?.length && other.grape_varieties?.length) patch.grape_varieties = other.grape_varieties;
   // 200: with the zone or the country of the other one it is still the same wine: what was verified of either stays verified.
   const whole = { ...kept, ...patch }, before = details(kept.place_details), mine = resigned200(ofThisYear(kept), kept, whole), theirs = resigned200(ofThisYear(other), other, whole);
@@ -78,7 +77,7 @@ export const mergePatch191 = (kept: Twin191, other: Twin191): Partial<Twin191> =
   // 212: what a list said of its price goes with its place. «From a list» without that hid the price the person had written, and it was erased when they corrected the
   // place; it is only taken with what the list knew of the flavour, which is not verified.
   const list = Object.fromEntries(LIST212.flatMap(key => theirs[key] === undefined ? [] : [[key, theirs[key]]]));
-  if (takes) for (const key of LIST212) delete mine[key]; else if (apart) for (const key of LIST212) delete theirs[key];
+  if (takes && (apart || Object.keys(list).length)) for (const key of LIST212) delete mine[key]; else if (apart && !takes) for (const key of LIST212) delete theirs[key];
   if (theirs.source === 'menu_scanner' && (!bare || (apart && !takes && !other.sensory_attributes))) delete theirs.source;
   let both: Record<string, unknown> = { ...(bare ? theirs : Object.fromEntries(Object.entries(theirs).filter(([key]) => OWN.has(key)))), ...mine };
   if (takes && both.source === 'menu_scanner') Object.assign(both, list);
@@ -109,13 +108,16 @@ export const mergePatch191 = (kept: Twin191, other: Twin191): Partial<Twin191> =
   // 202: «Me gustó» and the person's number are of the rating that stays, never of the other one; the number of the other is kept only
   // if both say the same and this one had none.
   both = withOpinion202(both, joined202(opinion202(rated), opinion202(rated === kept ? other : kept)));
-  if ((mine.source === 'label_only' || mine.source === 'file_import199') && theirs.source) both.source = theirs.source;
+  // 212: also one from the store that joins the line of a list with its price by the glass: no other entry shows it.
+  if ((mine.source === 'label_only' || mine.source === 'file_import199' || (mine.source === 'winerim_store' && bare && theirs.source === 'menu_scanner' && theirs.menu_price_snapshot !== undefined)) && theirs.source) both.source = theirs.source;
   // 200: «No es este vino», said in either of the two, holds for the one that stays, whichever way its winery is written; not over a
   // flavour of its own that nobody has rejected.
   if (winerimRejected198(kept) || (winerimRejected198(other) && !flavour200(kept))) { both[REJECTED198] = wineSignature198(whole);
     if (patch.use_for_profile_training ?? kept.use_for_profile_training) patch.use_for_profile_training = false; }
-  // 212: a price of the person's in an entry that comes from a list, with nothing of what the list said: marked, or its sheet would take it for an unconfirmed one.
-  const said = LIST212.some(key => both[key] !== undefined), hidden = both.source === 'menu_scanner' && !said && price !== null, marked212 = hidden && 'scanned_price' in ((kept.place_details ?? {}) as object);
+  // 212: an entry «from a list» with nothing of what the list said: marked, or its sheet would take the price of the person, now or when they write it, for an
+  // unconfirmed one, and hide it. The amount of the oldest lists hides an equal one: with a price that is certain it is not needed.
+  if (price !== null && both.menu_price_snapshot === undefined && both.scanned_price === price) for (const key of LIST212) delete both[key];
+  const said = LIST212.some(key => both[key] !== undefined), hidden = both.source === 'menu_scanner' && !said && price === ((patch.price === undefined ? kept.price : patch.price) ?? null), marked212 = hidden && 'scanned_price' in ((kept.place_details ?? {}) as object);
   if (said && price === null && (kept.price ?? null) !== null) patch.price = null;
   if (Object.keys({ ...before, ...both }).some(key => both[key] !== before[key]) || (hidden && !marked212)) patch.place_details = hidden ? { ...both, scanned_price: null } : both;
   if (patch.quantity === kept.quantity && patch.status === kept.status) { delete patch.quantity; delete patch.status; }
