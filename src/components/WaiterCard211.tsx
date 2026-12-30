@@ -11,13 +11,14 @@ export const ShowWaiter211 = ({ dark = false, onShow }: { dark?: boolean; onShow
 const large = (name: string) => name.length <= 32 ? '[--waiter211:44px]' : name.length <= 60 ? '[--waiter211:36px] [html.matchrim-accessibility-text_&]:[--waiter211:44px]' : name.length <= 110 ? '[--waiter211:30px] [html.matchrim-accessibility-text_&]:[--waiter211:40px]' : '[--waiter211:26px] [html.matchrim-accessibility-text_&]:[--waiter211:40px]';
 const fits = (name: string) => `max(26px, min(var(--waiter211), calc((100vw - 48px) / ${(Math.max(6, ...name.split(/[\s-]+/).map(word => word.length)) * 0.62).toFixed(2)})))`;
 const line = 'text-[22px] leading-[30px] [html.matchrim-accessibility-text_&]:text-[32px] [html.matchrim-accessibility-text_&]:leading-[40px]';
+// Above everything, also the notices of the app («12 vinos leídos» was left over the name).
 /** Only the wine, in large letters. `card` is a copy made when it was opened: the list may go on moving underneath. */
 export const WaiterCard211 = ({ card, onClose, onClosed }: { card: Card | null; onClose: () => void; /** To give the focus back to what opened it. */ onClosed: () => void }) => {
   const last = useRef<Card | null>(null); if (card) last.current = card; const shown = card ?? last.current;
   return <Dialog.Root open={card !== null} onOpenChange={open => { if (!open) onClose(); }}>
-    <Dialog.Portal><Dialog.Overlay className="fixed inset-0 z-[110] bg-white" />
-      <Dialog.Content aria-describedby={undefined} data-testid="waiter-card211" onCloseAutoFocus={event => { event.preventDefault(); onClosed(); }} className="fixed inset-0 z-[110] flex min-w-0 flex-col bg-white pb-[calc(12px+var(--matchrim-safe-bottom))] pt-[calc(16px+var(--matchrim-safe-top))] text-stone-950 outline-none">
-        {shown && <div role="group" tabIndex={0} aria-label="El vino, para enseñarlo" className="flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto px-[24px] outline-none"><div className="my-auto min-w-0 space-y-4 py-[16px] [overflow-wrap:anywhere]" style={{ WebkitTextSizeAdjust: '100%' }}>
+    <Dialog.Portal><Dialog.Overlay className="fixed inset-0 z-[1000000000] bg-white" />
+      <Dialog.Content aria-describedby={undefined} data-testid="waiter-card211" onCloseAutoFocus={event => { event.preventDefault(); onClosed(); }} className="fixed inset-0 z-[1000000000] flex min-w-0 flex-col bg-white pb-[calc(12px+var(--matchrim-safe-bottom))] pt-[calc(16px+var(--matchrim-safe-top))] text-stone-950 outline-none">
+        {shown && <div role="group" tabIndex={0} aria-label="El vino, para enseñarlo" className="flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto px-[24px] outline-none"><div className="my-auto min-w-0 space-y-4 py-[16px] [overflow-wrap:anywhere]" style={{ WebkitTextSizeAdjust: '100%', hyphens: 'none', WebkitHyphens: 'none' }}>
           <Dialog.Title className={`font-bold leading-[1.15] tracking-tight ${large(shown.name)}`} style={{ fontSize: fits(shown.name) }} data-testid="waiter-name211">{shown.name}</Dialog.Title>
           {shown.more && <p className={`font-medium text-stone-800 ${line}`}>{shown.more}</p>}
           {shown.size && <p className={`font-semibold ${line}`} data-testid="waiter-size211">{shown.size}</p>}

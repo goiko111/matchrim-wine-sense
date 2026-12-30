@@ -91,14 +91,14 @@ export const CompanyProfile206 = ({ taste }: { /** The tastes of today, with wha
   // 211: the tastes of a friend, shared from their message: only the name is missing.
   const arrived211 = useSharedTaste211(), [message211, setMessage211] = useState('');
   useEffect(() => { if (!arrived211 || !owner) return; setMessage211(arrived211); setEditing('new'); usedTaste211(); }, [arrived211, owner]);
-  useEffect(() => { if (!message211) return; const timer = window.setTimeout(() => section.current?.scrollIntoView({ block: 'start' }), 700); return () => window.clearTimeout(timer); }, [message211]); // the page goes to its top for half a second on opening
+  useEffect(() => { if (!message211) return; const timer = window.setTimeout(() => section.current?.querySelector('form')?.scrollIntoView({ block: 'start' }), 700); return () => window.clearTimeout(timer); }, [message211]); // the page goes to its top for half a second on opening
   if (!owner) return null;
   const send = async () => { if (!taste || busy.current) return; busy.current = true;
     try { const { text, url } = tasteMessage206(taste);
       if (typeof navigator.share === 'function') try { await navigator.share({ title: 'Mis gustos de vino', text, url }); return; } catch (failure) { if ((failure as { name?: string })?.name === 'AbortError') return; }
       await navigator.clipboard.writeText(`${text} ${url}`); toast({ title: 'Copiado', description: 'Pégalo en el mensaje que quieras.' });
     } catch { toast({ title: 'No se ha podido enviar', description: 'Vuelve a intentarlo.', variant: 'destructive' }); } finally { busy.current = false; } };
-  return <section ref={section} aria-labelledby="profile-company206" className="scroll-mt-24" data-testid="profile-company206"><h2 id="profile-company206" className="text-[20px] font-bold leading-7 tracking-tight text-stone-950">Con quién bebes</h2>
+  return <section ref={section} aria-labelledby="profile-company206" data-testid="profile-company206"><h2 id="profile-company206" className="text-[20px] font-bold leading-7 tracking-tight text-stone-950">Con quién bebes</h2>
     <p className="mt-1 text-sm leading-6 text-stone-600">Dinos qué le gusta a quien bebe contigo. En las cartas y en Mis vinos podrás elegir para los dos.</p>
     <div className="mt-3 space-y-3">{people.map(person => editing === person.id ? <CompanyForm206 key={person.id} owner={owner} person={person} sits={false} onDone={() => setEditing(null)} />
       : <div key={person.id} className={`${box} flex items-start justify-between gap-3 [html.matchrim-accessibility-text_&]:flex-col`} data-testid="profile-person206"><p className="min-w-0 text-sm leading-6 text-stone-700"><span className="block break-words text-base font-semibold text-stone-950">{person.name}</span>{personWords206(person)}{person.tried && <span className="block" data-testid="person-tried207">{person.tried.length === 1 ? 'Sabemos qué le pareció un vino.' : `Sabemos qué le parecieron ${person.tried.length} vinos.`}</span>}</p>
