@@ -768,7 +768,7 @@ const scoreCandidate = (input: WinerimLabelLookupInput, candidate: RawSearchWine
  */
 export const findWinerimWineForLabel = async (
   input: WinerimLabelLookupInput,
-  options: { signal?: AbortSignal; catalogOnly?: boolean } = {},
+  options: { signal?: AbortSignal; catalogOnly?: boolean; /** 211: nobody is waiting for it. It takes its turn after the rest, has longer, and fails aloud when Winerim could not be asked, so that it is asked again. */ later?: boolean } = {},
 ): Promise<WinerimLabelLookupResult | null> => {
   const trimmedName = (input.name || '').trim();
   if (trimmedName.length < 2) return null;
@@ -779,11 +779,12 @@ export const findWinerimWineForLabel = async (
   const abort = () => request.abort();
   options.signal?.addEventListener('abort', abort, { once: true });
   if (options.signal?.aborted) request.abort();
-  const deadline = catalogOnly ? setTimeout(abort, 5000) : undefined;
+  const deadline = catalogOnly ? setTimeout(abort, options.later ? 12000 : 5000) : undefined;
 
   try {
     if (Capacitor.isNativePlatform()) {
-      const result = await lookupWinerimOriginalSheet(input, request.signal);
+      const result = await lookupWinerimOriginalSheet(input, request.signal, undefined, options.later);
+      if (options.later && (request.signal.aborted || result.status === 'unavailable')) throw new Error('WINERIM_UNAVAILABLE');
       if (request.signal.aborted || result.status !== 'verified') return null;
       const wine = catalogWineFromVerifiedSheet(input, result.sheet);
       return wine ? { wine, confidence: 1, restaurantUuid: null } : null;
@@ -841,6 +842,7 @@ export const findWinerimWineForLabel = async (
       restaurantUuid: null,
     };
   } catch (error) {
+    if (options.later) throw error;
     if (catalogOnly) console.warn('[Winerim] catalog lookup unavailable');
     else console.warn('[Winerim] findWinerimWineForLabel failed:', error);
     return null;

@@ -99,19 +99,21 @@ export const giveSheets202 = (current: readonly LiveWine202[], found: readonly F
     return applyMenuWineEvidence(row, profile, item.sheet) as LiveWine202;
   });
 };
-/** At most six lookups at once for the whole list, their answers given to the list in lots. */
+/** At most six lookups at once for the whole list, their answers given to the list in lots. 211: one that could not be made goes to the end and is made once more;
+ *  before, it counted as «Winerim does not have it». */
 export const createSheetQueue202 = (options: { lookup: (wine: LiveWine202, signal: AbortSignal) => Promise<WinerimWine | null>;
   wanted: (key: number, wine: LiveWine202) => boolean; give: (found: FoundSheet202[]) => void; atOnce?: number; every?: number }) => {
-  const controller = new AbortController(), waiting: { key: number; wine: LiveWine202 }[] = [], ready: FoundSheet202[] = [];
+  const controller = new AbortController(), waiting: { key: number; wine: LiveWine202 }[] = [], ready: FoundSheet202[] = [], again = new Set<LiveWine202>();
   let running = 0, timer: ReturnType<typeof setTimeout> | null = null;
   const flush = () => { timer = null; if (!controller.signal.aborted && ready.length) options.give(ready.splice(0)); };
   const next = () => {
     while (!controller.signal.aborted && running < (options.atOnce ?? 6) && waiting.length) {
       const item = waiting.shift()!; if (!options.wanted(item.key, item.wine)) continue;
       running += 1;
-      void options.lookup(item.wine, controller.signal).catch(() => null).then(sheet => {
+      void options.lookup(item.wine, controller.signal).catch(() => undefined).then(sheet => {
         running -= 1; if (controller.signal.aborted) return;
-        ready.push({ ...item, sheet }); timer ??= setTimeout(flush, options.every ?? 250); next();
+        if (sheet === undefined && !again.has(item.wine)) { again.add(item.wine); waiting.push(item); next(); return; }
+        ready.push({ ...item, sheet: sheet ?? null }); timer ??= setTimeout(flush, options.every ?? 250); next();
       });
     }
   };

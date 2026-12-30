@@ -4,6 +4,7 @@ import { menuLineKey139, storeOptionName139 } from './menuEstimates139';
 import type { PublicGlobalRow103 } from './nativeGlobalCatalogue103';
 import { usableStoreSensory138, type StoreEstimate138 } from './storeEstimate138';
 import type { MenuScanWine } from './wineMenuScan';
+import { paced211 } from './winerimPace211';
 
 // 210: the list of a restaurant that uses Winerim, asked of the same public address its own web page asks. Two short questions give every wine with its price by the bottle and
 // by the glass, what is sold out and how each one tastes: nothing is read from a photo, nothing is supposed and no AI is used.
@@ -58,7 +59,7 @@ export const winerimLine210 = (value: unknown): MenuScanWine | null => {
 
 type Fetcher = typeof fetch;
 const ask = async (path: string, signal: AbortSignal | undefined, fetcher: Fetcher): Promise<unknown> => {
-  let response: Response; try { response = await fetcher(`${API}${path}`, { method: 'GET', credentials: 'omit', redirect: 'error', referrerPolicy: 'no-referrer', headers: { Accept: 'application/json' }, signal }); }
+  let response: Response; try { response = await paced211(fetcher)(`${API}${path}`, { method: 'GET', credentials: 'omit', redirect: 'error', referrerPolicy: 'no-referrer', headers: { Accept: 'application/json' }, signal }); }
   catch (error) { if (signal?.aborted) throw error; throw new ListError210('unavailable'); }
   if (response.status === 404) throw new ListError210('not-found'); if (!response.ok) throw new ListError210('unavailable');
   try { return await response.json(); } catch { throw new ListError210('unavailable'); }

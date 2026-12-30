@@ -1,5 +1,6 @@
 import type { StoreRow140 } from './storeListing139';
 import { diskGet145, diskSet145 } from './storeDiskCache145';
+import { paced211 } from './winerimPace211';
 
 // 142: Winerim's public store already holds, for each wine, what a rich wine sheet needs: pairings, six flavour axes,
 // a written tasting note, a one-line origin and personality, the wine's story, service data and related wines. The
@@ -87,7 +88,7 @@ export const loadWinerimDetail142 = (id: number, slug: string): Promise<WinerimD
   const pending = (async () => {
     const controller = new AbortController(), timer = setTimeout(() => controller.abort(), 15000);
     try {
-      const response = await fetch(`${STORE}/${id}/${slug}`, { method: 'GET', credentials: 'omit', redirect: 'error', referrerPolicy: 'no-referrer', headers: { Accept: 'application/json', 'Accept-Language': SPANISH191 }, signal: controller.signal });
+      const response = await paced211()(`${STORE}/${id}/${slug}`, { method: 'GET', credentials: 'omit', redirect: 'error', referrerPolicy: 'no-referrer', headers: { Accept: 'application/json', 'Accept-Language': SPANISH191 }, signal: controller.signal });
       if (!response.ok) return null;
       const body = await response.json() as Record<string, unknown>;
       // Only the parts the sheet shows are kept (not prices or stock).

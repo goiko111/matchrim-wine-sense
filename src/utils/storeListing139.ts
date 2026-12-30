@@ -8,6 +8,7 @@ import { calculateLocalMatchrimAffinity } from './wineAffinityExplanation';
 import type { MatchrimProfileLike } from './matchrimPassport';
 import { usableStoreSensory138, type StoreAttributes138, type StoreEstimate138 } from './storeEstimate138';
 import { otherSize209, usualPrice209, type PlacePrice209, type UsualPrice209 } from './fairPrice209';
+import { paced211 } from './winerimPace211';
 
 // 139: on a real iPhone a wine list printed «RODA – Tempranillo» or «LUIS R.» and got no verdict at all, because
 // only an exact name + winery reached Winerim. A list line is matched to the public store by exact name first and,
@@ -179,7 +180,7 @@ const slot = async <T,>(work: () => Promise<T>): Promise<T> => {
   try { return await work(); } finally { running -= 1; waiting.shift()?.(); }
 };
 export const readPage140 = async (query: string, page: number, signal?: AbortSignal) => {
-  const response = await fetch(`${STORE139}?${new URLSearchParams({ page: String(page), text: query, store: '1' })}`,
+  const response = await paced211()(`${STORE139}?${new URLSearchParams({ page: String(page), text: query, store: '1' })}`,
     { method: 'GET', credentials: 'omit', redirect: 'error', referrerPolicy: 'no-referrer', headers: { Accept: 'application/json' }, signal });
   if (!response.ok) throw new Error('STORE_UNAVAILABLE');
   const body = await response.json() as { count?: unknown; results?: unknown };
@@ -209,7 +210,7 @@ export const searchStore139 = (query: string, signal?: AbortSignal): Promise<rea
 export const readBrowse198 = (filters: Readonly<Record<string, string>>, limit: number, signal?: AbortSignal): Promise<StoreRow140[]> => slot(async () => {
   const controller = new AbortController(), stop = () => controller.abort(), timer = setTimeout(stop, 15000); signal?.addEventListener('abort', stop, { once: true }); if (signal?.aborted) stop();
   try {
-    const response = await fetch(`${STORE139}?${new URLSearchParams({ ...filters, limit: String(limit), store: '1' })}`,
+    const response = await paced211()(`${STORE139}?${new URLSearchParams({ ...filters, limit: String(limit), store: '1' })}`,
       { method: 'GET', credentials: 'omit', redirect: 'error', referrerPolicy: 'no-referrer', headers: { Accept: 'application/json' }, signal: controller.signal });
     if (!response.ok) throw new Error('STORE_UNAVAILABLE');
     const body = await response.json() as { results?: unknown }; return Array.isArray(body.results) ? body.results.slice(0, limit).flatMap(row => parseRow140(row) ?? []) : [];
@@ -240,7 +241,7 @@ export const askUsualPrice209 = (wine: PricedWine209): Promise<UsualPrice209 | n
   const id = usualPriceId209(wine), known = prices209.get(id); if (known) return known;
   const kept = diskGet145<{ found: UsualPrice209 | null }>(PRICES_DISK209, id); if (kept && typeof kept === 'object' && 'found' in kept) return Promise.resolve(kept.found);
   const asking = two209(async () => { const controller = new AbortController(), timer = setTimeout(() => controller.abort(), 12000);
-    try { const response = await fetch(`${STORE139}?${new URLSearchParams({ page: '1', text: priceQuery209(wine), store: '1', limit: '100' })}`,
+    try { const response = await paced211(undefined, true)(`${STORE139}?${new URLSearchParams({ page: '1', text: priceQuery209(wine), store: '1', limit: '100' })}`,
         { method: 'GET', credentials: 'omit', redirect: 'error', referrerPolicy: 'no-referrer', headers: { Accept: 'application/json' }, signal: controller.signal });
       if (!response.ok) throw new Error('STORE_UNAVAILABLE');
       const body = await response.json() as { results?: unknown }, rows = Array.isArray(body.results) ? body.results : [], usual = usualPrice209(placePrices209(wine, rows)), rival = usual && rivalPrice209(wine, rows), found = usual && { ...usual, ...(rival ? { rival } : {}) };
@@ -295,7 +296,7 @@ const flush160 = async () => {
   if (batchOff160()) { fail(); return; }
   const controller = new AbortController(), timer = setTimeout(() => controller.abort(), 15000);
   try {
-    const ask = (plain: boolean) => fetch(BATCH160, { method: 'POST', credentials: 'omit', redirect: 'error', referrerPolicy: 'no-referrer',
+    const ask = (plain: boolean) => paced211()(BATCH160, { method: 'POST', credentials: 'omit', redirect: 'error', referrerPolicy: 'no-referrer',
       headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
       body: JSON.stringify({ texts: sent.map(item => plain || !item.hint ? item.text : { text: item.text, ...item.hint }) }), signal: controller.signal });
     let response = await ask(false);

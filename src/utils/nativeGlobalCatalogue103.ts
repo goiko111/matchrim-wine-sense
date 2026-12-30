@@ -11,6 +11,7 @@ import { isSafeCanonicalLabelMatch } from './winerimLabelIdentity';
 import { isNonWineIdentity } from './wineCategory';
 import { safeWineImageUrl98 } from './wineImage98';
 import { calculateLocalMatchrimAffinity } from './wineAffinityExplanation';
+import { paced211 } from './winerimPace211';
 
 // Observed public Matchrim store, not the administrative Mantalak namespace.
 const root = 'https://app.winerim.com/api/v1/restaurant/00000000-0000-0000-0000-000000000001/wines';
@@ -103,7 +104,7 @@ export const createGlobalCatalogue103 = (fetcher: typeof fetch = fetch) => {
     });
     const read = async (url: string): Promise<unknown> => {
       if (controller.signal.aborted) throw new DOMException('Cancelled', 'AbortError');
-      const pending = fetcher(url, { method: 'GET', credentials: 'omit', redirect: 'error', referrerPolicy: 'no-referrer',
+      const pending = paced211(fetcher)(url, { method: 'GET', credentials: 'omit', redirect: 'error', referrerPolicy: 'no-referrer',
         headers: { Accept: 'application/json' }, signal: controller.signal });
       void pending.then(response => { if (controller.signal.aborted) void response.body?.cancel().catch(() => undefined); }, () => undefined);
       const response = await bound(pending);

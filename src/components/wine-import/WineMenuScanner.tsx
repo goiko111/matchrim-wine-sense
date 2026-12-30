@@ -797,7 +797,7 @@ const WineMenuScannerSession = ({
     if (!next.length) return;
     next.forEach(({ read }) => asked202.current.add(read));
     sheets202.current ??= createSheetQueue202({
-      lookup: (wine, signal) => findWinerimWineForLabel({ name: wine.nombre, producer: wine.productor, vintage: wine.anada, region: wine.region, country: wine.pais, inferredFields: wine.campos_inferidos }, { signal })
+      lookup: (wine, signal) => findWinerimWineForLabel({ name: wine.nombre, producer: wine.productor, vintage: wine.anada, region: wine.region, country: wine.pais, inferredFields: wine.campos_inferidos }, { signal, later: true })
         .then(found => { if (found && !signal.aborted) known202.current.set(sheetQuery202(wine), found.wine); return found?.wine ?? null; }),
       wanted: (_, wine) => wines141.current.some(row => rowRead202(row) === rowRead202(wine)),
       give: found => setScannedWines(current => giveSheets202(current, found, giving202.current.profile, (wine, index) => giving202.current.keeps(wine, index))),

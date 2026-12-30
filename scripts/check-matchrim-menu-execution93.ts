@@ -112,6 +112,6 @@ check(component.includes("nativeRun.phase('profile')") && component.includes("na
 check(component.includes('data-testid="menu-scan-metrics"'));
 const catalog = readFileSync('src/services/winerimApi.ts', 'utf8');
 check(catalog.includes('options.catalogOnly ?? Capacitor.isNativePlatform()'));
-check(catalog.includes('catalogOnly ? setTimeout(abort, 5000)'));
+check(catalog.includes('catalogOnly ? setTimeout(abort, options.later ? 12000 : 5000)')); // 211: longer only for the sheets of a list, which nobody waits for
 console.log(JSON.stringify({ checks, passed: true, remoteCalls: 0,
   scope: 'Native coverage-vs-identity policy, bounded actual async execution, cancellation/late result/call caps and metrics; synthetic timing, not live latency' }));

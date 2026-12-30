@@ -1,6 +1,7 @@
 import { canonicalProducerKey, hasLabelProducerRoleConflict, isSafeCanonicalLabelMatch } from './winerimLabelIdentity';
 import { isNonWineIdentity } from './wineCategory';
 import { safeWineImageUrl98 } from './wineImage98';
+import { paced211 } from './winerimPace211';
 
 export interface WinerimOriginalIdentity {
   name: string;
@@ -181,10 +182,10 @@ const bounded202 = (signal: AbortSignal) => <T,>(work: Promise<T>): Promise<T> =
   signal.addEventListener('abort', stop, { once: true });
   work.then(resolve, reject).finally(() => signal.removeEventListener('abort', stop));
 });
-const readLibrary202 = async (path: string, signal: AbortSignal, fetcher: typeof fetch): Promise<unknown> => {
+const readLibrary202 = async (path: string, signal: AbortSignal, fetcher: typeof fetch, later = false): Promise<unknown> => {
   const bounded = bounded202(signal);
   if (signal.aborted) throw new DOMException('Aborted', 'AbortError');
-  const pending = fetcher(`https://app.winerim.com/api/v1/${path}`, {
+  const pending = paced211(fetcher, later)(`https://app.winerim.com/api/v1/${path}`, {
     method: 'GET', headers: { Accept: 'application/json', 'Accept-Language': 'es-ES,es;q=0.9' }, credentials: 'omit',
     redirect: 'error', referrerPolicy: 'no-referrer', signal,
   });
@@ -247,7 +248,7 @@ const libraryId202 = async (signal: AbortSignal, fetcher: typeof fetch): Promise
 // 2026-10-15: slug resolver -> text search -> ID/slug detail. Recommendation IDs
 // and local search UUIDs are never substituted for this independently read binding.
 export const lookupWinerimOriginalSheet = async (
-  input: WinerimOriginalIdentity, signal?: AbortSignal, fetcher: typeof fetch = fetch,
+  input: WinerimOriginalIdentity, signal?: AbortSignal, fetcher: typeof fetch = fetch, later = false,
 ): Promise<WinerimOriginalLookupResult> => {
   if (signal?.aborted) throw new DOMException('Aborted', 'AbortError');
   if (!canLookupWinerimOriginal(input)) return { status: 'identity-required' };
@@ -255,7 +256,7 @@ export const lookupWinerimOriginalSheet = async (
   const abort = () => controller.abort();
   signal?.addEventListener('abort', abort, { once: true });
   const timeout = setTimeout(abort, 12000);
-  const read = (path: string) => readLibrary202(path, controller.signal, fetcher);
+  const read = (path: string) => readLibrary202(path, controller.signal, fetcher, later);
   let asked: string | null = null;
   try {
     const kept = fetcher === globalThis.fetch;

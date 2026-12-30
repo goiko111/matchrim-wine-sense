@@ -195,7 +195,7 @@ await ok('six lookups at once at most, their answers in lots, and none after lea
   const rows = tagRows202(listOf(40), 0); let now = 0, most = 0, asked = 0; const lots: number[] = [], items = rows.map(wine => ({ key: rowKey202(wine)!, wine }));
   const lookup = async () => { asked += 1; now += 1; most = Math.max(most, now); await wait(4); now -= 1; if (asked % 7 === 0) throw new Error('sin red'); return null; };
   const queue = createSheetQueue202({ lookup, wanted: key => key !== items[39].key, give: found => lots.push(found.length), every: 20 }); queue.add(items.slice(0, 20)); queue.add(items.slice(20)); await wait(400);
-  assert.equal(most, 6); assert.equal(asked, 39); assert.equal(lots.reduce((sum, size) => sum + size, 0), 39); assert.ok(lots.length <= 12, `${lots.length} veces`);
+  assert.equal(most, 6); assert.ok(asked > 39 && asked <= 46, `${asked}: 211, the ones that failed are asked for once more`); assert.equal(lots.reduce((sum, size) => sum + size, 0), 39); assert.ok(lots.length <= 12, `${lots.length} veces`);
   asked = 0; lots.length = 0; const left = createSheetQueue202({ lookup, wanted: () => true, give: found => lots.push(found.length), every: 5 }); left.add(items); left.stop(); await wait(80); assert.equal(asked, 6); assert.equal(lots.length, 0); left.add(items); assert.equal(asked, 6);
 });
 await ok('while it is read what is on screen keeps its place and the new goes last', () => {
