@@ -3284,7 +3284,7 @@ const WineMenuScannerSession = ({
                 {isNative ? 'Vinos de la carta' : 'Vinos Detectados'} ({filtered204 ? `${visibleScannedWines.length} de ` : ''}{scannedWines.length}{live202 || partial204 ? ' hasta ahora' : ''})
               </h3>
               <p className="mt-1 text-sm text-muted-foreground">
-                {isNative ? noPrices204 ? 'Comprueba los nombres con la carta. No hemos visto precios en ella.' : `Comprueba nombre y precio con la carta.${noCurrency191 ? ' La carta no indica la moneda de los precios.' : ''}` : 'La lectura puede tener errores: comprueba nombre, añada y precio con la carta.'}
+                {isNative ? from210 && !from210.host && back210 ? null : noPrices204 ? 'Comprueba los nombres con la carta. No hemos visto precios en ella.' : `Comprueba nombre y precio con la carta.${noCurrency191 ? ' La carta no indica la moneda de los precios.' : ''}` : 'La lectura puede tener errores: comprueba nombre, añada y precio con la carta.'}
               </p>
               {/* 210: what there is, and one tap to see only that. In a short list, the ones with a good price keep their line (209). */}
               <MenuChips210 chips={chips210} on={chipOn210} onFlip={flipChip210} />

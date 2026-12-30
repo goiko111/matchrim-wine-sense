@@ -313,7 +313,7 @@ const RestaurantSession = ({ owner, table210 = null, onFresh210 }: { owner: stri
     try {
       batches = plan179(false);
     } catch (failure) { setError(message(failure)); return; }
-    if (batches.length > 1 && !(await confirm135(`La carta requiere ${batches.length} bloques de IA. Se analizarán todos, uno a uno. ¿Continuar?`, { ok: 'Continuar' }))) return;
+    if (batches.length > 1 && !(await confirm135(native ? `Son muchos vinos${foods.length > 120 ? ' y platos' : ''} para mirarlos de una vez: lo haremos en ${batches.length} partes y tardará más. ¿Continuar?` : `La carta requiere ${batches.length} bloques de IA. Se analizarán todos, uno a uno. ¿Continuar?`, { ok: 'Continuar' }))) return;
     const controller = start('Contrastando combinaciones'); if (!controller) return;
     const revision = stateRef.current.revision;
     mutate(current => ({ ...current, pairs: [], pairWarnings: [] }));
