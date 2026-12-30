@@ -6,6 +6,7 @@ import { buildConsumerAffinity, type ConsumerAffinityResult } from './consumerAf
 import { calculateLocalMatchrimAffinity } from './wineAffinityExplanation';
 import type { MatchrimProfileLike } from './matchrimPassport';
 import { usableStoreSensory138, type StoreAttributes138, type StoreEstimate138 } from './storeEstimate138';
+import { usualPrice209, type PlacePrice209, type UsualPrice209 } from './fairPrice209';
 
 // 139: on a real iPhone a wine list printed «RODA – Tempranillo» or «LUIS R.» and got no verdict at all, because
 // only an exact name + winery reached Winerim. A list line is matched to the public store by exact name first and,
@@ -211,6 +212,31 @@ export const readBrowse198 = (filters: Readonly<Record<string, string>>, limit: 
     if (!response.ok) throw new Error('STORE_UNAVAILABLE');
     const body = await response.json() as { results?: unknown }; return Array.isArray(body.results) ? body.results.slice(0, limit).flatMap(row => parseRow140(row) ?? []) : [];
   } finally { clearTimeout(timer); signal?.removeEventListener('abort', stop); } });
+/** 209: the bottle prices of one wine, one per restaurant that sells it: 75 cl, in euros, and only from the restaurants that show their prices. */
+export type PricedWine209 = { name: string; subname?: string | null; winery: string; type?: string | null };
+const wineName209 = (wine: PricedWine209) => rowName(wine as PublicGlobalRow103).replace(FORMAT192, '');
+export const priceQuery209 = (wine: PricedWine209) => { const brand = brandKey(wine.winery), name = [wine.name, wine.subname && !/^\W*(?:19|20)\d{2}\W*$/.test(wine.subname) ? wine.subname : ''].filter(Boolean).join(' ').replace(/\b(?:19|20)\d{2}\b/g, ' ').replace(/\s+/g, ' ').trim();
+  return (` ${key(name)} `.includes(` ${brand} `) ? name : `${name} ${wine.winery}`).slice(0, 120); };
+export const placePrices209 = (wine: PricedWine209, results: readonly unknown[]): PlacePrice209[] => { const name = wineName209(wine), tint = colour(wine.type);
+  return results.flatMap(value => { const raw = value && typeof value === 'object' ? value as Record<string, unknown> : {};
+    if (typeof raw.name !== 'string' || typeof raw.winery !== 'string' || raw.showPrices === false || BOX191.test(`${raw.name} ${raw.subname ?? ''}`)) return [];
+    const row = { name: raw.name, subname: typeof raw.subname === 'string' ? raw.subname : null, winery: raw.winery, type: typeof raw.type === 'string' ? raw.type : null }, own = colour(row.type);
+    if (wineName209(row) !== name || !sameWinery191(row.winery, wine.winery) || (tint && own && tint !== own)) return [];
+    const bottle = (Array.isArray(raw.prices) ? raw.prices : []).find(price => price?.variant === 'botella' && price.capacity === '750ml' && price.currency?.name === 'euro'), price = Number(bottle?.price);
+    return bottle && Number.isFinite(price) ? [{ price, year: rowYear192(row as PublicGlobalRow103) || (/^(?:19|20)\d{2}$/.test(String(raw.vintage ?? '')) ? String(raw.vintage) : '') }] : []; }); };
+const PRICES_DISK209 = 'matchrim.usual_price.v1', prices209 = new Map<string, Promise<UsualPrice209 | null>>();
+export const usualPriceId209 = (wine: PricedWine209): string => [wineName209(wine), brandKey(wine.winery), colour(wine.type) ?? ''].join('|');
+export const askUsualPrice209 = (wine: PricedWine209): Promise<UsualPrice209 | null> => {
+  const id = usualPriceId209(wine), known = prices209.get(id); if (known) return known;
+  const kept = diskGet145<{ found: UsualPrice209 | null }>(PRICES_DISK209, id); if (kept && typeof kept === 'object' && 'found' in kept) return Promise.resolve(kept.found);
+  const asking = slot(async () => { const controller = new AbortController(), timer = setTimeout(() => controller.abort(), 12000);
+    try { const response = await fetch(`${STORE139}?${new URLSearchParams({ page: '1', text: priceQuery209(wine), store: '1', limit: '100' })}`,
+        { method: 'GET', credentials: 'omit', redirect: 'error', referrerPolicy: 'no-referrer', headers: { Accept: 'application/json' }, signal: controller.signal });
+      if (!response.ok) throw new Error('STORE_UNAVAILABLE');
+      const body = await response.json() as { results?: unknown }, found = usualPrice209(placePrices209(wine, Array.isArray(body.results) ? body.results : []));
+      diskSet145(PRICES_DISK209, id, { found }, 120); return found;
+    } finally { clearTimeout(timer); } });
+  prices209.set(id, asking); asking.catch(() => prices209.delete(id)); return asking; };
 // 160: Winerim's batch search (announced by development on 19-nov-2026, not yet published that day: 404). Up to 25
 // texts in one call, five wines per text, one row per wine, no prices. Lines asked within the same instant (a wine
 // list, several bottles) travel together. While the endpoint is missing or answers something this code does not
