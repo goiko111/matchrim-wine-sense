@@ -15,8 +15,10 @@ export const samePlace212 = (one: string, two: string): boolean => { const [[a, 
   return (a === b || begins(a, b) || begins(b, a) || bare(a) === b || a === bare(b)) && (!at || !bt || at === bt); };
 /** The price its sheet shows: the unconfirmed amount of an old list is not one. */
 export const shownPrice212 = (wine: Row212): number | null => { const read = readMenuPrice(wine.place_details, wine.price, true); return (read ? read.price : wine.price) || null; };
-const amounts = (wine: Row212): number[] => { const details = record(wine.place_details);
-  return [shownPrice212(wine), ...(details.source === 'menu_scanner' ? [details.scanned_price, ...Object.values(record(record(details.menu_price_snapshot).prices))] : [])].filter((value): value is number => typeof value === 'number' && value > 0); };
+/** The amounts that its list said: a list whose price could not be read says none. */
+export const listed212 = (wine: Row212): number[] => { const details = record(wine.place_details), read = record(details.menu_price_snapshot);
+  return (details.source === 'menu_scanner' ? [details.scanned_price, read.raw_amount, ...Object.values(record(read.prices))] : []).filter((value): value is number => typeof value === 'number' && value > 0); };
+const amounts = (wine: Row212): number[] => { const price = shownPrice212(wine); return [...(price ? [price] : []), ...listed212(wine)]; };
 const AWAY = new Set(['online', 'home']);
 const seen = (wine: Row212) => wine.status === 'wishlist';
 /** Whether they tell of two different times: another place, another day or, with one of them not saying where, another price. */
@@ -27,6 +29,7 @@ export const elsewhere212 = (one: Row212, two: Row212): boolean => { const [a, b
   if (a && b) return false;
   if (x && y ? x !== y : (a && AWAY.has(y ?? '')) || (b && AWAY.has(x ?? ''))) return true;
   const [paid, asked] = [one, two].map(amounts); if (paid.length && asked.length) return !paid.some(value => asked.includes(value));
+  if (day && other) return false; // the same day, and nothing says otherwise
   // Drunk one day, or for a price, without saying where: where it was only seen is not where it was.
   return Boolean(seen(two) && !seen(one) ? b && !a && (day || paid.length) : seen(one) && !seen(two) && a && !b && (other || asked.length)); };
 const KIND: Record<string, string> = { restaurant: 'un restaurante', store: 'una tienda', online: 'Internet', home: 'en casa', other: 'otro sitio' };

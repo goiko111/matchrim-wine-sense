@@ -1,7 +1,7 @@
 import { identitySignature } from '@/utils/bodegaAffinity';
 import { REJECTED198, UNTAUGHT198, winerimRejected198, wineSignature198 } from '@/utils/rejectedSheet198';
 import { joined202, LIKED202, opinion202, OWN_SCORE202, SAIDDAY202, withOpinion202 } from '@/utils/ownScore202';
-import { elsewhere212, LIST212, sceneLine212, shownPrice212 } from '@/utils/wineScene212';
+import { elsewhere212, LIST212, listed212, sceneLine212, shownPrice212 } from '@/utils/wineScene212';
 import { clearlyOther200, colour200, COLOUR200, day200, flavour200, keptOut200, KEPTOUT200, LEFT200, onRequest200, ONREQUEST200, resigned200, type Rated200 } from '@/utils/teach200';
 
 // 191 (owner's iPhone, 22-dec-2026): «PSI 2023» was twice in Mis vinos, one «Te encantó» and the other «Te pareció
@@ -76,7 +76,7 @@ export const mergePatch191 = (kept: Twin191, other: Twin191): Partial<Twin191> =
   const bare = !kept.sensory_attributes && Object.keys(mine).every(key => OWN.has(key) || OPINION.has(key));
   // 212: what a list said of its price goes with its place. «From a list» without that hid the price the person had written, and it was erased when they corrected the
   // place; it is only taken with what the list knew of the flavour, which is not verified.
-  const list = Object.fromEntries(LIST212.flatMap(key => theirs[key] === undefined ? [] : [[key, theirs[key]]]));
+  const list = !apart && !listed212(other).length ? {} : Object.fromEntries(LIST212.flatMap(key => theirs[key] === undefined ? [] : [[key, theirs[key]]]));
   if (takes && (apart || Object.keys(list).length)) for (const key of LIST212) delete mine[key]; else if (apart && !takes) for (const key of LIST212) delete theirs[key];
   if (theirs.source === 'menu_scanner' && (!bare || (apart && !takes && !other.sensory_attributes))) delete theirs.source;
   let both: Record<string, unknown> = { ...(bare ? theirs : Object.fromEntries(Object.entries(theirs).filter(([key]) => OWN.has(key)))), ...mine };
