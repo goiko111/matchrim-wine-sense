@@ -1,6 +1,8 @@
 {
   "build": 210,
   "sourceCommit": "b350c144a0cdd11177f566155b832b86a8545f05",
+  "publicSourceCommit": "efaad809a1df84b0ebec26340579925021281356",
+  "publicSourceCommitNote": "The words about where the idea came from were shortened in this paper and in one comment of the code; sourceCommit is the one the build was made from, and it is kept on the owner's Mac. The history was rewritten on 2026-12-30, before being published here, at his request; publicSourceCommit is the same commit in this repository, with the same code of the app except for a comment.",
   "privateBetaOnly": true,
   "humanExplicitUpload": true,
   "knownLimitationsAccepted": true,
