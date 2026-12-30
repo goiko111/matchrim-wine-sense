@@ -50,7 +50,7 @@ same('a la página que la cambia', typeof buildPasswordResetRedirect === 'functi
 // «Empezar de cero» sigue a mano si queda algo que quitar, y la web no se mueve de sitio.
 const restaurant = readFileSync(new URL('../src/pages/Restaurant.tsx', import.meta.url), 'utf8');
 same('lo quitado, el servicio y la moneda también cuentan como empezado', /state\.removed198\?\.length \|\| service !== 'any' \|\| currency !== 'EUR'\)/.test(restaurant), true);
-same('y volver al primer paso es de la app', /if \(native\) \{ setTab\('food'\); window\.scrollTo\(\{ top: 0 \}\); \}/.test(restaurant), true);
+same('y volver al primer paso es de la app', /if \(native\) \{ setTab\('food'\); window\.scrollTo\(\{ top: 0 \}\); onFresh210\?\.\(\); \}/.test(restaurant), true);
 
 // Perfil: lo que ya se ve no se borra por un corte, y se entera del sabor que llega tarde.
 const profile = readFileSync(new URL('../src/pages/Profile.tsx', import.meta.url), 'utf8'), older = readFileSync(new URL('../src/components/TeachOlder200.tsx', import.meta.url), 'utf8');

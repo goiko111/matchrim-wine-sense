@@ -39,7 +39,7 @@ ok('a list says that it was kept', keepReading198('wine-menu', 'ana', list('A'),
 noRoom = 'last_reading198.wine-menu';
 ok('with no room, the same list stays as it was before', keepReading198('wine-menu', 'ana', list('A2'), now - 4000, left, now - 5000) === false && read203('ana') === 'A');
 ok('with no room, another list is not left in its place', keepReading198('wine-menu', 'ana', list('B'), now) === false && keptMenu203('ana') === null); noRoom = '';
-ok('the photos are not touched when the list was not kept', /if \(!keepReading198\('wine-menu', owner, lines, at, rows, wrote203\.current \?\? at\)\) return;/.test(scanner));
+ok('the photos are not touched when the list was not kept', /if \(!keepReading198\('wine-menu', owner, lines, at, rows, wrote203\.current \?\? at, from210 \?\? undefined\)\) return;/.test(scanner));
 keepReading198('wine-menu', 'ana', list('A'), now, left); photoLost203('ana', now - 1); const before = keptMenu203('ana'); photoLost203('ana', now); const after = keptMenu203('ana');
 ok('without its photo, the card does not promise to go on', before && after && !before.half?.lost && after.half?.lost && /Seguir/.test(keptMenuWords203(before).title) && !/Seguir/.test(keptMenuWords203(after).title) && /otra foto/.test(keptMenuWords203(after).detail) && scanner.includes('data-testid="native-menu-again203"'));
 ok('the photos of an earlier list go when these cannot be kept', /lost = true; return dropFiles198\(kind, owner\)/.test(scanner));
