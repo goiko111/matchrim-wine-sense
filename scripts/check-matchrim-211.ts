@@ -1,9 +1,10 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { confirmedMenuCatalogIdentity95 } from '../src/utils/confirmedCatalogIdentity95';
-import { updateMenuWineEvidence } from '../src/utils/scanWineEvidence';
+import { checkLine198, lineDraft198 } from '../src/utils/menuLineFix198';
+import { toldByHand211, updateMenuWineEvidence } from '../src/utils/scanWineEvidence';
 import { dropShared211, readShared211, takeShared211, usedTaste211, type SharedListTransport211 } from '../src/utils/sharedList211';
-import { waiterCard211 } from '../src/utils/waiterCard211';
+import { listed211, waiterCard211 } from '../src/utils/waiterCard211';
 import type { MenuScanWine } from '../src/utils/wineMenuScan';
 
 let n = 0; const check = (what: string, run: () => void) => { run(); n += 1; console.log(`  ok ${what}`); };
@@ -29,13 +30,29 @@ check('a list saved by an earlier app, where the row already has the shop\'s dat
   const old = saved(choose(wine())); delete old.lista211; assert.deepEqual(told(old), [real.name, '', 'Roda Reserva 2019']); assert.deepEqual(told({ ...old, nombre: 'Roda Reserva', texto_fuente: 'Roda Reserva 38 €', productor: 'Bodegas Roda', anada: 2020 }), ['Roda Reserva', '', '']); });
 check('a wine called only by its grape says the rest of its line, as the list does', () => { assert.equal(waiterCard211(wine({ nombre: 'Cabernet Sauvignon', productor: null, anada: null, texto_fuente: 'Cabernet Sauvignon, 815, Joel Gott 24 €' }), '')!.name, 'Cabernet Sauvignon, 815, Joel Gott'); });
 check('a price typed here, waiting or guessed is not shown to the waiter', () => {
-  for (const over of [{ precio_origen: 'manual' }, { precio_manual_pendiente: true }, { precio_manual_asignacion: { currency: 'EUR', prices: { copa: null, botella: 30 } } }, { campos_inferidos: ['precio'] }, { campos_inferidos: ['moneda'] }] as Partial<MenuScanWine>[]) assert.equal(waiterCard211(wine(over), 'Botella 30,00 €')!.price, '');
+  for (const over of [{ precio_origen: 'manual' }, { precio_manual_pendiente: true }, { precio_manual_asignacion: { currency: 'EUR', prices: { copa: null, botella: 30 } } }, { campos_inferidos: ['precio'] }, { campos_inferidos: ['moneda'] }, { campos_inferidos: ['precios.botella'] }, { campos_inferidos: ['precios.copa'] }] as Partial<MenuScanWine>[]) assert.equal(waiterCard211(wine(over), 'Botella 30,00 €')!.price, '');
+  assert.equal(waiterCard211(wine({ campos_inferidos: ['precios.llevar'] }), 'Botella 30,00 €')!.price, 'Botella 30,00 €', 'the one to take away is not in the card');
   for (const none of ['', 'Sin precio', 'Precio pendiente']) assert.equal(waiterCard211(wine(), none)!.price, ''); assert.equal(waiterCard211(wine(), '38 · sin moneda en la carta')!.price, '38'); });
 check('a guessed winery or year is not said either', () => { assert.equal(waiterCard211(wine({ campos_inferidos: ['productor'] }), '')!.more, '2019'); assert.equal(waiterCard211(wine({ campos_inferidos: ['anada', 'bodega'] }), '')!.more, ''); });
 check('a size of the line is shown once, or the waiter brings another bottle', () => {
   assert.equal(waiterCard211(wine({ formato: 'Magnum', texto_fuente: 'Roda Reserva 2019 Magnum 90 €' }), '')!.size, 'Magnum');
   assert.equal(waiterCard211(wine({ nombre: 'Roda Reserva (Magnum)', formato: 'Magnum', texto_fuente: 'Roda Reserva (Magnum)' }), '')!.size, '');
-  assert.equal(waiterCard211(wine({ formato: 'Magnum' }), '')!.size, '', 'the list does not say it'); assert.equal(waiterCard211(wine({ formato: 'Magnum', texto_fuente: 'Roda Magnum', campos_inferidos: ['formato'] }), '')!.size, ''); assert.equal(waiterCard211(wine({ formato: 'botella', texto_fuente: 'Roda botella 38' }), '')!.size, ''); });
+  assert.equal(waiterCard211(wine({ formato: 'Magnum' }), '')!.size, '', 'the list does not say it'); assert.equal(waiterCard211(wine({ formato: 'Magnum', texto_fuente: 'Roda', campos_inferidos: ['formato'] }), '')!.size, ''); assert.equal(waiterCard211(wine({ formato: 'botella', texto_fuente: 'Roda botella 38' }), '')!.size, ''); });
+check('no reader gives the size apart: it is in the line or over it, and only when it is one', () => {
+  const size = (texto_fuente: string | null, seccion: string | null = null, over: Partial<MenuScanWine> = {}) => waiterCard211(wine({ texto_fuente, seccion, ...over } as Partial<MenuScanWine>), 'Botella 90,00 €')!.size;
+  assert.equal(size('Roda Reserva 2019 Mágnum 90 €'), 'Magnum'); assert.equal(size('Roda Reserva 14 €', 'MEDIAS BOTELLAS'), 'Media botella'); assert.equal(size('Roda Reserva 14 €', 'Medias botellas (37,5 cl)', { nombre: 'Roda Reserva 37,5 cl' }), ''); assert.equal(size('Roda Reserva 1,5 l 90'), '1,5 l'); assert.equal(size('Roda Reserva 1/2 bot. 14'), 'Media botella'); assert.equal(size('Roda 50cl 20'), '50cl'); assert.equal(size('Roda Doble Magnum 200'), 'Doble magnum');
+  for (const [line, over] of [['Roda Reserva 38 € Magnum 90 €', null], ['Roda Reserva 38', 'Vinos por copas (12 cl)'], ['Roda Reserva 75 cl 38', null], ['Roda Demi-Sec 38', 'Pequeñas bodegas'], ['Roda 38', 'Tintos'], [null, null], ['Bodega 200 Monges 45', 'Magnumental']] as const) assert.equal(size(line, over), '', String(line));
+  assert.equal(size('Roda 38', 'Medias botellas', { campos_inferidos: ['seccion'] }), '');
+  assert.equal(waiterCard211(wine({ texto_fuente: 'Roda Reserva Magnum 90 €' }), 'Botella 90,00 €')!.price, '90,00 €', 'a magnum is not «Botella»'); assert.equal(waiterCard211(wine(), 'Copa 5,00 € · Botella 38,00 €')!.price, 'Copa 5,00 € · Botella 38,00 €'); });
+check('a wine chosen in the shop is corrected against what the list says, and the shop\'s name never goes into it', () => {
+  const next = choose(wine({ nombre: 'Rcda Reserva', anada: 2010, campos_inferidos: ['anada'] })), seen = listed211(next); assert.deepEqual([seen.nombre, seen.anada, seen.tipo], ['Rcda Reserva', 2010, next.tipo]); assert.equal(listed211(wine()).nombre, 'Roda Reserva');
+  const draft = lineDraft198(seen as never), only = checkLine198(seen as never, { ...draft, region: 'Rioja Alta' }); assert.deepEqual(only.ok && only.fix, { region: 'Rioja Alta' });
+  const both = checkLine198(seen as never, { ...draft, name: 'Roda Reserva', vintage: '2019' }); assert.deepEqual(both.ok && both.fix, { nombre: 'Roda Reserva', anada: 2019 });
+  const kept = updateMenuWineEvidence(next, { lista211: { ...next.lista211!, anada: 2020, campos_inferidos: [] } }); assert.equal(kept.originalSheet?.id, real.id, 'the row was right already'); assert.deepEqual(told(kept), ['Rcda Reserva', 'Bodegas Roda · 2020', '']); });
+check('what is written by hand stops being a guess, whatever the reader called it', () => {
+  assert.deepEqual(toldByHand211(['bodega', 'year', 'precio'], { productor: 'Roda' }), ['year', 'precio']); assert.deepEqual(toldByHand211(['tipo', 'añada'], { tipo: 'Tinto', anada: 2019 } as never), []); assert.deepEqual(toldByHand211(null, {}), []);
+  const next = updateMenuWineEvidence(choose(wine({ campos_inferidos: ['productor', 'anada'] })), { anada: 2018 }); assert.deepEqual(told(next), ['Roda Reserva', '2018', '']); });
+check('choosing again in a list saved by an earlier app does not make the shop\'s name the list\'s', () => { const old = saved(choose(wine())); delete old.lista211; const again = choose({ ...old, originalSheet: null } as MenuScanWine, { name: 'Roda I' }); assert.equal(again.lista211, undefined); assert.equal(told(again)[2], 'Roda Reserva 2019'); });
 check('the line loses its prices and its dots, not its year nor its numbers', () => {
   const line = (texto_fuente: string, precios: MenuScanWine['precios'] = null, precio: number | null = null) => waiterCard211(wine({ nombre: 'Otro', dudas: ['Referencia de catálogo elegida por ti; revisa que corresponda a la carta.'], texto_fuente, precios, precio }), '')!.line;
   assert.equal(line('Roda Reserva 2019 ........ 38,00 €', null, 38), 'Roda Reserva 2019'); assert.equal(line('Roda Reserva 2019.....38€', null, 38), 'Roda Reserva 2019'); assert.equal(line('Viña Uno  5/24', { copa: 5, botella: 24, llevar: null }), 'Viña Uno');
@@ -48,6 +65,8 @@ const id = '0f8fad5b-d9cb-469f-a165-70867728950e', left = (over: Record<string, 
 check('of what is shared, the address of the list, whatever comes with it', () => {
   assert.deepEqual(left({ kind: 'link', links: ['https://web.winerim.com/ikili'] }), { id, kind: 'link', link: { kind: 'winerim', slug: 'ikili', url: 'https://web.winerim.com/ikili' } });
   assert.equal((left({ kind: 'link', links: ['https://maps.app.goo.gl/x', 'https://www.bar.es/vinos'] }) as { link: { host: string } }).link.host, 'bar.es'); assert.deepEqual(left({ kind: 'link', links: ['https://www.instagram.com/x', 'mailto:a@b.es', 7] }), { id, kind: 'other' }); });
+check('an address given by the system is whole, also with an apostrophe or a bracket at its end', () => {
+  const url = (link: string) => (left({ kind: 'link', links: [link] }) as { link: { url: string } }).link.url; assert.equal(url('https://www.restaurant.cat/carta-d\'estiu.pdf'), 'https://www.restaurant.cat/carta-d%27estiu.pdf'); assert.equal(url('https://www.restaurant.cat/carta-(2026)'), 'https://www.restaurant.cat/carta-(2026%29'); });
 check('a friend\'s message with their tastes is not a list', () => assert.equal(left({ kind: 'link', links: ['https://matchrim.wine/usar-matchrim?v=34213&g=30-41-22-13-35'] })?.kind, 'taste'));
 check('a PDF comes with its place on the phone and nothing else is taken for one', () => {
   assert.deepEqual(left({ kind: 'pdf', path: '/a/b/shared-list211.pdf', name: ' Carta   de vinos ' }), { id, kind: 'pdf', path: '/a/b/shared-list211.pdf', name: 'Carta de vinos' }); assert.equal(left({ kind: 'pdf', path: 'https://x.es/a.pdf' }), null); assert.equal(left({ kind: 'pdf' }), null);

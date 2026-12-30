@@ -28,7 +28,17 @@ const layout139 = [
     "<span className={isNative ? 'min-w-0 w-full [overflow-wrap:normal]' : undefined}>"
   ]
 ];
+// 211: a line over the notice says that the list somebody shared waits behind it. The notice, its key and its listeners stay as they were.
+const waits211 = [
+  ["import { useWaitingList211 } from '@/utils/sharedList211';\n", ''],
+  ['  /** 211: it stands before the wine list, where what was shared waits. */\n  list211?: boolean;\n', ''],
+  ['({ children, list211 = false }: ScanPrivacyGateProps)', '({ children }: ScanPrivacyGateProps)'],
+  ['  const shared211 = useWaitingList211();\n', ''],
+  ["  return (<>\n    {isNative && list211 && shared211 && shared211.kind !== 'other' && <p role=\"status\" className=\"mb-3 min-w-0 rounded-xl bg-emerald-50 px-3 py-2 text-sm leading-5 text-emerald-950\" data-testid=\"shared-waits211\">Tu carta está esperando: acepta este aviso y la tendrás delante.</p>}\n", '  return (\n'],
+  ['    </section></>\n', '    </section>\n'],
+];
 export const restoreScanPrivacy138 = (source) => {
+  if (source.includes('sharedList211')) for (const [next, previous] of waits211) { assert.equal(source.split(next).length, 2, 'One reviewed 211 waiting literal: ' + next.slice(0, 60)); source = source.replace(next, previous); }
   for (const [next, previous] of layout139) if (source.includes(next)) { assert.equal(source.split(next).length, 2, 'One reviewed 139 privacy layout literal'); source = source.replace(next, previous); }
   const open = '  const detail = (\n', close = '  );\n\n  return (\n    <section';
   const blockStart = '      {/* 138: the short version first', blockEnd = '      </details> : detail}\n';

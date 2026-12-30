@@ -81,6 +81,11 @@ export const applyMenuWineEvidence = (wine: MenuScanWine, profile: MatchrimProfi
   };
 };
 
+const GUESSED211 = { nombre: /^(?:name|nombre)$/i, productor: /^(?:producer|productor|winery|bodega)$/i, anada: /^(?:vintage|anada|añada|year)$/i };
+/** 211: what the person writes is no longer a guess of the reader, whatever the reader called that field. */
+export const toldByHand211 = (guessed: readonly string[] | null | undefined, updates: Partial<MenuScanWine>): string[] => (guessed ?? []).filter(mark =>
+  !(mark in updates) && !(['nombre', 'productor', 'anada'] as const).some(field => field in updates && GUESSED211[field].test(mark)));
+
 export const updateMenuWineEvidence = (wine: MenuScanWine, updates: Partial<MenuScanWine>): MenuScanWine => {
   const edited = { ...wine, ...updates };
   if ('moneda' in updates && updates.moneda !== wine.moneda && !updates.precio_manual_asignacion) {
@@ -100,7 +105,10 @@ export const updateMenuWineEvidence = (wine: MenuScanWine, updates: Partial<Menu
     .some((field) => field in updates && JSON.stringify(updates[field]) !== JSON.stringify(wine[field]));
   if (!identityChanged) return edited;
   // 211: what the person writes over it is what they see in the list; its other two data stay as the list has them.
-  if (wine.lista211) edited.lista211 = { ...wine.lista211, ...Object.fromEntries((['nombre', 'productor', 'anada'] as const).flatMap(field => field in updates && updates[field] !== wine[field] ? [[field, updates[field]]] : [])) };
+  if (wine.lista211 && !('lista211' in updates)) {
+    const written = Object.fromEntries((['nombre', 'productor', 'anada'] as const).flatMap(field => field in updates && updates[field] !== wine[field] ? [[field, updates[field]]] : [])) as Partial<MenuScanWine>;
+    edited.lista211 = { ...wine.lista211, ...written, campos_inferidos: toldByHand211(wine.lista211.campos_inferidos, written) } as MenuScanWine['lista211'];
+  }
   return {
     ...edited,
     canonicalId: null,

@@ -34,6 +34,7 @@ function host(code: string, native: boolean, initial: Record<string, string> = {
       };
       if (name === 'react/jsx-runtime') return { jsx, jsxs: jsx, Fragment: 'Fragment' };
       if (name === '@capacitor/core') return { Capacitor: { isNativePlatform: () => native } };
+      if (name === '@/utils/sharedList211') return { useWaitingList211: () => null };
       if (name === '@/utils/nativePrivacy97') return { NATIVE_SCAN_PRIVACY_KEY97, NATIVE_SCAN_PROVIDER_NOTICE97 };
       if (name === 'lucide-react') return Object.fromEntries(['BrainCircuit', 'Camera', 'ShieldCheck', 'Trash2'].map(key => [key, key]));
       if (name === 'react-router-dom') return { Link: 'Link' };
@@ -95,7 +96,8 @@ check('Full policy web render tree is exact; native render names the active prov
       exports, require(name: string) {
         if (name === 'react/jsx-runtime') return { jsx, jsxs: jsx };
         if (name === '@capacitor/core') return { Capacitor: { isNativePlatform: () => native } };
-        if (name === '@/utils/nativePrivacy97') return { nativePrivacySections97 };
+        if (name === '@/utils/sharedList211') return { useWaitingList211: () => null };
+      if (name === '@/utils/nativePrivacy97') return { nativePrivacySections97 };
         if (name === 'react-router-dom') return { Link: 'Link' };
         if (name === 'lucide-react') return { ArrowLeft: 'ArrowLeft', Mail: 'Mail', ShieldCheck: 'ShieldCheck' };
         if (name === '@/components/Header') return { default: 'Header' };

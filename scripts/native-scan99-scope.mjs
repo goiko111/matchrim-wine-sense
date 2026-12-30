@@ -44,6 +44,8 @@ export function restoreNativeScan99(file, source) {
   source = once(source, 'const isCurrent = () => isNative ? context.isCurrent() && localAccount198() === (user?.id ?? null) : saveLifetime.current.active', 'const isCurrent = () => saveLifetime.current.active');
   // 204: on the phone the scanner itself says what was saved, once; the web keeps its notice.
   source = once(source, '      // 204: on the phone the scanner itself says it, once.\n      if (!isNative) toast.success(', '      toast.success(');
+  // 211: the notice before the list knows that it is the list's, to say that what was shared waits there.
+  source = once(source, '<ScanPrivacyGate list211={activeMode === "wine-menu"}>', '<ScanPrivacyGate>');
   source = once(source, importAnchor + scanImport, importAnchor);
   source = once(source, routeGuard + scanBranch, routeGuard);
   assert.equal(digest(source), beforeHash,

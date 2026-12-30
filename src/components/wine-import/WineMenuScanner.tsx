@@ -77,7 +77,7 @@ import { isWineMenuItem } from "@/utils/wineMenuGrounding";
 import { normalizeScanCurrency, singlePriceCurrency } from '@/utils/scanMoney';
 import { clusterScreenOverlayPins } from "@/utils/screenOverlayPins";
 import { useOverlayViewport } from "@/hooks/useOverlayViewport";
-import { applyMenuWineEvidence, menuWinePriceEvidence, updateMenuWineEvidence } from '@/utils/scanWineEvidence';
+import { applyMenuWineEvidence, menuWinePriceEvidence, toldByHand211, updateMenuWineEvidence } from '@/utils/scanWineEvidence';
 import { confirmsMenuInsert, menuFinancialPrice, menuPriceSnapshot, menuSaveEvidence } from '@/utils/menuWineSave';
 import { labelInsertErrorResult } from '@/utils/labelScanSave';
 import { confirmsMenuAction, menuCardIdentity, menuIntentChanges, type SavedMenuCard } from '@/utils/menuWineActions';
@@ -143,6 +143,7 @@ import { readAnonymousTest196 } from '@/utils/anonymousTest196';
 import { areHalf203, HALF_OPEN_MS203, halfPhoto203, halfRows203, keptMenu203, keptMenuWords203, photoLost203, restoreRows203, type HalfPhoto203, type HalfRows203, type KeptMenu203 } from '@/utils/halfMenu203';
 import { useWineLevel188 } from '@/utils/wineLevel188';
 import { askWaiter189, levelPhrase189, levelPhrases189 } from '@/utils/affinityLevel189';
+import { listed211 } from '@/utils/waiterCard211';
 import { ShowWaiter211, WaiterCard211 } from '@/components/WaiterCard211';
 import { waiterCard211, type WaiterCard211 as WaiterText211 } from '@/utils/waiterCard211';
 import { SharedListCard211 } from '@/components/SharedList211';
@@ -716,7 +717,10 @@ const WineMenuScannerSession = ({
     let live198 = true; trayKept198.current = Boolean(handed); trayReading198.current = false;
     // 203: back shortly after leaving a list half-way, it is there with the wines already read; and from «Escanear», any kept list.
     const asked = new URLSearchParams(location.search), half = isNative && !handed && !isMatchrimFixtureQaEnabled && (asked.has('seguir') || (!pairingDishName && !similarWineName)) && !asked.has('carta') ? keptMenu203(user?.id ?? null) : null;
-    if (isNative && !handed && !isMatchrimFixtureQaEnabled) void (half && (asked.has('seguir') || (half.half && Date.now() - half.half.left < HALF_OPEN_MS203)) ? openKept203(half, () => live198 && !trayRef141.current.length) : Promise.resolve(false)).then(opened =>
+    // 211: photos kept after that list was left (the pages of a PDF somebody sent, whose reading was left at once) are what the person was at.
+    const left211 = half?.half && Date.now() - half.half.left < HALF_OPEN_MS203 ? half.half.left : null;
+    const resume211 = half && asked.has('seguir') ? Promise.resolve(true) : left211 !== null ? readFiles198<File[]>('menu-photos', user?.id ?? null, arePhotos198).then(photos => !(photos && photos.at > left211)) : Promise.resolve(false);
+    if (isNative && !handed && !isMatchrimFixtureQaEnabled) void resume211.then(yes => yes && half && live198 ? openKept203(half, () => live198 && !trayRef141.current.length) : false).then(opened =>
       opened ? null : readFiles198<File[]>('menu-photos', user?.id ?? null, arePhotos198)).then(kept => {
       if (!live198) return; trayKept198.current = true;
       if (trayRef141.current.length) { void keepFiles198('menu-photos', user?.id ?? null, trayRef141.current.map(item => item.file)); return; } // photographed meanwhile
@@ -1708,6 +1712,7 @@ const WineMenuScannerSession = ({
       await watch.back(); if (!stopped141(generation)) await read(); } finally { watch.stop(); } };
   const retryUnread198 = async () => {
     if (!unread198.length || loading || savingRef.current || driving141.current) return;
+    if (isNative) link210.cancel(); // 211: a list still opening does not come in the middle; what was shared goes on waiting
     invalidateDetailFocus(); dismissDetectionNotice(); invalidateProfileRetry(); resetSaveBatch();
     setScanFeedback(null); setEditingWineIndex(null); setExpandedWineActionsIndex(null); setHighlightedWineIndex(null); setSelectedPinIndex(null);
     const files = unread198; setUnread198([]);
@@ -1763,6 +1768,7 @@ const WineMenuScannerSession = ({
     if (loading || savingRef.current || driving141.current) return;
     const pages = pendingPages141();
     if (!pages.length) { setMissing141([]); return; }
+    if (isNative) link210.cancel();
     if (!keep203 && pages.some(page => edited141.current.has(page))
       && !await confirm135('Al leer lo que falta se perderán las correcciones que has hecho en esta carta.', { ok: 'Leer lo que falta' })) return;
     invalidateDetailFocus(); dismissDetectionNotice(); invalidateProfileRetry(); resetSaveBatch();
@@ -1789,8 +1795,9 @@ const WineMenuScannerSession = ({
   // 203: a list left half-way goes on from where it was, with what the person had corrected.
   const finishHalf203 = async () => {
     if (loading || savingRef.current || driving141.current) return;
-    await retryMissing141(true);
-    if (!alive143.current || (scanAbortRef.current?.signal.aborted && pendingPages141().length)) return;
+    if (isNative) link210.cancel();
+    const missed = pendingPages141().length > 0; await retryMissing141(true);
+    if (!alive143.current || (scanAbortRef.current?.signal.aborted && (missed || pendingPages141().length))) return;
     if (unread198.length) await retryUnread198();
     if (alive143.current && !scanAbortRef.current?.signal.aborted) setLeft203(false);
   };
@@ -1816,7 +1823,10 @@ const WineMenuScannerSession = ({
   const opening210 = useListLink210({ userId: user?.id ?? null, onWinerim: list => { arrived211(); openList210(list.wines, { name: list.name, host: null, soldOut: list.soldOut, more: list.more }); }, onLines: (lines, host, more) => { arrived211(); openList210(lines, { name: restaurantName || '', host, soldOut: 0, more }); }, onPages: files => { if (loading) { aboutShared211(null); return; } arrived211(); readPages210(files); } }); // with another reading started meanwhile, it goes on waiting
   const link210 = { ...opening210, open: (...given: Parameters<typeof opening210.open>) => { aboutShared211(null); opening210.open(...given); }, showPdf: (...given: Parameters<typeof opening210.showPdf>) => { aboutShared211(null); opening210.showPdf(...given); }, cancel: () => { aboutShared211(null); opening210.cancel(); } };
   // Another thing shared while the one before was being opened: its pages, its error or its reading are not of the new one.
-  const stopOpening211 = opening210.cancel; useEffect(() => { if (!sharingNow211.current || sharingNow211.current === shared211?.id) return; sharingNow211.current = null; setSharing211(null); stopOpening211(); }, [shared211?.id, stopOpening211]);
+  const stopOpening211 = opening210.cancel, came211 = useRef(shared211?.id ?? null), otherPdf211 = Boolean(opening210.pdf);
+  useEffect(() => { const id = shared211?.id ?? null, before = came211.current, about = sharingNow211.current; if (id === before) return; came211.current = id;
+    if (about ? about === id : !(id && otherPdf211)) return; // the pages of another PDF would hide what has just been shared, and be taken for it
+    sharingNow211.current = null; setSharing211(null); stopOpening211(); }, [shared211?.id, stopOpening211, otherPdf211]);
   const openShared211 = () => { if (!shared211 || loading || convertingPdf) return; aboutShared211(shared211.id); if (shared211.kind === 'link') opening210.open(shared211.link); else if (shared211.kind === 'pdf') opening210.openFile(signal => sharedPdf211(shared211, signal)); };
   // The photo of a list may be the photo of its QR: the phone looks at it by itself, without sending it.
   const lonePhoto210 = isNative && !isMatchrimFixtureQaEnabled && tray141.length === 1 ? tray141[0] : null;
@@ -1881,7 +1891,9 @@ const WineMenuScannerSession = ({
     if (cameraInputRef.current) cameraInputRef.current.value = '';
   };
 
-  const updateScannedWine = (index: number, updates: Partial<ScannedWine>) => {
+  const updateScannedWine = (index: number, given: Partial<ScannedWine>) => {
+    const guesses211 = isNative && !('campos_inferidos' in given) ? scannedWines[index]?.campos_inferidos : null, told211 = guesses211?.length ? toldByHand211(guesses211, given) : null;
+    const updates = guesses211 && told211 && told211.length < guesses211.length ? { ...given, campos_inferidos: told211 } : given;
     const boundIdentity = savedCardsRef.current.get(index)?.identity ?? pendingIdentitiesRef.current.get(index);
     const currentWine = scannedWines[index];
     if (currentWine) edited141.current.add(menuPage141(currentWine));
@@ -1897,14 +1909,16 @@ const WineMenuScannerSession = ({
     );
   };
 
-  const fixLine198 = (index: number, fix: Partial<ScannedWine>) => { const wine = scannedWines[index]; if (!wine) return;
+  const fixLine198 = (index: number, given: Partial<ScannedWine>) => { const wine = scannedWines[index]; if (!wine) return;
+    // 211: of a wine chosen in the shop what is corrected is what the list says. Written as the shop has it, the row was right already and keeps its sheet.
+    const listed = wine.lista211 ? { ...wine.lista211, ...Object.fromEntries((['nombre', 'productor', 'anada'] as const).flatMap(field => field in given ? [[field, given[field] ?? null]] : [])), campos_inferidos: toldByHand211(wine.lista211.campos_inferidos, given) } as ScannedWine['lista211'] : null;
+    const fix = listed ? { ...Object.fromEntries(Object.entries(given).filter(([field, value]) => (value ?? null) !== (wine[field as keyof ScannedWine] ?? null))), lista211: listed } as Partial<ScannedWine> : given;
     if (sameWineLine198(wine, fix)) { const before = menuLineKey139(wine), after = menuLineKey139({ ...wine, ...fix }), chosen = hand197.get(before), match = estimates139.get(before), pick = picked139.get(before); // what the person chose or rejected is still said of this wine
       if (chosen) setHand197(current => new Map(current).set(after, chosen));
       if (chosen || (pick !== undefined && match)) { estimateRequested139.current.add(after); setEstimates139(current => new Map(current).set(after, chosen ? { kind: 'exact', estimate: chosen } : match!)); }
       if (pick !== undefined && match) setPicked139(current => new Map(current).set(after, pick));
       if (rejected178.has(before)) setRejected178(current => new Set(current).add(after)); }
-    // What the person writes is no longer a guess of the reader.
-    updateScannedWine(index, { ...fix, ...(wine.campos_inferidos?.some(name => name in fix) ? { campos_inferidos: wine.campos_inferidos.filter(name => !(name in fix)) } : {}) }); };
+    updateScannedWine(index, fix); };
 
   const getCompatibilityColor = (score: number) => {
     if (score >= 80) return "bg-green-500";
@@ -3236,7 +3250,7 @@ const WineMenuScannerSession = ({
                       {verdict?.own202 && <p className="text-sm font-semibold leading-6 text-stone-950" data-testid="native-menu-best-own202">{ownText202(verdict.own202, verdict.matchrim202 ?? null).replace(/^./, first => first.toUpperCase())}.</p>}
                       {reasonText190(result) && <p className="text-sm leading-6 text-stone-700" data-testid="native-menu-reason189">{reasonText190(result)}</p>}
                       {/* 189: «Empiezo» also gets how to ask for it, with the list's own words. */}
-                      {level189 === 'starting' && askWaiter189(menuDecision.best.wine.nombre, !live202 && !partial204) && <p className="text-sm leading-6 text-stone-700" data-testid="native-menu-ask189">{askWaiter189(menuDecision.best.wine.nombre, !live202 && !partial204)}</p>}
+                      {level189 === 'starting' && askWaiter189(listed211(menuDecision.best.wine).nombre, !live202 && !partial204) && <p className="text-sm leading-6 text-stone-700" data-testid="native-menu-ask189">{askWaiter189(listed211(menuDecision.best.wine).nombre, !live202 && !partial204)}</p>}
                       {verdict?.kind === 'range' && <p className="text-sm leading-6 text-stone-700">La carta solo indica la bodega: encaja más o menos según cuál de sus vinos sea.</p>}
                       {verdict?.kind === 'likely' && <p className="text-sm leading-6 text-stone-700" data-testid="native-menu-decision-likely140">Probablemente es este vino, por el precio de la carta.</p>}
                       {among191 && <p className="text-sm leading-6 text-stone-700" data-testid="native-menu-rest191">{live202 || partial204 ? among191.rest.replace('de la carta', 'que hemos leído') : among191.rest}</p>}
@@ -3259,7 +3273,7 @@ const WineMenuScannerSession = ({
                       </Button>
                       {/* 190: the other options say why, as the best one does; «Empiezo» also gets how to ask for them. */}
                       {reason190(option.entry) && <p className="text-sm leading-6 text-stone-700" data-testid="native-menu-other-reason190">{reason190(option.entry)}</p>}
-                      {level189 === 'starting' && askWaiter189(option.entry.wine.nombre, false) && <p className="pb-2 text-sm leading-6 text-stone-700" data-testid="native-menu-other-ask190">{askWaiter189(option.entry.wine.nombre, false)}</p>}
+                      {level189 === 'starting' && askWaiter189(listed211(option.entry.wine).nombre, false) && <p className="pb-2 text-sm leading-6 text-stone-700" data-testid="native-menu-other-ask190">{askWaiter189(listed211(option.entry.wine).nombre, false)}</p>}
                       </div>)}
                   </details>}
                   {pendingEstimates139 > 0 && <p role="status" className="flex items-center gap-2 text-xs leading-5 text-stone-500"><Loader2 className="h-3 w-3 shrink-0 animate-spin" aria-hidden="true" />

@@ -22,7 +22,7 @@ export const readShared211 = (raw: unknown): SharedList211 | { id: string; kind:
   if (item?.status !== 'waiting' || typeof item.id !== 'string' || !/^[0-9a-f-]{36}$/i.test(item.id)) return null;
   if (item.kind === 'pdf') return typeof item.path === 'string' && /^\/.+\.pdf$/.test(item.path) ? { id: item.id, kind: 'pdf', path: item.path, name: typeof item.name === 'string' ? item.name.replace(/\s+/g, ' ').trim().slice(0, 120) : '' } : null;
   if (item.kind !== 'link' || !Array.isArray(item.links)) return null;
-  const links = item.links.filter((link): link is string => typeof link === 'string' && link.length <= 2000).slice(0, 10), taste = links.find(link => readTaste206(link)), list = listCode210(links);
+  const links = item.links.filter((link): link is string => typeof link === 'string' && link.length <= 2000).slice(0, 10), taste = links.find(link => readTaste206(link)), list = listCode210(links.map(link => link.replace(/'/g, '%27').replace(/\)$/, '%29'))); // an address given by the system is whole: nothing in it is the text around it
   return taste ? { id: item.id, kind: 'taste', text: taste } : list ? { id: item.id, kind: 'link', link: list } : { id: item.id, kind: 'other' };
 };
 

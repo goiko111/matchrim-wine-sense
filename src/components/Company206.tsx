@@ -19,7 +19,8 @@ export const CompanyForm206 = ({ owner, person, sits = true, message = '', onDon
   const [pasted, setPasted] = useState(message), [error, setError] = useState<{ at: 'name' | 'likes' | 'paste' | 'save'; text: string } | null>(null), [asked, setAsked] = useState(false), [sure, setSure] = useState<string | null>(null), [own, setOwn] = useState(person?.taste ?? null);
   const { people: people207 } = useCompany206(owner), tried207 = people207.find(item => item.id === person?.id)?.tried ?? [];
   useEffect(() => { form.current?.scrollIntoView({ block: 'nearest' }); }, []);
-  useEffect(() => { if (message) { setPasted(message); setError(null); } }, [message]); // with the name already written, their message only adds the tastes
+  // 211: with the name already written, their message only adds the tastes. A second message is of somebody else: the name was of the first.
+  const heard211 = useRef(''); useEffect(() => { if (!message) return; setPasted(message); setError(null); setSure(null); if (heard211.current && heard211.current !== message) setName(''); heard211.current = message; }, [message]);
   const read = pasted.trim() ? readTaste206(pasted) : null, taste = read ?? own;
   const flip = <T extends string>(list: T[], item: T) => list.includes(item) ? list.filter(one => one !== item) : [...list, item];
   const choice = (item: { id: string; label: string; hint?: string }, on: boolean, onFlip: () => void) => <button key={item.id} type="button" aria-pressed={on} data-company-choice206={item.id} className={pill(on)} onClick={() => { setError(null); onFlip(); }}>
