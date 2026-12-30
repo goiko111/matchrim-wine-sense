@@ -16,6 +16,8 @@ import { AnonymousTest196 } from '@/components/AnonymousTest196';
 import { CellarOrder203 } from '@/components/CellarOrder203';
 import { drawn203, inOrder203, keepOrders203, readOrders203 } from '@/utils/cellarOrder203';
 import { holdPlace203, leavePlace203, placeLeft203, showRated204 } from '@/utils/cellarPlace203';
+import { keepSection212 } from '@/utils/cellarSection212';
+import { yearAfter212 } from '@/utils/yearAfter212';
 import { useCallback, useState, useEffect, useLayoutEffect, useMemo, useRef, type ReactNode } from "react";
 import { confirm135 } from '@/utils/nativeConfirm135';
 import { CellarOpenSoon191 } from '@/components/CellarOpenSoon191';
@@ -277,7 +279,7 @@ const normalizeAffinity = (value: unknown) => {
 // for the profile and its sheet did not show the switch to keep it out.
 const provenMenu200 = (wine: CellarAffinityWine) => hasStoredMenuCatalogEvidence(wine.place_details) || (Capacitor.isNativePlatform() && Boolean(readCellarSensoryEvidence(wine, true)));
 const normalizeUserWine = (wine: UserWine): UserWine => {
-  const menuPrice = readMenuPrice(wine.place_details, wine.price);
+  const menuPrice = readMenuPrice(wine.place_details, wine.price, Capacitor.isNativePlatform());
   const catalog = !menuPrice || provenMenu200(wine);
   const trace = wine.place_details && typeof wine.place_details === 'object' && !Array.isArray(wine.place_details)
     ? wine.place_details.menu_wine_evidence : null;
@@ -374,6 +376,7 @@ const MyWinesForOwner = () => {
   const [back203] = useState(() => start202 && !start202.disk && !openOwn197.current ? placeLeft203(start202.key) : null), arrived203 = useRef(Boolean(back203));
   useLayoutEffect(() => { if (!back203) return; let stop: (() => void) | undefined, live = true; queueMicrotask(() => { if (live) stop = holdPlace203(back203); }); return () => { live = false; stop?.(); }; }, [back203]); // after the router, which goes to the top
   useLayoutEffect(() => () => { if (isNative && loadedSection134.current === `${user?.id}:${statusFilterRef198.current}`) leavePlace203(loadedSection134.current, shownRef203.current); }, []); // eslint-disable-line react-hooks/exhaustive-deps -- on leaving
+  useLayoutEffect(() => { if (isNative && user) keepSection212(user.id, location.pathname); }, [isNative, user, location.pathname]);
   const here203 = useRef(location); // a tap on «Mis vinos» being already there goes up to the first one, as in the other apps of the phone
   // 204: and whoever comes to a list from the bar of the phone, from «Verlos» or going back finds the list, not what they had searched on top of it; one of their wines, opened from the search, keeps it.
   useEffect(() => { if (isNative && here203.current.key !== location.key && here203.current.pathname !== '/my-wines/add' && !here203.current.state && !location.state && !openOwn197.current && !isAddWineRoute) leaveSearch204();
@@ -1260,7 +1263,7 @@ const MyWinesForOwner = () => {
   })(); } } });
   const deleteAsk198 = (wine: UserWine | undefined) => { if (!wine) return '¿Eliminar este vino?';
     const own = ownScore202(wine), lost = [wine.rating && (own === null ? 'tu valoración' : `tu nota de ${own}`), wine.personal_note && 'tus apuntes', wine.status === 'collection' && (wine.quantity ?? 0) > 0 && 'tus botellas', (wine.consumption_place || wine.price) && 'el sitio y el precio'].filter(Boolean) as string[];
-    return `¿Eliminar «${[wine.name, wine.vintage].filter(Boolean).join(' ')}»?${lost.length ? ` ${lost.length > 1 || /^(tus|el sitio)/.test(lost[0]) ? 'Se borran' : 'Se borra'} también ${lost.length > 1 ? `${lost.slice(0, -1).join(', ')} y ${lost.at(-1)}` : lost[0]}.` : ''} No se puede deshacer.`; };
+    return `¿Eliminar «${wine.name}${yearAfter212(wine.name, wine.vintage)}»?${lost.length ? ` ${lost.length > 1 || /^(tus|el sitio)/.test(lost[0]) ? 'Se borran' : 'Se borra'} también ${lost.length > 1 ? `${lost.slice(0, -1).join(', ')} y ${lost.at(-1)}` : lost[0]}.` : ''} No se puede deshacer.`; };
 
   // 134: on iOS a bottle in "En bodega" could never be used up; it stayed "N botellas" forever.
   // One tap takes one bottle; the last one moves the wine to Probados (rating stays the person's call).

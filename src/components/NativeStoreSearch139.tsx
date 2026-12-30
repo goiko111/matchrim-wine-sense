@@ -19,6 +19,7 @@ import type { PublicGlobalRow103 } from '@/utils/nativeGlobalCatalogue103';
 import { kindWord204 } from '@/utils/wineFormatters';
 import { mineRead204, useFoundMine199 } from '@/hooks/useMine199';
 import { mineLine199, type Found199 } from '@/utils/mineSearch199';
+import { yearAfter212 } from '@/utils/yearAfter212';
 
 const key = (value: string) => value.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
 
@@ -147,7 +148,7 @@ export const NativeStoreSearch139 = ({ onSelect, onManualEntry, onAsk, query, on
     {own199 && mine199.length > 0 && <section data-testid="search-mine199" aria-labelledby="search-mine-title199" className="min-w-0 space-y-2">
       <h3 id="search-mine-title199" className="break-words pt-1 text-base font-semibold leading-6 text-stone-950">En Mis vinos</h3>
       <ul className="min-w-0 divide-y divide-stone-200 overflow-hidden rounded-2xl bg-white shadow-sm">{own202.map(wine => <li key={wine.id}><button type="button" onClick={() => own199.onOpen(wine)} className="block min-h-[56px] w-full px-4 py-3 text-left active:bg-stone-50 [overflow-wrap:anywhere] [html.matchrim-accessibility-text_&]:px-[12px]">
-        <span className="block text-base font-semibold leading-6 text-stone-950">{[wine.name, wine.vintage].filter(Boolean).join(' ')}</span>
+        <span className="block text-base font-semibold leading-6 text-stone-950">{wine.name}{yearAfter212(wine.name, wine.vintage)}</span>
         <span className="block text-sm leading-5 text-stone-600">{[wine.producer, mineLine199(wine)].filter(Boolean).join(' · ')}</span></button></li>)}</ul>
       {mine199.length > 3 && allMine199 !== trimmed && <button type="button" className="min-h-[44px] w-full rounded-full border border-stone-300 bg-white px-4 text-sm font-semibold text-stone-800" onClick={() => setAllMine199(trimmed)}>{mine199.length > 60 ? 'Ver los primeros 60' : `Ver los ${mine199.length}`}</button>}
       <h3 className="break-words pt-3 text-base font-semibold leading-6 text-stone-950">En Winerim</h3>

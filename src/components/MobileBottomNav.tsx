@@ -7,6 +7,7 @@ import { buildAuthRedirectPath } from '@/utils/navigation';
 import { useI18n } from '@/i18n';
 import AiRimMark from '@/components/AiRimMark';
 import { testHere203 } from '@/utils/anonymousTest196';
+import { sectionLeft212 } from '@/utils/cellarSection212';
 
 type BottomNavLink = {
   path: string;
@@ -73,6 +74,8 @@ const MobileBottomNav = () => {
     // 203: without an account, the profile of the test done on this iPhone is what «Perfil» opens; it asked to sign in instead.
     if (isNative && !user && link.path === '/profile' && testHere203()) return '/matchrim';
     if (!user && link.requiresAuth) return buildAuthRedirectPath(link.path);
+    // 212: back to the section of Mis vinos they were in; being already there, the tab goes to the first one, as always.
+    if (isNative && user && link.path === '/my-wines' && !location.pathname.startsWith('/my-wines')) return sectionLeft212(user.id) ?? link.path;
     return link.path;
   };
 

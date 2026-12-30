@@ -128,6 +128,7 @@ import { MENU_BADGE_HEIGHT143, MENU_BADGE_WIDTH143, matchMenuPositions143, menuB
 import { readPageLines143, type PageLines143 } from '@/utils/nativeOcrLines143';
 import { devicePrices197, lacksPrice197, rowPrices197, withDevicePrice197 } from '@/utils/devicePrices197';
 import { menuName197 } from '@/utils/menuName197';
+import { yearAfter212 } from '@/utils/yearAfter212';
 import { changed202, createSheetQueue202, giveSheets202, knownSheets202, movedIndex202, placeRows202, readSoFar202, rowKey202, rowPage202, rowRead202, sheetQuery202, steadyOrder202, tagRows202, unasked202, wantsSheet202, type LiveWine202 } from '@/utils/menuLive202';
 import { SteadyList202 } from '@/components/wine-import/SteadyList202';
 import { choiceKey197, choiceOf197, withChoice197, withoutChoice197 } from '@/utils/menuChoice197';
@@ -898,15 +899,17 @@ const WineMenuScannerSession = ({
   // 207: «Hemos pedido este»: the wine as it is known now, by its name in Winerim or as the list prints it. While the list is open, what is corrected in
   // a line, or its sheet if it arrives later, goes to what was kept.
   const orders207 = useOrdered207(isNative ? user?.id : null), lines207 = useMemo(() => isNative && user ? scannedWines.map(menuLineKey139) : [], [isNative, user, scannedWines]), here207 = useMemo(() => menuOrders207(orders207, lines207), [orders207, lines207]);
+  // 212: a list opened from its link knows whose it is: what is asked for or kept from it said nowhere where it was.
+  const place212 = restaurantName || menu198?.place.name || from210?.name || null;
   const ordering207 = (index: number): Draft207 => { const wine = scannedWines[index], raw = verdicts139[index], said = said202[index], found = raw?.kind === 'estimate' || raw?.kind === 'likely' ? raw.estimate : null, certain = Boolean(raw && menuVerdictCertain140(raw)), snapshot = menuPriceSnapshot(wine);
     const fit = !certain ? null : found ? storeAffinity139(profile139, found.attributes) : nativeMenuWineAffinity(wine, profile139);
     return { line: menuLineKey139(wine), among: among207(lines207, menuLineKey139(wine)), rowId: null, known: certain, name: found ? withNote210(storeOptionName139(found), wine.nombre) : wine.nombre, producer: found?.row.winery || wine.productor || null, vintage: Number(wine.anada) || null, type: found?.row.type || wine.tipo || null,
-      region: found?.row.region || wine.region || null, country: found?.row.country || wine.pais || null, grapes: wine.uvas ?? [], photo: found?.row.photo || null, storeId: found?.row.id ?? null, storeSlug: found?.row.slugname ?? null, place: restaurantName || menu198?.place.name || null, price: menuFinancialPrice(snapshot),
+      region: found?.row.region || wine.region || null, country: found?.row.country || wine.pais || null, grapes: wine.uvas ?? [], photo: found?.row.photo || null, storeId: found?.row.id ?? null, storeSlug: found?.row.slugname ?? null, place: place212, price: menuFinancialPrice(snapshot),
       details: { scanned_price: wine.precio ?? null, scanned_currency: normalizeScanCurrency(wine.moneda), menu_price_snapshot: snapshot, ...(wine.tipo ? { scanned_type: wine.tipo } : {}) }, estimate: certain && said ? said.matchrim202 ?? ('score' in said ? said.score : null) : null, flavour: fit?.state === 'ready' ? flavourOf206(fit.dimensions) : null }; };
   useEffect(() => { if (!user) return; for (const order of here207) { const lines = lines207.flatMap((line, index) => line === order.line ? [index] : []), raw = verdicts139[lines[0]]; if (!raw || raw.kind === 'loading') continue;
     const { price, details, ...draft } = ordering207(lines[0]); if (order.known && !draft.known && !rejected178.has(order.line)) continue; refreshOrder207(user.id, order, { ...draft, place: draft.place ?? order.place, ...(lines.length === 1 ? { price, details } : {}) }); }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [here207, verdicts139, scannedWines, rejected178, menu198, restaurantName, user]);
+  }, [here207, verdicts139, scannedWines, rejected178, place212, user]);
   // A line corrected by hand, whichever way, or found by them in Winerim, is still the one they asked for.
   const follow207 = (wine: ScannedWine, next: ScannedWine) => { const from = menuLineKey139(wine), to = menuLineKey139(next); if (!isNative || !user || to === from) return;
     for (const order of menuOrders207(readOrdered207(user.id), lines207)) { const among = besides207(order, from, to); if (among) refreshOrder207(user.id, order, { among });
@@ -2162,8 +2165,8 @@ const WineMenuScannerSession = ({
           matchrim_affinity: evidence.matchrim_affinity,
           sensory_attributes: evidence.sensory_attributes,
           use_for_profile_training: false,
-          consumption_place: restaurantName || null,
-          consumption_place_type: restaurantName ? "restaurant" : null,
+          consumption_place: (isNative ? place212 : restaurantName) || null,
+          consumption_place_type: (isNative ? place212 : restaurantName) ? "restaurant" : null,
           price: menuFinancialPrice(priceSnapshot),
           place_details: {
             source: "menu_scanner",
@@ -3572,13 +3575,13 @@ const WineMenuScannerSession = ({
                             <span className="block font-semibold text-stone-950">Leídos de la carta, sin nota todavía</span>
                             Están en la carta, pero aún no hemos dado con su ficha. Toca uno para buscarlo por su nombre.</p>}
                           <div className="flex min-w-0 items-stretch [html.matchrim-accessibility-text_&]:flex-col">
-                            <button type="button" aria-label={`${shown.name}${wine.anada ? ` ${wine.anada}` : ''}. ${shown.listed ? `En la carta: ${shown.listed}. ` : ''}${price}. ${tagged209.has(index) ? 'Buen precio. ' : ''}${spoken}${ordered207 ? '. Pedido' : ''}`}
+                            <button type="button" aria-label={`${shown.name}${yearAfter212(shown.name, wine.anada)}. ${shown.listed ? `En la carta: ${shown.listed}. ` : ''}${price}. ${tagged209.has(index) ? 'Buen precio. ' : ''}${spoken}${ordered207 ? '. Pedido' : ''}`}
                               className={`matchrim-pressable flex min-h-[44px] min-w-0 flex-1 items-start gap-3 px-[12px] py-3 text-left [html.matchrim-accessibility-text_&]:flex-wrap [html.matchrim-accessibility-text_&]:gap-[8px] ${highlightedWineIndex === index ? 'bg-amber-50' : 'hover:bg-stone-50'}`}
                               onClick={(event) => openWineDetail(index, event.currentTarget)}>
                               {/* 209: without its photo, the bottle takes the colour of the wine: a list was a column of small grey bottles, all alike. */}
                               {pictured && <NativeWinePhoto98 src={pictured.photo} name={shown.name} type={pictured.type || wine.tipo} className="h-[56px] w-[40px] [&>img]:p-[2px] [&_span_span]:hidden" />}
                               <span className="min-w-0 flex-1 [html.matchrim-accessibility-text_&]:basis-full">
-                                <span className="block whitespace-normal break-words font-semibold text-slate-950">{shown.name}{wine.anada ? ` ${wine.anada}` : ''}</span>
+                                <span className="block whitespace-normal break-words font-semibold text-slate-950">{shown.name}{yearAfter212(shown.name, wine.anada)}</span>
                                 <span className={"block whitespace-normal break-words text-sm text-slate-600"}>{price}{tagged209.has(index) && <GoodPriceTag209 className="ml-2 align-[1px]" />}</span>
                                 {shown.listed && <span className="line-clamp-2 text-xs leading-4 text-stone-500 [overflow-wrap:anywhere]">En la carta: {shown.listed}</span>}
                                 {renderNativeTakeawayPrice(wine, requestedServiceFormat === 'any' ? null : requestedServiceFormat)}

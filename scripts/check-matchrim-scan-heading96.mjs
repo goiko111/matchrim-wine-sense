@@ -102,7 +102,9 @@ export function runNativeScanHeading96Checks() {
   find(parsed); assert.equal(functions.size, 2, 'Reuse the exact existing actual-render fixture');
   const nativeSupport = ['src/components/MobileBottomNav.tsx', 'src/components/AiRimMark.tsx'];
   // 203: where «Perfil» goes without an account is not part of this fixture (the frozen loader only knows these two files).
-  const support = Object.fromEntries(nativeSupport.map(file => [file, read(file).replace("import { testHere203 } from '@/utils/anonymousTest196';", 'const testHere203 = () => false;')]));
+  const support = Object.fromEntries(nativeSupport.map(file => [file, read(file).replace("import { testHere203 } from '@/utils/anonymousTest196';", 'const testHere203 = () => false;')
+    // 212: nor is the section of Mis vinos the tab comes back to.
+    .replace("import { sectionLeft212 } from '@/utils/cellarSection212';", 'const sectionLeft212 = () => null;')]));
   const deny = () => { throw new Error('No transport/selected scanner in heading source fixture'); };
   const context = vm.createContext({ React, ts, icons, renderToStaticMarkup, assert, vm, URLSearchParams, scanFile, hubFile, nativeSupport, support, deny });
   vm.runInContext(`${functions.get('mount')}\n${functions.get('html')}\nthis.fixture96 = { mount, html };`, context, { timeout: 3000 });

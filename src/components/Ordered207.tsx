@@ -14,6 +14,7 @@ import { ownOpinion202, ownText202, savedLine202, unsavedText202 } from '@/utils
 import { answerOrder208, changeOrder207, dayOf207, dropOrder207, order207, remindWords207, useOrdered207, waiting207, when207, type Draft207, type Ordered207 } from '@/utils/ordered207';
 import { dropScore202 } from '@/utils/privateDraft198';
 import { useReminderChoice207 } from '@/utils/reminders207';
+import { yearAfter212 } from '@/utils/yearAfter212';
 
 // 207: «Hemos pedido este» in a wine list, and the question about it in Inicio (see utils/ordered207).
 const link = 'min-h-[44px] text-left text-sm font-semibold underline underline-offset-4';
@@ -48,7 +49,7 @@ const SOON208 = 8000, soon208 = <T,>(sent: Promise<T>, late: T): Promise<T> => P
 const Waits208 = ({ orders, busy, onChange, onDrop }: { orders: Ordered207[]; busy: boolean; onChange: (order: Ordered207) => void; onDrop: (order: Ordered207) => void }) => { const going = orders.filter(order => !order.waits!.refused).length;
   return <div className="min-w-0 space-y-1 rounded-2xl bg-stone-100 px-[14px] py-[10px]" data-testid="ordered-waits208">
     {going > 0 && <p role="status" className="text-sm font-semibold leading-6 text-stone-900">{going === 1 ? 'Apuntado en el iPhone. Pasará' : 'Apuntados en el iPhone. Pasarán'} a Mis vinos cuando vuelva la conexión.</p>}
-    <ul>{orders.map(order => { const { said, refused } = order.waits!, wine = `${order.name}${order.vintage ? ` ${order.vintage}` : ''}`; return <li key={order.id} className="flex min-w-0 flex-wrap items-center justify-between gap-x-4">
+    <ul>{orders.map(order => { const { said, refused } = order.waits!, wine = `${order.name}${yearAfter212(order.name, order.vintage)}`; return <li key={order.id} className="flex min-w-0 flex-wrap items-center justify-between gap-x-4">
       <p className="min-w-0 py-1 text-sm leading-6 text-stone-700 [overflow-wrap:anywhere]"><span className="font-semibold text-stone-950">{wine}</span>: {typeof said === 'object' ? `tu nota es ${saidText202(said)}` : saidText202(said)}.
         {refused && <span role="alert" className="block text-red-800" data-testid="ordered-refused208">No se ha podido guardar en Mis vinos, y no es por la conexión. Toca «Cambiar» para probar otra vez, o quítalo.</span>}</p>
       <span className="flex gap-x-5"><button type="button" disabled={busy} className={`${link} min-w-[44px] text-red-900 disabled:opacity-60`} aria-label={`Cambiar lo que has dicho de ${wine}`} data-testid="waits-change208" onClick={() => onChange(order)}>Cambiar</button>
@@ -83,7 +84,7 @@ export const AskOrdered207 = ({ owner }: { owner: string }) => { const orders = 
     {told && <p role="status" className="text-sm font-semibold leading-6 text-emerald-900" data-testid="ordered-told207">{told}</p>}
     {notes}
     <div className="min-w-0"><p className="text-[11px] font-bold uppercase leading-4 tracking-wider text-red-900 [overflow-wrap:anywhere]">{when}{order.place ? `, en ${order.place}` : order.rowId ? ', de tu bodega' : ''}</p>
-      <h2 className="mt-1 text-lg font-semibold leading-6 text-stone-950 [overflow-wrap:anywhere]">{order.name}{order.vintage ? ` ${order.vintage}` : ''}</h2>{order.producer && <p className="text-sm leading-5 text-stone-600 [overflow-wrap:anywhere]">{order.producer}</p>}</div>
+      <h2 className="mt-1 text-lg font-semibold leading-6 text-stone-950 [overflow-wrap:anywhere]">{order.name}{yearAfter212(order.name, order.vintage)}</h2>{order.producer && <p className="text-sm leading-5 text-stone-600 [overflow-wrap:anywhere]">{order.producer}</p>}</div>
     {whom ? <div className="min-w-0"><p className="text-base font-semibold leading-6 text-stone-950" id={`ordered-${order.id}`}>¿Le gustó a {whom.name}?</p>
       <div role="group" aria-labelledby={`ordered-${order.id}`} className="mt-2 grid grid-cols-3 gap-2 [html.matchrim-accessibility-text_&]:grid-cols-1">{OTHERS.map(([said, label, Icon, tone]) => <button key={said} type="button" disabled={busy} data-testid={`theirs-${said}207`} onClick={() => void theirs(said)}
         className="flex min-h-[5.25rem] min-w-0 flex-col items-center justify-center gap-1.5 rounded-xl border border-stone-200 bg-white px-1 py-2 text-center text-xs font-semibold leading-4 text-stone-950 active:bg-stone-100 disabled:opacity-60 [html.matchrim-accessibility-text_&]:min-h-14 [html.matchrim-accessibility-text_&]:flex-row [html.matchrim-accessibility-text_&]:justify-start [html.matchrim-accessibility-text_&]:gap-[12px] [html.matchrim-accessibility-text_&]:px-[12px] [html.matchrim-accessibility-text_&]:text-left"><Icon className={`shrink-0 ${tone}`} style={{ width: 28, height: 28 }} aria-hidden="true" /><span className="min-w-0">{label}</span></button>)}</div>

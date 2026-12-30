@@ -108,7 +108,8 @@ export const hasStoredMenuCatalogEvidence = (details: unknown): boolean => {
     && typeof trace.canonical_id === 'string' && Boolean(trace.canonical_id.trim());
 };
 
-export const readMenuPrice = (details: unknown, storedPrice: unknown): {
+/** `phone212`: with its glass and its bottle written, the general amount is one of the two; the sheet said it was still to be given a format. */
+export const readMenuPrice = (details: unknown, storedPrice: unknown, phone212 = false): {
   price: number | null;
   lines: string[];
   state: 'current' | 'pending' | 'legacy';
@@ -154,11 +155,13 @@ export const readMenuPrice = (details: unknown, storedPrice: unknown): {
       || !snapshot.identity_confirmed || !snapshot.service || serviceConflict || inconsistent || invalidPrecision;
     return { price: inconsistent ? null : expected, state: pending ? 'pending' : 'current', lines };
   }
+  const told212 = phone212 && snapshot.service === 'ambos' && !snapshot.manual_pending && snapshot.raw_amount !== null && snapshot.prices.copa !== null && snapshot.prices.botella !== null
+    && (snapshot.raw_amount === snapshot.prices.copa || snapshot.raw_amount === snapshot.prices.botella);
   const pending = snapshot.manual_pending || snapshot.inferred_service || snapshot.inferred_price
     || snapshot.inferred_currency || !snapshot.identity_confirmed || !snapshot.currency || !snapshot.service
-    || (snapshot.service === 'ambos' && snapshot.raw_amount !== null) || inconsistent || invalidPrecision;
+    || (snapshot.service === 'ambos' && snapshot.raw_amount !== null && !told212) || inconsistent || invalidPrecision;
   const lines: string[] = [];
-  const raw = formatScanPrice(snapshot.raw_amount, snapshot.currency);
+  const raw = told212 ? null : formatScanPrice(snapshot.raw_amount, snapshot.currency);
   const singleService = !snapshot.manual_pending && !snapshot.inferred_service
     && (snapshot.service === 'copa' || snapshot.service === 'botella') ? snapshot.service : null;
   const unit = singleService === 'copa' ? 'Copa' : singleService === 'botella' ? 'Botella' : null;
