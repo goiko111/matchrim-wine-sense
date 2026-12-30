@@ -7,7 +7,8 @@ import type { Place162 } from './places162';
 // one left without a word when the thirteenth was saved.
 export type SavedMenu162 = { id: string; at: number; place: Place162; wines: Record<string, unknown>[] };
 const KEY = (owner: string | null) => `matchrim.saved_menus.v1.${owner ?? 'anon'}`;
-const MAX_MENUS = 40, MAX_WINES = 300;
+const MAX_MENUS = 40, MAX_WINES = 1000; // 210: 300 until the list of a restaurant came whole
+export { MAX_WINES as MAX_LINES162 };
 // 199: three of the five megabytes the phone gives the app; the rest is for the session and for what is being written.
 const MOST_LETTERS199 = 1_500_000;
 const valid = (value: unknown): value is SavedMenu162 => { const item = value as SavedMenu162;

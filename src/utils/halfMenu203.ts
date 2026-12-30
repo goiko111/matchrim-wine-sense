@@ -36,19 +36,22 @@ export const restoreRows203 = (wines: readonly MenuScanWine[], half: HalfRows203
     return { ...wine, pagina141: page, [ROW202]: { ...id, page, read: was?.read ?? id.read } }; });
   return { wines: rows, touched };
 };
-export type KeptMenu203 = LastReading198<Record<string, unknown>[]> & { half?: HalfRows203 };
+/** 210: whose list it is, when it came from its QR or its link. */
+export type From210 = { name: string; host: string | null; soldOut: number };
+const from210 = (value: unknown): From210 | undefined => { const it = value as From210 | null | undefined; return it && typeof it.name === 'string' && (it.host === null || typeof it.host === 'string') && Number.isInteger(it.soldOut) ? it : undefined; };
+export type KeptMenu203 = Omit<LastReading198<Record<string, unknown>[]>, 'half' | 'from210'> & { half?: HalfRows203; from210?: From210 };
 /** The last list read on this phone and not saved, whole or left half-way. */
 export const keptMenu203 = (owner: string | null): KeptMenu203 | null => {
   const kept = readReading198<Record<string, unknown>[]>('wine-menu', owner, data => Array.isArray(data) && data.length > 0 && menuLines199(data).length === data.length);
-  return kept && { ...kept, half: validHalf203(kept.half, kept.data.length) ? kept.half : undefined };
+  return kept && { ...kept, half: validHalf203(kept.half, kept.data.length) ? kept.half : undefined, from210: from210(kept.from210) };
 };
 /** The photo of that list could not be kept: its card must not promise to go on with it. */
-export const photoLost203 = (owner: string | null, at: number) => { const kept = keptMenu203(owner); if (kept?.half && kept.at === at) keepReading198('wine-menu', owner, kept.data, at, { ...kept.half, lost: true }); };
-export const keptMenuWords203 = ({ at, data, half }: KeptMenu203) => half?.lost
+export const photoLost203 = (owner: string | null, at: number) => { const kept = keptMenu203(owner); if (kept?.half && kept.at === at) keepReading198('wine-menu', owner, kept.data, at, { ...kept.half, lost: true }, at, kept.from210); };
+export const keptMenuWords203 = ({ at, data, half, from210 }: KeptMenu203) => half?.lost
   ? { title: 'Volver a la carta que quedó a medias', detail: `${data.length === 1 ? '1 vino leído' : `${data.length} vinos leídos`} ${readingAge198(at)}. Para leer los que faltan hay que hacer otra foto.` }
   : half
   ? { title: 'Seguir con la carta que quedó a medias', detail: `${data.length === 1 ? '1 vino leído' : `${data.length} vinos leídos`} ${readingAge198(at)}. Faltan más por leer.` }
-  : { title: `Volver a la carta que leíste ${readingAge198(at)}`, detail: `${data.length === 1 ? '1 vino' : `${data.length} vinos`}, con lo que hayas corregido. No la has guardado.` };
+  : { title: from210?.name ? `Volver a la carta de ${from210.name}` : `Volver a la carta que leíste ${readingAge198(at)}`, detail: `${data.length === 1 ? '1 vino' : `${data.length} vinos`}, con lo que hayas corregido. No la has guardado.` };
 /** 204: left in the first seconds, when only the phone had read something, the photo was kept and «Escanear» said nothing of it. */
 export const waitingMenuWords204 = (photos: number, at: number) => ({ title: photos === 1 ? 'Leer la carta que fotografiaste' : `Leer las ${photos} fotos de tu carta`,
   detail: `${photos === 1 ? 'Hiciste la foto' : 'Hiciste las fotos'} ${readingAge198(at)} y ${photos === 1 ? 'se quedó' : 'se quedaron'} sin leer. ${photos === 1 ? 'Está guardada' : 'Están guardadas'}.` });

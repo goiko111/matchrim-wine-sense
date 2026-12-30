@@ -18,13 +18,17 @@ const COINS: ReadonlyArray<readonly [RegExp, string]> = [[/euro/, 'EUR'], [/peso
 const coin = (value: unknown) => { const raw = value as { name?: unknown; symbol?: unknown } | null | undefined, name = typeof raw?.name === 'string' ? raw.name.toLowerCase().trim() : ''; return COINS.find(([word]) => word.test(name))?.[1] ?? (raw?.symbol === '€' ? 'EUR' : null); };
 const flat = (value: unknown): string[] => Array.isArray(value) ? value.flatMap(flat) : text(value, 80) ? [text(value, 80)!] : [];
 
-/** What the shop says of the wine goes with its line, so that it is not looked for by name; `line` tells whether it is still the same wine after a correction. */
-type Shop210 = { line: string; estimate: StoreEstimate138 };
-export const shopOf210 = (wine: unknown): StoreEstimate138 | null => {
-  const shop = (wine as { tienda210?: Partial<Shop210> } | null)?.tienda210, row = shop?.estimate?.row; if (!shop || !row || typeof row.id !== 'number' || typeof row.name !== 'string' || typeof row.winery !== 'string') return null;
-  const attributes = usableStoreSensory138({ type: row.type, tastingAttributes: shop.estimate!.attributes });
-  return attributes && shop.line === menuLineKey139(wine as MenuScanWine) ? { row, attributes } : null;
+/** What the shop says of the wine goes with its line, so that it is not looked for by name; `line` tells whether it is still the same wine after a correction.
+ *  Only what the line does not say already: a long list has to fit, with the saved ones, in what the phone gives. */
+type Shop210 = { line: string; id: number; name: string; sub?: string; slug: string; type?: string; country?: string; photo?: string; taste: number[] };
+const PHOTOS = 'https://app.winerim.com/', TASTE = ['power', 'acidity', 'sweetness', 'tannin', 'fruity'] as const;
+export const shopOf210 = (value: unknown): StoreEstimate138 | null => {
+  const wine = value as (MenuScanWine & { tienda210?: Partial<Shop210> }) | null, shop = wine?.tienda210; if (!shop || typeof shop.id !== 'number' || typeof shop.name !== 'string' || !Array.isArray(shop.taste) || shop.line !== menuLineKey139(wine!)) return null;
+  const type = shop.type ?? wine!.tipo, attributes = usableStoreSensory138({ type, tastingAttributes: Object.fromEntries(TASTE.map((key, index) => [key, shop.taste![index]])) });
+  return attributes && { row: { id: shop.id, name: shop.name, winery: wine!.productor ?? '', slugname: shop.slug ?? '_', vintage: wine!.anada ? String(wine!.anada) : null, subname: shop.sub ?? null, type, region: wine!.region ?? null, country: shop.country ?? null, photo: shop.photo ? PHOTOS + shop.photo : null, grapes: wine!.uvas ?? [] } as PublicGlobalRow103, attributes };
 };
+/** The lines of a list that already know their own sheet. */
+export const shopLines210 = (wines: readonly MenuScanWine[]) => wines.flatMap((wine): [string, StoreEstimate138][] => { const estimate = shopOf210(wine); return estimate ? [[menuLineKey139(wine), estimate]] : []; });
 
 export const winerimLine210 = (value: unknown): MenuScanWine | null => {
   const raw = value as Record<string, unknown> | null; if (!raw || typeof raw !== 'object') return null;
@@ -41,7 +45,7 @@ export const winerimLine210 = (value: unknown): MenuScanWine | null => {
   const wine: MenuScanWine = { nombre: storeOptionName139({ row } as StoreEstimate138) || name, productor: winery, anada: vintage, region: row.region ?? null, pais: country ? COUNTRY210[country.toLowerCase()] ?? country : null, tipo: type, uvas: grapes,
     precio: first?.amount ?? null, moneda: first?.currency ?? null, precios: { botella: bottle?.amount ?? null, copa: glass?.amount ?? null, llevar: home?.amount ?? null }, servicio: bottle && glass ? 'ambos' : glass ? 'copa' : bottle ? 'botella' : null,
     formato: other ? SIZES[other.way] ?? other.size : null, descripcion: null, seccion: null, texto_fuente: null, dudas: [], campos_inferidos: [], confidence: 1 };
-  return attributes ? { ...wine, tienda210: { line: menuLineKey139(wine), estimate: { row, attributes } } } as MenuScanWine : wine;
+  return attributes ? { ...wine, tienda210: { line: menuLineKey139(wine), id: raw.id, name, ...(row.subname ? { sub: row.subname } : {}), slug: row.slugname, ...(kind !== type ? { type: kind } : {}), ...(country ? { country } : {}), ...(photo ? { photo: photo.slice(PHOTOS.length) } : {}), taste: TASTE.map(key => attributes[key]) } satisfies Shop210 } as MenuScanWine : wine;
 };
 
 type Fetcher = typeof fetch;

@@ -68,7 +68,7 @@ import { invokeEdgeFunction } from "@/utils/invokeEdgeFunction";
 import { ListLinkForm210, PdfPages210, PhotoCode210, useListLink210 } from "@/components/ListLink210";
 import { listInPhoto210 } from "@/utils/nativeCodes210";
 import type { ListLink210 } from "@/utils/listLink210";
-import { shopOf210 } from "@/utils/winerimList210";
+import { shopLines210 } from "@/utils/winerimList210";
 import { createMenuScanRun93, planNativeMenuInitialRead96, planNativeMenuRefinement93, type MenuScanMetrics93 } from '@/utils/wineMenuExecution93';
 import { isMatchrimFixtureQaEnabled } from "@/utils/matchrimQaMode";
 import { isWineMenuItem } from "@/utils/wineMenuGrounding";
@@ -138,7 +138,7 @@ import { LastReadingCard198 } from '@/components/LastReading198';
 import { dropReading198, keepReading198 } from '@/utils/lastReading198';
 import { AnonymousTest196 } from '@/components/AnonymousTest196';
 import { readAnonymousTest196 } from '@/utils/anonymousTest196';
-import { areHalf203, HALF_OPEN_MS203, halfPhoto203, halfRows203, keptMenu203, keptMenuWords203, photoLost203, restoreRows203, type HalfPhoto203, type HalfRows203, type KeptMenu203 } from '@/utils/halfMenu203';
+import { areHalf203, HALF_OPEN_MS203, halfPhoto203, halfRows203, keptMenu203, keptMenuWords203, photoLost203, restoreRows203, type HalfPhoto203, type From210, type HalfRows203, type KeptMenu203 } from '@/utils/halfMenu203';
 import { useWineLevel188 } from '@/utils/wineLevel188';
 import { askWaiter189, levelPhrase189, levelPhrases189 } from '@/utils/affinityLevel189';
 import { GoodPriceNote209, GoodPriceTag209, useGoodPrices209, type GoodPrice209 } from '@/components/GoodPrice209';
@@ -146,7 +146,7 @@ import { MenuChips210, WineFacts210 } from '@/components/MenuSummary210';
 import { menuChips210, STYLE210, wineFacts210, type Chip210 } from '@/utils/menuSummary210';
 import { tableState210, type TableLine210 } from '@/utils/listToTable210';
 import { pricedLine209 } from '@/utils/goodPriceLine209';
-import { listSavedMenus162, saveMenu162, type SavedMenu162 } from '@/utils/savedMenus162';
+import { listSavedMenus162, saveMenu162, type SavedMenu162, MAX_LINES162 } from '@/utils/savedMenus162';
 import { NativeWinePhoto98 } from '@/components/NativeWinePhoto98';
 import { choiceAmong191, kindOfWine191, plainPrice191, withoutCurrency191 } from '@/utils/menuWords191';
 import { estimateListing139, readListingLine139, storeAffinity139, type ListingMatch139 } from '@/utils/storeListing139';
@@ -404,7 +404,7 @@ const WineMenuScannerSession = ({
   const rendered197 = useRef<File | null>(null);
   const [opened163, setOpened163] = useState<SavedMenu162 | null>(null);
   // 210: the list came from its QR or its link, and not from a photo.
-  const [from210, setFrom210] = useState<{ name: string; host: string | null; soldOut: number } | null>(null), [code210, setCode210] = useState<{ url: string; code: ListLink210 | null } | null>(null), onePage210 = useRef(false);
+  const [from210, setFrom210] = useState<From210 | null>(null), [code210, setCode210] = useState<{ url: string; code: ListLink210 | null } | null>(null), onePage210 = useRef(false);
   // 198: the list as it was last saved from this screen, and whether something was corrected on it afterwards.
   const [kept198, setKept198] = useState<SavedMenu162 | null>(null), [changed198, setChanged198] = useState(false), [failed198, setFailed198] = useState(false);
   // 202: a photo's wines are shown as each part of it is read, and Winerim's sheets come after the list is on screen.
@@ -736,8 +736,7 @@ const WineMenuScannerSession = ({
     const said = kept.flatMap(wine => { const choice = choiceOf197(wine); return choice ? [{ key: menuLineKey139(wine), choice }] : []; });
     const chosen = said.flatMap(({ key, choice }): [string, StoreEstimate138][] => 'none' in choice ? [] : [[key, choice.estimate]]);
     setRejected178(new Set(said.filter(({ choice }) => 'none' in choice).map(({ key }) => key))); setHand197(new Map(chosen));
-    // 210: the wines of a list of Winerim come with what the shop says of each one.
-    const known = [...kept.flatMap((wine): [string, StoreEstimate138][] => { const estimate = shopOf210(wine); return estimate ? [[menuLineKey139(wine), estimate]] : []; }), ...chosen];
+    const known = [...shopLines210(kept), ...chosen]; // 210: those of a list of Winerim come with their sheet
     setEstimates139(new Map(known.map(([key, estimate]) => [key, { kind: 'exact', estimate }]))); known.forEach(([key]) => estimateRequested139.current.add(key));
     if (!scanProfile?.profile) loadProfile203();
   };
@@ -756,7 +755,7 @@ const WineMenuScannerSession = ({
     if (id === PENDING_MENU_ID166) { const wines = readPendingMenu166(user?.id ?? null); clearPendingMenu166(user?.id ?? null);
       // 203: left half-read, it comes back with what is missing, and not as if it were whole.
       const kept = keptMenu203(user?.id ?? null); if (wines && kept?.half && kept.data.length === wines.length && kept.data.every((wine, index) => wine.name === wines[index].name)) { void openKept203(kept); return; }
-      if (wines) openSaved163({ id, at: Date.now(), place: { name: 'Carta' } as SavedMenu162['place'], wines }, false); return; }
+      if (wines) openSaved163({ id, at: Date.now(), place: { name: 'Carta' } as SavedMenu162['place'], wines }, false); if (wines && kept?.from210 && kept.data.length === wines.length) setFrom210(kept.from210); return; }
     const menu = listSavedMenus162(user?.id ?? null).find(item => item.id === id);
     if (menu) openSaved163(menu);
   // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -804,13 +803,13 @@ const WineMenuScannerSession = ({
     return withChoice197(wine, estimate ? { estimate } : null); }) : scannedWines;
   // 198: what is corrected on a saved list is kept on its own (it asked to save again, from a card at the top that was
   // out of sight, and after the first save not even that). Pages added are another matter: those are saved by hand.
-  const menu198 = opened163 ?? kept198, signed198 = isNative && scannedWines.length ? menuSignature197(said197.slice(0, 300)) : '';
+  const menu198 = opened163 ?? kept198, signed198 = isNative && scannedWines.length ? menuSignature197(said197.slice(0, MAX_LINES162)) : '';
   const stale198 = Boolean(menu198 && signed198 && signed198 !== menuSignature197(menu198.wines as unknown as ScannedWine[])), added198 = Boolean(menu198 && Math.min(300, said197.length) > menu198.wines.length);
   // 198: a list read and not saved waits on this phone for a day, corrections included.
   const owner198 = useRef(user?.id ?? null), readAt198 = useRef<number | null>(null), write198 = useRef<(() => void) | null>(null);
   if (!scannedWines.length || loading) readAt198.current = null;
   if (!scannedWines.length) { wrote203.current = null; lost203.current = false; }
-  const lines198 = () => said197.slice(0, 300).map(wine => { const { posicion: _p, pagina141: _g, ...line } = wine as ScannedWine & { pagina141?: number }; return line; });
+  const lines198 = () => said197.slice(0, MAX_LINES162).map(wine => { const { posicion: _p, pagina141: _g, ...line } = wine as ScannedWine & { pagina141?: number }; return line; });
   // 203: what is still missing of this list, in the order its photos were taken: photos read in part and photos not read.
   const missing203 = () => {
     const pages = new Map<number, HalfPhoto203>(); let rest = loading ? rest203.current : unread198;
@@ -823,9 +822,9 @@ const WineMenuScannerSession = ({
     const { pages, rest } = missing203(), owner = owner198.current, order = [...pages.keys()], half = loading || order.length > 0 || (left203 && (rest.length > 0 || lost203.current));
     // Its sheets are looked for when it is opened again, as when «Parar» is pressed.
     const lines = lines198().map((line, index) => loading && wantsSheet202(scannedWines[index]) && !scannedWines[index].canonicalId ? { ...line, pendiente202: true as const } : line);
-    const at = readAt198.current ??= Date.now(), rows = half ? { ...halfRows203(scannedWines.slice(0, 300), order, wine => touched202.current.get(rowKey202(wine) ?? -1)), ...(lost203.current ? { lost: true } : {}), ...(menu198 ? { saved: menu198.id } : {}) } : undefined;
+    const at = readAt198.current ??= Date.now(), rows = half ? { ...halfRows203(scannedWines.slice(0, MAX_LINES162), order, wine => touched202.current.get(rowKey202(wine) ?? -1)), ...(lost203.current ? { lost: true } : {}), ...(menu198 ? { saved: menu198.id } : {}) } : undefined;
     // With no room for the list, its photos stay where they are: the tray still has them on coming back.
-    if (!keepReading198('wine-menu', owner, lines, at, rows, wrote203.current ?? at)) return; wrote203.current = at;
+    if (!keepReading198('wine-menu', owner, lines, at, rows, wrote203.current ?? at, from210 ?? undefined)) return; wrote203.current = at;
     const what = JSON.stringify([[...pages.values()].map(({ file, failed }) => [file.name, file.size, failed.map(tile => tile.id)]), loading ? rest.map(file => [file.name, file.size]) : null]);
     if (what === keptHalf203.current) return; keptHalf203.current = what;
     // With no room for its photos, those of an earlier list are not left under this one: «Leer lo que falta» read the photo of another restaurant.
@@ -840,7 +839,7 @@ const WineMenuScannerSession = ({
     if (!done) { setFailed198(true); return; }
     // 202: a sheet that arrives after saving goes into the saved list too, but it is not a change of the person's.
     const own202 = (wines: readonly unknown[]) => menuSignature197((wines as ScannedWine[]).map(wine => ({ ...wine, canonicalId: null })));
-    if (own202(menu198.wines) !== own202(said197.slice(0, 300))) setChanged198(true);
+    if (own202(menu198.wines) !== own202(said197.slice(0, MAX_LINES162))) setChanged198(true);
     if (opened163) setOpened163(done); else { setKept198(done); if (half203) keepList203(); }
   } : keepList203;
   useEffect(() => { const timer = window.setTimeout(() => write198.current?.(), editingWineIndex === null ? 0 : 900); return () => window.clearTimeout(timer); }, [signed198, stale198, added198, failed198, loading, editingWineIndex, kept198?.id]);
@@ -852,7 +851,7 @@ const WineMenuScannerSession = ({
     if (!alive143.current || !wanted() || owner198.current !== owner || wines141.current.length || driving141.current) return false;
     partials141.current = (parts?.data ?? []).map(part => ({ ...part, ownerId: owner })); pageCount141.current = Math.max(partials141.current.length, 0, ...(kept.half?.rows ?? []).map(page => page + 1));
     kept.half?.touched.forEach(([index]) => edited141.current.add(kept.half!.rows[index]));
-    openSaved163({ id: 'ultima198', at: kept.at, place: { name: 'Carta' } as SavedMenu162['place'], wines: kept.data }, false, kept.half ?? null);
+    openSaved163({ id: 'ultima198', at: kept.at, place: { name: 'Carta' } as SavedMenu162['place'], wines: kept.data }, false, kept.half ?? null); setFrom210(kept.from210 ?? null);
     const saved = kept.half?.saved ? listSavedMenus162(owner).find(item => item.id === kept.half!.saved) : undefined; const bare203 = (wines: readonly unknown[]) => menuSignature197((wines as ScannedWine[]).map(wine => ({ ...wine, canonicalId: null })));
     if (saved && bare203(saved.wines) === bare203(kept.data)) setKept198(saved); // saved half-way: what is read now goes into that one
     wrote203.current = kept.at; lost203.current = Boolean(kept.half) && !partials141.current.length && !rest?.data.length;
@@ -1786,7 +1785,7 @@ const WineMenuScannerSession = ({
     void handleFileSelect({ target: { files: [files[0]] } } as unknown as React.ChangeEvent<HTMLInputElement>);
   };
   // 210: the list behind a QR or a link opens as a saved one does: with no photo, and with everything one can do with a list.
-  const openList210 = (wines: readonly ScannedWine[], from: { name: string; host: string | null; soldOut: number }) => {
+  const openList210 = (wines: readonly ScannedWine[], from: From210) => {
     clearScan(); void dropFiles198('menu-photos', user?.id ?? null);
     openSaved163({ id: 'enlace210', at: Date.now(), place: { name: from.name || 'Carta' } as SavedMenu162['place'], wines: wines as unknown as Record<string, unknown>[] }, false); setFrom210(from);
     window.setTimeout(() => window.scrollTo({ top: 0 }), 80); };
