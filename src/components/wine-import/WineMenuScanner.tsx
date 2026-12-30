@@ -143,6 +143,7 @@ import { readAnonymousTest196 } from '@/utils/anonymousTest196';
 import { areHalf203, HALF_OPEN_MS203, halfPhoto203, halfRows203, keptMenu203, keptMenuWords203, photoLost203, restoreRows203, type HalfPhoto203, type HalfRows203, type KeptMenu203 } from '@/utils/halfMenu203';
 import { useWineLevel188 } from '@/utils/wineLevel188';
 import { askWaiter189, levelPhrase189, levelPhrases189 } from '@/utils/affinityLevel189';
+import { sameName211, unchosen211 } from '@/utils/chosenWine211';
 import { listed211 } from '@/utils/waiterCard211';
 import { ShowWaiter211, WaiterCard211 } from '@/components/WaiterCard211';
 import { waiterCard211, type WaiterCard211 as WaiterText211 } from '@/utils/waiterCard211';
@@ -221,7 +222,7 @@ const menuPage141 = (wine: ScannedWine) => (wine as ScannedWine & { pagina141?: 
 // so a name corrected by hand still finds its line), words that may sit beside the name, and every price of the row.
 /** 197: what the person can change of a list: with nothing changed there is nothing to save. */
 const menuSignature197 = (wines: readonly ScannedWine[]) => JSON.stringify(wines.map(wine => [wine.nombre, wine.productor ?? null, wine.anada ?? null, wine.region ?? null, wine.tipo ?? null, wine.precio ?? null,
-  wine.precios?.copa ?? null, wine.precios?.botella ?? null, wine.precios?.llevar ?? null, wine.moneda ?? null, wine.uvas ?? [], wine.pais ?? null, wine.descripcion ?? null, wine.servicio ?? null, wine.formato ?? null, wine.canonicalId ?? null, choiceKey197(wine)]));
+  wine.precios?.copa ?? null, wine.precios?.botella ?? null, wine.precios?.llevar ?? null, wine.moneda ?? null, wine.uvas ?? [], wine.pais ?? null, wine.descripcion ?? null, wine.servicio ?? null, wine.formato ?? null, wine.canonicalId ?? null, choiceKey197(wine), wine.lista211 ? [wine.lista211.nombre, wine.lista211.productor ?? null, wine.lista211.anada ?? null] : null]));
 const menuRow143 = (wine: ScannedWine): MenuRow143 => ({ name: wine.nombre, producer: wine.productor, source: wine.texto_fuente,
   extra: [wine.region, ...(wine.uvas ?? [])], prices: [wine.precio, wine.precios?.copa, wine.precios?.botella] });
 const formatWineType = (type?: string | null) => type?.trim() || 'Sin tipo';
@@ -1823,9 +1824,9 @@ const WineMenuScannerSession = ({
   const opening210 = useListLink210({ userId: user?.id ?? null, onWinerim: list => { arrived211(); openList210(list.wines, { name: list.name, host: null, soldOut: list.soldOut, more: list.more }); }, onLines: (lines, host, more) => { arrived211(); openList210(lines, { name: restaurantName || '', host, soldOut: 0, more }); }, onPages: files => { if (loading) { aboutShared211(null); return; } arrived211(); readPages210(files); } }); // with another reading started meanwhile, it goes on waiting
   const link210 = { ...opening210, open: (...given: Parameters<typeof opening210.open>) => { aboutShared211(null); opening210.open(...given); }, showPdf: (...given: Parameters<typeof opening210.showPdf>) => { aboutShared211(null); opening210.showPdf(...given); }, cancel: () => { aboutShared211(null); opening210.cancel(); } };
   // Another thing shared while the one before was being opened: its pages, its error or its reading are not of the new one.
-  const stopOpening211 = opening210.cancel, came211 = useRef(shared211?.id ?? null), otherPdf211 = Boolean(opening210.pdf);
+  const stopOpening211 = opening210.cancel, came211 = useRef(shared211?.id ?? null), otherPdf211 = Boolean(opening210.pdf || opening210.busy);
   useEffect(() => { const id = shared211?.id ?? null, before = came211.current, about = sharingNow211.current; if (id === before) return; came211.current = id;
-    if (about ? about === id : !(id && otherPdf211)) return; // the pages of another PDF would hide what has just been shared, and be taken for it
+    if (about ? about === id : !(id && otherPdf211)) return; // the pages of another PDF, open or still to come, would hide what has just been shared, and be taken for it
     sharingNow211.current = null; setSharing211(null); stopOpening211(); }, [shared211?.id, stopOpening211, otherPdf211]);
   const openShared211 = () => { if (!shared211 || loading || convertingPdf) return; aboutShared211(shared211.id); if (shared211.kind === 'link') opening210.open(shared211.link); else if (shared211.kind === 'pdf') opening210.openFile(signal => sharedPdf211(shared211, signal)); };
   // The photo of a list may be the photo of its QR: the phone looks at it by itself, without sending it.
@@ -1910,9 +1911,10 @@ const WineMenuScannerSession = ({
   };
 
   const fixLine198 = (index: number, given: Partial<ScannedWine>) => { const wine = scannedWines[index]; if (!wine) return;
-    // 211: of a wine chosen in the shop what is corrected is what the list says. Written as the shop has it, the row was right already and keeps its sheet.
-    const listed = wine.lista211 ? { ...wine.lista211, ...Object.fromEntries((['nombre', 'productor', 'anada'] as const).flatMap(field => field in given ? [[field, given[field] ?? null]] : [])), campos_inferidos: toldByHand211(wine.lista211.campos_inferidos, given) } as ScannedWine['lista211'] : null;
-    const fix = listed ? { ...Object.fromEntries(Object.entries(given).filter(([field, value]) => (value ?? null) !== (wine[field as keyof ScannedWine] ?? null))), lista211: listed } as Partial<ScannedWine> : given;
+    // 211: of a wine chosen in the shop, what is corrected is what the list says, and it stays chosen. Another name is another wine: the line goes back to the list.
+    const listed = wine.lista211 ? { ...wine.lista211, ...Object.fromEntries((['nombre', 'productor', 'anada'] as const).flatMap(field => field in given ? [[field, given[field] ?? null]] : [])), campos_inferidos: toldByHand211(wine.lista211.campos_inferidos, given) } as NonNullable<ScannedWine['lista211']> : null;
+    const { nombre: _name, productor: _maker, anada: _year, ...rest } = given;
+    const fix: Partial<ScannedWine> = !listed ? given : [wine.lista211!.nombre, wine.nombre].some(name => sameName211(name, listed.nombre)) ? { ...rest, lista211: listed } : { ...unchosen211(wine, listed), ...rest };
     if (sameWineLine198(wine, fix)) { const before = menuLineKey139(wine), after = menuLineKey139({ ...wine, ...fix }), chosen = hand197.get(before), match = estimates139.get(before), pick = picked139.get(before); // what the person chose or rejected is still said of this wine
       if (chosen) setHand197(current => new Map(current).set(after, chosen));
       if (chosen || (pick !== undefined && match)) { estimateRequested139.current.add(after); setEstimates139(current => new Map(current).set(after, chosen ? { kind: 'exact', estimate: chosen } : match!)); }
@@ -3732,7 +3734,7 @@ const WineMenuScannerSession = ({
                 {isNative && (() => { const verdict = verdicts139[selectedPinIndex]; const row = verdict && (verdict.kind === 'estimate' || verdict.kind === 'likely') ? verdict.estimate.row : null;
                   return <EvolutionAdvice166 name={row ? [row.name, row.subname].filter(Boolean).join(' ') : selectedPinWine.nombre} producer={row ? row.winery : selectedPinWine.productor} className="mb-3" />; })()}
                 {isNative && renderWineAffinityExplanation(selectedPinWine, true)}
-                {isNative && (!loading || live202) && <MenuLineFix198 key={`fix198-${rowKey202(selectedPinWine) ?? `i${selectedPinIndex}`}`} wine={selectedPinWine} index={selectedPinIndex} onFix={fix => fixLine198(selectedPinIndex, fix)} onPrice={updated => updateScannedWine(selectedPinIndex, updated)}
+                {isNative && (!loading || live202) && <MenuLineFix198 key={`fix198-${rowKey202(selectedPinWine) ?? `i${selectedPinIndex}`}`} wine={selectedPinWine} index={selectedPinIndex} onFix={fix => fixLine198(selectedPinIndex, fix)} onPrice={updated => updateScannedWine(selectedPinIndex, updated)} onUnchoose={() => { const before = unchosen211(selectedPinWine); if (before) updateScannedWine(selectedPinIndex, before); }}
                   locked={Boolean(savedCardsRef.current.has(selectedPinIndex) || pendingIdentitiesRef.current.has(selectedPinIndex) || unconfirmedWineIndexes.has(selectedPinIndex) || identityHoldIndexes.has(selectedPinIndex) || savingWineKey)} />}
                 {isNative && user && !isLiteralWineStyle95(selectedPinWine) && scannedWines[selectedPinIndex] && <OrderedThis207 key={`ordered207-${rowKey202(selectedPinWine) ?? selectedPinIndex}`} owner={user.id} order={orderedAt207(here207, lines207[selectedPinIndex])} several={company206.length > 0} disabled={live202 && rowPage202(selectedPinWine) === livePage202.current} draft={ordering207(selectedPinIndex)} />}
                 {(() => {

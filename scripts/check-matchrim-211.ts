@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { confirmedMenuCatalogIdentity95 } from '../src/utils/confirmedCatalogIdentity95';
+import { sameName211, unchosen211 } from '../src/utils/chosenWine211';
 import { checkLine198, lineDraft198 } from '../src/utils/menuLineFix198';
 import { toldByHand211, updateMenuWineEvidence } from '../src/utils/scanWineEvidence';
 import { dropShared211, readShared211, takeShared211, usedTaste211, type SharedListTransport211 } from '../src/utils/sharedList211';
@@ -43,12 +44,23 @@ check('no reader gives the size apart: it is in the line or over it, and only wh
   assert.equal(size('Roda Reserva 2019 Mágnum 90 €'), 'Magnum'); assert.equal(size('Roda Reserva 14 €', 'MEDIAS BOTELLAS'), 'Media botella'); assert.equal(size('Roda Reserva 14 €', 'Medias botellas (37,5 cl)', { nombre: 'Roda Reserva 37,5 cl' }), ''); assert.equal(size('Roda Reserva 1,5 l 90'), '1,5 l'); assert.equal(size('Roda Reserva 1/2 bot. 14'), 'Media botella'); assert.equal(size('Roda 50cl 20'), '50cl'); assert.equal(size('Roda Doble Magnum 200'), 'Doble magnum');
   for (const [line, over] of [['Roda Reserva 38 € Magnum 90 €', null], ['Roda Reserva 38', 'Vinos por copas (12 cl)'], ['Roda Reserva 75 cl 38', null], ['Roda Demi-Sec 38', 'Pequeñas bodegas'], ['Roda 38', 'Tintos'], [null, null], ['Bodega 200 Monges 45', 'Magnumental']] as const) assert.equal(size(line, over), '', String(line));
   assert.equal(size('Roda 38', 'Medias botellas', { campos_inferidos: ['seccion'] }), '');
+  for (const [line, over, want, name, more] of [['Roda 14 €', 'Medias botellas (37,5 cl)', 'Media botella'], ['Roda 90 €', 'MAGNUM (1,5 L)', 'Magnum'], ['Roda Reserva Magnum 1,5 l 90 €', null, 'Magnum'], ['Roda 22 €', 'Medias botellas de 50 cl', '50 cl'], ['Único Magnum 2010 1.250,00 €', null, 'Magnum', 'Único'], ['Viña Ardanza 890 Magnum 190 €', null, 'Magnum', 'Viña Ardanza 890'], ['12. Roda Magnum 90 €', null, 'Magnum', 'Roda'],
+    ['Roda 180', 'DOBLES MAGNUM', 'Doble magnum'], ['Roda 180', 'Double Magnum', 'Doble magnum'], ["12 L'Ermita 2018 1200 €", null, '', "L'Ermita"], ['Roda 5 €', 'Copas y medias botellas', '', 'Roda', { precios: { copa: 5, botella: null, llevar: null }, servicio: 'copa' }], ['Roda 38 € Magnum 1.950 €', null, '', 'Roda'], ['Roda Magnum 3 l 90 €', null, '3 l', 'Roda']] as Array<[string, string | null, string, string?, object?]>)
+    assert.equal(size(line, over, { nombre: name ?? 'Roda Reserva', ...(more ?? {}) }), want, `${line} · ${over}`);
   assert.equal(waiterCard211(wine({ texto_fuente: 'Roda Reserva Magnum 90 €' }), 'Botella 90,00 €')!.price, '90,00 €', 'a magnum is not «Botella»'); assert.equal(waiterCard211(wine(), 'Copa 5,00 € · Botella 38,00 €')!.price, 'Copa 5,00 € · Botella 38,00 €'); });
 check('a wine chosen in the shop is corrected against what the list says, and the shop\'s name never goes into it', () => {
   const next = choose(wine({ nombre: 'Rcda Reserva', anada: 2010, campos_inferidos: ['anada'] })), seen = listed211(next); assert.deepEqual([seen.nombre, seen.anada, seen.tipo], ['Rcda Reserva', 2010, next.tipo]); assert.equal(listed211(wine()).nombre, 'Roda Reserva');
   const draft = lineDraft198(seen as never), only = checkLine198(seen as never, { ...draft, region: 'Rioja Alta' }); assert.deepEqual(only.ok && only.fix, { region: 'Rioja Alta' });
   const both = checkLine198(seen as never, { ...draft, name: 'Roda Reserva', vintage: '2019' }); assert.deepEqual(both.ok && both.fix, { nombre: 'Roda Reserva', anada: 2019 });
   const kept = updateMenuWineEvidence(next, { lista211: { ...next.lista211!, anada: 2020, campos_inferidos: [] } }); assert.equal(kept.originalSheet?.id, real.id, 'the row was right already'); assert.deepEqual(told(kept), ['Rcda Reserva', 'Bodegas Roda · 2020', '']); });
+check('a letter mended is the same wine; another name is another one, and the line goes back to what the list said', () => {
+  for (const [one, other] of [['Rcda Reserva', 'Roda Reserva'], ['Viña Ardanza', 'VIÑA ARDANZA'], ['Pago de los Capellane', 'Pago de los Capellanes']]) assert.ok(sameName211(one, other), one);
+  for (const [one, other] of [['Roda I', 'Roda II'], ['Roda', 'Roda I'], ['Muga Crianza', 'Muga Reserva'], ['Protos 9 meses', 'Protos 27 meses'], ['Imperial', 'Contino']]) assert.ok(!sameName211(one, other), other);
+  const row = wine({ region: 'Rioja Alta', tipo: 'Rosado', uvas: ['Graciano'], pais: 'España', descripcion: 'La nota de la carta', campos_inferidos: ['anada', 'tipo'], dudas: ['Una duda'] } as Partial<MenuScanWine>), next = choose(row), back = updateMenuWineEvidence(next, unchosen211(next)!);
+  for (const field of ['nombre', 'productor', 'anada', 'region', 'tipo', 'uvas', 'pais', 'descripcion'] as const) assert.deepEqual(back[field], row[field], field);
+  assert.equal(back.originalSheet, null); assert.equal(back.lista211, undefined); assert.deepEqual([...back.campos_inferidos!].sort(), ['anada', 'tipo']); assert.ok(!back.dudas!.some(doubt => /elegida por ti/.test(doubt)) && back.dudas!.includes('Una duda')); assert.deepEqual(told(back), ['Roda Reserva', 'Bodegas Roda', '']);
+  const typed = updateMenuWineEvidence(next, { tipo: 'Tinto', region: 'Rioja' }), after = updateMenuWineEvidence(typed, unchosen211(typed)!); assert.deepEqual([after.tipo, after.region], ['Tinto', 'Rioja'], 'what was corrected meanwhile stays'); assert.equal(unchosen211(row), null);
+  assert.ok(readFileSync('src/components/wine-import/WineMenuScanner.tsx', 'utf8').includes('choiceKey197(wine), wine.lista211 ? [wine.lista211.nombre'), 'and it is saved'); });
 check('what is written by hand stops being a guess, whatever the reader called it', () => {
   assert.deepEqual(toldByHand211(['bodega', 'year', 'precio'], { productor: 'Roda' }), ['year', 'precio']); assert.deepEqual(toldByHand211(['tipo', 'añada'], { tipo: 'Tinto', anada: 2019 } as never), []); assert.deepEqual(toldByHand211(null, {}), []);
   const next = updateMenuWineEvidence(choose(wine({ campos_inferidos: ['productor', 'anada'] })), { anada: 2018 }); assert.deepEqual(told(next), ['Roda Reserva', '2018', '']); });

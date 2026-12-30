@@ -19,7 +19,7 @@ rememberPicks172('yo', [['Fino', 'Fortificado'], ['Crianza', 'Tinto'], ['Verdejo
 const under = (question: string, answer = '') => picksFor172('yo', question, answer).map(pick => pick.name).join(',');
 ok(under('¿Qué vino pido con un entrecot?', 'Un Ribera del Duero crianza.') === '', 'con un plato y sin color sabido, ningún vino al azar'); ok(under('¿Qué vino pido con un entrecot?', 'Un tinto de Ribera.') === 'Crianza', 'con el color en la respuesta, los de ese color');
 ok(under('¿Qué vino llevo a una cena con amigos?').split(',').length === 3 && under('¿Qué vino me recomiendas?').split(',').length === 3, 'sin plato, los que más encajan');
-const now = Date.now(); ok(waitingMenuWords204(1, now).title === 'Leer la carta que fotografiaste' && /Hiciste la foto hace un momento y se quedó sin leer/.test(waitingMenuWords204(1, now).detail) && /Leer las 3 fotos/.test(waitingMenuWords204(3, now).title), 'la carta que espera');
+const now = Date.now(); ok(waitingMenuWords204(1, now).title === 'Leer la carta que dejaste' && /Se quedó sin leer hace un momento\. Está guardada/.test(waitingMenuWords204(1, now).detail) && /Leer las 3 páginas que dejaste/.test(waitingMenuWords204(3, now).title), 'la carta que espera');
 // 204: what the five reviewers of the 203 saw (scanner, search, aiRIM, restaurant and styles).
 const bottle = (id: string, name: string, producer: string): OwnWine197 => ({ id, name, producer, vintage: 2020, region: null, grape_varieties: null, status: 'collection', quantity: 1, rating: null }) as unknown as OwnWine197;
 const cellar = [bottle('1', 'Torre Muga', 'Muga'), bottle('2', 'Reserva', 'Muga'), bottle('3', 'Crianza', 'Tinto Pesquera'), bottle('4', 'Mencía', 'Guímaro'), bottle('5', 'Do Ferreiro', 'Gerardo Méndez')];

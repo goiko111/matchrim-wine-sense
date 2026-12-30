@@ -31,7 +31,7 @@ const tell = () => heard.forEach(listener => listener());
 const listen = (listener: () => void) => { heard.add(listener); return () => { heard.delete(listener); }; };
 export const useWaitingList211 = (): SharedList211 | null => useSyncExternalStore(listen, () => waiting, () => null);
 /** The message with the tastes of a friend, for the form of Perfil. It waits too until that form is closed, with their name or without it. */
-export const useSharedTaste211 = (): string | null => useSyncExternalStore(listen, () => taste?.text ?? null, () => null);
+export const useSharedTaste211 = (): { id: string; text: string } | null => useSyncExternalStore(listen, () => taste, () => null); // with its id: the same message sent again is seen again
 export const usedTaste211 = (transport: SharedListTransport211 | null = transport211()) => { const id = taste?.id; if (!id) return; taste = null; tell(); void transport?.dropSharedList({ id }).catch(() => undefined); };
 export const dropShared211 = (id: string, transport: SharedListTransport211 | null = transport211()) => { if (waiting?.id === id) { waiting = null; tell(); } void transport?.dropSharedList({ id }).catch(() => undefined); };
 

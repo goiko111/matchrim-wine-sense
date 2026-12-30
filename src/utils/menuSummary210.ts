@@ -1,4 +1,4 @@
-// 210 (owner, 30-dic-2026: «A nivel visual, podemos aprovechar algo?»). What a list has, over the list itself: how many wines are of one's style, at a good
+// 210 (30-dic-2026). What a list has, over the list itself: how many wines are of one's style, at a good
 // price, by the glass, red or white. Each figure is also the way to see only those. The filters were already there, closed at the end of the page.
 export type SummaryLine210 = { score: number | null; type: string; glass: boolean; good: boolean };
 export type Chip210 = { key: 'style' | 'good' | 'glass' | 'type'; /** what the filter takes */ value: string; count: number; label: string };

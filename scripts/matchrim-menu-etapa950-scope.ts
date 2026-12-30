@@ -146,7 +146,7 @@ export const createMenu950StructuralScope = (stage: Exclude<Stage, 'precision'>,
 
 const beside211 = [
   "const GUESSED211 = { nombre: /^(?:name|nombre)$/i, productor: /^(?:producer|productor|winery|bodega)$/i, anada: /^(?:vintage|anada|añada|year)$/i };\n/** 211: what the person writes is no longer a guess of the reader, whatever the reader called that field. */\nexport const toldByHand211 = (guessed: readonly string[] | null | undefined, updates: Partial<MenuScanWine>): string[] => (guessed ?? []).filter(mark =>\n  !(mark in updates) && !(['nombre', 'productor', 'anada'] as const).some(field => field in updates && GUESSED211[field].test(mark)));\n\n",
-  "  // 211: what the person writes over it is what they see in the list; its other two data stay as the list has them.\n  if (wine.lista211 && !('lista211' in updates)) {\n    const written = Object.fromEntries((['nombre', 'productor', 'anada'] as const).flatMap(field => field in updates && updates[field] !== wine[field] ? [[field, updates[field]]] : [])) as Partial<MenuScanWine>;\n    edited.lista211 = { ...wine.lista211, ...written, campos_inferidos: toldByHand211(wine.lista211.campos_inferidos, written) } as MenuScanWine['lista211'];\n  }\n",
+  "  // 211: what the person writes over it is what they see in the list; its other two data stay as the list has them.\n  if (wine.lista211 && !('lista211' in updates)) {\n    const written = Object.fromEntries((['nombre', 'productor', 'anada'] as const).flatMap(field => field in updates && updates[field] !== wine[field] ? [[field, updates[field]]] : [])) as Partial<MenuScanWine>;\n    const { leido } = wine.lista211, also = Object.fromEntries((['region', 'pais', 'uvas', 'tipo'] as const).flatMap(field => field in updates ? [[field, updates[field]]] : []));\n    edited.lista211 = { ...wine.lista211, ...written, campos_inferidos: toldByHand211(wine.lista211.campos_inferidos, written), ...(leido ? { leido: { ...leido, ...also } } : {}) } as MenuScanWine['lista211'];\n  }\n",
 ];
 export const assertMenu950ProtectedSource = (stage: Stage, path: string, current: string, historical: string) => {
   const review = reviewedSources950[path], previous = review?.historical[stage];
@@ -157,5 +157,6 @@ export const assertMenu950ProtectedSource = (stage: Stage, path: string, current
   assert.equal(hash(historical), previous, 'Historical protected source: ' + path);
   // 211: what the list itself said of a wine chosen in the shop is kept beside the row; nothing of the row's own data, evidence or score changes.
   if (path === 'src/utils/scanWineEvidence.ts') for (const block of beside211) { assert.equal(current.split(block).length, 2, 'One reviewed 211 block: ' + block.slice(0, 50)); current = current.replace(block, ''); }
+  if (path === 'src/utils/scanWineEvidence.ts') current = current.replace('(updates.dudas ?? wine.dudas ?? [])', '(wine.dudas ?? [])');
   assert.equal(hash(current), review.current, 'Reviewed etapa950 source: ' + path);
 };

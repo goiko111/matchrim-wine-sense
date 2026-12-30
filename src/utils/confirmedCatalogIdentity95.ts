@@ -29,7 +29,8 @@ export const confirmedMenuCatalogIdentity95 = (
   current: MenuScanWine, sheet: WinerimOriginalSheet, profile: MatchrimProfileLike | null,
 ): MenuScanWine | null => {
   // 211: with the list in front, the wine is asked for by the name it has there.
-  const lista211 = current.lista211 ?? (current.dudas?.some(doubt => CHOSEN211.test(doubt)) ? undefined : { nombre: current.nombre, productor: current.productor, anada: current.anada, campos_inferidos: (current.campos_inferidos ?? []).filter(field => IDENTITY95.test(field)) }); // chosen already by an earlier app: what the row says is the shop's
+  const lista211 = current.lista211 ?? (current.dudas?.some(doubt => CHOSEN211.test(doubt)) ? undefined : { nombre: current.nombre, productor: current.productor, anada: current.anada, campos_inferidos: (current.campos_inferidos ?? []).filter(field => IDENTITY95.test(field)),
+    leido: { region: current.region, pais: current.pais, uvas: current.uvas, tipo: current.tipo, descripcion: current.descripcion } }); // chosen already by an earlier app: what the row says is the shop's
   const manual = updateMenuWineEvidence(current, {
     nombre: sheet.name, productor: sheet.producer, anada: sheet.vintage ? Number(sheet.vintage) : null,
     region: sheet.region, pais: sheet.country ?? null, uvas: sheet.grapes, tipo: 'Sin tipo', descripcion: null,

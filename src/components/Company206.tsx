@@ -91,8 +91,8 @@ export const ForThem206 = ({ flavour, type, named207, className }: { flavour: Pa
 export const CompanyProfile206 = ({ taste }: { /** The tastes of today, with what has been learned. */ taste: MatchrimProfileLike | null }) => {
   const { user } = useAuth(), owner = user?.id, { people } = useCompany206(owner), [editing, setEditing] = useState<string | null>(null), busy = useRef(false), section = useRef<HTMLElement>(null);
   // 211: the tastes of a friend, shared from their message: only the name is missing.
-  const message211 = useSharedTaste211();
-  useEffect(() => { if (!message211) return; setEditing(now => now ?? 'new'); const timer = window.setTimeout(() => section.current?.querySelector('form')?.scrollIntoView({ block: 'start' }), 700); return () => window.clearTimeout(timer); }, [message211]); // the page goes to its top for half a second on opening
+  const taste211 = useSharedTaste211(), message211 = taste211?.text ?? null;
+  useEffect(() => { if (!message211) return; setEditing(now => now ?? 'new'); const timer = window.setTimeout(() => section.current?.querySelector('form')?.scrollIntoView({ block: 'start' }), 700); return () => window.clearTimeout(timer); }, [taste211, message211]); // the page goes to its top for half a second on opening
   if (!owner) return null;
   const send = async () => { if (!taste || busy.current) return; busy.current = true;
     try { const { text, url } = tasteMessage206(taste);

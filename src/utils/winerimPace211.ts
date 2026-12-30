@@ -4,8 +4,10 @@ import { Capacitor } from '@capacitor/core';
 // and answers the rest with a page instead of data. The list asked about 28 a second: 73 of its 119 requests were refused and 61 wines were
 // left without their sheet, with nobody told. The restaurant's own tablets and the other phones at the table may share that connection.
 // Now everything the iPhone asks goes through one door: ten at once and then eight a second, first what somebody is waiting for. What is
-// refused all the same waits and is asked again, twice at most. The website asks as it always did.
-const RATE = 8, BURST = 10, AGAIN = 2;
+// refused all the same waits and is asked again, twice at most. When one has been refused its three times and nobody was let in meanwhile, it is Winerim
+// that is not there: for twenty seconds nobody waits nor asks again, or a list would be minutes «buscando». The website asks as it always did.
+const RATE = 8, BURST = 10, AGAIN = 2, REST = 20_000;
+let lastIn = -Infinity, closedUntil = 0;
 type Turn = { go: () => void };
 const waiting: [Turn[], Turn[]] = [[], []]; // what somebody waits for; what may come later
 let left = BURST, at = 0, timer: ReturnType<typeof setTimeout> | null = null;
@@ -24,10 +26,12 @@ const turn = (signal: AbortSignal | null | undefined, later: boolean) => new Pro
 const refused = (response: Response, method: string) => response.status === 503 || (response.status === 429 && method === 'GET');
 
 const door = (later: boolean): typeof fetch => async (input, init) => {
+  let from = 0;
   for (let tries = 0; ; tries += 1) {
-    await turn(init?.signal, later);
+    await turn(init?.signal, later); if (!tries) from = performance.now();
     const response = await globalThis.fetch(input, init);
-    if (tries >= AGAIN || !refused(response, (init?.method ?? 'GET').toUpperCase())) return response;
+    const now = performance.now(); if (!refused(response, (init?.method ?? 'GET').toUpperCase())) { lastIn = now; closedUntil = 0; return response; }
+    if (now < closedUntil) return response; if (tries >= AGAIN) { if (lastIn < from) closedUntil = now + REST; return response; }
     void response.body?.cancel().catch(() => undefined);
     refill(); left = Math.min(left, -RATE * (tries + 1)); // everybody waits a second, then two: the others would be refused too
   }

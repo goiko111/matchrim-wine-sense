@@ -107,7 +107,8 @@ export const updateMenuWineEvidence = (wine: MenuScanWine, updates: Partial<Menu
   // 211: what the person writes over it is what they see in the list; its other two data stay as the list has them.
   if (wine.lista211 && !('lista211' in updates)) {
     const written = Object.fromEntries((['nombre', 'productor', 'anada'] as const).flatMap(field => field in updates && updates[field] !== wine[field] ? [[field, updates[field]]] : [])) as Partial<MenuScanWine>;
-    edited.lista211 = { ...wine.lista211, ...written, campos_inferidos: toldByHand211(wine.lista211.campos_inferidos, written) } as MenuScanWine['lista211'];
+    const { leido } = wine.lista211, also = Object.fromEntries((['region', 'pais', 'uvas', 'tipo'] as const).flatMap(field => field in updates ? [[field, updates[field]]] : []));
+    edited.lista211 = { ...wine.lista211, ...written, campos_inferidos: toldByHand211(wine.lista211.campos_inferidos, written), ...(leido ? { leido: { ...leido, ...also } } : {}) } as MenuScanWine['lista211'];
   }
   return {
     ...edited,
@@ -119,7 +120,7 @@ export const updateMenuWineEvidence = (wine: MenuScanWine, updates: Partial<Menu
     affinity_calibrated: false,
     confidence: null,
     razon: 'Identidad editada manualmente; ficha y afinidad pendientes de verificar.',
-    dudas: Array.from(new Set([...(wine.dudas ?? []), 'Identidad editada manualmente; confianza pendiente de verificar.'])),
+    dudas: Array.from(new Set([...(updates.dudas ?? wine.dudas ?? []), 'Identidad editada manualmente; confianza pendiente de verificar.'])),
   };
 };
 

@@ -51,8 +51,8 @@ export const keptMenuWords203 = ({ at, data, half, from210 }: KeptMenu203) => ha
   ? { title: 'Seguir con la carta que quedó a medias', detail: `${data.length === 1 ? '1 vino leído' : `${data.length} vinos leídos`} ${readingAge198(at)}. Faltan más por leer.` }
   : { title: from210?.name ? `Volver a la carta de ${from210.name}` : `Volver a la carta que leíste ${readingAge198(at)}`, detail: `${data.length === 1 ? '1 vino' : `${data.length} vinos`}, con lo que hayas corregido. No la has guardado.` };
 /** 204: left in the first seconds, when only the phone had read something, the photo was kept and «Escanear» said nothing of it. */
-export const waitingMenuWords204 = (photos: number, at: number) => ({ title: photos === 1 ? 'Leer la carta que fotografiaste' : `Leer las ${photos} fotos de tu carta`,
-  detail: `${photos === 1 ? 'Hiciste la foto' : 'Hiciste las fotos'} ${readingAge198(at)} y ${photos === 1 ? 'se quedó' : 'se quedaron'} sin leer. ${photos === 1 ? 'Está guardada' : 'Están guardadas'}.` });
+export const waitingMenuWords204 = (photos: number, at: number) => ({ title: photos === 1 ? 'Leer la carta que dejaste' : `Leer las ${photos} páginas que dejaste`, // 211: they may be of a PDF
+  detail: `${photos === 1 ? 'Se quedó' : 'Se quedaron'} sin leer ${readingAge198(at)}. ${photos === 1 ? 'Está guardada' : 'Están guardadas'}.` });
 export const WAITING_MENU_ROUTE204 = '/escanear/carta-vinos';
 /** Opens it at once, whatever its age: the way back from «Escanear». */
 export const KEPT_MENU_ROUTE203 = '/escanear/carta-vinos?seguir=1';

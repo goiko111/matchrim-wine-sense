@@ -91,7 +91,7 @@ final class ShareViewController: UIViewController {
                 for match in detector?.matches(in: words, options: [], range: NSRange(words.startIndex..., in: words)) ?? [] { if let link = match.url { add(link.absoluteString) } }
             }
             let saved = !found.isEmpty && Self.keepList(["kind": "link", "links": found])
-            self?.finish(saved ? "Enlace enviado. Abre Matchrim para ver la carta." : "Matchrim abre fotos, PDF y enlaces de cartas de vinos.", open: saved)
+            self?.finish(saved ? "Enlace enviado. Ábrelo en Matchrim." : "Matchrim abre fotos, PDF y enlaces de cartas de vinos.", open: saved)
         }
     }
 

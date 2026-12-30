@@ -22,6 +22,10 @@ await check('what somebody waits for goes before what may come later', async () 
 await quiet();
 await check('refused all the same, it waits and asks again; twice, no more', async () => { down = 1; const from = performance.now(); assert.equal((await paced211()('a')).status, 200); assert.equal(sent.length, 2); assert.ok(performance.now() - from > 900); await quiet(); down = 9; assert.equal((await paced211()('b')).status, 503); assert.equal(sent.length, 3); down = 0; });
 await wait(2500); await quiet();
+await check('with Winerim not there, a long list gives up in seconds, and once it is back it goes on as before', async () => { await wait(1500); sent = []; down = 9999; const queue = Array.from({ length: 60 }, (_, index) => index), from = performance.now();
+  await Promise.all(Array.from({ length: 6 }, async () => { while (queue.length) { const mine = queue.shift()!; assert.equal((await paced211()(`d${mine}`)).status, 503); } })); const seconds = (performance.now() - from) / 1000; console.log(`     60 preguntas con Winerim caído: ${seconds.toFixed(1)} s`); assert.ok(seconds < 16, String(seconds)); assert.ok(sent.length < 80, String(sent.length));
+  down = 0; room = 21; assert.equal((await paced211()('back')).status, 200); down = 1; sent = []; assert.equal((await paced211()('again')).status, 200); assert.equal(sent.length, 2, 'a single refusal is asked again'); });
+await wait(2500); await quiet();
 await check('too many lots is not asked again: it has its own rest', async () => { assert.equal((await paced211()('lots', { method: 'POST' })).status, 429); assert.equal(sent.length, 1); });
 await check('stopped while it waits its turn, it never leaves the phone, and the ones behind go on', async () => { await quiet(); const stop = new AbortController(), all = Array.from({ length: 14 }, (_, index) => paced211(undefined, true)(`x${index}`, { signal: index === 12 ? stop.signal : undefined }).then(() => 'ok', error => (error as Error).name)); await wait(30); stop.abort();
   const said = await Promise.all(all); assert.equal(said[12], 'AbortError'); assert.equal(said.filter(item => item === 'ok').length, 13); assert.ok(!sent.includes('x12')); });
