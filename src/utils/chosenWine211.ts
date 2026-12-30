@@ -16,7 +16,7 @@ export const sameName211 = (before: string, after: string): boolean => { const o
 const inside = (one: string[], other: string[]) => one.some(word => word.length > 2) && one.every(word => other.includes(word));
 /** The same winery, however short it is written: «Muga», «Bodegas Muga»; «Torres», «Familia Torres». */
 const sameMaker211 = (one: string, other: string): boolean => { const [a, b] = [one, other].map(name => words(canonicalProducerKey(name)));
-  return sameName211(one, other) || Boolean(a && b) && (sameName211(a, b) || inside(a.split(' '), b.split(' ')) || inside(b.split(' '), a.split(' '))); };
+  return a && b ? sameName211(a, b) || inside(a.split(' '), b.split(' ')) || inside(b.split(' '), a.split(' ')) : sameName211(one, other); };
 
 /** The line as it was before that wine was chosen, with what has been corrected since. */
 export const unchosen211 = (wine: MenuScanWine, listed: MenuScanWine['lista211'] = wine.lista211): Partial<MenuScanWine> | null => listed ? {
@@ -26,8 +26,11 @@ export const unchosen211 = (wine: MenuScanWine, listed: MenuScanWine['lista211']
   canonicalId: null, originalSheet: null, sensorySource: 'inference', atributos: null, compatibilidad: null, affinity_calibrated: false, confidence: null, razon: null,
 } : null;
 
+/** Some word of the wine chosen was in the list, well or badly read, and what is written now is further from it. The rest of the line does not count: the shop may call the wine shorter. */
+const away211 = (chosen: string, before: string, after: string) => { const near = (word: string, text: string) => Math.min(...words(text).split(' ').map(one => distance(word, one)));
+  return words(chosen).split(' ').some(word => { const was = near(word, before); return was <= Math.floor(word.length / 3) && near(word, after) > was; }); };
 /** Mended or completed towards the wine that was chosen («Rcda» → «Roda»; «Vega Sic» → «Vega Sicilia», when it is «Vega Sicilia Único»), and not away from it («Ardanza» → «Arana», when the one chosen is Ardanza). */
-const mended211 = (chosen: string, before: string, after: string) => ([before, chosen].some(name => sameName211(name, after)) || inside(words(after).split(' '), words(chosen).split(' '))) && distance(words(chosen), words(after)) <= distance(words(chosen), words(before));
+const mended211 = (chosen: string, before: string, after: string) => ([before, chosen].some(name => sameName211(name, after)) || inside(words(after).split(' '), words(chosen).split(' '))) && !away211(chosen, before, after);
 const only = (given: Partial<MenuScanWine>, fields: ReadonlyArray<keyof MenuScanWine>) => Object.fromEntries(fields.flatMap(field => field in given ? [[field, given[field] ?? null]] : [])) as Partial<MenuScanWine>;
 /** What a correction made in the sheet does to the row. It corrects what the LIST says: the wine chosen stays, unless what is written is not that wine, and then the line goes
  *  back to the list. Another year is the same wine without that sheet, as it always was. A row whose name has been written over by hand is corrected as any other. */

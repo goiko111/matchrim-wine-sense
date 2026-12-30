@@ -34,15 +34,17 @@ const sizeIn = (value: string): string => { const named = new Map<string, number
 const pricesIn = (value: string, own: string): string[] => { const figures = (text: string): string[] => thousands(text).replace(/([€$£]\s*)?\b(?:19|20)\d{2}\b(?!\s*(?:€|\$|£|eur)(?!\s*\d))/gi, (all: string, coin?: string) => coin ? all : ' ').match(/\d+(?:[.,]\d+)?/g) ?? [];
   const mine = figures(own); return figures(value.replace(SIZES, ' ')).filter(figure => { const place = mine.indexOf(figure); if (place < 0) return true; mine.splice(place, 1); return false; }); };
 const USUAL = /\b(?:bot\.|botellas?|bouteilles?|bottles?|bottigli[ae]|garrafas?)(?![a-z])(?!\s+(?:de\s+)?(?:doble|m[aá]gnum|j[eé]rob|\d))/i, JOIN = /[/|+&]|,(?!\s*\d)|\s(?:y|e|o|i|et|ou|and|or)\s/i;
+/** Said of a size that there is besides, or not today. */
+const ALSO = /agotad|dispon|tamb(?:i[eé]n|[eé])|\btb\b|\bhay\b|tenemos|pregunt|opci[oó]n|consult|encargo|pedido|demanda|s\/p|\balso\b|available|sold out|\brequest\b|\baussi\b|\bdemande\b|\banche\b|richiesta|\bexiste\b/i;
 /** Nothing is said when the price may be of the usual bottle: two prices («38 € · Magnum 90 €»), the size after the price («38 € (también en magnum)») or a heading with both («Botella / Magnum»). */
 const sizeOf = (wine: MenuScanWine, source: string): string => {
-  if (thousands(source).match(SIZES)) { const mine = sizeIn(source), line = thousands(source.replace(/^\s*\d{1,3}\s*[.)-]\s+/, '')), own = `${tidy(wine.nombre)} ${tidy(wine.productor)}`;
-    return !mine || pricesIn(line, own).length > 1 || pricesIn(line.slice(0, Math.max(0, line.search(SIZES))), own).length || /agotad|dispon|tamb(?:i[eé]n|[eé])|consult|encargo|pedido|s\/p|\balso\b|available|sold out|\brequest\b|\baussi\b|\bdemande\b|\banche\b|richiesta|\bexiste\b/i.test(line) ? '' : mine; }
+  if (thousands(source).match(SIZES)) { const mine = sizeIn(source), line = thousands(source.replace(/^\s*\d{1,3}\s*[.)-]\s+/, '')), own = `${tidy(wine.nombre)} ${tidy(wine.productor)}`, before = line.slice(0, Math.max(0, line.search(SIZES)));
+    return !mine || pricesIn(line, own).length > 1 || pricesIn(before, own).length || /(?:\s(?:y|e|o|u|et|ou|or|and)|[/+&])\s*$/i.test(before) || USUAL.test(line.replace(HALF, ' ')) || ALSO.test(line) ? '' : mine; }
   const over = tidy(wine.seccion), both = [over.replace(/\([^)]*\)/g, ' '), ...(over.match(/\([^)]*\)/g) ?? [])].some(part => { const rest = part.replace(HALF, ' ').replace(PARTS, ' '), usual = USUAL.test(rest); // «Champagnes y magnums», not «Dulces y generosos (50 cl)»
-    return JOIN.test(rest) && (usual || part.search(SIZES) >= 0) || usual && /·|\s[-–—]\s/.test(rest); });
+    return (JOIN.test(rest) || ALSO.test(rest) || /\bcopas?\b/i.test(rest)) && (usual || part.search(SIZES) >= 0) || usual && /·|\s[-–—]\s/.test(rest); });
   const glass = wine.servicio === 'copa' || (typeof wine.precios?.copa === 'number' && typeof wine.precios?.botella !== 'number');
   return both || glass || guessed(wine, /^(?:seccion|sección|section)$/i) ? '' : sizeIn(over); };
-const FORMATS = /[\s·|,(–-]*\b(?:copa|botella|glass|bottle)\b\s*[€$£]?\s*\d.*$/i; // «Verdejo copa 3 € botella 15 €»: the prices go below, once
+const FORMATS = /[\s·|,(–-]*\b(?:copa|botella|glass|bottle)\b\s*[€$£]?\s*\d.*$/i; // «Verdejo copa 3 € botella 15 €»: the prices go below, once; with a winery after them it is left whole
 /** The row with the name, winery, year, area and type of the list, when it has taken those of the shop: what is asked for aloud, and what is corrected. */
 export const listed211 = <T extends MenuScanWine>(wine: T): T => wine.lista211 && tidy(wine.lista211.nombre) ? { ...wine, nombre: wine.lista211.nombre, productor: wine.lista211.productor, anada: wine.lista211.anada, ...(wine.lista211.leido ? { region: wine.lista211.leido.region, tipo: wine.lista211.leido.tipo } : {}) } : wine;
 
@@ -52,7 +54,7 @@ export const waiterCard211 = (wine: MenuScanWine, price: string): WaiterCard211 
   const said = kept ? { ...wine, nombre: kept.nombre, productor: kept.productor, anada: kept.anada, campos_inferidos: Array.isArray(kept.campos_inferidos) ? kept.campos_inferidos : [] } : wine, source = tidy(wine.texto_fuente);
   const written = (part: string) => !chosen || has(source, part), maker = tidy(said.productor), winery = maker && !guessed(said, WINERY) && written(maker) ? maker : '', year = said.anada && !guessed(said, YEAR) && written(String(said.anada)) ? String(said.anada) : '';
   // «Cabernet Sauvignon» alone is not a wine: the list on screen says the rest of its line too.
-  const whole = tidy(chosen ? said.nombre : menuName197({ nombre: tidy(said.nombre), productor: winery || null, texto_fuente: wine.texto_fuente })), name = whole === tidy(said.nombre) ? whole : whole.replace(FORMATS, '') || tidy(said.nombre); if (!name) return null;
+  const whole = tidy(chosen ? said.nombre : menuName197({ nombre: tidy(said.nombre), productor: winery || null, texto_fuente: wine.texto_fuente })), name = whole === tidy(said.nombre) ? whole : whole.replace(FORMATS, cut => /\p{L}{3,}/u.test(cut.replace(/\b(?:copa|botella|glass|bottle|euros?|eur)\b/gi, '')) ? cut : '') || tidy(said.nombre); if (!name) return null;
   const printed = chosen ? lineOf(wine) : '', line = printed && printed.length <= 240 && fold(printed) !== fold(name) ? printed : '';
   const literal = literalMenuServingFormat95(said), format = tidy(wine.formato), size = literal ?? (format && !guessed(wine, SIZE) && (!source || has(source, format)) && !/^(?:copa|botella|ambos)$/i.test(format) ? format : sizeOf(said, source));
   const other = (thousands([source, tidy(wine.seccion), tidy(said.nombre)].join(' · ')).match(SIZES) ?? []).some(one => !/^(?:75\s*cl|750\s*ml|0[.,]750?\s*l)/i.test(one));
