@@ -9,8 +9,8 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, typ
 import { optionalScanNumber, normalizeScanSensoryValue } from '../../../supabase/functions/_shared/matchrim-scan-values';
 import { useLocation, useNavigate } from "react-router-dom";
 import { Capacitor } from '@capacitor/core';
-import { ChefHat } from 'lucide-react';
-import { readRestaurantCarry, restaurantCarryState } from '@/utils/restaurantPairingContext';
+import { Utensils } from 'lucide-react';
+import { readRestaurantCarry } from '@/utils/restaurantPairingContext';
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -138,6 +138,9 @@ import { areHalf203, HALF_OPEN_MS203, halfPhoto203, halfRows203, keptMenu203, ke
 import { useWineLevel188 } from '@/utils/wineLevel188';
 import { askWaiter189, levelPhrase189, levelPhrases189 } from '@/utils/affinityLevel189';
 import { GoodPriceNote209, GoodPriceTag209, useGoodPrices209, type GoodPrice209 } from '@/components/GoodPrice209';
+import { MenuChips210, WineFacts210 } from '@/components/MenuSummary210';
+import { menuChips210, STYLE210, wineFacts210, type Chip210 } from '@/utils/menuSummary210';
+import { tableState210, type TableLine210 } from '@/utils/listToTable210';
 import { pricedLine209 } from '@/utils/goodPriceLine209';
 import { listSavedMenus162, saveMenu162, type SavedMenu162 } from '@/utils/savedMenus162';
 import { NativeWinePhoto98 } from '@/components/NativeWinePhoto98';
@@ -910,7 +913,7 @@ const WineMenuScannerSession = ({
     .map((wine, index) => ({ wine, index, priceEvidence: {
       id: `menu-row-${index}`, name: wine.nombre, ...menuWinePriceEvidence(wine),
     } }))
-    .filter(({ wine }) => scanTypeFilter === 'all' || formatWineType(wine.tipo) === scanTypeFilter)
+    .filter(({ wine }) => scanTypeFilter === 'all' || (isNative ? formatWineType(wine.tipo).toLowerCase() === scanTypeFilter.toLowerCase() : formatWineType(wine.tipo) === scanTypeFilter))
     .filter(({ wine }) => scanRegionFilter === 'all' || wine.region === scanRegionFilter)
     .filter(({ priceEvidence }) => requestedServiceFormat === 'any' || priceEvidence.service === requestedServiceFormat || priceEvidence.service === 'both')
     .filter(({ wine, index }) => scanMinScore === 'all' || ((isNative ? figure204[index]?.score : wine.compatibilidad) ?? -1) >= Number(scanMinScore))
@@ -1033,6 +1036,12 @@ const WineMenuScannerSession = ({
   // 204: with a filter on, the list said «(20)» over two rows, and the filters are at the end of the page.
   const filtered204 = isNative && (showGood209 || [scanTypeFilter, scanRegionFilter, scanServiceFilter, scanMinScore, scanMinConfidence].some(value => value !== 'all') || (menuCurrency !== null && scanMaxPrice.trim() !== ''));
   const clearFilters204 = () => { setScanTypeFilter('all'); setScanRegionFilter('all'); setScanServiceFilter('all'); setScanMinScore('all'); setScanMinConfidence('all'); setScanMaxPrice(''); setOnlyGood209(false); };
+  // 210: what the list has, over the whole of it and not over what the filters leave: the figures do not move while one chooses.
+  const chips210 = useMemo((): Chip210[] => !isNative || live202 || loading || pendingEstimates139 > 0 ? [] : menuChips210(scannedWines.map((wine, index) => { const { service } = menuWinePriceEvidence(wine);
+    return { score: figure204[index]?.score ?? null, type: formatWineType(wine.tipo), glass: service === 'glass' || service === 'both', good: tagged209.has(index) }; })), [isNative, live202, loading, pendingEstimates139, scannedWines, figure204, tagged209]);
+  const chipOn210 = (chip: Chip210) => chip.key === 'good' ? showGood209 : (chip.key === 'style' ? scanMinScore : chip.key === 'glass' ? scanServiceFilter : scanTypeFilter.toLowerCase()) === chip.value;
+  const flipChip210 = (chip: Chip210, on: boolean) => { if (chip.key === 'good') { setOnlyGood209(!on); return; } if (chip.key === 'glass') setScanMaxPrice('');
+    (chip.key === 'style' ? setScanMinScore : chip.key === 'glass' ? setScanServiceFilter : setScanTypeFilter)(on ? 'all' : chip.key === 'type' ? scannedWineTypes.find(type => type.toLowerCase() === chip.value) ?? 'all' : chip.value); };
   // 202: while the list is being read, or under the finger, the rows on screen keep their place and the new ones go last.
   const rowId202 = ({ wine, index }: { wine: ScannedWine; index: number }) => String(rowKey202(wine) ?? `i${index}`);
   const by202 = [scanSortMode, scanTypeFilter, scanRegionFilter, scanServiceFilter, scanMinScore, scanMinConfidence, scanMaxPrice, String(showGood209), ...company206.map(person => `${person.id}${person.at}`)].join('|');
@@ -1085,6 +1094,15 @@ const WineMenuScannerSession = ({
     return kindOfWine191(row?.type || wine.tipo, row?.region || wine.region); };
   const among191 = isNative ? choiceAmong191(verdicts139.filter(verdict => menuVerdictScore140(verdict) !== null).length, scannedWines.length, pendingEstimates139, best206 ? lead206 : null) : null;
 
+  // 210: the list goes to «Comida y vino» as it was read. Coming back opens this list, and not the screen to take a photo.
+  const chooseByFood210 = () => {
+    const lines = scannedWines.flatMap((wine, index): TableLine210[] => { if (!wine.nombre?.trim() || isLiteralWineStyle95(wine)) return []; const { price, prices, service, currency } = menuWinePriceEvidence(wine), guessed = wine.campos_inferidos ?? [], verdict = verdicts139[index];
+      const glass = prices?.glass ?? (service === 'glass' ? price : null) ?? undefined, bottle = prices?.bottle ?? (service === 'bottle' ? price : null) ?? undefined;
+      return [{ name: wine.nombre, producer: guessed.includes('productor') ? undefined : wine.productor ?? undefined, vintage: wine.anada ? String(wine.anada) : undefined, glass, bottle, price: glass === undefined && bottle === undefined ? price ?? undefined : undefined, currency: normalizeScanCurrency(currency) ?? undefined, source: wine.texto_fuente ?? undefined,
+        taste: verdict?.kind === 'estimate' || verdict?.kind === 'likely' ? verdict.estimate.attributes : undefined }]; });
+    const here = new URLSearchParams(location.search); if (!here.has('carta')) { here.set('seguir', '1'); navigate(`${location.pathname}?${here}`, { replace: true, state: location.state }); }
+    navigate('/restaurante', { state: tableState210({ ownerId: user?.id ?? null, restaurant: restaurantName || menu198?.place.name || readRestaurantCarry(location.state, user?.id ?? null).restaurantName, dish: pairingDishName?.trim() ?? '', lines }) });
+  };
   const renderNativeTakeawayPrice = (wine: ScannedWine, filteredFormat: 'glass' | 'bottle' | null = null) => {
     const text = isNative ? nativeMenuTakeawayText96(wine, filteredFormat) : null;
     return text ? <span data-testid="native-menu-takeaway-price" className="block whitespace-normal break-words text-xs text-slate-600">{text}</span> : null;
@@ -1955,9 +1973,9 @@ const WineMenuScannerSession = ({
     {renderChoices140(wine, options)}
   </details>;
   // 202: what the person said of a wine that has no sheet yet, above why it has none.
-  const renderWineAffinityExplanation = (wine: ScannedWine) => { const body = renderAffinity202(wine); if (!isNative) return body; const verdict = verdict139(wine), own = ownOf202(wine, verdict);
+  const renderWineAffinityExplanation = (wine: ScannedWine, bare = false) => { const body = renderAffinity202(wine, bare); if (!isNative) return body; const verdict = verdict139(wine), own = ownOf202(wine, verdict);
     return own?.state && (verdict.kind === 'range' || verdict.kind === 'mismatch' || verdict.kind === 'none' || verdict.kind === 'loading') ? <><div className="mb-3 rounded-2xl bg-gradient-to-b from-stone-200 to-stone-50 px-4 py-5 text-center" data-testid="native-menu-own202"><OwnFigure202 own={own} calculated={null} /></div>{body}</> : body; };
-  const renderAffinity202 = (wine: ScannedWine) => {
+  const renderAffinity202 = (wine: ScannedWine, /** 210: under its facts, which already show the bottle and the name. */ bare = false) => {
     const decision = getWineDecision(wine);
     if (isNative) {
       // 139: a line without a verified sheet shows its store estimate, labelled as such, instead of «Primero,
@@ -1966,11 +1984,11 @@ const WineMenuScannerSession = ({
       // 140: a wine the list price points at is shown like an exact one, saying why, with the others one tap away.
       if (verdict.kind === 'estimate' || verdict.kind === 'likely') { const { row } = verdict.estimate; return <div className="min-w-0" data-testid="native-menu-estimate139">
         {verdict.kind === 'likely' && <p className="mb-3 text-sm font-medium leading-6 text-stone-800" data-testid="native-menu-likely140">{menuLikelyText140(verdict)}</p>}
-        <div className="flex min-w-0 flex-wrap items-start gap-4">
+        {!bare && <div className="flex min-w-0 flex-wrap items-start gap-4">
           {row.photo && <NativeWinePhoto98 src={row.photo} name={storeOptionName139(verdict.estimate)} type={row.type || wine.tipo} className="h-[144px] w-[88px]" />}
           <div className="min-w-[min(100%,10rem)] flex-1"><p className="break-words text-base font-semibold leading-6 text-stone-950">{storeOptionName139(verdict.estimate)}</p>
             <p className="mt-1 break-words text-sm text-stone-600">{[row.winery, row.region].filter(Boolean).join(' · ')}</p></div>
-        </div>
+        </div>}
         <div className="mt-3"><NativeAffinitySummary kind206={verdict.estimate.row.type || wine.tipo} named207={{ name: storeOptionName139(verdict.estimate), producer: verdict.estimate.row.winery, vintage: wine.anada }} own={ownOf202(wine, verdict)} result={storeAffinity139(profile139, verdict.estimate.attributes)} /></div>
         <p className="mt-3 text-xs leading-5 text-stone-500">Estimación con los datos de la tienda de Winerim.</p>
         {verdict.kind === 'estimate' && verdict.chosen && <Button type="button" variant="ghost" className="mt-1 h-auto min-h-[44px] whitespace-normal px-0 text-left text-sm font-medium text-red-900 underline underline-offset-4"
@@ -2189,6 +2207,8 @@ const WineMenuScannerSession = ({
   const nativeResultPreview = isNative && Boolean(preview) && scannedWines.length > 0 && !loading && !convertingPdf;
   // 141: while photos wait in the tray the screen is only the tray; an earlier list comes back if the tray is emptied.
   const trayOpen141 = isNative && tray141.length > 0 && !loading && !convertingPdf;
+  // 210: back from «¿Qué vais a comer?», the list comes first, and not the screen to photograph another one.
+  const back210 = isNative && !opened163 && scannedWines.length > 0 && !preview && !loading && !convertingPdf && !trayOpen141 && new URLSearchParams(location.search).has('seguir');
   const savedOnScreen197 = isNative && Boolean(opened163) && scannedWines.length > 0 && !preview && !loading && !convertingPdf && !trayOpen141;
   // 141: the photos that gave rows, each with its rows. A photo carries numbers only when the reader placed its wines.
   const photoPages141 = !isNative ? [] : Array.from(pagePhotos141, (src, page) => ({ src, page,
@@ -2332,6 +2352,7 @@ const WineMenuScannerSession = ({
 	                    <SelectItem value="all">{isNative ? 'Todos' : 'Cualquier afinidad'}</SelectItem>
 	                    <SelectItem value="60">{isNative ? '60 o más' : '60% o más'}</SelectItem>
 	                    <SelectItem value="75">{isNative ? '75 o más' : '75% o más'}</SelectItem>
+	                    {isNative && <SelectItem value={String(STYLE210)}>80 o más, muy de tu estilo</SelectItem>}
 	                    <SelectItem value="85">{isNative ? '85 o más' : '85% o más'}</SelectItem>
 	                  </SelectContent>
 	                </Select>
@@ -2785,7 +2806,7 @@ const WineMenuScannerSession = ({
         </Card>; })()}
 
       {/* Scanner Section */}
-      <section aria-labelledby="wine-menu-upload-title" hidden={savedOnScreen197} {...(live202 || (half203 && !trayOpen141) ? { hidden: true } : {})}>
+      <section aria-labelledby="wine-menu-upload-title" hidden={savedOnScreen197} {...(live202 || back210 || (half203 && !trayOpen141) ? { hidden: true } : {})}>
           <div className={trayOpen141 ? "min-w-0 rounded-lg border border-slate-200 bg-white p-4 shadow-sm"
             // 141: the wait is the screen, not a small dark box: it takes the height there is, with the card in the middle.
             : isNative && (loading || convertingPdf) ? "flex min-h-[calc(100dvh-16rem)] min-w-0 flex-col justify-center"
@@ -3125,6 +3146,9 @@ const WineMenuScannerSession = ({
           </div>}
           {/* 137: the answer first; reading details and tools follow. */}
               {isNative && user && profile139 && <CompanyBar206 owner={user.id} />}
+              {/* 210: it was a grey button under the last wine, and opened a form that asked for one wine in writing. */}
+              {isNative && !live202 && !loading && !partial204 && <button type="button" data-testid="menu-food210" onClick={chooseByFood210} className="matchrim-pressable flex min-h-[48px] w-full min-w-0 items-center gap-3 rounded-2xl bg-white px-4 py-3 text-left ring-1 ring-stone-200">
+                <Utensils className="shrink-0 text-red-900" style={{ width: 22, height: 22 }} aria-hidden="true" /><span className="min-w-0"><span className="block text-sm font-semibold leading-5 text-stone-950">¿Qué vais a comer?</span><span className="block text-sm leading-5 text-stone-600">Di los platos y elegimos el vino</span></span></button>}
               {/* 154: the answer to «¿cuál pido?» is the one dark block of the wine list; it was a line of red text between two rules. */}
               {isNative && menuDecision && (!live202 || menuDecision.best) && <section className={`min-w-0 space-y-3 ${menuDecision.best ? 'rounded-2xl bg-red-950 p-4 [html.matchrim-accessibility-text_&]:p-[14px] shadow-[0_10px_22px_-12px_rgba(69,10,10,.7)]' : 'border-y border-stone-200 py-4'}`} aria-label="Tu elección en esta carta" data-hold204 data-testid="native-menu-decision" data-best154={menuDecision.best ? '' : undefined}>
                 {menuDecision.best ? <>
@@ -3228,23 +3252,13 @@ const WineMenuScannerSession = ({
               <p className="mt-1 text-sm text-muted-foreground">
                 {isNative ? noPrices204 ? 'Comprueba los nombres con la carta. No hemos visto precios en ella.' : `Comprueba nombre y precio con la carta.${noCurrency191 ? ' La carta no indica la moneda de los precios.' : ''}` : 'La lectura puede tener errores: comprueba nombre, añada y precio con la carta.'}
               </p>
-              {/* 209: in a list of eighty wines, the three with a good price are one tap away. */}
-              {tagged209.size > 0 && !filtered204 && <button type="button" className="matchrim-pressable mt-1 flex min-h-11 min-w-0 flex-wrap items-center gap-2 text-left text-sm font-semibold text-red-900 underline underline-offset-4" data-testid="native-menu-good209" onClick={() => setOnlyGood209(true)}>{tagged209.size === 1 ? 'Ver 1 vino a buen precio' : `Ver ${tagged209.size} vinos a buen precio`}</button>}
+              {/* 210: what there is, and one tap to see only that. In a short list, the ones with a good price keep their line (209). */}
+              <MenuChips210 chips={chips210} on={chipOn210} onFlip={flipChip210} />
+              {tagged209.size > 0 && !filtered204 && !chips210.some(chip => chip.key === 'good') && <button type="button" className="matchrim-pressable mt-1 flex min-h-11 min-w-0 flex-wrap items-center gap-2 text-left text-sm font-semibold text-red-900 underline underline-offset-4" data-testid="native-menu-good209" onClick={() => setOnlyGood209(true)}>{tagged209.size === 1 ? 'Ver 1 vino a buen precio' : `Ver ${tagged209.size} vinos a buen precio`}</button>}
               {filtered204 && <button type="button" className="min-h-11 text-left text-sm font-semibold text-red-900 underline underline-offset-4" data-testid="native-menu-unfilter204" onClick={clearFilters204}>Quitar los filtros y ver los {scannedWines.length}</button>}
               {renderProfileRecovery()}
             </div>
             <div className="flex flex-wrap gap-2">
-              {isNative && !live202 && <Button variant="outline" className="min-h-11 whitespace-normal [html.matchrim-accessibility-text_&]:h-auto [html.matchrim-accessibility-text_&]:w-full [html.matchrim-accessibility-text_&]:justify-start [html.matchrim-accessibility-text_&]:px-[14px] [html.matchrim-accessibility-text_&]:py-[10px] [html.matchrim-accessibility-text_&]:text-left" onClick={() => {
-                const context = readRestaurantCarry(location.state, user?.id ?? null);
-                const wineMenu = scannedWines.map(wine => wine.texto_fuente?.trim()
-                  || [wine.nombre, wine.productor, wine.anada].filter(Boolean).join(' \u00b7 ')).join('\n').slice(0, 12000);
-                navigate(`/inteligencia-liquida?function=${pairingDishName ? 'wine-for-dish' : 'dish-for-wine'}${pairingDishName ? `&dish=${encodeURIComponent(pairingDishName)}` : ''}`, {
-                  state: restaurantCarryState(user?.id ?? null, { ...context, wineMenu,
-                    restaurantName: restaurantName || context.restaurantName }),
-                });
-              }}>
-                <ChefHat className="mr-2 h-4 w-4 shrink-0" />Maridar con la carta de comida
-              </Button>}
               {/* 203: a list left half-way was saved as if it were whole. What is missing can still be read afterwards, from «Escanear». */}
               {partial204 && !menu198 && <p className="w-full text-sm leading-5 text-stone-700" data-testid="native-menu-save-half203">Faltan vinos por leer. Si la guardas ahora, {scannedWines.length === 1 ? 'se guarda solo el que ya está leído' : `se guardan solo los ${scannedWines.length} que ya están leídos`}.</p>}
               {isNative && !live202 && (!menu198 || (stale198 && (added198 || failed198))) && <SaveMenu162 key={menu198 ? `${menu198.id}:${scannedWines.length}` : 'nueva'} ownerId={user?.id ?? null} wines={said197 as unknown as Record<string, unknown>[]} restaurantName={restaurantName || menu198?.place.name} place={menu198?.place ?? null} replaceId={menu198?.id}
@@ -3482,7 +3496,7 @@ const WineMenuScannerSession = ({
                               className={`matchrim-pressable flex min-h-[44px] min-w-0 flex-1 items-start gap-3 px-[12px] py-3 text-left [html.matchrim-accessibility-text_&]:flex-wrap [html.matchrim-accessibility-text_&]:gap-[8px] ${highlightedWineIndex === index ? 'bg-amber-50' : 'hover:bg-stone-50'}`}
                               onClick={(event) => openWineDetail(index, event.currentTarget)}>
                               {/* 209: without its photo, the bottle takes the colour of the wine: a list was a column of small grey bottles, all alike. */}
-                              {pictured && <NativeWinePhoto98 src={pictured.photo} name={shown.name} type={pictured.type || wine.tipo} className="h-[56px] w-[40px] [&>img]:p-[2px]" />}
+                              {pictured && <NativeWinePhoto98 src={pictured.photo} name={shown.name} type={pictured.type || wine.tipo} className="h-[56px] w-[40px] [&>img]:p-[2px] [&_span_span]:hidden" />}
                               <span className="min-w-0 flex-1 [html.matchrim-accessibility-text_&]:basis-full">
                                 <span className="block whitespace-normal break-words font-semibold text-slate-950">{shown.name}{wine.anada ? ` ${wine.anada}` : ''}</span>
                                 <span className={"block whitespace-normal break-words text-sm text-slate-600"}>{price}{tagged209.has(index) && <GoodPriceTag209 className="ml-2 align-[1px]" />}</span>
@@ -3603,13 +3617,14 @@ const WineMenuScannerSession = ({
 	        </div>
 	      )}
 
+	      {back210 && !half203 && <button type="button" disabled={Boolean(savingWineKey)} className="min-h-11 text-left text-sm font-semibold text-red-900 underline underline-offset-4" data-testid="native-menu-other210" onClick={clearScan}>Leer otra carta</button>}
 	      <Drawer autoFocus open={selectedPinIndex !== null} onOpenChange={(open) => {
           if (!open) { detailFocusRef.current.open = false; if (profileRetryRef.current) invalidateProfileRetry(); setSelectedPinIndex(null); }
         }}>
 	        <DrawerContent onCloseAutoFocus={restoreDetailFocus} className={isNative ? 'w-full min-w-0 max-w-[100vw] max-h-[88vh] border-stone-200 bg-stone-50 [&>div:first-child]:mt-[8px] [&>div:first-child]:h-[4px]' : 'w-full min-w-0 max-w-[100vw] max-h-[88vh] border-stone-200 bg-stone-50'}>
 	          {selectedPinWine && selectedPinIndex !== null && (
 	            <>
-	              <DrawerHeader className={isNative ? 'min-w-0 shrink-0 break-words border-b border-stone-200 bg-white px-[8px] py-[12px] text-left' : 'min-w-0 shrink-0 break-words border-b border-stone-200 bg-white text-left'}>
+	              <DrawerHeader className={isNative ? 'min-w-0 shrink-0 break-words border-b border-stone-200 bg-white py-[12px] pl-[16px] pr-[8px] text-left' : 'min-w-0 shrink-0 break-words border-b border-stone-200 bg-white text-left'}>
 	                <div className={isNative ? 'flex min-w-0 items-start justify-between gap-[4px]' : 'flex items-start justify-between gap-3'}>
 	                  <div className={isNative ? 'max-h-[40vh] min-w-0 flex-1 overflow-y-auto' : 'min-w-0'}>
 	                    <DrawerTitle className={isNative ? 'tracking-normal' : undefined}>{!isNative && `${selectedPinIndex + 1}. `}{selectedPinWine.nombre}{isNative && literalMenuServingFormat95(selectedPinWine) && <span className="block text-sm font-normal leading-6 text-slate-600">{literalMenuServingFormat95(selectedPinWine)}</span>}</DrawerTitle>
@@ -3623,16 +3638,19 @@ const WineMenuScannerSession = ({
 	                </div>
 	              </DrawerHeader>
               <div role="region" aria-label="Contenido del vino" tabIndex={0} className={isNative ? 'min-h-[44px] min-w-0 flex-1 overflow-y-auto break-words p-[16px]' : 'min-h-0 min-w-0 flex-1 overflow-y-auto break-words p-4'}>
-                {renderProfileRecovery()}
+                {/* 210: the list already says what the figures are based on; here it stays only when there is something to do. */}
+                {!(isNative && scanProfile?.status === 'ready' && !retryingProfile) && renderProfileRecovery()}
+                {isNative && (() => { const verdict = verdicts139[selectedPinIndex], row = verdict && (verdict.kind === 'estimate' || verdict.kind === 'likely') ? verdict.estimate.row : null, sheet = verdict?.kind === 'verified' ? selectedPinWine.originalSheet : null, good = good209.get(selectedPinIndex);
+                  const known = row ? { name: storeOptionName139((verdict as { estimate: Parameters<typeof storeOptionName139>[0] }).estimate), winery: row.winery, region: row.region, country: row.country, grapes: row.grapes }
+                    : sheet ? { name: sheet.name, winery: sheet.producer, region: sheet.region, country: sheet.country, grapes: sheet.grapes } : { winery: selectedPinWine.productor, region: selectedPinWine.region };
+                  return <WineFacts210 photo={row?.photo ?? null} type={row?.type || sheet?.type || selectedPinWine.tipo} name={shownName140(selectedPinWine, verdict).name} facts={wineFacts210({ title: selectedPinWine.nombre, vintage: selectedPinWine.anada, type: row?.type || sheet?.type || selectedPinWine.tipo, ...known })}
+                    price={rowPrice191(selectedPinWine, selectedPinIndex)} tag={good && <GoodPriceTag209 className="ml-2 align-[1px]" />}>
+                    {renderNativeTakeawayPrice(selectedPinWine)}{good && <GoodPriceNote209 good={good} bare />}</WineFacts210>; })()}
                 {isNative && (() => { const verdict = verdicts139[selectedPinIndex]; const row = verdict && (verdict.kind === 'estimate' || verdict.kind === 'likely') ? verdict.estimate.row : null;
                   return <EvolutionAdvice166 name={row ? [row.name, row.subname].filter(Boolean).join(' ') : selectedPinWine.nombre} producer={row ? row.winery : selectedPinWine.productor} className="mb-3" />; })()}
-                {isNative && renderWineAffinityExplanation(selectedPinWine)}
-                {isNative && <p className="my-3 text-sm text-slate-600">{[selectedPinWine.productor, selectedPinWine.region,
-                  formatPrice(selectedPinWine.precio, selectedPinWine.moneda)].filter(Boolean).join(' · ')}</p>}
-                {good209.has(selectedPinIndex) && <GoodPriceNote209 good={good209.get(selectedPinIndex)!} />}
+                {isNative && renderWineAffinityExplanation(selectedPinWine, true)}
                 {isNative && (!loading || live202) && <MenuLineFix198 key={`fix198-${rowKey202(selectedPinWine) ?? `i${selectedPinIndex}`}`} wine={selectedPinWine} index={selectedPinIndex} onFix={fix => fixLine198(selectedPinIndex, fix)} onPrice={updated => updateScannedWine(selectedPinIndex, updated)}
                   locked={Boolean(savedCardsRef.current.has(selectedPinIndex) || pendingIdentitiesRef.current.has(selectedPinIndex) || unconfirmedWineIndexes.has(selectedPinIndex) || identityHoldIndexes.has(selectedPinIndex) || savingWineKey)} />}
-                {renderNativeTakeawayPrice(selectedPinWine)}
                 {isNative && user && !isLiteralWineStyle95(selectedPinWine) && scannedWines[selectedPinIndex] && <OrderedThis207 key={`ordered207-${rowKey202(selectedPinWine) ?? selectedPinIndex}`} owner={user.id} order={orderedAt207(here207, lines207[selectedPinIndex])} several={company206.length > 0} disabled={live202 && rowPage202(selectedPinWine) === livePage202.current} draft={ordering207(selectedPinIndex)} />}
                 {(() => {
                   // 140: saving a wine of the list took «Más opciones → Guardar o corregir un vino». A wine we are

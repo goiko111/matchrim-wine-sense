@@ -25,5 +25,5 @@ export const useGoodPrices209 = (lines: readonly PricedLine209[], ready: boolean
 export const GoodPriceTag209 = ({ className = '', dark = false }: { className?: string; dark?: boolean }) => <span data-keep154 data-testid="good-price209"
   className={`inline-block w-fit shrink-0 whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-semibold leading-4 ${dark ? 'bg-emerald-100 text-emerald-950' : 'bg-emerald-800 text-white'} ${className}`}>Buen precio</span>;
 const euros209 = (price: number) => `${Number.isInteger(price) ? price : price.toFixed(2).replace('.', ',')} €`;
-export const GoodPriceNote209 = ({ good }: { good: GoodPrice209 }) => <p className="my-3 flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-sm leading-6 text-stone-800" data-testid="good-price-note209"><GoodPriceTag209 />
+export const GoodPriceNote209 = ({ good, bare = false }: { good: GoodPrice209; /** 210: the tag is already next to the price. */ bare?: boolean }) => <p className="my-3 flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-sm leading-6 text-stone-800" data-testid="good-price-note209">{!bare && <GoodPriceTag209 />}
   <span className="min-w-0">La botella está a {euros209(good.price)}: en otros restaurantes suele costar unos {good.usual} €.</span></p>;

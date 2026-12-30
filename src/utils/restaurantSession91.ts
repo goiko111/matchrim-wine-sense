@@ -1,6 +1,7 @@
 import { newId201 } from './newId201';
 import type { RestaurantRow91, RestaurantPair91 } from '../../supabase/functions/_shared/matchrim-restaurant91';
 
+import type { StoreAttributes138 } from './storeEstimate138';
 export type MenuKind91 = 'food' | 'wine';
 export type RestaurantDocument91 = {
   id: string; kind: MenuKind91; name: string; digest: string; pageCount: number;
@@ -15,6 +16,10 @@ export type SourcedRestaurantRow91 = RestaurantRow91 & {
   pageIds: string[]; reviewed: boolean; manual?: boolean;
   origins?: Array<{ pageId: string; row: RestaurantRow91; mentionedNames?: string[]; ordinal?: number }>;
   correction?: Partial<RestaurantRow91>;
+  /** 210: it comes from a wine list already read in the scanner; `glass210` is its price by the glass when the bottle has another. */
+  list210?: boolean; glass210?: number;
+  /** 210: how it tastes, from the shop of Winerim, as the list knew it: its figure is the same here and there. */
+  taste210?: StoreAttributes138;
 };
 export type RestaurantSession91 = {
   version: 1; id: string; restaurant: string; revision: number;
@@ -22,6 +27,8 @@ export type RestaurantSession91 = {
   rows: SourcedRestaurantRow91[]; pairs: RestaurantPair91[]; pairWarnings: string[];
   /** 198: lines the person took off the list. They stay off when the page is read again, and can be put back. */
   removed198?: SourcedRestaurantRow91[];
+  /** 210: which list those wines are from. */
+  list210?: string;
 };
 export const RESTAURANT_SESSION_MAX_PAGES = 100;
 export const RESTAURANT_SESSION_MAX_FILES = 20;
@@ -66,9 +73,10 @@ const rowKey = (row: RestaurantRow91) => JSON.stringify([
 // Keep local provenance out of the wire contract, but retain user-declared flags.
 export const restaurantRowForRequest91 = (row: RestaurantRow91): RestaurantRow91 => {
   const { id, kind, name, sourceText, producer, vintage, description, price, currency,
-    service, availability, notes, reviewed, manual, priceByUser } = row;
+    service, availability, notes, reviewed, manual, priceByUser } = row, listed = row as SourcedRestaurantRow91;
   return { id, kind, name, sourceText, producer, vintage, description, price, currency,
-    service, availability, notes: notes?.slice(), reviewed, manual, ...(priceByUser ? { priceByUser: true } : {}) };
+    service, availability, notes: notes?.slice(), // 210: a wine of a list read in the scanner is a line of that list, and not something the person wrote; once corrected, it says so.
+    ...(listed.list210 ? { reviewed: Boolean(listed.correction) } : { reviewed, manual }), ...(priceByUser ? { priceByUser: true } : {}) };
 };
 // 179: the person may type the price and the format, and say «hoy sí lo tienen». A server that does not know those
 // fields rejects the whole request, so the same row can also travel as it was read (price and availability of the
