@@ -46,21 +46,41 @@ export const homeList209 = (countries: readonly (string | null | undefined)[]): 
 const plain209 = (value: string | null | undefined) => (value ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 /** Whether the text says something that is not a bottle of 75 cl. Half a bottle of Muga costs from 16 to 25 €: compared with the whole one it was always a bargain. */
 export const otherSize209 = (value: string): boolean => { const text = plain209(value).replace(/(\d),(\d)/g, '$1.$2');
-  if (/\b(?:magnums?|jeroboam|matusalen|methuselah|nabucodonosor|medias?|half|demi|mitja|mitges|benjamin|botellin|botellines|piccolo|split|375)\b|½|¼|(?:^|[^\d./])(?:1\/2|1\/4|3\/8)(?![\d/])|(?:^|[^\d.])0\.(?:2|20|25|35|37|375|5|50)(?!\d)|(?:^|[^\d.])37\.5(?!\d|\s*(?:€|eur))/.test(text)) return true;
-  return [...text.matchAll(/(\d+(?:\.\d+)?)\s*(cl|ml|litros?|lts?|l)(?![a-z])/g)].some(([, amount, unit]) => Math.abs(Number(amount) * (unit === 'ml' ? 1 : unit === 'cl' ? 10 : 1000) - 750) > 1); };
+  if (/\b(?:magnums?|jeroboam|matusalen|methuselah|nabucodonosor|medi[ao]s?|pequen[ao]s?|botellitas?|half|demi|mitja|mitges|benjamin|botellin|botellines|piccolo|split|375)\b|½|¼|(?:^|[^\d./])(?:1\/2|1\/4|3\/8)(?![\d/])|(?:^|[^\d.])0\.(?:2|20|25|35|37|375|5|50)(?!\d)|(?:^|[^\d.])37\.5(?!\d|\s*(?:€|eur))/.test(text)) return true;
+  return [...text.matchAll(/(\d+(?:\.\d+)?)\s*(cl|ml|cc|litros?|lts?|l)(?![a-z])/g)].some(([, amount, unit]) => Math.abs(Number(amount) * (unit === 'ml' || unit === 'cc' ? 1 : unit === 'cl' ? 10 : 1000) - 750) > 1); };
+/** To take away: the price of a shop, whatever the reader took it for. */
+export const takeaway209 = (value: string): boolean => /\b(?:llevar|tienda|take ?away)\b/.test(plain209(value));
 /** By the glass, or to take away. */
-export const otherWay209 = (value: string): boolean => /\b(?:copas?|copeo|glass|glasses|llevar|tienda|take ?away)\b/.test(plain209(value));
+export const otherWay209 = (value: string): boolean => takeaway209(value) || /\b(?:copas?|copeo|glass|glasses)\b/.test(plain209(value));
 
-const words209 = (value: string | null | undefined) => plain209(value).split(/[^a-z0-9]+/).filter(word => word && !/^(?:19|20)\d{2}$/.test(word)).map(word => /^(?:crianzas|reservas|parcelas)$/.test(word) ? word.slice(0, -1) : word);
-const SMALL209 = new Set('a al and blanc blanca blanco bodega bodegas botella by c ca chateau cl d da das de del di do doc doca docg domaine dos du e el en i igp l la las le lo los o of red rosada rosado rose rosso rouge s the tinta tinto vino vinos vinedo vinedos vt white y aoc 75'.split(' '));
+const ONE209: Record<string, string> = { crianzas: 'crianza', reservas: 'reserva', parcelas: 'parcela', robles: 'roble', jovenes: 'joven', barricas: 'barrica', rosados: 'rosado', tintos: 'tinto', blancos: 'blanco' };
+const words209 = (value: string | null | undefined) => plain209(value).split(/[^a-z0-9]+/).filter(word => word && !/^(?:19|20)\d{2}$/.test(word)).map(word => ONE209[word] ?? word);
+const SMALL209 = new Set('a al and blanc blanca blanco bodega bodegas botella by c ca chateau cl d da das de del di do doc doca docg domaine dos du e el en i igp l la las le lo los o of red rosada rosado rose rosso rouge s the tinta tinto v vino vinos vinedo vinedos vt white y aoc 75'.split(' '));
 const CLASS209 = new Set('crianza reserva gran roble barrica joven seleccion especial edicion aniversario vendimia parcela fermentado lias'.split(' '));
+/** What a heading says of all its wines. «Nuestra selección» is not a class. */
+const HEADING209 = new Set('crianza reserva gran roble barrica joven'.split(' '));
+/** Beside the wine, the printed row may also carry these: they say nothing of which wine it is. */
+const PRINTED209 = new Set('copa copas botellas bot bt btl ml eur euro euros espana spain zona uva uvas sl sa'.split(' '));
+const ZONES209 = ['rioja', 'ribera duero', 'rueda', 'toro', 'bierzo', 'priorat', 'montsant', 'penedes', 'jumilla', 'yecla', 'navarra', 'somontano', 'carinena', 'borja', 'calatayud', 'cigales', 'arlanza', 'rias baixas', 'ribeiro', 'ribeira sacra', 'valdeorras', 'monterrei', 'terra alta', 'emporda', 'alella', 'mancha', 'valdepenas', 'manchuela', 'almansa', 'utiel requena', 'alicante', 'bullas', 'jerez', 'montilla', 'malaga', 'madrid', 'gredos', 'mentrida', 'mallorca', 'txakoli', 'getaria', 'cava', 'champagne', 'bourgogne', 'borgona'];
 export type SaidLine209 = { name: string; producer?: string | null; region?: string | null; section?: string | null; /** the row as it is printed */ source?: string | null };
 export type NamedWine209 = { name: string; subname?: string | null; winery: string; region?: string | null; grapes?: readonly unknown[] | null };
-/** For its affinity a line may be the only wine that starts like it: «Mar de Frades Albariño» found its Finca Valiñas, at twice the price of the wine on the list, and
- * «Emilio Moro – Finca Resalso» found the Emilio Moro. For its price the line has to say the whole name and nothing else: a word that is not in the name, the winery, the region
- * or the grapes of the wine is another wine. A class («Reserva», «Roble») counts too when only the section or the printed row says it. */
+const big209 = (value: string | null | undefined) => words209(value).filter(word => !SMALL209.has(word));
+const inside209 = (some: readonly string[], all: readonly string[]) => some.every(word => all.includes(word));
+/**
+ * For its affinity a line may be the only wine that starts like it: «Mar de Frades Albariño» found its Finca Valiñas, at twice the price of the wine on the list, and
+ * «Emilio Moro – Finca Resalso» found the Emilio Moro. For its price the line has to say the whole name and nothing else: a word that is not in the name, the winery, the
+ * region or the grapes of the wine is another wine, in the name and in the printed row alike («Emilio Moro 6 meses», read as «Emilio Moro»). Another region or another winery,
+ * said by the line or by its heading, is another wine too, and so is one grape of a blend: only Tempranillo, the main one of Rioja and Ribera, tells nothing apart.
+ */
 export const sameWine209 = (line: SaidLine209, wine: NamedWine209): boolean => {
-  const own = new Set(words209(`${wine.name} ${wine.subname ?? ''}`)), said = words209(line.name), producer = words209(line.producer), all = new Set([...said, ...producer]);
-  const known = new Set([...own, ...SMALL209, ...words209(wine.winery), ...words209(wine.region), ...words209(line.region), ...words209((wine.grapes ?? []).flat(2).map(grape => typeof grape === 'string' ? grape : (grape as { name?: unknown } | null)?.name ?? '').join(' '))]);
-  const named = said.some(word => CLASS209.has(word)), beside = [...words209(line.source), ...(named ? [] : words209(line.section))].filter(word => CLASS209.has(word));
-  return own.size > 0 && [...own].every(word => SMALL209.has(word) || all.has(word)) && said.every(word => known.has(word)) && beside.every(word => own.has(word)); };
+  const own = new Set(words209(`${wine.name} ${wine.subname ?? ''}`)), said = words209(line.name), printed = words209(line.source), producer = big209(line.producer), winery = big209(wine.winery), all = new Set([...said, ...producer]);
+  const zone = big209(wine.region), told = big209(line.region), heading = big209(line.section), zones = ZONES209.map(name => name.split(' ')).filter(name => inside209(name, heading));
+  if (zone.length && ((told.length > 0 && !inside209(told, zone) && !inside209(zone, told)) || (zones.length > 0 && !zones.some(name => inside209(name, zone) || inside209(zone, name))))) return false;
+  if (producer.length && !inside209(producer, [...winery, ...own]) && !(winery.length && inside209(winery, producer))) return false;
+  const grapes = (wine.grapes ?? []).flat(2).map(grape => big209(typeof grape === 'string' ? grape : (grape as { name?: unknown } | null)?.name as string | undefined)).filter(grape => grape.length > 0);
+  const poured = grapes.filter(grape => grape.some(word => !own.has(word) && (said.includes(word) || printed.includes(word))));
+  if (poured.length > 0 && poured.length < grapes.length && !poured.some(grape => grape.includes('tempranillo'))) return false;
+  const known = new Set([...own, ...SMALL209, ...winery, ...producer, ...zone, ...told, ...grapes.flat()]);
+  const named = said.some(word => CLASS209.has(word)), beside = [...printed.filter(word => CLASS209.has(word)), ...(named ? [] : heading.filter(word => HEADING209.has(word)))];
+  return own.size > 0 && [...own].every(word => SMALL209.has(word) || all.has(word)) && said.every(word => known.has(word)) && printed.every(word => known.has(word) || PRINTED209.has(word) || /^\d+$/.test(word))
+    && beside.every(word => own.has(word)); };

@@ -1967,7 +1967,7 @@ const WineMenuScannerSession = ({
       if (verdict.kind === 'estimate' || verdict.kind === 'likely') { const { row } = verdict.estimate; return <div className="min-w-0" data-testid="native-menu-estimate139">
         {verdict.kind === 'likely' && <p className="mb-3 text-sm font-medium leading-6 text-stone-800" data-testid="native-menu-likely140">{menuLikelyText140(verdict)}</p>}
         <div className="flex min-w-0 flex-wrap items-start gap-4">
-          {row.photo && <NativeWinePhoto98 src={row.photo} name={storeOptionName139(verdict.estimate)} className="h-[144px] w-[88px]" />}
+          {row.photo && <NativeWinePhoto98 src={row.photo} name={storeOptionName139(verdict.estimate)} type={row.type || wine.tipo} className="h-[144px] w-[88px]" />}
           <div className="min-w-[min(100%,10rem)] flex-1"><p className="break-words text-base font-semibold leading-6 text-stone-950">{storeOptionName139(verdict.estimate)}</p>
             <p className="mt-1 break-words text-sm text-stone-600">{[row.winery, row.region].filter(Boolean).join(' · ')}</p></div>
         </div>
@@ -3455,7 +3455,7 @@ const WineMenuScannerSession = ({
                         // list's own words small; the other wines of a range stay closed behind one short control.
                         const verdict: SaidVerdict202 = said202[index] ?? { kind: 'pending' }, own = verdict.own202, saidLine = saidLine202(verdict);
                         const shown = shownName140(wine, verdict);
-                        const photo = verdict.kind === 'estimate' || verdict.kind === 'likely' ? verdict.estimate.row.photo : null;
+                        const pictured = verdict.kind === 'estimate' || verdict.kind === 'likely' ? verdict.estimate.row : null;
                         const price = [rowPrice191(wine, index), literalMenuServingFormat95(wine)].filter(Boolean).join(' · ');
                         const answer = own?.score ? '' : verdict.kind === 'verified' ? `${verdict.title} · Con ficha de Winerim`
                           : verdict.kind === 'estimate' ? `${verdict.title} (estimación)`
@@ -3481,7 +3481,8 @@ const WineMenuScannerSession = ({
                             <button type="button" aria-label={`${shown.name}${wine.anada ? ` ${wine.anada}` : ''}. ${shown.listed ? `En la carta: ${shown.listed}. ` : ''}${price}. ${tagged209.has(index) ? 'Buen precio. ' : ''}${spoken}${ordered207 ? '. Pedido' : ''}`}
                               className={`matchrim-pressable flex min-h-[44px] min-w-0 flex-1 items-start gap-3 px-[12px] py-3 text-left [html.matchrim-accessibility-text_&]:flex-wrap [html.matchrim-accessibility-text_&]:gap-[8px] ${highlightedWineIndex === index ? 'bg-amber-50' : 'hover:bg-stone-50'}`}
                               onClick={(event) => openWineDetail(index, event.currentTarget)}>
-                              {photo && <NativeWinePhoto98 src={photo} name={shown.name} className="h-[56px] w-[40px] [&>img]:p-[2px] [&_span_span]:hidden [&_svg]:h-5 [&_svg]:w-5" />}
+                              {/* 209: without its photo, the bottle takes the colour of the wine: a list was a column of small grey bottles, all alike. */}
+                              {pictured && <NativeWinePhoto98 src={pictured.photo} name={shown.name} type={pictured.type || wine.tipo} className="h-[56px] w-[40px] [&>img]:p-[2px]" />}
                               <span className="min-w-0 flex-1 [html.matchrim-accessibility-text_&]:basis-full">
                                 <span className="block whitespace-normal break-words font-semibold text-slate-950">{shown.name}{wine.anada ? ` ${wine.anada}` : ''}</span>
                                 <span className={"block whitespace-normal break-words text-sm text-slate-600"}>{price}{tagged209.has(index) && <GoodPriceTag209 className="ml-2 align-[1px]" />}</span>
