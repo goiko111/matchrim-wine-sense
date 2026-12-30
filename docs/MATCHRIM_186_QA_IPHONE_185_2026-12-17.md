@@ -1059,6 +1059,40 @@ Se consulta de dos en dos y como mucho 15 vinos por carta: cada respuesta pesa 1
 
 Pruebas fijas: `check-matchrim-209.ts` (63) y, en pantalla, `harness/headless/ux209.mjs` (con precios reales grabados en `harness/precios209.json`). Falta verlo en un iPhone y con cartas de verdad.
 
+### La 210 (30/12): la carta desde su QR, qué hay en ella y qué pedir con la comida
+
+En TestFlight desde el 30/12 a las 13:54 (candidata r4, `b350c144`). Sin ver en un iPhone.
+
+**La carta desde su QR o su enlace** (`ListLink210.tsx`). En «Carta de vinos», una foto del QR o el enlace pegado abren la carta entera. El QR lo lee el propio iPhone (`readCodes`, en `MatchrimOCRPlugin106.swift`): la foto no sale del teléfono.
+
+- **Si el restaurante usa Winerim** (`web.winerim.com/<nombre>`), los vinos se piden a la misma dirección pública que usa su web (`winerimList210.ts`): `whoami/slugname?s=`, `restaurant/<id>` y `restaurant/<id>/wines?page=&limit=200`. No hace falta clave. Ikili: 98 vinos en 0,7 segundos, con precio de copa y de botella, sin los agotados y sin IA. Cada línea trae su ficha (`tienda210`) y no se busca por el nombre; si la persona corrige el vino, esa ficha deja de valer.
+- **Si es otra web**, se lee con las funciones que ya estaban publicadas (`restaurant-import91` y `restaurant-workspace91`). Si la página enlaza varias cartas, pregunta cuál.
+- **No son cartas:** `web.winerim.com/matchrim` (la tienda de todos), la biblioteca, Instagram, Google, WhatsApp, un wifi. No ofrecen nada.
+- Los precios son los que el restaurante publica en ese momento. Una carta guardada conserva los del día en que se abrió. Al cuarto de hora la cabecera deja de decir «publica ahora» y dice cuándo se abrió (`from210.ts`).
+- Un magnum, media botella u otro tamaño lo dice en el nombre («Matsu La Jefa (Magnum)»): sin eso, su precio parecía el de una botella. También las añadas de una mezcla («Único Reserva Especial (2009-2010-2011)»). Ese añadido se quita para buscar el vino y compararlo con los tuyos, y se vuelve a poner al enseñarlo o guardarlo (`lineNote210.ts`).
+- Cartas reales leídas con este código el 30/12: once más, de 37 a 686 vinos, todas en alrededor de un segundo. De ahí salieron las botellas de 50 cl sin precio (`botella-pequena`) y los vinos metidos dos veces.
+- Mientras se mira un PDF o se eligen sus páginas, no hay otra cosa que tocar: lo que había espera detrás y vuelve con la X.
+- Monedas: euro, dólar, libra, franco suizo, peso mexicano y las que la tienda da por su código. Si no se conoce, ese vino sale sin precio: sin decir la moneda se leería como euros.
+- Si la carta puede estar incompleta (más de mil vinos, o una web con más de 120 en la página), lo dice.
+- Abrir la carta de un enlace quita las fotos sin leer de otra carta. Una foto o un PDF nuevos cancelan el enlace que aún se estaba abriendo.
+- En el simulador, el lector de códigos de Vision no funciona: `runCodes210` prueba después con `CIDetector`. En el iPhone falta verlo.
+
+**Un PDF de varias páginas** pregunta en cuáles están los vinos, hasta cuatro. Antes leía solo la primera y no lo decía.
+
+**Qué hay en la carta** (`menuSummary210.ts`). Encima de la lista: «4 muy de tu estilo · 2 a buen precio · 8 tintos · 4 blancos». Cada uno es un filtro, y las cifras no cambian al elegir.
+
+**La ficha** empieza por los datos: bodega, tipo, zona, uva y lo que cuesta en esa carta.
+
+**«¿Qué vais a comer?»** (`listToTable210.ts`) lleva los vinos ya leídos a «Comida y vino», sin otra foto. Se escriben los platos y dice qué vino de esa carta pedir, con la misma nota que tenía en ella. Atrás vuelve a la carta, guardada o no. Lo que se corrige o se quita allí se queda aunque se vuelva a llevar la carta.
+
+**Lo que le falta:** en una carta larga, la mayoría de las fichas originales no se encuentran solas. Winerim admite unas diez preguntas por segundo y la app las hace todas a la vez (medido con 96 vinos: 60 o 61 sin respuesta). Las notas y las fotos casi no lo notan, porque van en grupos. Lo arregla la 211.
+
+**Caben 1.000 vinos por carta** (eran 300): con una de 600, al volver de «¿Qué vais a comer?» quedaban la mitad, sin decirlo. Las líneas de Winerim guardan solo lo que no repiten: 580 letras por vino.
+
+Pruebas fijas: `check-matchrim-210.ts` (38), `check-matchrim-list210.ts` (24) y, en pantalla, `harness/headless/ux210.mjs` y `uxqr210.mjs` (con la carta grabada en `harness/lista210.json` y un QR de verdad en `harness/qr210.jpg`).
+
+**Lecturas independientes:** cuatro, con 12, 7, 4 y 0 fallos. Los de más peso: el PDF de un QR no se veía porque la foto del QR quedaba encima; al abrir una carta por su enlace con otra en pantalla se perdían las notas; un magnum parecía una botella; y elegir un PDF hacía pasar por incompleta la carta que había. Lo que más quitó fue dejar de fingir que se estaba leyendo una carta mientras solo se miraba el PDF.
+
 **Funciones del servidor: las publicadas son las de `main`, no las de esta rama.** **Trampa**: `supabase/functions/_shared/matchrim-master194.ts`
 de la rama rechaza `includeUnlisted`, que la app manda siempre: no publicar nunca `matchrim-master-catalog` desde aquí. Para publicar una función se lleva a
 `main` solo su archivo, después de compararlo. Si cambia `matchrim-fit-v4.ts` hay que publicar también `ai-wine-chat` y `scan-food-pairing`, que lo usan.
