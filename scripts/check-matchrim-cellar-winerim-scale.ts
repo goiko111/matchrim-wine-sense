@@ -274,7 +274,7 @@ const saveMenu = async (wine: MenuScanWine, profile: ScanProfileSnapshot) => {
     setUnconfirmedWineIndexes: () => undefined, setIdentityHoldIndexes: () => undefined, setSavingWineKey: () => undefined,
     isLiteralWineStyle95, menuCardIdentity, normalizeAttributesTo5: normalizeMenu, menuSaveEvidence, menuPriceSnapshot, menuFinancialPrice,
     normalizeScanCurrency, makeCellarCatalogEvidence, withCellarInitialAffinity, scanProfile: profile,
-    restaurantName: 'Synthetic restaurant', place212: 'Synthetic restaurant', restaurantSessionId: null, matchrimCode: null,
+    restaurantName: 'Synthetic restaurant', place212: 'Synthetic restaurant', savedIn212: () => undefined, restaurantSessionId: null, matchrimCode: null,
     pairingDishName: null, similarWineName: null, menuIntentChanges, labelInsertErrorResult,
     // 201: before adding it, whether it is already among theirs is asked.
     offline198: () => false, localAccount198: () => ownerId, sameSaved196, apart191, byGrapes200, colour200, turn201: async () => () => undefined, wineLine201: () => '', tellLate201: () => undefined, readSoon200: async () => ({ data: [], error: null }),

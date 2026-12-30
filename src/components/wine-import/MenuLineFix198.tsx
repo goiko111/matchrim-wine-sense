@@ -5,6 +5,7 @@ import { MenuPriceEditor } from '@/components/wine-import/MenuPriceEditor';
 import type { MenuScanWine } from '@/utils/wineMenuScan';
 import { listed211 } from '@/utils/waiterCard211';
 import { checkLine198, lineDraft198, type LineCheck198, type LineDraft198 } from '@/utils/menuLineFix198';
+import { yearAfter212 } from '@/utils/yearAfter212';
 
 const field = 'mt-1 min-h-11 w-full min-w-0 rounded-md border border-stone-300 bg-white px-3 py-2 text-base text-stone-900';
 const TYPES = [['', 'Sin indicar'], ['tinto', 'Tinto'], ['blanco', 'Blanco'], ['rosado', 'Rosado'], ['espumoso', 'Espumoso'], ['dulce', 'Dulce'], ['generoso', 'Generoso']] as const;
@@ -27,7 +28,7 @@ export const MenuLineFix198 = ({ wine, index, locked, onFix, onPrice, onUnchoose
     <form ref={form} tabIndex={-1} noValidate data-testid="menu-line-form198" aria-label={`Corregir lo leído de ${wine.nombre}`} className="min-w-0 space-y-3 outline-none" onSubmit={event => { event.preventDefault(); const checked = checkLine198(listed211(seen202), draft); // 202: against what was on screen when it was opened: the rest of the reading may arrive meanwhile
       if (checked.ok === false) { setError(checked); form.current?.querySelector<HTMLInputElement>(`[name="line-${checked.field}"]`)?.focus(); return; }
       const changed = Object.keys(checked.fix).length > 0; if (changed) onFix(checked.fix); setDone(changed ? 'Corregido.' : ''); setOpen(false); }}>
-      {onUnchoose && wine.lista211 && (wine.canonicalId || wine.nombre !== wine.lista211.nombre) && <div className="min-w-0 text-sm leading-6 text-stone-700 [overflow-wrap:anywhere]" data-testid="menu-line-chosen211"><p>Aquí corriges lo que pone tu carta. En Winerim elegiste «{[wine.nombre, wine.canonicalId && wine.anada].filter(Boolean).join(' ')}».</p>
+      {onUnchoose && wine.lista211 && (wine.canonicalId || wine.nombre !== wine.lista211.nombre) && <div className="min-w-0 text-sm leading-6 text-stone-700 [overflow-wrap:anywhere]" data-testid="menu-line-chosen211"><p>Aquí corriges lo que pone tu carta. En Winerim elegiste «{wine.nombre}{wine.canonicalId ? yearAfter212(wine.nombre, wine.anada) : ''}».</p>
         <button type="button" className="min-h-11 text-left font-semibold text-red-900 underline underline-offset-4" onClick={() => { onUnchoose(); setError(null); setDone(UNCHOSEN); setOpen(false); }}>No es ese vino</button></div>}
       {text('Vino', 'name')}{text('Bodega', 'producer')}
       <div className="grid min-w-0 grid-cols-2 gap-3 [html.matchrim-accessibility-text_&]:grid-cols-1">{text('Añada', 'vintage', 'Sin añada')}

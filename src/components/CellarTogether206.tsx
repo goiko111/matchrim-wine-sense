@@ -13,6 +13,7 @@ import { estimateListing139 } from '@/utils/storeListing139';
 import { byGrapes200, COLOUR200 } from '@/utils/teach200';
 import { kindOf195, savedKind195 } from '@/utils/typeLeaning195';
 import { winerimAnswers195 } from '@/utils/winerimAnswers195';
+import { yearAfter212 } from '@/utils/yearAfter212';
 
 type Bottle = CellarAffinityWine & { id: string; producer?: string | null; vintage?: number | null; quantity?: number | null; grape_varieties?: string[] | null; place_details?: unknown };
 type Taste = { flavour: Flavour206; type: string | null };
@@ -90,7 +91,7 @@ export const CellarTogether206 = ({ owner, wines, snapshot, said, onOpen }: { ow
     <div className="flex items-center justify-between gap-3"><h3 className="min-w-0 text-base font-semibold text-stone-950">¿Qué abro?</h3><button type="button" className="min-h-[44px] min-w-[52px] shrink-0 text-right text-sm font-semibold text-red-900" onClick={() => { run.current?.abort(); setState('ready'); setOpen(false); }}>Cerrar</button></div>
     <CompanyBar206 owner={owner} />
     {lines.length > 0 && <ul className="divide-y divide-stone-100">{first.slice(0, shown).map(({ wine, line }) => <li key={wine.id}><button type="button" className="flex w-full items-center gap-2 py-3 text-left text-sm leading-6 active:bg-stone-50" onClick={() => onOpen(wine)}>
-      <span className="min-w-0 flex-1"><span className="block font-semibold text-stone-950 [overflow-wrap:anywhere]">{wine.name}{wine.vintage ? ` ${wine.vintage}` : ''}</span>
+      <span className="min-w-0 flex-1"><span className="block font-semibold text-stone-950 [overflow-wrap:anywhere]">{wine.name}{yearAfter212(wine.name, wine.vintage)}</span>
         <span className="block text-xs leading-5 text-stone-600 [overflow-wrap:anywhere]">{[split(wine) ? NAMES206[colour206(wine) ?? ''] : null, wine.producer, bottles206(wine), harvests206(also(wine).filter(year => year !== wine.vintage))].filter(Boolean).join(' · ')}</span>
         {line.figures.length > 1 ? <TableFigures206 line={line} className="mt-1" /> : <span className="mt-1 block font-semibold tabular-nums text-stone-950">{/^[≈\d]/.test(line.figures[0].text) ? <>{line.figures[0].text}<span className="font-normal text-stone-700"> para ti</span></> : <span className="inline-block first-letter:uppercase">{line.figures[0].text}</span>}</span>}</span>
       <ChevronRight aria-hidden="true" className="h-5 w-5 shrink-0 text-stone-400" /></button></li>)}</ul>}

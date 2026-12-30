@@ -28,6 +28,7 @@ import { buildAuthRedirectPath } from '@/utils/navigation';
 import { stashPendingSave160, type PendingSave160 } from '@/utils/pendingSave160';
 import type { Json } from '@/integrations/supabase/types';
 import type { QuickSaveWine141 } from '@/components/NativeQuickSave141';
+import { savedIn212 } from '@/utils/cellarSection212';
 
 type Place = 'wishlist' | 'tasted' | 'collection';
 const places: Array<[Place, typeof Bookmark, string]> = [['wishlist', Bookmark, 'Quiero probarlo'], ['tasted', Check, 'Ya lo he probado'], ['collection', Home, 'Lo tengo en casa']];
@@ -51,7 +52,7 @@ export const saveStoreWine196 = (userId: string, wine: QuickSaveWine141, place: 
   return inLine201(userId, wine.name, () => saveNow201(userId, wine, place, said, rowId, newId)); };
 /** 207: the day, the place and the price of that dinner, where nothing of another one is written. A bottle at home keeps where it was bought. */
 export const dined207 = (wine: QuickSaveWine141, row: object) => { const { status, consumption_place: place, price, consumption_date: date, place_details: details } = row as { status?: string | null; consumption_place?: string | null; price?: number | null; consumption_date?: string | null; place_details?: object | null }, seen = wine.seen201;
-  if (!wine.drunk207 || status === 'collection' || (status !== 'wishlist' && (place || price != null || date))) return {};
+  if (!wine.drunk207 || status === 'collection' || (status !== 'wishlist' && ((place && place !== seen?.place) || price != null || date))) return {};
   // Where they had seen it, and for how much, is not where they have drunk it: that is this list, or it is not known.
   const there = { consumption_date: wine.drunk207, consumption_place: seen?.place ?? null, consumption_place_type: seen?.place ? 'restaurant' : null }; if (seen?.place && seen.place === place && seen.price == null) return there;
   // With what the list it was seen in said of its price: against another price, Mis vinos called it wrong and showed neither.
@@ -169,6 +170,7 @@ export const NativeSaveChoice142 = ({ wine, onWishlist, onSaved }: { wine: Quick
     const lost = ok && was && rating !== null && !drops ? lostScore202(was, rating) : null, line = !ok ? null : drops ? 'Hemos quitado tu número.' : lost !== null ? `Hemos quitado tu ${lost}.` : null;
     if (!ok && !here201.current && Capacitor.isNativePlatform() && localAccount198() === user.id) { toast.error(`No sabemos si se ha guardado «${wine.name}». Míralo en Mis vinos.`); return; }
     setState(ok ? { phase: 'saved', place, already, line, unsaved } : { phase: 'error', asking, number });
+    if (ok && Capacitor.isNativePlatform()) savedIn212(user.id, already?.status ?? place);
     if (ok) onSaved?.(place);
   };
   if (state.phase === 'saved') return <div className="rounded-2xl bg-emerald-50 px-4 py-3" role="status" data-testid="save-done142">

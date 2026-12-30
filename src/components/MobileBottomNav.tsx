@@ -7,7 +7,7 @@ import { buildAuthRedirectPath } from '@/utils/navigation';
 import { useI18n } from '@/i18n';
 import AiRimMark from '@/components/AiRimMark';
 import { testHere203 } from '@/utils/anonymousTest196';
-import { sectionLeft212 } from '@/utils/cellarSection212';
+import { useSectionLeft212 } from '@/utils/cellarSection212';
 
 type BottomNavLink = {
   path: string;
@@ -23,6 +23,7 @@ const MobileBottomNav = () => {
   const location = useLocation();
   const isNative = Capacitor.isNativePlatform();
   const navRef = useRef<HTMLElement>(null);
+  const left212 = useSectionLeft212(isNative && user ? user.id : null);
 
   useLayoutEffect(() => {
     const bodyClass = isNative ? 'has-native-app-nav' : 'has-mobile-app-nav';
@@ -75,7 +76,7 @@ const MobileBottomNav = () => {
     if (isNative && !user && link.path === '/profile' && testHere203()) return '/matchrim';
     if (!user && link.requiresAuth) return buildAuthRedirectPath(link.path);
     // 212: back to the section of Mis vinos they were in; being already there, the tab goes to the first one, as always.
-    if (isNative && user && link.path === '/my-wines' && !location.pathname.startsWith('/my-wines')) return sectionLeft212(user.id) ?? link.path;
+    if (isNative && user && link.path === '/my-wines' && !location.pathname.startsWith('/my-wines')) return left212 ?? link.path;
     return link.path;
   };
 

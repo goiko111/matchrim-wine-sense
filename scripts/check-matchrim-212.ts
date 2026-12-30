@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { yearAfter212 } from '../src/utils/yearAfter212.ts';
-import { keepSection212, sectionLeft212 } from '../src/utils/cellarSection212.ts';
+import { keepSection212, savedIn212, sectionLeft212 } from '../src/utils/cellarSection212.ts';
 import { menuPriceSnapshot, readMenuPrice } from '../src/utils/menuWineSave.ts';
 import { winerimLine210 } from '../src/utils/winerimList210.ts';
 
@@ -15,10 +15,15 @@ ok('not when the name already says it', () => { assert.equal(yearAfter212('As So
 ok('another year, or another number, is not it', () => { assert.equal(yearAfter212('Cosecha 1921', 2021), ' 2021'); assert.equal(yearAfter212('Lote 120201', 2020), ' 2020'); });
 ok('without a year, nothing', () => { for (const none of [null, undefined, '', 0 as unknown as null]) assert.equal(yearAfter212('PSI', none === (0 as unknown as null) ? null : none), ''); });
 
-ok('the tab comes back to the section, for the same person', () => { keepSection212('a', '/my-wines/tasted', 1000); assert.equal(sectionLeft212('a', 2000), '/my-wines/tasted'); assert.equal(sectionLeft212('b', 2000), null); });
-ok('«En bodega» too, and the one of not again', () => { keepSection212('a', '/my-wines', 1000); assert.equal(sectionLeft212('a', 1001), '/my-wines'); keepSection212('a', '/my-wines/no-repetir', 1000); assert.equal(sectionLeft212('a', 1001), '/my-wines/no-repetir'); });
-ok('adding a wine by hand is not a section, nor is any other screen', () => { keepSection212('a', '/my-wines/tasted', 1000); keepSection212('a', '/my-wines/add', 1500); keepSection212('a', '/profile', 1600); assert.equal(sectionLeft212('a', 1700), '/my-wines/tasted'); });
-ok('half an hour later, or with the clock put back, it starts again', () => { keepSection212('a', '/my-wines/tasted', 10_000); assert.equal(sectionLeft212('a', 10_000 + 30 * 60_000), null); assert.equal(sectionLeft212('a', 9_000), null); });
+const min = 60_000;
+ok('the tab comes back to the section, for the same person', () => { keepSection212('a', '/my-wines/tasted')!(1000); assert.equal(sectionLeft212('a', 2000), '/my-wines/tasted'); assert.equal(sectionLeft212('b', 2000), null); });
+ok('«En bodega» too, and the one of not again', () => { keepSection212('a', '/my-wines')!(1000); assert.equal(sectionLeft212('a', 1001), '/my-wines'); keepSection212('a', '/my-wines/no-repetir')!(1000); assert.equal(sectionLeft212('a', 1001), '/my-wines/no-repetir'); });
+ok('adding a wine by hand is not a section, nor is any other screen', () => { keepSection212('a', '/my-wines/tasted')!(1000); assert.equal(keepSection212('a', '/my-wines/add'), undefined); assert.equal(keepSection212('a', '/profile'), undefined); assert.equal(sectionLeft212('a', 1700), '/my-wines/tasted'); });
+ok('half an hour after leaving, or with the clock put back, it starts again', () => { keepSection212('a', '/my-wines/tasted')!(10_000); assert.equal(sectionLeft212('a', 10_000 + 30 * min - 1), '/my-wines/tasted'); assert.equal(sectionLeft212('a', 10_000 + 30 * min), null); assert.equal(sectionLeft212('a', 9_000), null); });
+ok('an hour looking at the list does not make it forget: it counts from leaving', () => { const left = keepSection212('a', '/my-wines/tasted')!; assert.equal(sectionLeft212('a', 60 * min), '/my-wines/tasted'); left(60 * min); assert.equal(sectionLeft212('a', 61 * min), '/my-wines/tasted'); });
+ok('leaving one section for another, the last one stays', () => { const one = keepSection212('a', '/my-wines/tasted')!; one(1000); const two = keepSection212('a', '/my-wines/wishlist')!; one(1500); two(2000); assert.equal(sectionLeft212('a', 2001), '/my-wines/wishlist'); });
+ok('a bottle saved from the camera is where the tab goes', () => { keepSection212('a', '/my-wines/tasted')!(1000); savedIn212('a', 'collection', 2000); assert.equal(sectionLeft212('a', 3000), '/my-wines'); savedIn212('a', 'wishlist', 4000); assert.equal(sectionLeft212('a', 5000), '/my-wines/wishlist'); });
+ok('saving something without leaving Mis vinos does not move them', () => { const left = keepSection212('a', '/my-wines/tasted')!; savedIn212('a', 'collection', 1000); assert.equal(sectionLeft212('a', 2000), '/my-wines/tasted'); left(3000); });
 
 const line = winerimLine210({ id: 7, name: 'Reditus Clarete', winery: 'Reditus', type: 'rosado', vintage: 2024, country: 'España', prices: [{ variant: 'copa', price: 5, currency: { name: 'euro', symbol: '€' } }, { variant: 'botella', price: 27, currency: { name: 'euro', symbol: '€' } }] })!;
 const kept = (wine: typeof line) => ({ source: 'menu_scanner', menu_price_snapshot: JSON.parse(JSON.stringify(menuPriceSnapshot(wine))) });
@@ -28,7 +33,17 @@ ok('an amount that is neither of the two is still told', () => { const read = re
 ok('nor with only one of the two read', () => { const read = readMenuPrice(kept({ ...line, precios: { ...line.precios, copa: null } }), null, true)!; assert.equal(read.state, 'pending'); });
 ok('only the bottle: as before', () => { const one = { ...line, servicio: 'botella' as const, precios: { ...line.precios, copa: null } }; assert.deepEqual(readMenuPrice(kept(one), 27, true), readMenuPrice(kept(one), 27)); });
 
-ok('from a list opened by its link, the wine keeps the restaurant', () => { const text = src('components/wine-import/WineMenuScanner.tsx');
-  assert.match(text, /const place212 = restaurantName \|\| menu198\?\.place\.name \|\| from210\?\.name \|\| null;/); assert.match(text, /place: place212, price: menuFinancialPrice\(snapshot\)/); assert.match(text, /consumption_place: \(isNative \? place212 : restaurantName\) \|\| null/); });
-ok('only on the phone', () => { assert.match(src('components/MobileBottomNav.tsx'), /if \(isNative && user && link\.path === '\/my-wines' && !location\.pathname\.startsWith\('\/my-wines'\)\)/); assert.match(src('pages/MyWines.tsx'), /readMenuPrice\(wine\.place_details, wine\.price, Capacitor\.isNativePlatform\(\)\)/); });
+const both = kept(line), bottle = kept({ ...line, servicio: 'botella' as const, precio: 27, precios: { ...line.precios, copa: null } });
+ok('a price written by hand stays, and nothing calls it wrong', () => { for (const paid of [5, 27, 31.5]) { const read = readMenuPrice(both, paid, true)!; assert.equal(read.price, paid); assert.equal(read.state, 'current'); assert.ok(!read.lines.join().includes('incoherente')); assert.equal(read.lines.length, 2); }
+  const read = readMenuPrice(bottle, 22, true)!; assert.equal(read.price, 22); assert.match(read.lines[0], /27,00/); assert.equal(readMenuPrice(bottle, null, true)!.price, null); });
+ok('read again, it is the same', () => { const once = readMenuPrice(both, 5, true)!; assert.deepEqual(readMenuPrice(both, once.price, true), once); });
+ok('on the published web, as before', () => { const read = readMenuPrice(both, 5)!; assert.equal(read.price, null); assert.ok(read.lines.includes('Precio guardado incoherente, sin confirmar')); });
+ok('in the oldest ones, only what is surely by hand', () => { const old = { source: 'menu_scanner', scanned_price: 30, scanned_currency: 'EUR' }; assert.equal(readMenuPrice(old, 25, true)!.price, 25); assert.equal(readMenuPrice(old, 30, true)!.price, null); assert.equal(readMenuPrice({ source: 'menu_scanner' }, 25, true)!.price, null); assert.equal(readMenuPrice(old, 25)!.price, null); });
+
+const menu = src('components/wine-import/WineMenuScanner.tsx');
+ok('from a list opened by its link, the wine keeps the restaurant', () => { assert.match(menu, /const place212 = restaurantName \|\| menu198\?\.place\.name \|\| from210\?\.name \|\| null;/); assert.match(menu, /place: place212, price: menuFinancialPrice\(snapshot\)/); });
+ok('«Lo he probado» does not say that it was there', () => { assert.match(menu, /const seen212 = \(isNative && status === 'wishlist' \? place212 : restaurantName\) \|\| null;/); assert.match(menu, /consumption_place: seen212,\n\s+consumption_place_type: seen212 \? "restaurant" : null,/); });
+ok('the list of another restaurant does not change where a wine was asked for', () => { assert.match(menu, /if \(!restaurantName && !menu198\?\.place\.name && from210\?\.name && order\.place && order\.place !== from210\.name\) continue;/); });
+ok('a photo read again is not of the list of the link', () => { assert.match(menu, /if \(!append\) \{ setScannedWines\(\[\]\);[^}]*setFrom210\(null\);/); });
+ok('only on the phone', () => { assert.match(src('components/MobileBottomNav.tsx'), /if \(isNative && user && link\.path === '\/my-wines' && !location\.pathname\.startsWith\('\/my-wines'\)\) return left212 \?\? link\.path;/); assert.match(src('components/MobileBottomNav.tsx'), /useSectionLeft212\(isNative && user \? user\.id : null\)/); assert.match(src('pages/MyWines.tsx'), /readMenuPrice\(wine\.place_details, wine\.price, Capacitor\.isNativePlatform\(\)\)/); });
 console.log(`212: ${n} OK`);

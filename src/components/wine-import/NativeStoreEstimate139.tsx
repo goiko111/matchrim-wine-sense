@@ -9,6 +9,7 @@ import { ownOpinion202, ownText202, ownTone202 } from '@/utils/ownShow202';
 import type { Opinion202 } from '@/utils/ownScore202';
 import type { StoreEstimate138 } from '@/utils/storeEstimate138';
 import type { MatchrimProfileLike } from '@/utils/matchrimPassport';
+import { yearAfter212 } from '@/utils/yearAfter212';
 
 interface Props {
   identity: { name: string; producer?: string | null; vintage?: number | string | null };
@@ -50,7 +51,7 @@ export const NativeStoreEstimate139 = ({ identity, profile, own = null, onScore 
     <button type="button" className="mt-1 block min-h-[44px] text-left font-semibold text-[#7b1e1e] underline" onClick={() => setRejected178(null)}>Sí era este vino. Volver a mostrar la nota</button></p>;
   // 202: with no estimate there is still their number.
   if (!result || result.state !== 'ready') return own202?.score ? <div className="rounded-2xl bg-gradient-to-b from-stone-200 to-stone-50 px-4 py-5 text-center" data-testid="scan-own202"><OwnFigure202 own={own202} calculated={null} /></div> : null;
-  const matched178 = [estimate!.row.name, estimate!.row.subname && !estimate!.row.name.toLowerCase().includes(String(estimate!.row.subname).toLowerCase()) ? estimate!.row.subname : '', estimate!.row.vintage ? String(estimate!.row.vintage) : ''].filter(Boolean).join(' ');
+  const named212 = [estimate!.row.name, estimate!.row.subname && !estimate!.row.name.toLowerCase().includes(String(estimate!.row.subname).toLowerCase()) ? estimate!.row.subname : ''].filter(Boolean).join(' '), matched178 = `${named212}${yearAfter212(named212, estimate!.row.vintage)}`;
   // 143: the scanned-bottle sheet shows the verdict the way the new wine sheet does: the number, the answer, and
   // why in one sentence per trait.
   return <div className="min-w-0" data-testid="native-store-estimate139">

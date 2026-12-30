@@ -23,6 +23,7 @@ import { NativeAiRimChat99, type AiRimQuickAction99 } from '@/components/NativeA
 import { cellarTrainingRows } from '@/utils/bodegaAffinity';
 import { loadMatchrimScanProfile } from '@/services/matchrimScanProfile';
 import { aiRimRequestContext95, safeAiRimAnswer182, wholeAnswer202, buildAiRimConsumer95, loadAiRimConsumer95, pendingAiRimConsumer95, type AiRimConsumerContext95 } from '@/utils/aiRimConsumer95';
+import { yearAfter212 } from '@/utils/yearAfter212';
 
 type ConversationMessage = {
   id: string;
@@ -322,7 +323,7 @@ const AiRimConversation = ({ onBack, initialQuestion = '', onSelectFunction }: A
     onSelectFunction={onSelectFunction ? action => { cancelNativeMessage(); onSelectFunction(action); } : undefined}
     onFindGrape={grape => navigate('/', { state: { openSearch191: grape.toLowerCase() } })}
     words={!isLoading && messages.at(-1)?.role === 'assistant' && messages.at(-1)?.id !== 'welcome' ? answerWords193(messages.at(-1)?.text ?? '', readLevel188(user?.id)) : []}
-    picks={own197.length ? own197.map(wine => ({ id: wine.id, name: [wine.name, wine.vintage].filter(Boolean).join(' '), winery: wine.producer ?? '', type: '', region: wine.region ?? '', score: null, line: ownLine197(wine) })) : picks197?.picks ?? []}
+    picks={own197.length ? own197.map(wine => ({ id: wine.id, name: `${wine.name}${yearAfter212(wine.name, wine.vintage)}`, winery: wine.producer ?? '', type: '', region: wine.region ?? '', score: null, line: ownLine197(wine) })) : picks197?.picks ?? []}
     picksTitle={own197.length ? 'De Mis vinos' : picks197?.grapes.length ? `${sentence197(picks197.grapes)} en Winerim, para tu paladar` : undefined}
     picksNote={own197.length ? 'Toca uno para ver su ficha.' : none203 ? 'No los tienes en casa: son ideas para comprar. No sabemos su precio.' : undefined} picksLoading={!about197 && Boolean(answered197) && found197?.id === answerId197 && !found197?.picks && recommendedGrapes197(answerText197).length > 0 && choosesWine197(question197)}
     onRestart={() => { cancelNativeMessage(); const before = messages, typed = input, sent204 = nativeRequestContext; setNativeRequestContext(null); setMessages([AIRIM_WELCOME]); setInput(''); setProblem186(null);

@@ -108,7 +108,8 @@ export const hasStoredMenuCatalogEvidence = (details: unknown): boolean => {
     && typeof trace.canonical_id === 'string' && Boolean(trace.canonical_id.trim());
 };
 
-/** `phone212`: with its glass and its bottle written, the general amount is one of the two; the sheet said it was still to be given a format. */
+/** `phone212`: with its glass and its bottle written, the general amount is one of the two; the sheet said it was still to be given a format. And a price that
+ *  is not the one of the list has been written by the person (what is saved from a list always carries the list's): it was called wrong, hidden, and lost when they corrected the place. */
 export const readMenuPrice = (details: unknown, storedPrice: unknown, phone212 = false): {
   price: number | null;
   lines: string[];
@@ -116,14 +117,15 @@ export const readMenuPrice = (details: unknown, storedPrice: unknown, phone212 =
 } | null => {
   const data = record(details);
   if (data?.source !== 'menu_scanner') return null;
-  const parsed = priceSnapshotSchema.safeParse(data.menu_price_snapshot);
+  const parsed = priceSnapshotSchema.safeParse(data.menu_price_snapshot), stored212 = phone212 && typeof storedPrice === 'number' && Number.isFinite(storedPrice) && storedPrice > 0 ? storedPrice : null;
   if (!parsed.success) {
     const raw = formatScanPrice(data.scanned_price, data.scanned_currency);
-    return { price: null, state: 'legacy', lines: [raw ? `Lectura anterior: ${raw}` : 'Precio no disponible', 'Formato y origen pendientes de confirmar'] };
+    return { price: 'scanned_price' in data && stored212 !== data.scanned_price ? stored212 : null, state: 'legacy', lines: [raw ? `Lectura anterior: ${raw}` : 'Precio no disponible', 'Formato y origen pendientes de confirmar'] };
   }
   const snapshot = parsed.data;
   const expected = menuFinancialPrice(snapshot);
-  const inconsistent = storedPrice !== expected;
+  const own212 = phone212 && storedPrice !== expected ? { price: stored212 } : null;
+  const inconsistent = !own212 && storedPrice !== expected;
   const invalidPrecision = Boolean(snapshot.currency) && [snapshot.raw_amount, ...Object.values(snapshot.prices)]
     .some((price) => price !== null && !isMenuCurrencyAmountValid(price, snapshot.currency));
   if (snapshot.manual_assignment) {
@@ -153,7 +155,7 @@ export const readMenuPrice = (details: unknown, storedPrice: unknown, phone212 =
     if (inconsistent) lines.push('Precio guardado incoherente, sin confirmar');
     const pending = snapshot.inferred_service || snapshot.inferred_price || snapshot.inferred_currency
       || !snapshot.identity_confirmed || !snapshot.service || serviceConflict || inconsistent || invalidPrecision;
-    return { price: inconsistent ? null : expected, state: pending ? 'pending' : 'current', lines };
+    return { price: own212 ? own212.price : inconsistent ? null : expected, state: pending ? 'pending' : 'current', lines };
   }
   const told212 = phone212 && snapshot.service === 'ambos' && !snapshot.manual_pending && snapshot.raw_amount !== null && snapshot.prices.copa !== null && snapshot.prices.botella !== null
     && (snapshot.raw_amount === snapshot.prices.copa || snapshot.raw_amount === snapshot.prices.botella);
@@ -180,7 +182,7 @@ export const readMenuPrice = (details: unknown, storedPrice: unknown, phone212 =
   if (!snapshot.identity_confirmed) lines.push('Identidad del vino pendiente de verificar');
   if (inconsistent) lines.push('Precio guardado incoherente, sin confirmar');
   if (!lines.length) lines.push('Precio no disponible');
-  return { price: inconsistent ? null : expected, state: pending ? 'pending' : 'current', lines };
+  return { price: own212 ? own212.price : inconsistent ? null : expected, state: pending ? 'pending' : 'current', lines };
 };
 
 export const confirmsMenuInsert = (data: unknown, payload: {

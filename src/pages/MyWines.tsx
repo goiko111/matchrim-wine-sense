@@ -376,7 +376,7 @@ const MyWinesForOwner = () => {
   const [back203] = useState(() => start202 && !start202.disk && !openOwn197.current ? placeLeft203(start202.key) : null), arrived203 = useRef(Boolean(back203));
   useLayoutEffect(() => { if (!back203) return; let stop: (() => void) | undefined, live = true; queueMicrotask(() => { if (live) stop = holdPlace203(back203); }); return () => { live = false; stop?.(); }; }, [back203]); // after the router, which goes to the top
   useLayoutEffect(() => () => { if (isNative && loadedSection134.current === `${user?.id}:${statusFilterRef198.current}`) leavePlace203(loadedSection134.current, shownRef203.current); }, []); // eslint-disable-line react-hooks/exhaustive-deps -- on leaving
-  useLayoutEffect(() => { if (isNative && user) keepSection212(user.id, location.pathname); }, [isNative, user, location.pathname]);
+  useLayoutEffect(() => { const left = isNative && user ? keepSection212(user.id, location.pathname) : undefined; return left && (() => left()); }, [isNative, user, location.pathname]);
   const here203 = useRef(location); // a tap on «Mis vinos» being already there goes up to the first one, as in the other apps of the phone
   // 204: and whoever comes to a list from the bar of the phone, from «Verlos» or going back finds the list, not what they had searched on top of it; one of their wines, opened from the search, keeps it.
   useEffect(() => { if (isNative && here203.current.key !== location.key && here203.current.pathname !== '/my-wines/add' && !here203.current.state && !location.state && !openOwn197.current && !isAddWineRoute) leaveSearch204();

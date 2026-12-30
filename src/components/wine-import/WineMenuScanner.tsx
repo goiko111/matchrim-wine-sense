@@ -129,6 +129,7 @@ import { readPageLines143, type PageLines143 } from '@/utils/nativeOcrLines143';
 import { devicePrices197, lacksPrice197, rowPrices197, withDevicePrice197 } from '@/utils/devicePrices197';
 import { menuName197 } from '@/utils/menuName197';
 import { yearAfter212 } from '@/utils/yearAfter212';
+import { savedIn212 } from '@/utils/cellarSection212';
 import { changed202, createSheetQueue202, giveSheets202, knownSheets202, movedIndex202, placeRows202, readSoFar202, rowKey202, rowPage202, rowRead202, sheetQuery202, steadyOrder202, tagRows202, unasked202, wantsSheet202, type LiveWine202 } from '@/utils/menuLive202';
 import { SteadyList202 } from '@/components/wine-import/SteadyList202';
 import { choiceKey197, choiceOf197, withChoice197, withoutChoice197 } from '@/utils/menuChoice197';
@@ -907,7 +908,9 @@ const WineMenuScannerSession = ({
       region: found?.row.region || wine.region || null, country: found?.row.country || wine.pais || null, grapes: wine.uvas ?? [], photo: found?.row.photo || null, storeId: found?.row.id ?? null, storeSlug: found?.row.slugname ?? null, place: place212, price: menuFinancialPrice(snapshot),
       details: { scanned_price: wine.precio ?? null, scanned_currency: normalizeScanCurrency(wine.moneda), menu_price_snapshot: snapshot, ...(wine.tipo ? { scanned_type: wine.tipo } : {}) }, estimate: certain && said ? said.matchrim202 ?? ('score' in said ? said.score : null) : null, flavour: fit?.state === 'ready' ? flavourOf206(fit.dimensions) : null }; };
   useEffect(() => { if (!user) return; for (const order of here207) { const lines = lines207.flatMap((line, index) => line === order.line ? [index] : []), raw = verdicts139[lines[0]]; if (!raw || raw.kind === 'loading') continue;
-    const { price, details, ...draft } = ordering207(lines[0]); if (order.known && !draft.known && !rejected178.has(order.line)) continue; refreshOrder207(user.id, order, { ...draft, place: draft.place ?? order.place, ...(lines.length === 1 ? { price, details } : {}) }); }
+    const { price, details, ...draft } = ordering207(lines[0]); if (order.known && !draft.known && !rejected178.has(order.line)) continue; // 212: many restaurants have the same wine: the list of another one, opened by its link at the same meal, does not change where this one was asked for, nor its price.
+    if (!restaurantName && !menu198?.place.name && from210?.name && order.place && order.place !== from210.name) continue;
+    refreshOrder207(user.id, order, { ...draft, place: draft.place ?? order.place, ...(lines.length === 1 ? { price, details } : {}) }); }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [here207, verdicts139, scannedWines, rejected178, place212, user]);
   // A line corrected by hand, whichever way, or found by them in Winerim, is still the one they asked for.
@@ -1369,7 +1372,7 @@ const WineMenuScannerSession = ({
     pageCount141.current = Math.max(pageCount141.current, page141 + 1);
     // Mantener el loader activo durante todo el proceso real
     setLoading(true);
-    if (!append) { setScannedWines([]); setLeft203(false); setOpened163(null); setKept198(null); setChanged198(false); setFailed198(false); if (isNative) resetEstimates139(); }
+    if (!append) { setScannedWines([]); setLeft203(false); setOpened163(null); setKept198(null); setFrom210(null); setChanged198(false); setFailed198(false); if (isNative) resetEstimates139(); }
     setScanFeedback(null);
     setMenuQualityWarnings([]);
     scanAbortRef.current?.abort();
@@ -2151,6 +2154,8 @@ const WineMenuScannerSession = ({
       const sensoryAttributes = normalizeAttributesTo5(wine.atributos);
       const evidence = menuSaveEvidence(wine, sensoryAttributes as Json);
       const priceSnapshot = menuPriceSnapshot(wine);
+      // 212: whoever has tried a wine of the list on screen has not said that it was there; whoever wants to try it has seen it there.
+      const seen212 = (isNative && status === 'wishlist' ? place212 : restaurantName) || null;
       const draftPayload = {
           user_id: ownerId,
           name: winerim?.nombre || wine.nombre,
@@ -2165,8 +2170,8 @@ const WineMenuScannerSession = ({
           matchrim_affinity: evidence.matchrim_affinity,
           sensory_attributes: evidence.sensory_attributes,
           use_for_profile_training: false,
-          consumption_place: (isNative ? place212 : restaurantName) || null,
-          consumption_place_type: (isNative ? place212 : restaurantName) ? "restaurant" : null,
+          consumption_place: seen212,
+          consumption_place_type: seen212 ? "restaurant" : null,
           price: menuFinancialPrice(priceSnapshot),
           place_details: {
             source: "menu_scanner",
@@ -2208,7 +2213,7 @@ const WineMenuScannerSession = ({
         const had = sameSaved196((mine ?? []).filter(row => !other(row) && !apart191({ place_details: { wine_type: wine.tipo } }, row)), draftPayload);
         if (had) { const change = { ...(status === 'tasted' && had.status === 'wishlist' ? { status: 'tasted' as const } : {}), ...(favorite && !had.is_favorite ? { is_favorite: true } : {}) };
           if (Object.keys(change).length) { const { error: failed } = await supabase.from('user_wines').update(change).eq('id', had.id).eq('user_id', ownerId); if (localAccount198() !== ownerId) return; if (failed) { toast.error(isCurrent() ? 'No se ha podido guardar. Toca otra vez.' : `No se ha podido guardar «${wine.nombre}». Míralo en Mis vinos.`); return; } }
-          if (isCurrent()) { unconfirmedRef.current.delete(index); setUnconfirmedWineIndexes(new Set(unconfirmedRef.current)); setSavedWineKeys(keys => new Set(keys).add(saveKey).add(`wishlist-${wine.nombre}-${index}`)); }
+          if (isCurrent()) { savedIn212(ownerId, change.status ?? had.status ?? 'collection'); unconfirmedRef.current.delete(index); setUnconfirmedWineIndexes(new Set(unconfirmedRef.current)); setSavedWineKeys(keys => new Set(keys).add(saveKey).add(`wishlist-${wine.nombre}-${index}`)); }
           toast.info(Object.keys(change).length ? `${draftPayload.name}: guardado` : 'Ya lo tenías en Mis vinos'); return; } }
       const changes = saved ? menuIntentChanges(saved, status, favorite) : null;
       if (saved && Object.keys(changes).length === 0) {
@@ -2230,6 +2235,7 @@ const WineMenuScannerSession = ({
       if (!(saved ? confirmsMenuAction(data, payload, saved.rowId) : confirmsMenuInsert(data, payload)) || data.rating !== null) { markUnconfirmed(); return; }
       if (!saved && isNative && !confirmsCellarSaveEvidence(data, payload)) { markUnconfirmed(); return; }
       savedCardsRef.current.set(index, { rowId: data.id, ownerId, identity, payload });
+      if (isNative) savedIn212(ownerId, payload.status);
       if (isNative) { unconfirmedRef.current.delete(index); setUnconfirmedWineIndexes(new Set(unconfirmedRef.current)); }
       if (identityHoldsRef.current.has(index)) return;
 
