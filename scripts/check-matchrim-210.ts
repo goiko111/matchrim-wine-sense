@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { parseRestaurantRequest91 } from '../supabase/functions/_shared/matchrim-restaurant91';
-import { layTable210, readTable210, served210, tableFit210, tableState210, type Table210 } from '../src/utils/listToTable210';
+import { layTable210, readTable210, served210, tableFit210, tableState210, type Table210, taste210 } from '../src/utils/listToTable210';
 import { menuChips210, wineFacts210, type SummaryLine210 } from '../src/utils/menuSummary210';
 import { activeRestaurantRows91, createRestaurantSession91, editRestaurantRow91, restaurantRowForRequest91 } from '../src/utils/restaurantSession91';
 import { planRestaurantRanking91 } from '../src/utils/restaurantRanking91';
@@ -34,6 +34,16 @@ check('a list of another account is not read', () => assert.equal(readTable210(t
 const taste = { scale: 'winerim-0-5' as const, power: 3, acidity: 2, sweetness: 0, tannin: 3, fruity: 4 };
 check('how it tastes goes with it, whole or not at all', () => { const back = readTable210(tableState210(table({ lines: [{ name: 'A', taste }, { name: 'B', taste: { ...taste, power: 9 } }, { name: 'C', taste: { ...taste, scale: undefined } as never }] })), 'yo')!; assert.deepEqual(back.lines.map(item => item.taste), [taste, undefined, undefined]); assert.deepEqual(wines(layTable210(createRestaurantSession91(), back, id)).map(row => row.taste210), [taste, undefined, undefined]); });
 check('it is not sent', () => assert.ok(!JSON.stringify(wines(layTable210(createRestaurantSession91(), table({ lines: [{ name: 'A', taste }] }), id)).map(restaurantRowForRequest91)).includes('210')));
+const two = table({ lines: [{ name: 'A', bottle: 20, currency: 'EUR', taste }, { name: 'B', bottle: 30, currency: 'EUR' }] }), again = table({ lines: [...two.lines, { name: 'C' }] });
+const corrected = (() => { const laid = layTable210(createRestaurantSession91(), two, id); return { ...laid, rows: laid.rows.map(row => row.name === 'A' ? { ...row, price: 18, priceByUser: true, correction: { name: 'A', price: 18, priceByUser: true } } : row) }; })();
+check('what was corrected there stays when the list comes again', () => { const row = wines(layTable210(corrected, again, id)).find(item => item.name === 'A')!; assert.deepEqual([row.price, row.priceByUser, row.id], [18, true, corrected.rows[0].id]); });
+check('what was taken off there stays off, and can come back', () => { const gone = { ...corrected, rows: corrected.rows.filter(row => row.name !== 'B'), removed198: corrected.rows.filter(row => row.name === 'B') }, next = layTable210(gone, again, id);
+  assert.deepEqual(wines(next).map(row => row.name), ['A', 'C']); assert.deepEqual(next.removed198?.map(row => row.name), ['B']); });
+check('two lines alike keep one correction each', () => { const twice = table({ lines: [{ name: 'A' }, { name: 'A' }] }), laid = layTable210(createRestaurantSession91(), twice, id), first = { ...laid, rows: laid.rows.map((row, index) => index ? row : { ...row, correction: { description: 'x' }, description: 'x' }) };
+  assert.deepEqual(wines(layTable210(first, table({ lines: [...twice.lines, { name: 'Z' }] }), id)).map(row => row.description), ['x', undefined, undefined]); });
+check('a figure found later reaches the list that was already there, and the pairings stay', () => { const early = layTable210(createRestaurantSession91(), table({ lines: [{ name: 'A' }] }), id), late = layTable210({ ...early, pairs: [{} as never] }, table({ lines: [{ name: 'A', taste, known: 'A de Winerim' }] }), id);
+  assert.deepEqual([wines(late)[0].taste210, wines(late)[0].known210, late.pairs.length, late.revision], [taste, 'A de Winerim', 1, early.revision]); });
+check('a price corrected keeps the figure; another wine does not', () => { const row = wines(layTable210(createRestaurantSession91(), two, id))[0]; assert.deepEqual([taste210({ ...row, price: 9 }), taste210({ ...row, name: 'Otro' }), taste210({ ...row, vintage: '2019' })], [taste, undefined, undefined]); });
 check('rubbish is not read', () => { for (const state of [null, {}, { table210: 1 }, { table210: { ownerId: 'yo' } }, { table210: { ownerId: 'yo', lines: [null, { name: 7 }] } }]) assert.equal(readTable210(state, 'yo'), null); });
 check('all the wines, with their prices', () => assert.deepEqual(wines().map(row => [row.name, row.price, row.service, row.glass210]), [['Muga Blanco', 26, 'bottle', undefined], ['Protos Roble', 19, 'bottle', 4.5], ['Pago de Carraovejas', 55, 'unknown', undefined], ['Manzanilla', 3, 'glass', undefined], ['Godello de la casa', undefined, undefined, undefined]]));
 check('the server accepts them with their prices', () => assert.deepEqual(ask(wines()).wines.map(row => row.price), [26, 19, 55, 3, undefined]));

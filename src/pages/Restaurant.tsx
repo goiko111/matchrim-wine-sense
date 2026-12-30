@@ -41,7 +41,7 @@ import type { ScanProfileSnapshot } from '@/utils/scanProfile';
 import { openCamera133 } from '@/utils/nativeCamera133';
 import { HomeDinner198 } from '@/components/HomeDinner198';
 import { askedPlace198, keepPlace198, type Place198 } from '@/utils/homeWines198';
-import { layTable210, readTable210, served210, tableFit210, type Table210 } from '@/utils/listToTable210';
+import { layTable210, readTable210, served210, tableFit210, type Table210, taste210 } from '@/utils/listToTable210';
 
 const actionClass = 'h-auto min-h-[44px] min-w-0 flex-wrap whitespace-normal [overflow-wrap:anywhere] gap-[8px] px-[12px] py-[8px]';
 const iconClass = 'h-[44px] w-[44px] min-w-[44px] shrink-0';
@@ -155,7 +155,8 @@ const RestaurantSession = ({ owner, table210 = null, onFresh210 }: { owner: stri
   useEffect(() => {
     if (!ready) return;
     // 196: a draft that could not be read is not replaced by the empty screen that followed.
-    if (unread196.current && state.documents.length === 0 && state.rows.length === 0) { setSavingDraft(false); return; }
+    // 210: nor by the wine list that comes from the scanner, which is not lost: it is there.
+    if (unread196.current && state.documents.length === 0 && state.rows.every(row => row.list210)) { setSavingDraft(false); return; }
     // Store each file once and serialize lightweight metadata immediately; a
     // debounce would lose a just-added document on an immediate reopen.
     persist.current = persist.current.catch(() => {}).then(() => writeRestaurantSession91(owner, state))
@@ -168,10 +169,10 @@ const RestaurantSession = ({ owner, table210 = null, onFresh210 }: { owner: stri
     if (!ready || !native || !table210 || laid210.current) return; laid210.current = true;
     void (async () => {
       const fit = tableFit210(stateRef.current, table210), dishes = stateRef.current.rows.filter(row => row.kind === 'food').length;
-      const keep = fit === 'kept' || fit === 'ready' ? true : fit === 'dishes' ? await confirm135(dishes === 1 ? 'Tenías aquí un plato de antes. ¿Es de esta comida?' : `Tenías aquí ${dishes} platos de antes. ¿Son de esta comida?`, { ok: 'Sí', cancel: 'No, quitarlos' })
+      const keep = fit === 'kept' || fit === 'ready' ? true : fit === 'dishes' ? await confirm135(stateRef.current.documents.length ? `Tenías aquí una carta de platos de antes, con ${dishes} ${dishes === 1 ? 'plato' : 'platos'}. ¿Es de esta comida?` : dishes === 1 ? 'Tenías aquí un plato de antes. ¿Es de esta comida?' : `Tenías aquí ${dishes} platos de antes. ¿Son de esta comida?`, { ok: 'Sí', cancel: stateRef.current.documents.length ? 'No, quitarla' : dishes === 1 ? 'No, quitarlo' : 'No, quitarlos' })
         : await confirm135('Tenías aquí las cartas de otra comida. ¿Las quitamos y seguimos con la que acabas de leer?', { ok: 'Quitarlas', cancel: 'Dejarlas' }) ? false : null;
       if (!mounted.current || keep === null) return;
-      const next = layTable210(keep ? stateRef.current : createRestaurantSession91(), table210, newId201); if (next === stateRef.current) { if (!next.pairs.length) setTab('food'); return; }
+      const next = layTable210(keep ? stateRef.current : createRestaurantSession91(), table210, newId201); if (next.revision === stateRef.current.revision) { if (next !== stateRef.current) mutate(() => next); if (!next.pairs.length) setTab('food'); return; }
       mutate(() => next); setTab(table210.dish ? 'pairs' : 'food'); setSelectedFood(''); setSelectedWine('');
     })();
   }, [ready, native, table210]);
@@ -356,7 +357,7 @@ const RestaurantSession = ({ owner, table210 = null, onFresh210 }: { owner: stri
       check(controller);
       if (found.status !== 'verified') {
         if (native) { let mine = personal138[row.id];
-          if ((!mine || mine === 'loading') && row.taste210 && !row.correction) { const known = await loadMatchrimScanProfile(user?.id ?? null, controller.signal).catch(() => null); check(controller); mine = { ...storeAffinity139(known?.profile ?? null, row.taste210), estimated: true }; }
+          if ((!mine || mine === 'loading') && taste210(row)) { const known = await loadMatchrimScanProfile(user?.id ?? null, controller.signal).catch(() => null); check(controller); mine = { ...storeAffinity139(known?.profile ?? null, taste210(row)!), estimated: true }; }
           // An estimate shown on the pair must not turn into «no lo sabemos» one tap later.
           setSheetNote181({ id: row.id, text: mine && mine !== 'loading' && mine.state === 'ready'
             ? `Para ti: ${mine.title.toLowerCase()} · ≈${mine.score}/100 (estimación). Es una estimación por vinos parecidos: no tenemos la ficha completa de este para darte más detalle.`
@@ -416,7 +417,7 @@ const RestaurantSession = ({ owner, table210 = null, onFresh210 }: { owner: stri
       await Promise.all(Array.from({ length: 4 }, async () => { for (let row = queue.shift(); row; row = queue.shift()) {
         if (controller.signal.aborted) return;
         // 210: the list had already found it and given it a figure. Looked for again by its name alone, the answer could be «no tenemos la ficha».
-        if (row.taste210 && !row.correction) { const mine = { ...storeAffinity139(snapshot?.profile ?? null, row.taste210), estimated: true }; setPersonal138(current => ({ ...current, [row.id]: mine })); continue; }
+        const taste = taste210(row); if (taste) { const mine = { ...storeAffinity139(snapshot?.profile ?? null, taste), estimated: true }; setPersonal138(current => ({ ...current, [row.id]: mine })); continue; }
         const found = await lookupWinerimOriginalSheet({ name: row.name, producer: row.producer, vintage: row.vintage }, controller.signal).catch(() => null);
         if (controller.signal.aborted) return;
         let result = nativeRestaurantAffinity95(row, found?.status === 'verified' ? found.sheet : null, snapshot?.profile ?? null), estimated = false;
@@ -434,7 +435,7 @@ const RestaurantSession = ({ owner, table210 = null, onFresh210 }: { owner: stri
   }, [pairedWineKey, user?.id, tastes198.turn]);
   // 184: what the person already said about a wine outranks our estimate: loved first, «no me gustó» last in its band.
   const rated184 = useRatedWines157(native);
-  const own184 = (wineId: string) => { const wine = state.rows.find(row => row.id === wineId); return wine ? ownOpinion202(rated184, wine) : null; };
+  const own184 = (wineId: string) => { const wine = state.rows.find(row => row.id === wineId); return wine ? ownOpinion202(rated184, wine) ?? (wine.known210 ? ownOpinion202(rated184, { ...wine, name: wine.known210 }) : null) : null; };
   const scoreOf202 = (wineId: string) => { const value = personal138[wineId]; return value && value !== 'loading' && value.state === 'ready' ? value.score : null; };
   const personalScore138 = (wineId: string) => order202(own184(wineId), scoreOf202(wineId)); // 202: and their own number counts as it is
   const bandRank138 = (band: string) => band === 'strong' ? 0 : band === 'possible' ? 1 : 2;
@@ -551,7 +552,7 @@ const RestaurantSession = ({ owner, table210 = null, onFresh210 }: { owner: stri
           <div className="flex items-start justify-between gap-2"><div className="min-w-0"><h3 className="break-words font-semibold">{tidyRestaurantName182(row.name)}</h3>
             {!(native && row.kind === 'food' && row.manual) && <p className="mt-1 text-sm text-slate-600">{[row.price != null ? (native && row.currency ? formatScanPrice(row.price, row.currency) : null) ?? `${row.price} ${row.currency || ''}`.trim() : null, row.service === 'glass' ? 'Copa' : row.service === 'bottle' ? 'Botella' : null, row.priceByUser ? 'precio puesto por ti' : null].filter(Boolean).join(' · ') || 'Precio no leído'}</p>}
             {(row.manual || row.reviewed) && !(row.list210 && !row.correction) && <p className="mt-1 text-xs text-slate-500">{row.manual && !row.list210 ? native && row.kind === 'food' ? 'Escrito por ti' : 'Vino añadido por ti · puede no estar en la carta' : 'Corregido por ti'}</p>}</div>
-            <Button size="icon" variant="ghost" className={iconClass} aria-label={`Corregir ${row.name}`} title="Corregir lectura" disabled={Boolean(busy)} onClick={() => setEditing({ ...row })}><Pencil className="h-4 w-4" /></Button></div>
+            <Button size="icon" variant="ghost" className={iconClass} aria-label={`Corregir ${row.name}`} title="Corregir lectura" disabled={Boolean(busy)} onClick={() => setEditing({ ...(activeRows.find(item => item.id === row.id) ?? row) })}><Pencil className="h-4 w-4" /></Button></div>
           {row.pageIds.length > 0 ? <details className="mt-1"><summary className="min-h-[44px] cursor-pointer py-[8px] text-xs text-slate-500">Ver el texto original de la carta</summary>{readingDetails(row)}</details>
             : !(native && row.kind === 'food') && !row.list210 && <p className="mt-2 break-words text-xs text-slate-500">{row.sourceText}</p>}
           {row.availability && row.availability !== 'unknown' && <p className="mt-1 text-sm text-amber-800">{row.availability === 'available' ? 'Tú dices que hoy lo tienen' : row.availability === 'unavailable' ? 'No disponible según la lectura' : row.availability === 'coming_soon' ? 'Próximamente · no entra en los maridajes' : 'Pregunta si está disponible'}</p>}
@@ -623,6 +624,8 @@ const RestaurantSession = ({ owner, table210 = null, onFresh210 }: { owner: stri
     <Dialog open={Boolean(editing)} onOpenChange={open => { if (!open) setEditing(null); }}><DialogContent className="max-h-[85dvh] overflow-y-auto [overflow-wrap:anywhere] [html.matchrim-accessibility-text_&]:p-[16px] [&>button:last-child]:right-[4px] [&>button:last-child]:top-[4px] [&>button:last-child]:flex [&>button:last-child]:h-[44px] [&>button:last-child]:w-[44px] [&>button:last-child]:items-center [&>button:last-child]:justify-center [&>button:last-child]:rounded-full [&>button:last-child]:!bg-transparent"><DialogHeader className="pr-[36px]"><DialogTitle>Corregir lectura</DialogTitle><DialogDescription className="sr-only">Cambios en el borrador de este dispositivo. Las lecturas originales se conservan.</DialogDescription></DialogHeader>{editing && <form onSubmit={event => { event.preventDefault(); if (!editing.name.trim()) return; { const shown = activeRestaurantRows91(stateRef.current).find(row => row.id === editing.id);
         const priceChanged = editing.kind === 'wine' && (editing.price !== shown?.price || editing.currency !== shown?.currency || editing.service !== shown?.service);
         const price = editing.price !== undefined && Number.isFinite(editing.price) && editing.price > 0 && editing.price <= 100000 ? editing.price : undefined;
+        // 210: saved as it was, a wine of the list is not «corregido por ti».
+        if (!shown?.list210 || priceChanged || (['name', 'producer', 'vintage', 'description', 'availability'] as const).some(key => (editing[key] || '').trim() !== (shown[key] || '').trim()))
         mutate(current => editRestaurantRow91(current, editing.id, { name: editing.name.trim(), producer: editing.producer || undefined, vintage: editing.vintage || undefined, description: editing.description || undefined,
           // 179: price, currency and format only travel as «yours» when you changed them here.
           ...(priceChanged ? { price, currency: price !== undefined ? editing.currency || 'EUR' : undefined, service: price !== undefined ? editing.service ?? 'unknown' : editing.service } : {}),

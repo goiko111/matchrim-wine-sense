@@ -17,6 +17,8 @@ export type SourcedRestaurantRow91 = RestaurantRow91 & {
   correction?: Partial<RestaurantRow91>;
   /** 210: it comes from a wine list already read in the scanner; `glass210` is its price by the glass when the bottle has another. */
   list210?: boolean; glass210?: number;
+  /** The line it comes from, and what that wine is called in Winerim: what one said of it may have been said under that name. */
+  line210?: string; known210?: string;
   /** 210: how it tastes, from the shop of Winerim, as the list knew it: its figure is the same here and there. */
   taste210?: { scale: 'winerim-0-5'; power: number; acidity: number; sweetness: number; tannin: number; fruity: number };
 };
