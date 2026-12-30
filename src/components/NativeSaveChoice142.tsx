@@ -29,6 +29,8 @@ import { stashPendingSave160, type PendingSave160 } from '@/utils/pendingSave160
 import type { Json } from '@/integrations/supabase/types';
 import type { QuickSaveWine141 } from '@/components/NativeQuickSave141';
 import { savedIn212 } from '@/utils/cellarSection212';
+import { sameMenuLine212 } from '@/utils/menuWineSave';
+import { samePlace212 } from '@/utils/wineScene212';
 
 type Place = 'wishlist' | 'tasted' | 'collection';
 const places: Array<[Place, typeof Bookmark, string]> = [['wishlist', Bookmark, 'Quiero probarlo'], ['tasted', Check, 'Ya lo he probado'], ['collection', Home, 'Lo tengo en casa']];
@@ -53,6 +55,9 @@ export const saveStoreWine196 = (userId: string, wine: QuickSaveWine141, place: 
 /** 207: the day, the place and the price of that dinner, where nothing of another one is written. A bottle at home keeps where it was bought. */
 export const dined207 = (wine: QuickSaveWine141, row: object) => { const { status, consumption_place: place, price, consumption_date: date, place_details: details } = row as { status?: string | null; consumption_place?: string | null; price?: number | null; consumption_date?: string | null; place_details?: object | null }, seen = wine.seen201;
   if (!wine.drunk207 || status === 'collection' || (status !== 'wishlist' && ((place && place !== seen?.place) || (price != null && price !== seen?.price) || date))) return {};
+  // 212: unless it was seen in this same list: then the place they wrote (the photo did not say it), or the price they corrected, is the one of that dinner. It was erased.
+  if (sameMenuLine212(details, seen?.details) && (!place || !seen?.place || samePlace212(place, seen.place))) return { consumption_date: wine.drunk207,
+    ...(!place && seen?.place ? { consumption_place: seen.place, consumption_place_type: 'restaurant' } : {}), ...(price == null && seen?.price != null ? { price: seen.price } : {}) };
   // Where they had seen it, and for how much, is not where they have drunk it: that is this list, or it is not known.
   const there = { consumption_date: wine.drunk207, consumption_place: seen?.place ?? null, consumption_place_type: seen?.place ? 'restaurant' : null }; if (seen?.place && seen.place === place && seen.price == null) return there;
   // With what the list it was seen in said of its price: against another price, Mis vinos called it wrong and showed neither.

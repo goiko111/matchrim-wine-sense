@@ -28,7 +28,7 @@ import { mineRoute199, type Found199 } from '@/utils/mineSearch199';
 import { MORE202, MoreWines199, STEP199 } from '@/components/MoreWines199';
 import { allRows199 } from '@/utils/allRows199';
 import { CellarTwin191 } from '@/components/CellarTwin191';
-import { apart191, mergePatch191, sameName202, twinLine191, twinOf191, type Twin191 } from '@/utils/twinWines191';
+import { apart191, mergeLoses212, mergePatch191, sameName202, twinLine191, twinOf191, type Twin191 } from '@/utils/twinWines191';
 import { Capacitor } from '@capacitor/core';
 import { CellarWineAffinity } from '@/components/CellarWineAffinity';
 import { NativeCellarToolbar98 } from '@/components/NativeCellarToolbar98';
@@ -1364,7 +1364,7 @@ const MyWinesForOwner = () => {
         const mine = rows?.find(row => row.id === wine.id) as Twin191 | undefined, other = rows?.find(row => row.id === twin.id) as Twin191 | undefined;
         if (unread || !mine || !other) throw unread ?? new Error('Merge rows not read');
         const patch = mergePatch191(mine, other), total = patch.quantity ?? 0;
-        return { mine, other, patch, asked: `Se queda esta: ${twinLine191({ ...mine, rating: patch.rating ?? mine.rating, place_details: patch.place_details ?? mine.place_details })}. Se borra la otra: ${twinLine191(other)}.${total > (mine.quantity ?? 0) ? ` Pasarás a tener ${total} ${total === 1 ? 'botella' : 'botellas'}.` : ''} No se puede deshacer.` }; };
+        return { mine, other, patch, asked: `Se queda esta: ${twinLine191({ ...mine, rating: patch.rating ?? mine.rating, place_details: patch.place_details ?? mine.place_details })}. Se borra la otra: ${twinLine191(other)}.${total > (mine.quantity ?? 0) ? ` Pasarás a tener ${total} ${total === 1 ? 'botella' : 'botellas'}.` : ''}${mergeLoses212(mine, other)} No se puede deshacer.` }; };
       const seen = await read();
       // 197: read again just before joining them: if one was corrected meanwhile (here or on another phone) they are two wines.
       if (!twinOf191(seen.mine, [seen.other])) { toast.info('Ya no son el mismo vino: no hemos tocado nada.'); ratedWinesChanged168(); void loadWines(); return; }
@@ -1393,7 +1393,8 @@ const MyWinesForOwner = () => {
       if (there && isNative && localAccount198() !== action.ownerId) return;
       if (there && (there.error || there.data?.length)) {
         // Both are still there: the bottles go back, or trying again would add them twice. Without knowing it they stay added up: there may be only this one left.
-        if (there.data?.length && (patch.quantity !== undefined || patch.status)) await supabase.from("user_wines").update({ quantity: mine.quantity, status: mine.status }).eq("id", wine.id).eq("user_id", action.ownerId);
+        // 212: and so does the rest: with the place of the other one, a wine that went back to «Por probar» said it was seen where it was drunk.
+        if (there.data?.length && Object.keys(patch).length) await supabase.from("user_wines").update(Object.fromEntries(Object.keys(patch).map(key => [key, mine[key as keyof Twin191] ?? null])) as never).eq("id", wine.id).eq("user_id", action.ownerId);
         throw removed.error ?? new Error('Merge deletion not confirmed');
       }
       ratedWinesChanged168();
@@ -1960,7 +1961,7 @@ const MyWinesForOwner = () => {
     </div>,
     twin: (() => { const twin = twin197(wine as unknown as Twin191);
       return twin && <CellarTwin191 wine={wine} twin={twin} busy={savingWineActions.has(wine.id)} onMerge={() => void handleMerge191(wine)} />; })(),
-    extra: wine.menu_price_view ? <div role="group" aria-label={`Precio de carta de ${wine.name}`} className="space-y-1 text-xs leading-5 text-stone-600">
+    extra: wine.menu_price_view?.lines.length ? <div role="group" aria-label={`Precio de carta de ${wine.name}`} className="space-y-1 text-xs leading-5 text-stone-600">
       {wine.menu_price_view.lines.map((line, index) => <p key={index} className="break-words">{line}</p>)}</div> : null,
     fix: <CellarIdentity198 wine={wine} busy={savingWineActions.has(wine.id)} onSave={({ identity, type, store, touched }) => correct200(wine.id, row => { const now = checkOwn198(row, { ...ownDraft198(row), ...touched }); return now.ok === true ? ownUpdate198(row, now.identity, now.type, store) : ownUpdate198(row, identity, type, store); }, 'Datos corregidos', Boolean(store))} />,
     busy198: savingWineActions.has(wine.id),

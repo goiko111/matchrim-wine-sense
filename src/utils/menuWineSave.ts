@@ -102,6 +102,9 @@ export const menuSaveEvidence = (wine: MenuScanWine, sensoryAttributes: Json | n
   };
 };
 
+/** 212: the same line of the same list: what the entry says now that the list did not has been written by the person. */
+export const sameMenuLine212 = (one: unknown, two: unknown): boolean => { const [a, b] = [one, two].map(details => priceSnapshotSchema.safeParse(record(details)?.menu_price_snapshot)); return a.success && b.success && sameJson(a.data, b.data); };
+
 export const hasStoredMenuCatalogEvidence = (details: unknown): boolean => {
   const trace = record(record(details)?.menu_wine_evidence);
   return trace?.version === 1 && trace.sensory_source === 'catalog' && trace.identity_confirmed === true
@@ -120,7 +123,8 @@ export const readMenuPrice = (details: unknown, storedPrice: unknown, phone212 =
   const parsed = priceSnapshotSchema.safeParse(data.menu_price_snapshot), stored212 = phone212 && typeof storedPrice === 'number' && Number.isFinite(storedPrice) && storedPrice > 0 ? storedPrice : null;
   if (!parsed.success) {
     const raw = formatScanPrice(data.scanned_price, data.scanned_currency);
-    return { price: 'scanned_price' in data && stored212 !== data.scanned_price ? stored212 : null, state: 'legacy', lines: [raw ? `Lectura anterior: ${raw}` : 'Precio no disponible', 'Formato y origen pendientes de confirmar'] };
+    const own212 = 'scanned_price' in data && stored212 !== data.scanned_price ? stored212 : null;
+    return { price: own212, state: 'legacy', lines: own212 !== null && !raw ? [] : [raw ? `Lectura anterior: ${raw}` : 'Precio no disponible', 'Formato y origen pendientes de confirmar'] };
   }
   const snapshot = parsed.data;
   const expected = menuFinancialPrice(snapshot);

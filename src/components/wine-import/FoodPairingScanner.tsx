@@ -359,7 +359,7 @@ const FoodPairingScannerSession = ({ initialMode = "menu", restaurantName, lockM
         const { data: mine, error: unread } = await readSoon200(() => supabase.from('user_wines').select('id,is_favorite,place_details').eq('user_id', user.id).eq('name', recommendation.nombre).eq('status', 'wishlist').limit(200).retry(false));
         if (unread) { if (mountedRef.current) setSaveError({ rowKey, message: unconfirmedRowsRef.current.has(rowKey) ? 'No hay conexión: todavía no podemos comprobar si se ha guardado. Prueba otra vez en un momento.' : 'Todavía no se ha guardado: no hay conexión. Prueba otra vez en un momento.' }); else if (localAccount198() === user.id) toast.error(unconfirmedRowsRef.current.has(rowKey) ? `No sabemos si se ha guardado «${recommendation.nombre}». Míralo en Mis vinos.` : `No se ha guardado «${recommendation.nombre}»: no hay conexión.`); return; }
         const had = (mine ?? []).find(row => { const from = row.place_details as Record<string, Json> | null; return from?.source === 'food_pairing_scanner' && from.dish_name === dish.nombre; });
-        if (had) { savedRows.current.set(rowKey, had.id); existingId = had.id; if (!favorite || had.is_favorite) { unconfirmedRowsRef.current.delete(rowKey); setUnconfirmedRows(new Set(unconfirmedRowsRef.current)); setSavedKeys(current => new Set(current).add(`wishlist-${rowKey}`).add(saveKey)); toast.info('Ya la tenías en Por probar'); return; } }
+        if (had) { savedRows.current.set(rowKey, had.id); existingId = had.id; if (!favorite || had.is_favorite) { unconfirmedRowsRef.current.delete(rowKey); setUnconfirmedRows(new Set(unconfirmedRowsRef.current)); setSavedKeys(current => new Set(current).add(`wishlist-${rowKey}`).add(saveKey)); savedIn212(user.id, 'wishlist'); toast.info('Ya la tenías en Por probar'); return; } }
       }
       // A favourite is a flag on the same saved idea, not a second wine.
       const mutation = existingId
@@ -403,6 +403,7 @@ const FoodPairingScannerSession = ({ initialMode = "menu", restaurantName, lockM
         ownerId: user.id, name: recommendation.nombre, favorite, id: existingId,
       })) { markUnconfirmed(); return; }
       if (!data?.id) throw new Error('Saved recommendation not confirmed');
+      if (isNative && localAccount198() === user.id) savedIn212(user.id, 'wishlist');
       if (!mountedRef.current) return;
       savedRows.current.set(rowKey, data.id);
 
@@ -417,7 +418,6 @@ const FoodPairingScannerSession = ({ initialMode = "menu", restaurantName, lockM
           match: recommendation.match,
         },
       });
-      if (isNative) savedIn212(user.id, 'wishlist');
       toast.success(
         favorite
           ? `${recommendation.nombre} guardado en ${isNative ? 'Por probar' : 'Quiero Probar'} y Favoritos`

@@ -1272,6 +1272,9 @@ const MultiWineLabelScannerSession = ({ onExtractComplete }: MultiWineLabelScann
       const crop = regions.find(region => region.id === group.regionIds[0])?.cropDataUrl || (localBatch && batch.groups.length === 1 ? preview : null);
       if (result?.status === 'saved' && !batch.had198?.[index]) void saveOwnWinePhoto133(result.rowId, crop);
     });
+    // 212: the tab leads to where they are: in Por probar the ones added now, in their section the ones there were already.
+    const went212 = isNative && batch.ownerId && goesOn201() ? batch.results.flatMap((result, index) => result?.status === 'saved' ? [batch.had198?.[index] ?? 'wishlist'] : []) : [];
+    if (batch.ownerId && went212.length) savedIn212(batch.ownerId, went212.includes('wishlist') ? 'wishlist' : went212[0]);
     if (!isCurrent()) return;
     savingRef.current = false;
     setSaving(false);
@@ -1286,7 +1289,7 @@ const MultiWineLabelScannerSession = ({ onExtractComplete }: MultiWineLabelScann
       },
     });
     setConfirmed(true);
-    keepShelf198.current?.(); if (isNative && batch.ownerId) savedIn212(batch.ownerId, (groups.length === 1 && batch.had198?.[0]) || 'wishlist');
+    keepShelf198.current?.();
     // 146: saved from the bottle's own sheet: the scan is over, so the camera screen comes back instead of «Lectura terminada · Vinos (1)».
     if (closeAfterSave146.current) { closeAfterSave146.current = false; toast.success(savedSaid198(batch.had198 ?? [], 1, groups[0]?.candidate.name)); resetAfterSave146.current?.(); return; }
     toast.success(isNative ? savedSaid198(batch.had198 ?? [], groups.length, groups[0]?.candidate.name) : `Lote confirmado: ${groups.length} referencias`);
