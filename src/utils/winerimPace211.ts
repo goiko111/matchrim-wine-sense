@@ -22,16 +22,18 @@ const turn = (signal: AbortSignal | null | undefined, later: boolean) => new Pro
   const leave = () => { const place = line.indexOf(mine); if (place >= 0) line.splice(place, 1); reject(stopped()); };
   signal?.addEventListener('abort', leave, { once: true }); line.push(mine); if (!timer) next();
 });
-/** Refused for asking too fast. A 429 of the search by lots is another thing (too many lots), and has its own minute of rest. */
-const refused = (response: Response, method: string) => response.status === 503 || (response.status === 429 && method === 'GET');
+/** Refused for asking too fast: a page with a 503 until 30-dic-2026, a 429 from the day after. */
+const refused = (response: Response) => response.status === 503 || response.status === 429;
+/** The search by lots also says 429 for too many lots in a minute: it is asked once more, and then it has its own rest. */
+const triesOf = (response: Response, method: string) => response.status === 429 && method !== 'GET' ? 1 : AGAIN;
 
 const door = (later: boolean): typeof fetch => async (input, init) => {
   let from = 0;
   for (let tries = 0; ; tries += 1) {
     await turn(init?.signal, later); if (!tries) from = performance.now();
     const response = await globalThis.fetch(input, init);
-    const now = performance.now(); if (!refused(response, (init?.method ?? 'GET').toUpperCase())) { lastIn = now; closedUntil = 0; return response; }
-    if (now < closedUntil) return response; if (tries >= AGAIN) { if (lastIn < from) closedUntil = now + REST; return response; }
+    const now = performance.now(), again = triesOf(response, (init?.method ?? 'GET').toUpperCase()); if (!refused(response)) { lastIn = now; closedUntil = 0; return response; }
+    if (now < closedUntil) return response; if (tries >= again) { if (again === AGAIN && lastIn < from) closedUntil = now + REST; return response; }
     void response.body?.cancel().catch(() => undefined);
     refill(); left = Math.min(left, -RATE * (tries + 1)); // everybody waits a second, then two: the others would be refused too
   }

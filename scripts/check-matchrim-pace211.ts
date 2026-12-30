@@ -6,10 +6,10 @@ import type { LiveWine202 } from '../src/utils/menuLive202';
 const world = globalThis as unknown as { webkit?: unknown; fetch: typeof fetch }; world.webkit = { messageHandlers: { bridge: { postMessage() {} } } };
 let done = 0; const check = async (name: string, run: () => void | Promise<void>) => { await run(); done += 1; console.log(`  ok ${name}`); };
 const wait = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));
-let room = 21, at = performance.now(), sent: string[] = [], refusals = 0, down = 0;
+let room = 21, at = performance.now(), sent: string[] = [], refusals = 0, down = 0, fast = 0;
 const server = (async (input: string, init?: RequestInit) => { const now = performance.now(); room = Math.min(21, room + (now - at) / 100); at = now; sent.push(String(input)); if (init?.signal?.aborted) throw new DOMException('x', 'AbortError');
   await wait(20); if (down > 0) { down -= 1; return new Response('Mantenimiento', { status: 503, headers: { 'content-type': 'text/html' } }); }
-  if (String(input).includes('lots')) return new Response('{}', { status: 429 });
+  if (String(input).includes('lots')) return new Response('{}', { status: 429 }); if (fast > 0) { fast -= 1; return new Response('{"error":"too_fast"}', { status: 429 }); }
   if (room < 1) { refusals += 1; return new Response('Mantenimiento', { status: 503, headers: { 'content-type': 'text/html' } }); } room -= 1; return new Response('{}', { status: 200, headers: { 'content-type': 'application/json' } }); }) as typeof fetch;
 world.fetch = server;
 const { paced211 } = await import('../src/utils/winerimPace211'), { createSheetQueue202, tagRows202 } = await import('../src/utils/menuLive202');
@@ -26,7 +26,9 @@ await check('with Winerim not there, a long list gives up in seconds, and once i
   await Promise.all(Array.from({ length: 6 }, async () => { while (queue.length) { const mine = queue.shift()!; assert.equal((await paced211()(`d${mine}`)).status, 503); } })); const seconds = (performance.now() - from) / 1000; console.log(`     60 preguntas con Winerim caído: ${seconds.toFixed(1)} s`); assert.ok(seconds < 16, String(seconds)); assert.ok(sent.length < 80, String(sent.length));
   down = 0; room = 21; assert.equal((await paced211()('back')).status, 200); down = 1; sent = []; assert.equal((await paced211()('again')).status, 200); assert.equal(sent.length, 2, 'a single refusal is asked again'); });
 await wait(2500); await quiet();
-await check('too many lots is not asked again: it has its own rest', async () => { assert.equal((await paced211()('lots', { method: 'POST' })).status, 429); assert.equal(sent.length, 1); });
+await check('refused with a 429, as Winerim says it since 31-dic-2026, it waits and asks again; also the search by lots', async () => { for (const method of ['GET', 'POST']) { await quiet(); fast = 1; const from = performance.now(); assert.equal((await paced211()('quick', { method })).status, 200); assert.equal(sent.length, 2); assert.ok(performance.now() - from > 900, method); } });
+await wait(2500); await quiet();
+await check('too many lots is asked once more, no more: it has its own rest, and the others go on', async () => { assert.equal((await paced211()('lots', { method: 'POST' })).status, 429); assert.equal(sent.length, 2); fast = 1; sent = []; assert.equal((await paced211()('other')).status, 200); assert.equal(sent.length, 2, 'Winerim is not taken as gone'); });
 await check('stopped while it waits its turn, it never leaves the phone, and the ones behind go on', async () => { await quiet(); const stop = new AbortController(), all = Array.from({ length: 14 }, (_, index) => paced211(undefined, true)(`x${index}`, { signal: index === 12 ? stop.signal : undefined }).then(() => 'ok', error => (error as Error).name)); await wait(30); stop.abort();
   const said = await Promise.all(all); assert.equal(said[12], 'AbortError'); assert.equal(said.filter(item => item === 'ok').length, 13); assert.ok(!sent.includes('x12')); });
 await check('a sheet that could not be asked for is asked for once more, at the end; one that Winerim does not have, not', async () => { const rows = tagRows202([1, 2, 3, 4].map(n => ({ nombre: `Vino ${n}`, productor: null, anada: null, region: null, pais: null, precio: null, tipo: 'tinto', descripcion: null })), 0), asked: string[] = [], given: Array<[string, boolean]> = [];
