@@ -1032,6 +1032,30 @@ Pruebas fijas: `check-matchrim-207.ts` y `check-matchrim-207-guardar.ts`; dentro
 
 Pruebas fijas: `check-matchrim-208.ts` y, en pantalla, `harness/headless/ux208.mjs`. Falta verlo en un iPhone con el modo avión de verdad.
 
+### La 209 (30/12): «Buen precio», y solo cuando lo es
+
+Goiko, 30/12: «Si, solo si el precio es bueno». Junto a una botella de la carta que cuesta claramente menos que en otros restaurantes sale «Buen precio»: en la fila, en la tarjeta del elegido y en su ficha, que dice cuánto suele costar. **De los demás vinos no se dice nada**: ni que son caros ni cuántos restaurantes hay detrás, porque son clientes de Winerim. Por lo mismo, al elegir entre los vinos de una bodega, «Suele costar unos N €» solo sale si no es menos que el precio de la carta.
+
+**De dónde sale el precio** (`storeListing139.ts`, bloque 209): la búsqueda de la tienda pública da una fila por restaurante. De las 100 primeras se sacan la mediana y el cuarto más barato. La mediana de 60 filas engañaba (Marqués de Riscal: 30 € en vez de 37). Se guarda una semana en el teléfono.
+
+**Cuándo es bueno** (`fairPrice209.ts`): está en el cuarto más barato, un 10 % y 2 € por debajo de lo habitual, y no menos del 60 % (sería otra cosa). Hacen falta ocho restaurantes. Medido con 1.623 precios reales de 21 vinos, comparando cada restaurante con los demás: marca 342, el 21 %, todos claramente por debajo (Muga Crianza, de 19,59 a 28,60 €, cuando suele costar 32).
+
+**Cuándo se calla** (`goodPriceLine209.ts`). Los cinco primeros los encontró un lector independiente, con precios reales:
+- media botella, 50 cl o magnum, lo diga el nombre, la sección o el formato;
+- media botella elegida a mano;
+- el color de la línea no es el del vino, o no se sabe;
+- la línea dice algo más («Emilio Moro – Finca Resalso») o algo menos («Mar de Frades Albariño», que se emparejaba con su Finca Valiñas) que el nombre del vino;
+- la marca a secas puede ser su vino barato: «Protos» a 20 € es el Roble a su precio. Se compara con el más barato de los dos;
+- es una copa, un precio para llevar o un dato que el lector ha supuesto;
+- el vino se eligió por su precio («probablemente, por el precio de la carta»): se compararía consigo mismo;
+- el teléfono no está en España, o la carta es sobre todo de vinos de fuera.
+
+Se consulta de dos en dos y como mucho 15 vinos por carta: cada respuesta pesa 100 KB, sin comprimir. A Winerim solo van el nombre del vino y la bodega. Si no contesta, no se dice nada. Pedido a Desarrollo (tablón, 1588) que el lote traiga los dos datos que faltan, y así no habría que consultar.
+
+**También:** con dos vinos de la misma nota, «Comparar 2–5 vinos» elegía el primero por orden alfabético y la tarjeta el primero de la carta; ahora eligen el mismo. Y con la letra más grande un nombre largo se salía de esa comparación.
+
+Pruebas fijas: `check-matchrim-209.ts` (53) y, en pantalla, `harness/headless/ux209.mjs` (con precios reales grabados en `harness/precios209.json`). Falta verlo en un iPhone y con cartas de verdad.
+
 **Funciones del servidor: las publicadas son las de `main`, no las de esta rama.** **Trampa**: `supabase/functions/_shared/matchrim-master194.ts`
 de la rama rechaza `includeUnlisted`, que la app manda siempre: no publicar nunca `matchrim-master-catalog` desde aquí. Para publicar una función se lleva a
 `main` solo su archivo, después de compararlo. Si cambia `matchrim-fit-v4.ts` hay que publicar también `ai-wine-chat` y `scan-food-pairing`, que lo usan.
