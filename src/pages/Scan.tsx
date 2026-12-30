@@ -208,7 +208,7 @@ const Scan = () => {
               </div>
             )}
 
-            <ScanPrivacyGate>
+            <ScanPrivacyGate list211={activeMode === "wine-menu"}>
               <ScanHub
                 onExtractComplete={handleExtractComplete}
                 mode={activeMode}

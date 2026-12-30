@@ -1,24 +1,33 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { tagRows202 } from '../src/utils/menuLive202';
-import { dropShared211, readShared211, takeShared211, type SharedListTransport211 } from '../src/utils/sharedList211';
+import { confirmedMenuCatalogIdentity95 } from '../src/utils/confirmedCatalogIdentity95';
+import { updateMenuWineEvidence } from '../src/utils/scanWineEvidence';
+import { dropShared211, readShared211, takeShared211, usedTaste211, type SharedListTransport211 } from '../src/utils/sharedList211';
 import { waiterCard211 } from '../src/utils/waiterCard211';
 import type { MenuScanWine } from '../src/utils/wineMenuScan';
 
 let n = 0; const check = (what: string, run: () => void) => { run(); n += 1; console.log(`  ok ${what}`); };
 const wine = (over: Partial<MenuScanWine> = {}) => ({ nombre: 'Roda Reserva', productor: 'Bodegas Roda', anada: 2019, precio: 38, moneda: 'EUR', precios: { copa: null, botella: 38, llevar: null }, servicio: 'botella', formato: null, texto_fuente: 'Roda Reserva 2019 ........ 38,00 €', campos_inferidos: [], ...over }) as unknown as MenuScanWine;
-const sheet = { id: 'w1', name: 'Roda Reserva Selección Especial', producer: 'Bodegas Roda S.A.', vintage: '2020' } as unknown as NonNullable<MenuScanWine['originalSheet']>;
+const real: NonNullable<MenuScanWine['originalSheet']> = { id: '278688', name: 'Roda Reserva Selección Especial', producer: 'Bodegas Roda', vintage: '2020', region: 'Rioja', country: 'España', grapes: ['Tempranillo'], url: 'https://web.winerim.com/the-library/wines/278688/Roda-Reserva', detailVerified: true, type: 'Tinto', sensoryAttributes: { power: 4, acidity: 3, sweetness: 0.5, tannin: 3, fruity: 3 } };
 
 check('what the list says: name, winery, year and price', () => assert.deepEqual(waiterCard211(wine(), 'Botella 38,00 €'), { name: 'Roda Reserva', more: 'Bodegas Roda · 2019', size: '', price: 'Botella 38,00 €', line: '' }));
 check('nothing is said twice: neither the winery nor the year the name already says', () => {
   assert.equal(waiterCard211(wine({ nombre: 'Bodegas Roda Reserva 2019' }), '')!.more, ''); assert.equal(waiterCard211(wine({ nombre: 'Muga', productor: 'MUGA', anada: null }), '')!.more, ''); });
-check('after saying which wine of Winerim it is, the name is still the one of the list', () => {
-  const [read] = tagRows202([wine()], 0), swapped = { ...read, nombre: sheet.name, productor: sheet.producer, anada: 2020, originalSheet: sheet } as MenuScanWine, card = waiterCard211(swapped, 'Botella 38,00 €')!;
-  assert.deepEqual([card.name, card.more, card.line], ['Roda Reserva', 'Bodegas Roda · 2019', '']); });
-check('in a list opened again, which no longer has the row as it was read, the line of the list goes below, and neither the winery nor the year of the shop', () => {
-  const card = waiterCard211(wine({ nombre: sheet.name, productor: sheet.producer, anada: 2020, originalSheet: sheet }), 'Botella 38,00 €')!; assert.deepEqual([card.name, card.more, card.line], [sheet.name, '', 'Roda Reserva 2019']);
-  assert.equal(waiterCard211(wine({ originalSheet: { ...sheet, name: 'Roda Reserva' } }), '')!.line, ''); });
-check('a name corrected by hand is the one shown: it mends a misreading', () => { const [read] = tagRows202([wine({ nombre: 'Rcda Reserva' })], 0); assert.equal(waiterCard211({ ...read, nombre: 'Roda Reserva', originalSheet: null } as MenuScanWine, '')!.name, 'Roda Reserva'); });
+// The same path as in the app: the shop's name, winery and year go to the row, and saving it makes it plain text.
+const choose = (row: MenuScanWine, over: Record<string, unknown> = {}) => { const next = confirmedMenuCatalogIdentity95(row, { ...real, ...over } as never, null); assert.ok(next, 'the sheet is taken'); return next!; };
+const saved = (row: MenuScanWine) => JSON.parse(JSON.stringify(row)) as MenuScanWine, told = (row: MenuScanWine) => { const card = waiterCard211(row, 'Botella 38,00 €')!; return [card.name, card.more, card.line]; };
+check('after saying which wine of Winerim it is, the wine is asked for by the name it has in the list, also in a list opened again', () => {
+  const next = choose(wine()); assert.equal(next.nombre, real.name); assert.deepEqual(told(next), ['Roda Reserva', 'Bodegas Roda · 2019', '']); assert.deepEqual(told(saved(next)), ['Roda Reserva', 'Bodegas Roda · 2019', '']);
+  assert.deepEqual(told(choose(next, { name: 'Roda I' })), ['Roda Reserva', 'Bodegas Roda · 2019', ''], 'chosen twice');
+  assert.deepEqual(told(saved(choose(wine({ nombre: 'Muga Selección Especial', productor: null, anada: null, texto_fuente: 'Muga Selección Especial 42 €' }), { name: 'Muga' }))), ['Muga Selección Especial', '', '']); });
+check('what is corrected by hand holds, before and after choosing the wine; the type or the zone do not bring the shop\'s name', () => {
+  const mended = updateMenuWineEvidence(wine({ nombre: 'Rcda Reserva', anada: 2010 }), { nombre: 'Roda Reserva', anada: 2019 }); assert.deepEqual(told(choose(mended)), ['Roda Reserva', 'Bodegas Roda · 2019', '']);
+  const next = choose(wine()); assert.deepEqual(told(updateMenuWineEvidence(next, { tipo: 'Tinto' })), ['Roda Reserva', 'Bodegas Roda · 2019', '']); assert.deepEqual(told(updateMenuWineEvidence(next, { anada: 2018 })), ['Roda Reserva', 'Bodegas Roda · 2018', '']); assert.deepEqual(told(updateMenuWineEvidence(next, { nombre: 'Roda I' })), ['Roda I', 'Bodegas Roda · 2019', '']);
+  assert.equal(updateMenuWineEvidence(wine(), { nombre: 'Otro' }).lista211, undefined); });
+check('a list of Winerim opened by its link keeps its magnum', () => { const magnum = wine({ nombre: 'Roda Reserva (Magnum)', formato: 'Magnum', texto_fuente: null }); assert.equal(waiterCard211(choose(magnum), '')!.name, 'Roda Reserva (Magnum)'); assert.equal(waiterCard211(wine({ formato: 'Magnum', texto_fuente: null }), '')!.size, 'Magnum'); });
+check('a list saved by an earlier app, where the row already has the shop\'s data: only what its line has, and the line', () => {
+  const old = saved(choose(wine())); delete old.lista211; assert.deepEqual(told(old), [real.name, '', 'Roda Reserva 2019']); assert.deepEqual(told({ ...old, nombre: 'Roda Reserva', texto_fuente: 'Roda Reserva 38 €', productor: 'Bodegas Roda', anada: 2020 }), ['Roda Reserva', '', '']); });
+check('a wine called only by its grape says the rest of its line, as the list does', () => { assert.equal(waiterCard211(wine({ nombre: 'Cabernet Sauvignon', productor: null, anada: null, texto_fuente: 'Cabernet Sauvignon, 815, Joel Gott 24 €' }), '')!.name, 'Cabernet Sauvignon, 815, Joel Gott'); });
 check('a price typed here, waiting or guessed is not shown to the waiter', () => {
   for (const over of [{ precio_origen: 'manual' }, { precio_manual_pendiente: true }, { precio_manual_asignacion: { currency: 'EUR', prices: { copa: null, botella: 30 } } }, { campos_inferidos: ['precio'] }, { campos_inferidos: ['moneda'] }] as Partial<MenuScanWine>[]) assert.equal(waiterCard211(wine(over), 'Botella 30,00 €')!.price, '');
   for (const none of ['', 'Sin precio', 'Precio pendiente']) assert.equal(waiterCard211(wine(), none)!.price, ''); assert.equal(waiterCard211(wine(), '38 · sin moneda en la carta')!.price, '38'); });
@@ -28,7 +37,7 @@ check('a size of the line is shown once, or the waiter brings another bottle', (
   assert.equal(waiterCard211(wine({ nombre: 'Roda Reserva (Magnum)', formato: 'Magnum', texto_fuente: 'Roda Reserva (Magnum)' }), '')!.size, '');
   assert.equal(waiterCard211(wine({ formato: 'Magnum' }), '')!.size, '', 'the list does not say it'); assert.equal(waiterCard211(wine({ formato: 'Magnum', texto_fuente: 'Roda Magnum', campos_inferidos: ['formato'] }), '')!.size, ''); assert.equal(waiterCard211(wine({ formato: 'botella', texto_fuente: 'Roda botella 38' }), '')!.size, ''); });
 check('the line loses its prices and its dots, not its year nor its numbers', () => {
-  const line = (texto_fuente: string, precios: MenuScanWine['precios'] = null, precio: number | null = null) => waiterCard211(wine({ nombre: sheet.name, originalSheet: sheet, texto_fuente, precios, precio }), '')!.line;
+  const line = (texto_fuente: string, precios: MenuScanWine['precios'] = null, precio: number | null = null) => waiterCard211(wine({ nombre: 'Otro', dudas: ['Referencia de catálogo elegida por ti; revisa que corresponda a la carta.'], texto_fuente, precios, precio }), '')!.line;
   assert.equal(line('Roda Reserva 2019 ........ 38,00 €', null, 38), 'Roda Reserva 2019'); assert.equal(line('Roda Reserva 2019.....38€', null, 38), 'Roda Reserva 2019'); assert.equal(line('Viña Uno  5/24', { copa: 5, botella: 24, llevar: null }), 'Viña Uno');
   assert.equal(line('Bodega 200 Monges 2010   copa 6,50   botella 45', { copa: 6.5, botella: 45, llevar: null }), 'Bodega 200 Monges 2010'); assert.equal(line('Gran Reserva 904'), 'Gran Reserva 904'); assert.equal(line('Gran Reserva 904  95', null, 95), 'Gran Reserva 904'); });
 check('without a name there is no card', () => assert.equal(waiterCard211(wine({ nombre: '  ' }), ''), null));
@@ -46,12 +55,12 @@ check('a PDF comes with its place on the phone and nothing else is taken for one
 { const kept = new Map<string, string>(); (globalThis as { localStorage?: unknown }).localStorage = { getItem: (key: string) => kept.get(key) ?? null, setItem: (key: string, value: string) => { kept.set(key, value); } };
   let said: unknown = { status: 'waiting', id, kind: 'link', links: ['https://web.winerim.com/ikili'] }; const dropped: string[] = [], transport: SharedListTransport211 = { takeSharedList: async () => said, dropSharedList: async ({ id: gone }) => { dropped.push(gone); } };
   const first = await takeShared211(transport), again = await takeShared211(transport); check('it takes the person there once; afterwards it waits where it is', () => { assert.deepEqual([first, again], ['/escanear/carta-vinos', null]); assert.deepEqual(dropped, []); });
-  dropShared211(id, transport); said = { status: 'waiting', id: id.replace('0f', '1f'), kind: 'link', links: ['https://matchrim.wine/usar-matchrim?v=34213'] }; const friend = await takeShared211(transport); check('opened or taken away, it leaves the phone; the tastes of a friend go to Perfil', () => { assert.deepEqual(dropped, [id, id.replace('0f', '1f')]); assert.equal(friend, '/profile'); });
+  dropShared211(id, transport); said = { status: 'waiting', id: id.replace('0f', '1f'), kind: 'link', links: ['https://matchrim.wine/usar-matchrim?v=34213'] }; const friend = await takeShared211(transport); check('opened or taken away, it leaves the phone; the tastes of a friend go to Perfil', () => { assert.deepEqual(dropped, [id]); assert.equal(friend, '/profile'); usedTaste211(transport); usedTaste211(transport); assert.deepEqual(dropped, [id, id.replace('0f', '1f')], 'they leave when their form is closed, once'); });
   const broken = await takeShared211({ takeSharedList: async () => { throw new Error('UNIMPLEMENTED'); }, dropSharedList: async () => undefined }); check('an older app has none of this and nothing happens', () => assert.equal(broken, null)); }
 check('the extension and the app agree on the files, and the extension sends nothing anywhere', () => {
   const ext = readFileSync('ios/App/ShareExtension/ShareViewController.swift', 'utf8'), plugin = readFileSync('ios/App/App/MatchrimOCRPlugin106.swift', 'utf8'), rule = readFileSync('ios/App/ShareExtension/Info.plist', 'utf8');
-  for (const name of ['shared-list211.json', 'shared-list211.pdf']) for (const source of [ext, plugin]) assert.ok(source.includes(`"${name}"`)); assert.doesNotMatch(ext, /URLSession|http/); assert.doesNotMatch(rule, /TRUEPREDICATE/); assert.match(rule, /UTI-EQUALS "public\.url"/);
+  for (const name of ['shared-list211.json', 'shared-list211.pdf']) for (const source of [ext, plugin]) assert.ok(source.includes(`"${name}"`)); assert.doesNotMatch(ext, /URLSession|http/); assert.doesNotMatch(rule, /TRUEPREDICATE/); assert.match(rule, /UTI-EQUALS "public\.url"/); assert.doesNotMatch(plugin, /modificationDate|creationDate/, 'the dates of files are declared to Apple, and there is no need of them');
   for (const method of ['takeSharedList', 'dropSharedList']) assert.ok(plugin.includes(`CAPPluginMethod(name: "${method}"`) && plugin.includes(`@objc func ${method}(`)); });
 check('nothing is read of what was shared without a touch, and what it does is said in one place', () => {
-  const menu = readFileSync('src/components/wine-import/WineMenuScanner.tsx', 'utf8'); assert.equal((menu.match(/openShared211\(\)/g) ?? []).length, 0); assert.match(menu, /onOpen=\{openShared211\}/); assert.match(menu, /<ListLinkForm210 link=\{link210\} quiet=\{sharing211\}/); assert.match(menu, /<PhotoCode210 [^>]*quiet=\{sharing211\}/); });
+  const menu = readFileSync('src/components/wine-import/WineMenuScanner.tsx', 'utf8'); assert.equal((menu.match(/openShared211\(\)/g) ?? []).length, 0); assert.match(menu, /onOpen=\{openShared211\}/); assert.match(menu, /<ListLinkForm210 link=\{link210\} quiet=\{sharing211 !== null\}/); assert.match(menu, /<PhotoCode210 [^>]*quiet=\{sharing211 !== null\}/); assert.match(menu, /link=\{sharing211 === shared211\.id \? opening210 : null\}/); });
 console.log(`matchrim-211: ${n} comprobaciones`);

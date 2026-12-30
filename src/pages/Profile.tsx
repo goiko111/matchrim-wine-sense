@@ -46,6 +46,7 @@ import { pickStyles205, tasteStyles205, type Said205 } from '@/utils/tasteStyles
 import { lovedKind205, rejectedKinds205 } from '@/utils/typeLeaning195';
 import { ratedKnown205, useRatedWines157 } from '@/hooks/useRatedWines157';
 import { toCount205 } from '@/utils/ratedKept205';
+import { useSharedTaste211 } from '@/utils/sharedList211';
 
 const RegionMap = React.lazy(() => import('@/components/RegionMap'));
 
@@ -281,6 +282,8 @@ const Profile = () => {
   const [expandedRegionMap, setExpandedRegionMap] = useState<string | null>(null);
   const [nativeHistoryError, setNativeHistoryError] = useState(false);
   const [nativeHistoryRetry, setNativeHistoryRetry] = useState(0);
+  // 211: the tastes of a friend are seen in «Mis gustos», wherever Perfil was.
+  const taste211 = useSharedTaste211(), [tab211, setTab211] = useState('profile'); useEffect(() => { if (taste211) setTab211('profile'); }, [taste211]);
   const baseProfile = isNative ? normalizeProfileForDisplay(currentProfile, true) : currentProfile;
   // 202 (iOS): Perfil read one thing after another: the test, then the wines that teach, then 350 ms of waiting, and only then asked for the
   // wines to try. What teaches is read together with the test, and as soon as it has answered (`learned202`) the wines and the styles are
@@ -966,7 +969,7 @@ const Profile = () => {
         {isNative && <div className="mt-3"><PilotFeedback130 label="Enviar un comentario de la beta" context={{ where: 'perfil' }} /></div>}
       </div>
 
-      <Tabs defaultValue="profile" className="w-full">
+      <Tabs value={tab211} onValueChange={setTab211} className="w-full">
         <TabsList className="mb-8 grid h-auto min-h-11 w-full grid-cols-2 p-0">
           <TabsTrigger value="profile" className="flex min-h-11 items-center gap-2">
             <Wine className="w-4 h-4" />
@@ -1368,6 +1371,7 @@ const Profile = () => {
             <><AnonymousTest196 onDone={() => setNativeHistoryRetry(value => value + 1)} />
             <div className="rounded-xl bg-red-950 p-5 text-white" data-testid="native-profile-empty139">
               <p className="text-xl font-semibold leading-7">Aún no conocemos tus gustos</p>
+              {taste211 && <p role="status" className="mt-2 text-base font-semibold leading-6" data-testid="profile-taste-waits211">Los gustos que te han enviado te esperan aquí: di antes los tuyos.</p>}
               <p className="mt-2 text-base leading-6 text-red-100">Son 20 preguntas sobre sabores que ya conoces, como el café, el limón o el picante. Con eso podemos decirte si un vino te va a gustar.</p>
               <button type="button" className="mt-4 flex min-h-12 w-full items-center justify-center rounded-md bg-white px-4 py-3 font-semibold text-red-950" onClick={() => navigate('/matchrim')}>Conocer mis gustos · 2 min</button>
             </div></>

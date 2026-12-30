@@ -73,7 +73,7 @@ test('restaurant list and Inicio: the reason in the words of the level, and how 
   assert.equal(askWaiter189('   '), ''); assert.equal(askWaiter189(null), '');
   const menu = read('src/components/wine-import/WineMenuScanner.tsx'), home = read('src/components/NativeHome98.tsx');
   assert.match(menu, /levelPhrases189\(result\.matches\.slice\(0, 2\), level189\)\.join\(' '\) \|\| \(result\.caution \? levelPhrase189\(result\.caution, level189\) : ''\) \|\| result\.title/);
-  assert.match(menu, /level189 === 'starting' && askWaiter189\(menuDecision\.best\.wine\.nombre\) && <p [^>]*data-testid="native-menu-ask189"/);
+  assert.match(menu, /level189 === 'starting' && askWaiter189\(menuDecision\.best\.wine\.nombre, !live202 && !partial204\) && <p [^>]*data-testid="native-menu-ask189"/);
   assert.match(home, /fresh\.length \? fresh\.map\(said189\)\.join\(' '\)/); assert.match(home, /\}, \[recommendations, profile, level189\]\);/);
   assert.match(home, /result\.matches\.slice\(0, 2\)\.map\(said189\)\.join\(' '\) : ''\) \|\| said189\(result\.caution\) \|\| said189\(result\.matches\[0\]\)/);
 });

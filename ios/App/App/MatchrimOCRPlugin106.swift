@@ -565,10 +565,11 @@ extension MatchrimOCRPlugin106: UIImagePickerControllerDelegate, UINavigationCon
 
     override public func load() {
         NotificationCenter.default.addObserver(forName: UIApplication.didBecomeActiveNotification, object: nil, queue: .main) { [weak self] _ in
-            // 211: what somebody shared and never came to see does not open the app on it days later.
-            let photo = Self.sharedURL155.map { !Self.forgotten211($0) && FileManager.default.fileExists(atPath: $0.path) } ?? false
+            let left = { (url: URL?) in url.map { FileManager.default.fileExists(atPath: $0.path) } ?? false }
+            let photo = left(Self.sharedURL155)
             if photo { self?.notifyListeners("sharedImage", data: [:], retainUntilConsumed: true) }
-            if photo || Self.waitingList211() != nil { self?.notifyListeners("sharedList", data: [:], retainUntilConsumed: true) }
+            // 211: also when it has just run out, or a photo has taken its place: the page then takes its card away.
+            if photo || left(Self.inGroup211(Self.sharedList211)) { self?.notifyListeners("sharedList", data: [:], retainUntilConsumed: true) }
         }
         NotificationCenter.default.addObserver(forName: Self.shortcutChosen206, object: nil, queue: .main) { [weak self] _ in
             self?.notifyListeners("shortcut", data: [:], retainUntilConsumed: true)
@@ -603,13 +604,6 @@ extension MatchrimOCRPlugin106: UIImagePickerControllerDelegate, UINavigationCon
         FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: sharedGroup155)?.appendingPathComponent(name)
     }
 
-    /// Takes the file away when it is more than a day old, and says so.
-    private static func forgotten211(_ url: URL) -> Bool {
-        guard let left = (try? FileManager.default.attributesOfItem(atPath: url.path))?[.modificationDate] as? Date, Date().timeIntervalSince(left) > 86_400 else { return false }
-        try? FileManager.default.removeItem(at: url)
-        return true
-    }
-
     private static func dropList211() {
         for name in [sharedList211, sharedPdf211] {
             if let url = inGroup211(name) { try? FileManager.default.removeItem(at: url) }
@@ -618,8 +612,8 @@ extension MatchrimOCRPlugin106: UIImagePickerControllerDelegate, UINavigationCon
 
     private static func waitingList211() -> [String: Any]? {
         guard let url = inGroup211(sharedList211), FileManager.default.fileExists(atPath: url.path) else { return nil }
-        guard !forgotten211(url), let data = try? Data(contentsOf: url),
-              var said = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any], said["id"] is String else { dropList211(); return nil }
+        guard let data = try? Data(contentsOf: url), var said = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any], said["id"] is String,
+              let at = said["at"] as? Double, Date().timeIntervalSince1970 - at < 86_400 else { dropList211(); return nil }
         if said["kind"] as? String == "pdf" {
             guard let pdf = inGroup211(sharedPdf211), FileManager.default.fileExists(atPath: pdf.path) else { dropList211(); return nil }
             said["path"] = pdf.path

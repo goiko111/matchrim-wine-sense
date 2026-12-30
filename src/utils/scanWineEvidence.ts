@@ -99,6 +99,8 @@ export const updateMenuWineEvidence = (wine: MenuScanWine, updates: Partial<Menu
   const identityChanged = (['nombre', 'productor', 'anada', 'region', 'pais', 'tipo', 'uvas'] as const)
     .some((field) => field in updates && JSON.stringify(updates[field]) !== JSON.stringify(wine[field]));
   if (!identityChanged) return edited;
+  // 211: what the person writes over it is what they see in the list; its other two data stay as the list has them.
+  if (wine.lista211) edited.lista211 = { ...wine.lista211, ...Object.fromEntries((['nombre', 'productor', 'anada'] as const).flatMap(field => field in updates && updates[field] !== wine[field] ? [[field, updates[field]]] : [])) };
   return {
     ...edited,
     canonicalId: null,

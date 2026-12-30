@@ -1072,13 +1072,13 @@ const WineMenuScannerSession = ({
     window.addEventListener('scroll', extend, { passive: true, capture: true }); return () => window.removeEventListener('scroll', extend, { capture: true }); }, [isNative]);
 
   const shownName140 = (wine: ScannedWine, verdict?: MenuVerdict139) => menuRowName140(menuName197(wine), verdict ?? { kind: 'pending' });
-  const listPriceText = (wine: ScannedWine, index: number) => {
+  const listPriceText = (wine: ScannedWine, index: number, only = listPriceFormat) => {
     if (wine.precio_manual_pendiente) return `Precio manual ${formatPrice(wine.precio, wine.moneda) ?? 'sin importe'}${isNative ? '' : ' · formato pendiente'}`;
     const evidence = { id: `menu-row-${index}`, name: wine.nombre, ...menuWinePriceEvidence(wine) };
     if (wine.precio_manual_asignacion) {
       const manual = wine.precio_manual_asignacion;
       const byFormat = (['glass', 'bottle'] as const).flatMap((format) => {
-        if (listPriceFormat && listPriceFormat !== format) return [];
+        if (only && only !== format) return [];
         const amount = formatPrice(wineComparisonPrice(evidence, format), evidence.currency);
         const unit = format === 'glass' ? 'copa' : 'botella';
         return amount ? [`${manual.prices[unit] !== null ? 'Manual' : 'Carta'} · ${unit === 'copa' ? 'Copa' : 'Botella'} ${amount}`] : [];
@@ -1086,7 +1086,7 @@ const WineMenuScannerSession = ({
       return byFormat.join(' · ') || 'Precio pendiente';
     }
     const prefix = wine.precio_origen === 'manual' ? 'Precio manual · ' : '';
-    if (listPriceFormat) return prefix + (formatPrice(wineComparisonPrice(evidence, listPriceFormat), evidence.currency) ?? 'Precio pendiente');
+    if (only) return prefix + (formatPrice(wineComparisonPrice(evidence, only), evidence.currency) ?? 'Precio pendiente');
     const byFormat = (['glass', 'bottle'] as const).flatMap((format) => {
       const amount = formatPrice(wineComparisonPrice(evidence, format), evidence.currency);
       return amount ? [`${format === 'glass' ? 'Copa' : 'Botella'} ${amount}`] : [];
@@ -1096,7 +1096,7 @@ const WineMenuScannerSession = ({
   };
 
   // 191: a list without a currency says so once, above its wines, and each price is only the figure.
-  const noCurrency191 = isNative && withoutCurrency191(scannedWines.map(listPriceText));
+  const noCurrency191 = isNative && withoutCurrency191(scannedWines.map((wine, index) => listPriceText(wine, index)));
   // 204: the missing prices are looked for on the photo by the phone, a second or two after the list is on screen: until then nobody can say that there is none.
   // It needs three prices already read to know the column (devicePrices197): in a list without them there is nothing to wait for.
   const pricesComing204 = isNative && (loading || pagePhotos141.some((src, page) => { if (!src || pageLines143[page]?.src === src) return false;
@@ -1108,7 +1108,7 @@ const WineMenuScannerSession = ({
   const kind191 = (wine: ScannedWine, verdict?: MenuVerdict139) => { const row = verdict?.kind === 'estimate' || verdict?.kind === 'likely' ? verdict.estimate.row : null;
     return kindOfWine191(row?.type || wine.tipo, row?.region || wine.region); };
   // 211: a copy of the words of now: with the list still being read, a row may change place or name under the card.
-  const showWaiter211 = (index: number, from: HTMLElement) => { const wine = scannedWines[index], card = wine && waiterCard211(wine, rowPrice191(wine, index)); if (card) { waiterFrom211.current = from; setWaiter211(card); } };
+  const showWaiter211 = (index: number, from: HTMLElement) => { const wine = scannedWines[index], card = wine && waiterCard211(wine, listPriceText(wine, index, null)); if (card) { waiterFrom211.current = from; setWaiter211(card); } };
   const among191 = isNative ? choiceAmong191(verdicts139.filter(verdict => menuVerdictScore140(verdict) !== null).length, scannedWines.length, pendingEstimates139, best206 ? lead206 : null) : null;
 
   // 210: the list goes to «Comida y vino» as it was read. Coming back opens this list, and not the screen to take a photo.
@@ -1807,13 +1807,17 @@ const WineMenuScannerSession = ({
     const profile = scanProfile, at = Date.now(); clearScan(); for (const kind of ['menu-photos', 'menu-half', 'menu-unread'] as const) void dropFiles198(kind, user?.id ?? null);
     openSaved163({ id: 'enlace210', at, place: { name: from.name || 'Carta' } as SavedMenu162['place'], wines: wines as unknown as Record<string, unknown>[] }, false); setFrom210({ ...from, at }); if (profile?.profile) { setScanProfile(profile); loadProfile203(); }
     window.setTimeout(() => window.scrollTo({ top: 0 }), 80); };
-  const readPages210 = (files: File[]) => { if (!files.length || loading) return; if (trayRef141.current.length) clearTray141(); trayReading198.current = true; trayRun141.current = files; void handleFileSelect({ target: { files: [files[0]] } } as unknown as React.ChangeEvent<HTMLInputElement>); };
-  // 211: what came with «Compartir» goes when it has been opened. `sharing211`: what the link is doing is about it, and is said in its card and nowhere else.
-  const shared211 = useWaitingList211(), [sharing211, setSharing211] = useState(false), sharingNow211 = useRef(false), aboutShared211 = (yes: boolean) => { sharingNow211.current = yes; setSharing211(yes); };
-  const arrived211 = () => { if (sharingNow211.current && shared211) dropShared211(shared211.id); aboutShared211(false); };
-  const opening210 = useListLink210({ userId: user?.id ?? null, onWinerim: list => { arrived211(); openList210(list.wines, { name: list.name, host: null, soldOut: list.soldOut, more: list.more }); }, onLines: (lines, host, more) => { arrived211(); openList210(lines, { name: restaurantName || '', host, soldOut: 0, more }); }, onPages: files => { arrived211(); readPages210(files); } });
-  const link210 = { ...opening210, open: (...given: Parameters<typeof opening210.open>) => { aboutShared211(false); opening210.open(...given); } };
-  const openShared211 = () => { if (!shared211 || loading || convertingPdf) return; aboutShared211(true); if (shared211.kind === 'link') opening210.open(shared211.link); else if (shared211.kind === 'pdf') opening210.openFile(signal => sharedPdf211(shared211, signal)); };
+  const readPages210 = (files: File[]) => { if (!files.length || loading) return; if (trayRef141.current.length) clearTray141(); trayReading198.current = true; trayRun141.current = files;
+    if (!isMatchrimFixtureQaEnabled) void keepFiles198('menu-photos', user?.id ?? null, files); // 211: leaving before the first wine brings them back, as the photos of the tray
+    void handleFileSelect({ target: { files: [files[0]] } } as unknown as React.ChangeEvent<HTMLInputElement>); };
+  // 211: what came with «Compartir» goes when it has been opened. `sharing211`: which of them is being opened; what the link does is then said in its card and nowhere else.
+  const shared211 = useWaitingList211(), [sharing211, setSharing211] = useState<string | null>(null), sharingNow211 = useRef<string | null>(null), aboutShared211 = (id: string | null) => { sharingNow211.current = id; setSharing211(id); };
+  const arrived211 = () => { const id = sharingNow211.current; aboutShared211(null); if (id) dropShared211(id); };
+  const opening210 = useListLink210({ userId: user?.id ?? null, onWinerim: list => { arrived211(); openList210(list.wines, { name: list.name, host: null, soldOut: list.soldOut, more: list.more }); }, onLines: (lines, host, more) => { arrived211(); openList210(lines, { name: restaurantName || '', host, soldOut: 0, more }); }, onPages: files => { if (loading) { aboutShared211(null); return; } arrived211(); readPages210(files); } }); // with another reading started meanwhile, it goes on waiting
+  const link210 = { ...opening210, open: (...given: Parameters<typeof opening210.open>) => { aboutShared211(null); opening210.open(...given); }, showPdf: (...given: Parameters<typeof opening210.showPdf>) => { aboutShared211(null); opening210.showPdf(...given); }, cancel: () => { aboutShared211(null); opening210.cancel(); } };
+  // Another thing shared while the one before was being opened: its pages, its error or its reading are not of the new one.
+  const stopOpening211 = opening210.cancel; useEffect(() => { if (!sharingNow211.current || sharingNow211.current === shared211?.id) return; sharingNow211.current = null; setSharing211(null); stopOpening211(); }, [shared211?.id, stopOpening211]);
+  const openShared211 = () => { if (!shared211 || loading || convertingPdf) return; aboutShared211(shared211.id); if (shared211.kind === 'link') opening210.open(shared211.link); else if (shared211.kind === 'pdf') opening210.openFile(signal => sharedPdf211(shared211, signal)); };
   // The photo of a list may be the photo of its QR: the phone looks at it by itself, without sending it.
   const lonePhoto210 = isNative && !isMatchrimFixtureQaEnabled && tray141.length === 1 ? tray141[0] : null;
   useEffect(() => { if (!lonePhoto210) return; const controller = new AbortController(), { url, file } = lonePhoto210; void listInPhoto210(file, controller.signal).then(code => { if (!controller.signal.aborted) setCode210({ url, code }); }); return () => controller.abort(); }, [lonePhoto210]);
@@ -2786,9 +2790,9 @@ const WineMenuScannerSession = ({
 
   return (
     <div className="space-y-6">
-      {isNative && shared211 && !onlyPdf210 && <SharedListCard211 shared={shared211} link={sharing211 ? opening210 : null} signedIn={Boolean(user)} wait={loading || savingWineKey !== null}
+      {isNative && shared211 && !onlyPdf210 && <SharedListCard211 shared={shared211} link={sharing211 === shared211.id ? opening210 : null} signedIn={Boolean(user)} wait={loading || savingWineKey !== null}
         replaces={trayRef141.current.length > 0 ? 'photos' : !scannedWines.length ? null : menu198 && !stale198 ? 'list' : 'unsaved'} onOpen={openShared211} onSignIn={() => navigate(buildAuthRedirectPath(SHARED_LIST_ROUTE211))}
-        onDrop={() => { if (sharing211) { opening210.cancel(); aboutShared211(false); } dropShared211(shared211.id); }} />}
+        onDrop={() => { if (sharing211) link210.cancel(); dropShared211(shared211.id); }} />}
       {isMatchrimFixtureQaEnabled && (
         <div role="status" className="rounded-lg border-l-4 border-amber-500 bg-amber-50 px-3 py-2 text-sm text-amber-950">
           QA local: respuestas deterministas. Este build valida el flujo, no la precisión del OCR.
@@ -2912,7 +2916,7 @@ const WineMenuScannerSession = ({
                     </button>
                   </li>)}
                 </ul>
-                {lonePhoto210 && code210?.url === lonePhoto210.url && code210.code && <PhotoCode210 code={code210.code} link={link210} quiet={sharing211} />}
+                {lonePhoto210 && code210?.url === lonePhoto210.url && code210.code && <PhotoCode210 code={code210.code} link={link210} quiet={sharing211 !== null} />}
                 <div className="grid min-w-0 grid-cols-1 gap-2">
                   <Button type="button" className={`matchrim-pressable h-auto min-h-12 gap-2 whitespace-normal ${lonePhoto210 && code210?.url === lonePhoto210.url && code210.code ? 'border border-slate-300 bg-white text-slate-950 hover:bg-slate-50' : 'bg-red-900 text-white hover:bg-red-800'}`} data-testid="native-menu-analyse141"
                     onClick={analyseTray141}>Analizar la carta</Button>
@@ -3124,7 +3128,7 @@ const WineMenuScannerSession = ({
 	                    Subir archivo
 	                  </Button>
                 </div>
-                {isNative && !isMatchrimFixtureQaEnabled && !scannedWines.length && <ListLinkForm210 link={link210} quiet={sharing211} />}
+                {isNative && !isMatchrimFixtureQaEnabled && !scannedWines.length && <ListLinkForm210 link={link210} quiet={sharing211 !== null} />}
               </div>
             )}
           </div>
@@ -3232,7 +3236,7 @@ const WineMenuScannerSession = ({
                       {verdict?.own202 && <p className="text-sm font-semibold leading-6 text-stone-950" data-testid="native-menu-best-own202">{ownText202(verdict.own202, verdict.matchrim202 ?? null).replace(/^./, first => first.toUpperCase())}.</p>}
                       {reasonText190(result) && <p className="text-sm leading-6 text-stone-700" data-testid="native-menu-reason189">{reasonText190(result)}</p>}
                       {/* 189: «Empiezo» also gets how to ask for it, with the list's own words. */}
-                      {level189 === 'starting' && askWaiter189(menuDecision.best.wine.nombre) && <p className="text-sm leading-6 text-stone-700" data-testid="native-menu-ask189">{askWaiter189(menuDecision.best.wine.nombre)}</p>}
+                      {level189 === 'starting' && askWaiter189(menuDecision.best.wine.nombre, !live202 && !partial204) && <p className="text-sm leading-6 text-stone-700" data-testid="native-menu-ask189">{askWaiter189(menuDecision.best.wine.nombre, !live202 && !partial204)}</p>}
                       {verdict?.kind === 'range' && <p className="text-sm leading-6 text-stone-700">La carta solo indica la bodega: encaja más o menos según cuál de sus vinos sea.</p>}
                       {verdict?.kind === 'likely' && <p className="text-sm leading-6 text-stone-700" data-testid="native-menu-decision-likely140">Probablemente es este vino, por el precio de la carta.</p>}
                       {among191 && <p className="text-sm leading-6 text-stone-700" data-testid="native-menu-rest191">{live202 || partial204 ? among191.rest.replace('de la carta', 'que hemos leído') : among191.rest}</p>}

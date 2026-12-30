@@ -22,21 +22,24 @@ export const confirmedLabelCatalogIdentity95 = (
     : null;
 };
 
+const IDENTITY95 = /^(name|nombre|producer|productor|winery|bodega|vintage|anada|añada|year|region|country|pais|país|grapes|uvas)$/i;
 export const confirmedMenuCatalogIdentity95 = (
   current: MenuScanWine, sheet: WinerimOriginalSheet, profile: MatchrimProfileLike | null,
 ): MenuScanWine | null => {
+  // 211: with the list in front, the wine is asked for by the name it has there.
+  const lista211 = current.lista211 ?? { nombre: current.nombre, productor: current.productor, anada: current.anada, campos_inferidos: (current.campos_inferidos ?? []).filter(field => IDENTITY95.test(field)) };
   const manual = updateMenuWineEvidence(current, {
     nombre: sheet.name, productor: sheet.producer, anada: sheet.vintage ? Number(sheet.vintage) : null,
     region: sheet.region, pais: sheet.country ?? null, uvas: sheet.grapes, tipo: 'Sin tipo', descripcion: null,
   });
   manual.campos_inferidos = (manual.campos_inferidos ?? []).filter(field =>
-    !/^(name|nombre|producer|productor|winery|bodega|vintage|anada|añada|year|region|country|pais|país|grapes|uvas)$/i.test(field));
+    !IDENTITY95.test(field));
   const identity = { name: manual.nombre, producer: manual.productor, vintage: manual.anada,
     region: manual.region, country: manual.pais, inferredFields: manual.campos_inferidos };
   const catalog = catalogWineFromVerifiedSheet(identity, sheet);
   if (!catalog) return null;
   const next = applyMenuWineEvidence(manual, profile, catalog);
   return next.originalSheet?.id === sheet.id && next.canonicalId === sheet.id
-    ? { ...next, dudas: Array.from(new Set([...(manual.dudas ?? []), 'Referencia de catálogo elegida por ti; revisa que corresponda a la carta.'])) }
+    ? { ...next, lista211, dudas: Array.from(new Set([...(manual.dudas ?? []), 'Referencia de catálogo elegida por ti; revisa que corresponda a la carta.'])) }
     : null;
 };

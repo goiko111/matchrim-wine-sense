@@ -1,4 +1,4 @@
-import { rowRead202 } from './menuLive202';
+import { menuName197 } from './menuName197';
 import { plainPrice191 } from './menuWords191';
 import { literalMenuServingFormat95, type MenuScanWine } from './wineMenuScan';
 
@@ -8,7 +8,7 @@ export type WaiterCard211 = { name: string; /** Winery and year, when the name d
 const tidy = (value: unknown) => typeof value === 'string' ? value.replace(/\s+/g, ' ').trim() : '';
 const fold = (value: string) => value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
 const has = (text: string, part: string) => Boolean(fold(part)) && ` ${fold(text)} `.includes(` ${fold(part)} `);
-const guessed = (wine: MenuScanWine, names: RegExp) => (wine.campos_inferidos ?? []).some(field => names.test(field));
+const guessed = (wine: Pick<MenuScanWine, 'campos_inferidos'>, names: RegExp) => (wine.campos_inferidos ?? []).some(field => names.test(field));
 /** The line as it was read, without the prices at its end: only the ones read from it, so that «904» or a year stays. */
 const lineOf = (wine: MenuScanWine) => {
   const amounts = [wine.precio, ...Object.values(wine.precios ?? {})].filter((value): value is number => typeof value === 'number'), words = tidy(tidy(wine.texto_fuente).replace(/[.·…_]{2,}/g, ' ').replace(/(\d)\s*([/|])\s*(?=\d)/g, '$1 $2 ')).split(' ');
@@ -17,14 +17,19 @@ const lineOf = (wine: MenuScanWine) => {
   return words.join(' ');
 };
 
-/** `price`: as the list on screen writes it («Copa 5,00 € · Botella 38,00 €»). */
+// Lists saved before the 211 say that the shop's wine was chosen, and no longer what the row was: only what its line has is said, and the line goes below.
+const CHOSEN = /^Referencia de catálogo elegida por ti/;
+const WINERY = /^(?:producer|productor|winery|bodega)$/i, YEAR = /^(?:vintage|anada|añada|year)$/i, SIZE = /^(?:format|formato|size|tamaño)$/i, PRICE = /^(?:precio|precios|moneda|price|prices|currency)$/i;
+
+/** `price`: with its format, as the list on screen writes it without filters («Copa 5,00 € · Botella 38,00 €»). */
 export const waiterCard211 = (wine: MenuScanWine, price: string): WaiterCard211 | null => {
-  // Saying which wine of Winerim it is puts the shop's name, winery and year on the row. The row as it was read travels with it; a list opened again no longer has it.
-  const swapped = Boolean(wine.originalSheet && fold(wine.nombre) === fold(wine.originalSheet.name)), read = swapped ? rowRead202(wine) : undefined, said = read ?? wine;
-  const name = tidy(said.nombre); if (!name) return null;
-  const source = lineOf(wine), line = swapped && !read && source && source.length <= 240 && !has(source, name) ? source : '', unsure = Boolean(line);
-  const winery = unsure || guessed(said, /^(?:producer|productor|winery|bodega)$/i) ? '' : tidy(said.productor), year = unsure || !said.anada || guessed(said, /^(?:vintage|anada|añada|year)$/i) ? '' : String(said.anada);
-  const literal = literalMenuServingFormat95(wine), format = tidy(wine.formato), size = literal ?? (format && !guessed(wine, /^(?:format|formato|size|tamaño)$/i) && has(tidy(wine.texto_fuente), format) && !/^(?:copa|botella|ambos)$/i.test(format) ? format : '');
-  const own = wine.precio_origen === 'manual' || Boolean(wine.precio_manual_asignacion) || wine.precio_manual_pendiente === true || guessed(wine, /^(?:precio|precios|moneda|price|prices|currency)$/i);
+  const kept = wine.lista211 && tidy(wine.lista211.nombre) ? wine.lista211 : null, chosen = !kept && (wine.dudas ?? []).some(doubt => CHOSEN.test(doubt));
+  const said = kept ? { ...wine, nombre: kept.nombre, productor: kept.productor, anada: kept.anada, campos_inferidos: Array.isArray(kept.campos_inferidos) ? kept.campos_inferidos : [] } : wine, source = tidy(wine.texto_fuente);
+  const written = (part: string) => !chosen || has(source, part), maker = tidy(said.productor), winery = maker && !guessed(said, WINERY) && written(maker) ? maker : '', year = said.anada && !guessed(said, YEAR) && written(String(said.anada)) ? String(said.anada) : '';
+  // «Cabernet Sauvignon» alone is not a wine: the list on screen says the rest of its line too.
+  const name = tidy(chosen ? said.nombre : menuName197({ nombre: tidy(said.nombre), productor: winery || null, texto_fuente: wine.texto_fuente })); if (!name) return null;
+  const printed = chosen ? lineOf(wine) : '', line = printed && printed.length <= 240 && fold(printed) !== fold(name) ? printed : '';
+  const literal = literalMenuServingFormat95(wine), format = tidy(wine.formato), size = literal ?? (format && !guessed(wine, SIZE) && (!source || has(source, format)) && !/^(?:copa|botella|ambos)$/i.test(format) ? format : '');
+  const own = wine.precio_origen === 'manual' || Boolean(wine.precio_manual_asignacion) || wine.precio_manual_pendiente === true || guessed(wine, PRICE);
   return { name, more: [winery && !has(name, winery) ? winery : '', year && !has(name, year) ? year : ''].filter(Boolean).join(' · '), size: size && !has(name, size) ? size : '', price: own || !/\d/.test(price) ? '' : plainPrice191(price), line };
 };

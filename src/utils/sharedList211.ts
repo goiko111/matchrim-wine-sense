@@ -26,24 +26,24 @@ export const readShared211 = (raw: unknown): SharedList211 | { id: string; kind:
   return taste ? { id: item.id, kind: 'taste', text: taste } : list ? { id: item.id, kind: 'link', link: list } : { id: item.id, kind: 'other' };
 };
 
-let waiting: SharedList211 | null = null, taste: string | null = null; const heard = new Set<() => void>();
+let waiting: SharedList211 | null = null, taste: { id: string; text: string } | null = null; const heard = new Set<() => void>();
 const tell = () => heard.forEach(listener => listener());
 const listen = (listener: () => void) => { heard.add(listener); return () => { heard.delete(listener); }; };
 export const useWaitingList211 = (): SharedList211 | null => useSyncExternalStore(listen, () => waiting, () => null);
-/** The message with the tastes of a friend, for the form of Perfil. `usedTaste211` once it is there. */
-export const useSharedTaste211 = (): string | null => useSyncExternalStore(listen, () => taste, () => null);
-export const usedTaste211 = () => { taste = null; tell(); };
+/** The message with the tastes of a friend, for the form of Perfil. It waits too until that form is closed, with their name or without it. */
+export const useSharedTaste211 = (): string | null => useSyncExternalStore(listen, () => taste?.text ?? null, () => null);
+export const usedTaste211 = (transport: SharedListTransport211 | null = transport211()) => { const id = taste?.id; if (!id) return; taste = null; tell(); void transport?.dropSharedList({ id }).catch(() => undefined); };
 export const dropShared211 = (id: string, transport: SharedListTransport211 | null = transport211()) => { if (waiting?.id === id) { waiting = null; tell(); } void transport?.dropSharedList({ id }).catch(() => undefined); };
 
 /** Looks at what is waiting. Says where to go, once for each thing shared: whoever leaves it for later is not taken back there each time the app is opened. */
 export const takeShared211 = async (transport: SharedListTransport211): Promise<string | null> => {
   let raw: unknown; try { raw = await transport.takeSharedList(); } catch { return null; }
   const item = readShared211(raw);
-  if (item?.kind === 'taste') { taste = item.text; waiting = null; tell(); await transport.dropSharedList({ id: item.id }).catch(() => undefined); return SHARED_TASTE_ROUTE211; }
-  if (item?.id !== waiting?.id) { waiting = item; tell(); }
+  const list = item?.kind === 'taste' ? null : item, friend = item?.kind === 'taste' ? item : null;
+  if (list?.id !== waiting?.id || friend?.id !== taste?.id) { waiting = list; taste = friend; tell(); }
   if (!item) return null;
   try { if (localStorage.getItem(BROUGHT) === item.id) return null; localStorage.setItem(BROUGHT, item.id); } catch { /* without memory it is only taken there again */ }
-  return SHARED_LIST_ROUTE211;
+  return friend ? SHARED_TASTE_ROUTE211 : SHARED_LIST_ROUTE211;
 };
 
 /** Mounted once in the iOS app, beside the shared photo. */

@@ -11,6 +11,8 @@ const ACKNOWLEDGEMENT_KEY = 'matchrim.scan_privacy_notice.v2';
 
 interface ScanPrivacyGateProps {
   children: ReactNode;
+  /** 211: it stands before the wine list, where what was shared waits. */
+  list211?: boolean;
 }
 
 const hasAcknowledgedNotice = (isNative = false) => {
@@ -22,7 +24,7 @@ const hasAcknowledgedNotice = (isNative = false) => {
   }
 };
 
-export const ScanPrivacyGate = ({ children }: ScanPrivacyGateProps) => {
+export const ScanPrivacyGate = ({ children, list211 = false }: ScanPrivacyGateProps) => {
   const isNative = Capacitor.isNativePlatform();
   const [accepted, setAccepted] = useState(() => hasAcknowledgedNotice(isNative));
   const [checked, setChecked] = useState(false);
@@ -66,7 +68,7 @@ export const ScanPrivacyGate = ({ children }: ScanPrivacyGateProps) => {
   );
 
   return (<>
-    {isNative && shared211 && <p role="status" className="mb-3 min-w-0 rounded-xl bg-emerald-50 px-3 py-2 text-sm leading-5 text-emerald-950" data-testid="shared-waits211">Tu carta está esperando: acepta este aviso y la tendrás delante.</p>}
+    {isNative && list211 && shared211 && shared211.kind !== 'other' && <p role="status" className="mb-3 min-w-0 rounded-xl bg-emerald-50 px-3 py-2 text-sm leading-5 text-emerald-950" data-testid="shared-waits211">Tu carta está esperando: acepta este aviso y la tendrás delante.</p>}
     <section className={isNative ? 'matchrim-native-scan-privacy matchrim-surface min-w-0 rounded-lg p-[12px]' : 'matchrim-surface rounded-lg p-4 sm:p-6'} aria-labelledby="scan-privacy-title">
       <div className={isNative ? 'grid min-w-0 gap-[8px]' : 'flex items-start gap-3'}>
         <div className={isNative ? 'flex h-[44px] w-[44px] items-center justify-center rounded-full bg-emerald-50 text-emerald-800' : 'flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-emerald-50 text-emerald-800'}>

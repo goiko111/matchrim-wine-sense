@@ -106,7 +106,7 @@ final class ShareViewController: UIViewController {
     /// Written last and in one go: the app only sees it whole.
     private static func keepList(_ said: [String: Any], keeping kept: String? = nil) -> Bool {
         guard let folder = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: group),
-              let data = try? JSONSerialization.data(withJSONObject: said.merging(["id": UUID().uuidString]) { old, _ in old }) else { return false }
+              let data = try? JSONSerialization.data(withJSONObject: said.merging(["id": UUID().uuidString, "at": Date().timeIntervalSince1970]) { old, _ in old }) else { return false }
         drop([fileName, listName, pdfName].filter { $0 != kept })
         return (try? data.write(to: folder.appendingPathComponent(listName), options: .atomic)) != nil
     }
