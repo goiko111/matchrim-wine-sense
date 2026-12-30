@@ -1034,6 +1034,8 @@ Pruebas fijas: `check-matchrim-208.ts` y, en pantalla, `harness/headless/ux208.m
 
 ### La 209 (30/12): «Buen precio», y solo cuando lo es
 
+En TestFlight desde el 30/12 a las 10:48 (candidata r2, `138f99db`). Sin ver en un iPhone.
+
 Goiko, 30/12: «Si, solo si el precio es bueno». Junto a una botella de la carta que cuesta claramente menos que en otros restaurantes sale «Buen precio»: en la fila, en la tarjeta del elegido y en su ficha, que dice cuánto suele costar. **De los demás vinos no se dice nada**: ni que son caros ni cuántos restaurantes hay detrás, porque son clientes de Winerim. Por lo mismo, al elegir entre los vinos de una bodega, «Suele costar unos N €» solo sale si no es menos que el precio de la carta.
 
 **De dónde sale el precio** (`storeListing139.ts`, bloque 209): la búsqueda de la tienda pública da una fila por restaurante. De las 100 primeras se sacan la mediana y el cuarto más barato. La mediana de 60 filas engañaba (Marqués de Riscal: 30 € en vez de 37). Se guarda una semana en el teléfono.
