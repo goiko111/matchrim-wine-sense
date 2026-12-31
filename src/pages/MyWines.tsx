@@ -30,7 +30,7 @@ import { allRows199 } from '@/utils/allRows199';
 import { CellarTwin191 } from '@/components/CellarTwin191';
 import { ManualFound213 } from '@/components/ManualFound213';
 import { useManualSearch213 } from '@/hooks/useManualSearch213';
-import { found213, linked213, near213, renamed213, title213, unfilled213, yearOf213, type Filled213 } from '@/utils/manualSearch213';
+import { chosen213, found213, holds213, linked213, renamed213, yearOf213, type Pick213 } from '@/utils/manualSearch213';
 import { rememberKind195 } from '@/utils/typeLeaning195';
 import { detailsAt213 } from '@/utils/wineScene212';
 import type { PublicGlobalRow103 } from '@/utils/nativeGlobalCatalogue103';
@@ -480,14 +480,17 @@ const MyWinesForOwner = () => {
     window.addEventListener('focusin', revealFocusedField);
     window.visualViewport?.addEventListener('resize', revealFocusedField);
     const observer = new ResizeObserver(revealFocusedField);
+    // 213: the wines that come up under the name push down the field being written, but not the name itself.
+    const grown = new ResizeObserver(() => { if (document.activeElement?.id !== 'name') revealFocusedField(); });
     const observeFrame = requestAnimationFrame(() => {
       if (manualEditorBody.current) observer.observe(manualEditorBody.current);
+      if (manualEditorBody.current?.firstElementChild) grown.observe(manualEditorBody.current.firstElementChild);
       revealFocusedField();
     });
     return () => {
       cancelAnimationFrame(frame);
       cancelAnimationFrame(observeFrame);
-      observer.disconnect();
+      observer.disconnect(); grown.disconnect();
       window.removeEventListener('resize', revealFocusedField);
       window.removeEventListener('focusin', revealFocusedField);
       window.visualViewport?.removeEventListener('resize', revealFocusedField);
@@ -516,12 +519,9 @@ const MyWinesForOwner = () => {
   const menus163 = useMemo(() => listSavedMenus162(user?.id ?? null).length, [user?.id, menusOpen163, menusTurn197]); // eslint-disable-line react-hooks/exhaustive-deps -- counted again on opening the lists and on removing one
   useEffect(() => { if (menusOpen163 && menus163 === 0) setMenusOpen163(false); }, [menusOpen163, menus163]);
   const [manualWineSuggestions, setManualWineSuggestions] = useState<WineSuggestion[]>([]);
-  const [store213, setStore213] = useState<{ row: PublicGlobalRow103; rows: readonly PublicGlobalRow103[] } | null>(null);
-  const [filled213, setFilled213] = useState<Filled213 | null>(null);
   const [manualWineLookupStatus, setManualWineLookupStatus] = useState<ManualWineLookupStatus>('idle');
   const [manualWineNameConfirmed, setManualWineNameConfirmed] = useState(false);
   const [manualWineSelectedFromResults, setManualWineSelectedFromResults] = useState(false);
-  const [manualWineType206, setManualWineType206] = useState<string | null>(null); // the colour of Winerim's row, once touched: the white of a house is not the red at home
   const [sectionCounts, setSectionCounts] = useState<SectionCounts>(emptySectionCounts);
   // What this tab shows is newer than that reading: a vintage just corrected is no longer the same wine.
   // 202: both lists by name, made once for each list and only when a sheet asks for it.
@@ -551,6 +551,8 @@ const MyWinesForOwner = () => {
     personal_note: "",
     quantity: "1",
   });
+  const [pick213, setPick213] = useState<Pick213 | null>(null), store213 = isNative && pick213 && holds213(formData, pick213) ? pick213 : null; // the wine of Winerim it still is
+  const manualWineType206 = store213?.row.type ?? null; // the colour of Winerim's row, once touched: the white of a house is not the red at home
 
   const [purchaseData, setPurchaseData] = useState<any>(null);
 
@@ -574,7 +576,7 @@ const MyWinesForOwner = () => {
 
   const manualWineName = formData.name.trim();
   // 213 (iOS): Winerim is asked, not our old table; a name already looked for in Home, or a wine chosen here, is not looked for again.
-  const search213 = useManualSearch213(isNative && showAddDialog && !manualWineSelectedFromResults && !manualWineNameConfirmed ? manualWineName : null);
+  const search213 = useManualSearch213(isNative && showAddDialog && !store213 && !manualWineSelectedFromResults && !manualWineNameConfirmed ? manualWineName : null);
   const wines213 = useMemo(() => found213(search213.rows, manualWineName, formData.vintage), [search213.rows, manualWineName, formData.vintage]);
   const manualWineLookupNeedsConfirmation =
     !isNative &&
@@ -587,7 +589,7 @@ const MyWinesForOwner = () => {
   // Without a year written, any harvest of that wine is worth saying: «con el nombre basta», and with the name alone nothing was said.
   const had206 = (() => { if (!isNative || !showAddDialog || manualWineName.length < 3) return null; const { here, rest } = names202(), year = parseInt(formData.vintage) || null, typed: Twin191 = { id: '', name: manualWineName, producer: formData.producer.trim() || null, vintage: year, rating: null, status: 'wishlist', quantity: null, ...(manualWineType206 ? { place_details: { wine_type: manualWineType206 } } : {}) };
     // Nor is it another wine because Winerim's row, once touched, wrote down its own year, or because the one at home has none.
-    return twin197(typed) ?? [...here(typed), ...rest(typed)].find(item => (!year || manualWineSelectedFromResults || !item.vintage) && twinOf191({ ...typed, vintage: item.vintage ?? null }, [item])) ?? null; })();
+    return twin197(typed) ?? [...here(typed), ...rest(typed)].find(item => (!year || store213 !== null || !item.vintage) && twinOf191({ ...typed, vintage: item.vintage ?? null }, [item])) ?? null; })();
   const other206 = had206 !== null && (had206.vintage ?? null) !== (parseInt(formData.vintage) || null);
   const manualWineLookupPending = isNative ? search213.look === 'loading' && !had206 : showAddDialog && manualWineName.length >= 3 && manualWineLookupStatus === 'loading';
   const canContinueManualWine =
@@ -867,7 +869,7 @@ const MyWinesForOwner = () => {
 
 	  const handleExtractComplete = (wine: ExtractedWineData) => {
 	    if (wine.is_favorite) navigateToWineSection('favorites');
-	    setExtractedData(wine);
+	    setExtractedData(wine); setPick213(null);
     setExtractedImageUrl(wine.imagen_url || null);
     setFormData({
       name: wine.nombre || "",
@@ -903,24 +905,15 @@ const MyWinesForOwner = () => {
   };
 
   const updateManualWineName = (value: string) => {
-    setFormData((current) => isNative ? renamed213(current, value, filled213) : { ...current, name: value });
-    if (filled213 && !near213(value, filled213)) setFilled213(null);
+    if (isNative) { const next = renamed213(formData, value, pick213); setFormData(next.form); setPick213(next.pick); }
+    else setFormData((current) => ({ ...current, name: value }));
     setManualWineNameConfirmed(false);
     setManualWineSelectedFromResults(false);
-    setManualWineType206(null);
-    setStore213(null);
   };
-  // 213: what Winerim says of the wine chosen, over what is written; the year of the bottle is the person's, and if they have not said it, it stays empty: the row has the one of some
-  // restaurant. With another name or winery it is no longer that wine.
-  const choose213 = (row: PublicGlobalRow103) => {
-    const was = unfilled213(formData, filled213), vintage = yearOf213(was.name, was.vintage);
-    const { grapes, type: _type, store: _store, ...said } = draftFromStore198({ name: was.name, producer: was.producer, vintage, type: '', region: was.region, country: was.country, grapes: was.grape_varieties, store: null }, row, title213(row)), put = { ...was, ...said, vintage, grape_varieties: grapes };
-    setManualWineType206(row.type ?? null); setStore213({ row, rows: search213.rows }); setFilled213({ name: put.name, was, put }); setManualWineSelectedFromResults(true); setFormData(put);
-  };
-  const putProducer213 = (producer: string) => { setFormData({ ...formData, producer }); if (store213) { setStore213(null); setManualWineSelectedFromResults(false); setManualWineType206(null); } };
+  // 213: what Winerim says of the wine chosen, over what is written; with another name or winery it is no longer that wine.
+  const choose213 = (row: PublicGlobalRow103) => { const next = chosen213(formData, pick213, row, search213.rows); setPick213(next.pick); setFormData(next.form); };
 
   const handleManualSuggestionSelect = (wine: WineSuggestion) => {
-    setManualWineType206(wine.tipo ?? null);
     setFormData((current) => ({
       ...current,
       name: wine.name || current.name,
@@ -1702,9 +1695,7 @@ const MyWinesForOwner = () => {
     setManualWineLookupStatus('idle');
     setManualWineNameConfirmed(false);
     setManualWineSelectedFromResults(false);
-    setManualWineType206(null);
-    setStore213(null);
-    setFilled213(null);
+    setPick213(null);
   };
 
   useEffect(() => {
@@ -2897,7 +2888,7 @@ const MyWinesForOwner = () => {
                     <Input
                       id="producer"
                       value={formData.producer}
-                      onChange={(e) => putProducer213(e.target.value)}
+                      onChange={(e) => setFormData({ ...formData, producer: e.target.value })}
                       placeholder="Ej: Félix Solís"
                     />
                   </div>

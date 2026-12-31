@@ -118,7 +118,8 @@ export const listedPrices213 = (details: unknown): Array<[label: '' | 'copa' | '
   const told = ([['copa', prices?.copa], ['botella', prices?.botella], ['para llevar', prices?.llevar]] as const).flatMap(([label, value]) => good(value) ? [[label, value] as ['copa' | 'botella' | 'para llevar', number]] : []);
   const alone = good(read?.raw_amount) ? read.raw_amount : data?.source === 'menu_scanner' && good(data.scanned_price) ? data.scanned_price : null;
   const of = read && !read.manual_pending && !read.inferred_service && (read.service === 'copa' || read.service === 'botella') ? read.service : ''; // «5,00», read as of the glass
-  return told.length ? told : alone !== null ? [[of, alone]] : []; };
+  const more = alone !== null && read && !read.manual_assignment && !told.some(([, value]) => value === alone) ? [['', alone] as ['', number]] : []; // «27,00 € (copa 5,00 €)»: the one without a name is on the sheet too
+  return told.length ? [...more, ...told] : alone !== null ? [[of, alone]] : []; };
 /** The currency of those prices; null if the list does not say it. */
 export const listCurrency213 = (details: unknown): string | null => { const data = record(details), read = record(data?.menu_price_snapshot), code = read ? read.currency : data?.source === 'menu_scanner' ? data.scanned_currency : null; return typeof code === 'string' && code ? normalizeScanCurrency(code) || null : null; };
 /** 213: the place, the price and the day taken away by the person take with them what the list said; null if it said nothing. */
