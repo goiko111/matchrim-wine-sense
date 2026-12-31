@@ -38,6 +38,8 @@ interface Props {
   ratedZones?: Array<{ region?: string | null; country?: string | null; rating?: string | null; place_details?: unknown }>;
   /** 214: where their tastes have gone since the first test, «hacia vinos más secos», and the way there. */
   moved214?: string | null;
+  /** 214: how many tests they have done: the grey dot is the last one, and the way starts in the first. */
+  tests214?: number;
   onEvolution214?: () => void;
   onStyle: (name: string) => void;
   onAllStyles: () => void;
@@ -55,7 +57,7 @@ const taste206 = (rows: readonly TasteRow[]) => { const value = (key: string) =>
 // 138: the iOS profile was seven screens of pastel cards, emoji and «RANGO WINERIM · Pot. Ac. Dul.» scales. It now
 // follows Home: what you like in one sentence, five plain traits, and short lists for styles, grapes and regions.
 export const NativeProfileBody138 = ({ sentence, mainStyle, rows, baseValues, learnedSamples, styles, topStyle205 = true, stylesReady205 = true, grapes, regions,
-  wines, learning, older, passport, profileName, evolutionNote, lastMove, ratedZones, moved214, onEvolution214, onStyle, onAllStyles, onRetake }: Props) => {
+  wines, learning, older, passport, profileName, evolutionNote, lastMove, ratedZones, moved214, tests214 = 1, onEvolution214, onStyle, onAllStyles, onRetake }: Props) => {
   const { user: user190 } = useAuth(); const level190 = useWineLevel188(user190?.id); // 190: the ends of the scales follow the level
   return (
   <div className="space-y-8 text-stone-950" data-testid="native-profile138">
@@ -86,11 +88,11 @@ export const NativeProfileBody138 = ({ sentence, mainStyle, rows, baseValues, le
             </dd>
           </div>; })}
       </dl>
-      {learnedSamples > 0 && <p className="mt-2 text-xs leading-5 text-stone-500">El círculo son tus gustos de hoy, ajustados con {learnedSamples} vino{learnedSamples !== 1 ? 's' : ''} valorado{learnedSamples !== 1 ? 's de los que' : ' del que'} conocemos el sabor a fondo. El punto gris es tu test inicial.</p>}
+      {learnedSamples > 0 && <p className="mt-2 text-xs leading-5 text-stone-500">El círculo son tus gustos de hoy, ajustados con {learnedSamples} vino{learnedSamples !== 1 ? 's' : ''} valorado{learnedSamples !== 1 ? 's de los que' : ' del que'} conocemos el sabor a fondo. El punto gris es tu {tests214 > 1 ? 'último test' : 'test inicial'}.</p>}
       {learnedSamples > 0 && lastMove && <p className="mt-1 text-sm leading-6 text-stone-800" data-testid="profile-last-move203">El último vino que los mueve: {level190 === 'starting' ? plainMove203(lastMove) : lastMove}</p>}
       {onEvolution214 && <button type="button" data-testid="profile-evolution214" onClick={onEvolution214} className={`mt-3 flex min-h-14 w-full items-center gap-3 px-4 py-3 text-left ${card150}`}>
         <span className="min-w-0 flex-1"><span className="block text-base font-semibold">Cómo se ha movido tu perfil</span>
-          <span className="mt-1 block text-sm leading-5 text-stone-600">{moved214 ? `Desde tu test, ${level190 === 'starting' ? plainMove203(moved214) : moved214}.` : 'Tus gustos y tus vinos, desde el primero.'}</span></span>
+          <span className="mt-1 block text-sm leading-5 text-stone-600">{moved214 ? `Desde tu ${tests214 > 1 ? 'primer ' : ''}test, ${level190 === 'starting' ? plainMove203(moved214) : moved214}.` : 'Tus gustos y tus vinos, desde el primero.'}</span></span>
         <ChevronRight className="h-5 w-5 shrink-0 text-stone-400" aria-hidden="true" /></button>}
       {older}
     </section>}

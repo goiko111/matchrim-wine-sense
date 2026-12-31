@@ -6,7 +6,7 @@ import type { RatedWine157 } from './history157';
 const KEY = (owner: string) => `matchrim.cellar198.${owner}.rated205`; // that prefix is erased when the account changes (DRAFT_PREFIXES198)
 const DAYS = 30, MOST = 220_000;
 /** What the opinions and the counts read of the details of a wine; the rest (photos, evidence, places) is not kept. */
-const DETAILS = ['wine_type', 'matchrim_liked202', 'matchrim_own_score202', 'matchrim_said_day202', 'matchrim_rating_at'] as const;
+const DETAILS = ['wine_type', 'matchrim_liked202', 'matchrim_own_score202', 'matchrim_said_day202', 'matchrim_rating_at', 'import199'] as const;
 const slim = (row: RatedWine157): RatedWine157 => { const from = row.place_details && typeof row.place_details === 'object' && !Array.isArray(row.place_details) ? row.place_details as Record<string, unknown> : {};
   const place_details = Object.fromEntries(DETAILS.flatMap(key => from[key] === undefined || from[key] === null ? [] : [[key, from[key]]]));
   return { id: row.id, name: row.name, producer: row.producer, vintage: row.vintage, region: row.region, grape_varieties: row.grape_varieties, rating: row.rating, created_at: row.created_at, consumption_date: row.consumption_date, place_details }; };

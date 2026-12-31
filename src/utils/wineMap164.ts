@@ -44,6 +44,9 @@ const byName202 = (regions: Region164[]) => {
   return names;
 };
 
+/** 214: «DOCa Rioja», «D.O.Ca. Rioja» and «Rioja, España» are one zone when zones are counted. */
+export const zoneKey214 = (region: string | null | undefined): string => { const name = clean((region ?? '').split(/[,;/>|·]/)[0]); return SPANISH204[name] ?? name; };
+
 /** The map zone a wine's region text names, or null. A name shared by several zones needs the country to decide;
     among equals the denomination wins over the subzone and the wide area. */
 export const matchRegion164 = (regions: Region164[], regionText: string | null | undefined, countryText?: string | null): Region164 | null => {

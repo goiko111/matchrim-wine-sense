@@ -294,6 +294,7 @@ const Profile = () => {
   // asked for, once, for the profile that stays. 350 ms after the test, at most: then with what there is, and again if it changes, as before.
   // The list waits for the wines the person already has (`saved202`), so that none of them is shown and then taken away: 350 ms at
   // most, what was waited before asking for the wines. If that reading is slower, the ones this phone keeps of «Mis vinos» are left out meanwhile.
+  const [read214, setRead214] = useState<'waiting' | 'read' | 'failed'>('waiting'); // 214: whether the wines that teach were read, for Evolución
   const [learned202, setLearned202] = useState(!isNative), [saved202, setSaved202] = useState(!isNative);
   const taughtBase202 = isNative ? null : baseProfile, taughtRetry202 = isNative ? nativeHistoryRetry : 0;
 
@@ -381,7 +382,7 @@ const Profile = () => {
   useEffect(() => {
     let cancelled = false;
     // 200: when more of the person's wines count, the profile goes from one to the other without passing through the test's.
-    if (shown200.current === taught200) { setTrainingWines([]); setEvolutionNote164(null); setRatedZones164([]); if (isNative) setLearned202(false); }
+    if (shown200.current === taught200) { setTrainingWines([]); setEvolutionNote164(null); setRatedZones164([]); if (isNative) { setLearned202(false); setRead214('waiting'); } }
     shown200.current = taught200;
     if (!user || (!isNative && !taughtBase202)) return;
 
@@ -396,7 +397,7 @@ const Profile = () => {
         .order('id').range(from, to)).then(rows => ({ data: rows, error: null }), (unread: unknown) => ({ data: null, error: unread }));
 
       if (cancelled) return;
-      setLearned202(true);
+      setLearned202(true); if (isNative) setRead214(was => !error && data ? 'read' : was === 'read' ? was : 'failed');
       if (error || !data) {
         console.error('Error loading training wines:', error); // 200: what was on screen stays
         return;
@@ -1015,6 +1016,7 @@ const Profile = () => {
               lastMove={lastMove203 ?? undefined}
               ratedZones={ratedZones164}
               moved214={moved214}
+              tests214={tests214.length}
               onEvolution214={() => { setTab211('history'); window.scrollTo({ top: 0 }); }}
               onStyle={name => navigate(`/wine-styles/${generateSlug(name)}`)}
               onAllStyles={() => navigate('/wine-styles')}
@@ -1406,7 +1408,7 @@ const Profile = () => {
         </TabsContent>
 
         <TabsContent value="history">
-          {isNative && <div className="mb-8"><TasteStory214 tests={tests214} training={trainingWines} today={learnedProfile} rated={toCount205(rated205)} ready={learned202} level={level214} onOpen={open214}
+          {isNative && <div className="mb-8"><TasteStory214 tests={tests214} training={trainingWines} today={learnedProfile} rated={toCount205(rated205)} read={read214} onRetry={() => { setRead214('waiting'); setTaught200(turn => turn + 1); }} level={level214} onOpen={open214}
             canOpen={id => Boolean(ratedZones164.find(row => row.id === id)?.status)} onRate={() => navigate('/', { state: { openSearch191: '' } })} /></div>}
           <Card>
             <CardHeader>
