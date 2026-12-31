@@ -63,12 +63,14 @@ export const matchListing139 = (line: ListingLine139, rows: readonly PublicGloba
   // One entry per wine: the asked vintage if the store has it, otherwise the most recent one.
   // 191: «Whispering Angel Rosé Case of 6» is a box of the same wine, not another wine to choose from.
   rows = withoutBoxes191(rows);
-  const wines = new Map<string, StoreEstimate138>(), prices = new Map<string, number[]>(), photos = new Map<string, string>();
+  const wines = new Map<string, StoreEstimate138>(), prices = new Map<string, number[]>(), spreads = new Map<string, { low: number | null; places: number }>(), photos = new Map<string, string>();
   for (const row of rows) {
     const attributes = usableStoreSensory138(row); if (!attributes) continue;
     const id = `${rowName(row)}|${brandKey(row.winery)}`, previous = wines.get(id), year = rowYear192(row), before = previous ? rowYear192(previous.row) : '';
     const price = (row as { bottlePrice?: number | null }).bottlePrice;
     if (typeof price === 'number') prices.set(id, [...(prices.get(id) ?? []), price]);
+    // 214: the same wine twice in the store: all its restaurants, and the higher of the two low prices. It only decides which wines are worth asking about.
+    const told = (row as StoreRow140).spread214, sum = spreads.get(id); if (told) spreads.set(id, { places: told.places + (sum?.places ?? 0), low: told.low === null || !sum || sum.low === null ? told.low ?? sum?.low ?? null : Math.max(told.low, sum.low) });
     if (row.photo && !photos.has(id)) photos.set(id, row.photo);
     // 186: of two rows of the asked vintage the first stays (the store's own order, the row the search list opens).
     const better = !previous || (read.vintage && year === read.vintage && before !== read.vintage)
@@ -76,7 +78,7 @@ export const matchListing139 = (line: ListingLine139, rows: readonly PublicGloba
     if (better) wines.set(id, { row, attributes });
   }
   const all = [...wines.entries()].map(([id, item]) => ({ ...item, row: item.row.photo ? item.row : { ...item.row, photo: photos.get(id) ?? null },
-    typicalPrice: median(prices.get(id) ?? []) }));
+    typicalPrice: median(prices.get(id) ?? []), ...(spreads.has(id) ? { spread214: spreads.get(id) } : {}) }));
   const producer = line.producer ? brandKey(line.producer) : '';
   // 157: a label reads «J. Chivite Family Estates» where the store says «Chivite» (the owner's video of 156: the wine
   // stayed «Pendiente» though Winerim has it). The winery also counts when one name holds the other as whole words;
@@ -152,7 +154,7 @@ export const storeScore139 = (profile: MatchrimProfileLike | null | undefined, a
 // four pages in sequence and dropped the prices. The public store lists one row per restaurant that sells a wine,
 // so its prices are restaurant prices: their median says which wine of a winery a list line at 30 € most likely is.
 const STORE139 = 'https://app.winerim.com/api/v1/restaurant/00000000-0000-0000-0000-000000000001/wines';
-export type StoreRow140 = PublicGlobalRow103 & { bottlePrice: number | null };
+export type StoreRow140 = PublicGlobalRow103 & { bottlePrice: number | null; /** 214: published on 31-dec-2026 */ spread214?: { low: number | null; places: number } };
 // 160: asked of development on 19-nov-2026 for the batch, which has no prices: one usual restaurant bottle price per wine.
 const typical160 = (value: unknown): number | null => typeof value === 'number' && Number.isFinite(value) && value >= 6 && value <= 900 ? value : null;
 const parseRow140 = (value: unknown): StoreRow140 | null => {
@@ -169,7 +171,8 @@ const parseRow140 = (value: unknown): StoreRow140 | null => {
   })[0] ?? typical160(raw.typicalPrice);
   return { id: raw.id, name, winery, slugname: typeof raw.slugname === 'string' ? raw.slugname : '_', vintage, subname: text(raw.subname), type: text(raw.type),
     region: text(raw.region), country: text(raw.country), photo: typeof raw.photo === 'string' && /^https:\/\/app\.winerim\.com\//.test(raw.photo) ? raw.photo : null,
-    grapes: Array.isArray(raw.grapes) ? raw.grapes.slice(0, 20) : [], tastingAttributes: raw.tastingAttributes, bottlePrice: bottle } as StoreRow140;
+    grapes: Array.isArray(raw.grapes) ? raw.grapes.slice(0, 20) : [], tastingAttributes: raw.tastingAttributes, bottlePrice: bottle,
+    ...(typeof raw.priceCount === 'number' && raw.priceCount >= 0 ? { spread214: { low: typical160(raw.lowPrice), places: raw.priceCount } } : {}) } as StoreRow140;
 };
 const cache = new Map<string, Promise<readonly StoreRow140[]>>();
 const STORE_SEARCH_DISK145 = 'matchrim.store_search.v2'; // 165: v2, see BATCH_DISK160

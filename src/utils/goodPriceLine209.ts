@@ -4,7 +4,7 @@ import { otherSize209, otherWay209, sameWine209, takeaway209, type NamedWine209 
 import { colour209, type PricedWine209 } from './storeListing139';
 
 /** A line of the list with the wine it is for certain, or without one: then its price is not compared. */
-export type PricedLine209 = { price: number | null; vintage: number | string | null | undefined; country: string | null; wine: PricedWine209 | null; typical: number | null };
+export type PricedLine209 = { price: number | null; vintage: number | string | null | undefined; country: string | null; wine: PricedWine209 | null; typical: number | null; spread214?: { low: number | null; places: number } };
 
 // What the reader supposed is not what the list says. It writes the field in several ways («precio», «precios.botella», «price»). A supposed winery is no obstacle, because it is
 // the commonest of all (31 of 86 real lines): it does not count to complete the name, and when it is not the wine's, nothing is said.
@@ -23,5 +23,6 @@ export const pricedLine209 = (wine: MenuScanWine, verdict: MenuVerdict139 | null
   const fair = named !== null && !guessed(PRICED209) && !takeaway209(`${way} · ${wine.texto_fuente ?? ''}`) && !otherSize209(size) && tint !== null && tint === colour209(named.type)
     && (whole !== null ? whole === bottle : wine.servicio !== 'copa' && wine.servicio !== 'ambos' && wine.precios?.copa == null && wine.precios?.llevar == null && !otherWay209(way))
     && (chosen || (!guessed(NAMED209) && sameWine209(line, named) && (!guessed(MADE209) || sameWine209({ ...line, producer: null }, named))));
-  return { price: bottle, vintage: wine.anada, country: named?.country ?? null, wine: fair ? named : null, typical: verdict?.kind === 'estimate' ? verdict.estimate.typicalPrice ?? null : null };
+  return { price: bottle, vintage: wine.anada, country: named?.country ?? null, wine: fair ? named : null, typical: verdict?.kind === 'estimate' ? verdict.estimate.typicalPrice ?? null : null,
+    spread214: verdict?.kind === 'estimate' ? verdict.estimate.spread214 : undefined };
 };

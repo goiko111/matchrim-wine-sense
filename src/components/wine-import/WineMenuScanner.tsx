@@ -3782,7 +3782,7 @@ const WineMenuScannerSession = ({
                           onSelect={row => { const attributes = usableStoreSensory138(row);
                             if (!attributes) { toast.error('Ese vino no tiene todavía los datos para calcular cuánto encaja contigo.'); return; }
                             edited141.current.add(menuPage141(selectedPinWine)); keepLine202(selectedPinWine);
-                            const estimate: StoreEstimate138 = { row, attributes, typicalPrice: (row as { bottlePrice?: number | null }).bottlePrice ?? null };
+                            const estimate: StoreEstimate138 = { row, attributes, typicalPrice: (row as { bottlePrice?: number | null }).bottlePrice ?? null, spread214: (row as StoreEstimate138).spread214 };
                             setEstimates139(current => new Map(current).set(key, { kind: 'exact', estimate })); setHand197(current => new Map(current).set(key, estimate));
                             // 197: after «¿No es este vino?» the one found by hand was not shown: the line stayed without a wine.
                             setRejected178(current => { const next = new Set(current); next.delete(key); return next; });

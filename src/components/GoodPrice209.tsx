@@ -10,7 +10,7 @@ const ASKED209 = 15;
 export const useGoodPrices209 = (lines: readonly PricedLine209[], ready: boolean): ReadonlyMap<number, GoodPrice209> => {
   const [found, setFound] = useState<ReadonlyMap<string, UsualPrice209 | null>>(new Map()), [again, setAgain] = useState(0), failed = useRef(new Set<string>());
   useEffect(() => { const back = () => { if (failed.current.size) { failed.current.clear(); setAgain(turn => turn + 1); } }; window.addEventListener('online', back); return () => window.removeEventListener('online', back); }, []);
-  const wanted = useMemo(() => !inSpain209() || !homeList209(lines.map(line => line.country)) ? [] : lines.flatMap((line, index) => line.wine && maybeGood209(line.price, line.typical)
+  const wanted = useMemo(() => !inSpain209() || !homeList209(lines.map(line => line.country)) ? [] : lines.flatMap((line, index) => line.wine && maybeGood209(line.price, line.typical, line.spread214)
     ? [{ index, id: usualPriceId209(line.wine), wine: line.wine, price: line.price, vintage: line.vintage, share: line.typical ? line.price / line.typical : .95 }] : []).sort((a, b) => a.share - b.share).slice(0, ASKED209), [lines]);
   const missing = ready ? wanted.filter(({ id }) => !found.has(id) && !failed.current.has(id)).map(({ id }) => id).join('\n') : '';
   useEffect(() => { if (!missing) return; let off = false; const ids = new Set(missing.split('\n')), queue = wanted.filter(({ id }) => ids.delete(id));

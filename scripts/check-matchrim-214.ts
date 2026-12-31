@@ -4,6 +4,8 @@ import { Capacitor } from '@capacitor/core';
 import type { RatedWine157 } from '../src/utils/history157';
 import { calculateLearnedMatchrimProfile as onPhone, type TrainableWine } from '../src/utils/matchrimLearningPlatform';
 import { OWN_SCORE202 } from '../src/utils/ownScore202';
+import { maybeGood209 } from '../src/utils/fairPrice209';
+import { matchListing139, parseBatch160 } from '../src/utils/storeListing139';
 import { canPull214, changes214, ends214, firsts214, heaviest214, kindsText214, pullOf214, span214, tally214, tasteWay214, towards214, tried214, year214, yearText214 } from '../src/utils/tasteStory214';
 
 // 214: Perfil › Evolución. The way of their tastes from the test to today, the kinds of wine they try, the wines that weigh the most, and the year.
@@ -63,5 +65,11 @@ for (const n of [3, 4, 7, 9, 16, 17, 23, 39, 40, 41, 81, 200, 1001]) { const row
   same('lo que se envía no lleva más que los vinos', yearText214(year), `Mi 2026 en vinos: 24 valorados y 14 que me encantaron. Mi favorito: ${year.top!.name} (92). Lo que más he probado: blancos. Zonas nuevas: 1.`); }
 // 9. The screen.
 { const read = (file: string) => readFileSync(new URL(`../src/${file}`, import.meta.url), 'utf8'), profile = read('pages/Profile.tsx'); same('en la web sigue el historial de antes', [profile.includes("{isNative ? 'Evolución' : 'Historial'}"), profile.includes('{isNative && <div className="mb-8"><TasteStory214')], [true, true]); }
+// 10. «Buen precio»: which wines are worth asking about, with what the batch tells since 31-dec-2026.
+{ const spread = { low: 30, places: 230 }, ask = (price: number, more: object = {}) => maybeGood209(price, 33, { ...spread, ...more }); same('Muga Crianza: a 28 € sí, y con la holgura; a 31 € ya no', [ask(28), ask(30.5), ask(31)], [true, true, false]); same('sin bastantes restaurantes, no se pregunta', [ask(24, { places: 5, low: null }), ask(24, { places: 6 }), ask(24, { places: 40, low: null })], [false, true, false]);
+  same('sin esos datos, como hasta ahora', [maybeGood209(31, 33), maybeGood209(32, 33), maybeGood209(24, null)], [true, false, true]);
+  const sent = { id: 7, name: 'Muga Crianza', winery: 'Muga', type: 'tinto', region: 'Rioja', country: 'ES', grapes: ['Tempranillo'], tastingAttributes: { power: 3.4, acidity: 3.2, sweetness: .6, tannin: 3.1, fruity: 2.9 }, typicalPrice: 33, lowPrice: 30, priceCount: 230 }, rows = (list: object[]) => parseBatch160({ results: [list] }, 1)![0];
+  same('se leen del lote', rows([sent])[0].spread214, spread); same('un número que no lo es no cuenta', [rows([{ ...sent, priceCount: '230' }])[0].spread214, rows([{ ...sent, lowPrice: 'x' }])[0].spread214], [undefined, { low: null, places: 230 }]);
+  const match = matchListing139({ name: 'Muga Crianza' }, rows([sent, { ...sent, id: 8, lowPrice: 31, priceCount: 9 }])); same('llegan a la línea de la carta, juntando el vino repetido', match?.kind === 'exact' ? match.estimate.spread214 : match, { low: 31, places: 239 }); }
 { const many = Array.from({ length: 200 }, (_, index) => wine(`m${index}`, index % 2 ? 'tinto' : 'blanco', new Date(Date.UTC(2025, 0, 1) + index * 3 * 86_400_000).toISOString(), 60 + index % 40)), now = onPhone(first, many), from = performance.now(); tasteWay214([first], many, now); const took = Math.round(performance.now() - from); sure(`con 200 vinos, ${took} ms`, took < 400);
   console.log(JSON.stringify({ result: 'PASS', checks: count, con200: `${took} ms` })); }

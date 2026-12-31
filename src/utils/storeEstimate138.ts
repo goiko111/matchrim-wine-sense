@@ -8,7 +8,9 @@ import { hasExactWinerimProducer } from './winerimOriginalSheet';
 export type StoreAttributes138 = { scale: 'winerim-0-5'; power: number; acidity: number; sweetness: number; tannin: number; fruity: number };
 export type StoreEstimate138 = { row: PublicGlobalRow103; attributes: StoreAttributes138;
   /** 140: median bottle price of this wine across the restaurants of the store, when known. */
-  typicalPrice?: number | null };
+  typicalPrice?: number | null;
+  /** 214: one restaurant in four sells it at this price or less, and how many restaurants say theirs. Only the batch search tells. */
+  spread214?: { low: number | null; places: number } };
 
 const key = (value: string) => value.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
 const keys = ['power', 'acidity', 'sweetness', 'tannin', 'fruity'] as const;
