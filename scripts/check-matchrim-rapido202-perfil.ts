@@ -270,19 +270,19 @@ const save = async (source: string, native: boolean, options: { reads?: number; 
   return { result, when, done, stored, bad, saving };
 };
 const HOOK = now('src/hooks/useQuizResults.ts'), HOOK201 = old('src/hooks/useQuizResults.ts');
-await test('test, iPhone: «Perfil guardado» llega con el perfil guardado, y las recomendaciones se guardan detrás con su número', async () => {
+// 213: en el teléfono ya no se buscan ni se guardan doce vinos de nuestra tabla antigua detrás del perfil: ninguna pantalla los enseñó nunca.
+await test('test, iPhone: «Perfil guardado» llega con el perfil guardado, y no se busca ni se guarda nada más', async () => {
   const [was, is] = [await save(HOOK201, true), await save(HOOK, true)];
-  assert.deepEqual([was.when, is.when], [3200, 100]); assert.equal(is.result, 'quiz-202'); assert.deepEqual(is.stored, was.stored); assert.equal(is.stored[0].quiz_result_id, 'quiz-202'); assert.equal(is.stored[0].user_id, owner.id);
-  assert.deepEqual(is.done, ['0 guarda quiz_results', '100 busca', '100 avisa Tus gustos están guardados', '3100 guarda wine_recommendations']); assert.deepEqual(is.saving.at(-1), [100, false]);
+  assert.deepEqual([was.when, is.when], [3200, 100]); assert.equal(is.result, 'quiz-202'); assert.deepEqual(is.stored, []); assert.deepEqual(is.bad, []);
+  assert.deepEqual(is.done, ['0 guarda quiz_results', '100 avisa Tus gustos están guardados']); assert.deepEqual(is.saving.at(-1), [100, false]);
 });
-await test('test, iPhone: si fallan las recomendaciones el perfil sigue guardado y no se avisa de nada; si falla el perfil, se dice y no se busca nada', async () => {
-  for (const options of [{ readFails: true }, { storeFails: true }]) { const is = await save(HOOK, true, options); assert.equal(is.result, 'quiz-202'); assert.equal(is.done.filter(line => /avisa/.test(line)).length, 1); assert.deepEqual(is.bad, ['Quiz saved; recommendations not stored:']); }
+await test('test, iPhone: si falla el perfil, se dice y no se busca nada', async () => {
   const is = await save(HOOK, true, { quizFails: true }); assert.equal(is.result, null); assert.ok(!is.done.some(line => /busca|wine_recommendations/.test(line))); assert.ok(is.done.some(line => /avisa Error al guardar/.test(line)));
 });
 await test('test, web: el mismo orden, los mismos avisos y las mismas filas que en la 201, también cuando algo falla', async () => {
   const many = Array.from({ length: 400 }, (_, i) => ({ wine: { id: `w${i}`, name: `Vino ${i}`, estilo: pick(['Tinto', 'Blanco']), producer: pick(['Château X', 'Domaine Y', 'Bodega Z', null]), region: pick(STORE) }, compatibilityScore: Math.floor(rnd() * 100) }));
   for (const options of [{ wines: many }, { wines: [] }, { readFails: true }, { quizFails: true }, { storeFails: true }]) assert.deepEqual(await save(HOOK, false, options), await save(HOOK201, false, options), JSON.stringify(Object.keys(options)));
-  const [was, is] = [await save(HOOK201, true, { wines: many }), await save(HOOK, true, { wines: many })]; assert.equal(is.stored.length, 400); assert.deepEqual(is.stored, was.stored);
+  assert.equal((await save(HOOK, false, { wines: many })).stored.length, 400);
 });
 console.log(`rapido202-perfil: ${count} grupos correctos`);
 process.exit(0);

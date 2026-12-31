@@ -5,7 +5,7 @@ import { optionalScanNumber } from '../supabase/functions/_shared/matchrim-scan-
 import { normalizeWineAttributesForInsight } from '../src/utils/wineAffinityExplanation';
 import { cellarAffinityView, cellarTrainingRows, makeCellarCatalogEvidence, readCellarInitialAffinity,
   readCellarSensoryEvidence, withCellarInitialAffinity } from '../src/utils/bodegaAffinity';
-import { readMenuPrice, hasStoredMenuCatalogEvidence } from '../src/utils/menuWineSave';
+import { menuLines213, readMenuPrice, hasStoredMenuCatalogEvidence } from '../src/utils/menuWineSave';
 import { calculateLearnedMatchrimProfile } from '../src/utils/matchrimLearning';
 
 const source = readFileSync('src/pages/MyWines.tsx', 'utf8');
@@ -17,9 +17,9 @@ assert.equal(declarations.length, names.length);
 const body = ts.transpileModule(declarations.map(declaration => declaration.getText(ast)).join('\n'),
   { compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.None } }).outputText;
 const normalize = (native: boolean) => new Function('Capacitor', 'optionalScanNumber', 'normalizeWineAttributesForInsight',
-  'readMenuPrice', 'hasStoredMenuCatalogEvidence', 'readCellarSensoryEvidence', body + '\nreturn normalizeUserWine;')(
+  'readMenuPrice', 'menuLines213', 'hasStoredMenuCatalogEvidence', 'readCellarSensoryEvidence', body + '\nreturn normalizeUserWine;')(
   { isNativePlatform: () => native }, optionalScanNumber, normalizeWineAttributesForInsight,
-  readMenuPrice, hasStoredMenuCatalogEvidence, readCellarSensoryEvidence);
+  readMenuPrice, menuLines213, hasStoredMenuCatalogEvidence, readCellarSensoryEvidence);
 const native = normalize(true);
 const web = normalize(false);
 const profile = { potente: 2, acidez: 3, dulce: 2, tanico: 1, afrutado: 5 };

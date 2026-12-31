@@ -109,7 +109,7 @@ await test('Profile, quiz and registration', () => {
   assert.match(read('src/pages/Profile.tsx'), /\{!isNative && <Button[\s\S]{0,400}Ver Detalles/);
   const quiz = read('src/hooks/useQuizResults.ts');
   assert.match(quiz, /const recommendations = native \? \[\] : await getDiverseWineRecommendations/);
-  assert.ok(quiz.indexOf("if (quizError) throw quizError;") < quiz.indexOf('recommendations.push(...await getDiverseWineRecommendations'));
+  assert.ok(quiz.indexOf("if (quizError) throw quizError;") < quiz.indexOf('if (!native) await store();')); // 213: nothing is stored behind it on the phone
   assert.match(read('src/pages/Matchrim.tsx'), /if \(!quizResult \|\| isNative\) return;/);
   assert.match(read('src/pages/Matchrim.tsx'), /¿Salir del test\?/);
   assert.match(read('src/pages/Registration.tsx'), /if \(isNative && currentStep > 1\) \{ handlePrevious\(\); return; \}/);

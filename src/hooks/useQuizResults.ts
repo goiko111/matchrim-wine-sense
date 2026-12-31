@@ -158,8 +158,7 @@ export const useQuizResults = () => {
       const recommendedStyles = generateWineStyles(result);
       
       // 134 (iOS): the profile was saved only after paging through the whole wines table, and a
-      // failed recommendation insert reported a saved profile as not saved. The profile goes first;
-      // the stored recommendations are best effort.
+      // failed recommendation insert reported a saved profile as not saved. There it is the profile alone.
       const native = Capacitor.isNativePlatform();
       const recommendations = native ? [] : await getDiverseWineRecommendations(userProfile, 12, recommendedStyles);
 
@@ -181,7 +180,6 @@ export const useQuizResults = () => {
       if (quizError) throw quizError;
       // Save wine recommendations from database
       const store = async () => {
-        if (native) recommendations.push(...await getDiverseWineRecommendations(userProfile, 12, recommendedStyles));
         const recommendationsToInsert = recommendationRows(recommendations, quizResultData.id, user.id);
         if (recommendationsToInsert.length === 0) return;
         const { error: recommendationsError } = await supabase
@@ -189,9 +187,8 @@ export const useQuizResults = () => {
           .insert(recommendationsToInsert);
         if (recommendationsError) throw recommendationsError;
       };
-      // 202 (iOS): «Perfil guardado» comes as soon as the profile is saved; the recommendations are stored behind it.
-      if (native) void store().catch(recommendationError => console.error('Quiz saved; recommendations not stored:', recommendationError));
-      else await store();
+      // 213 (iOS): twelve wines of our old table were still looked for and stored behind the profile, and no screen has ever shown them.
+      if (!native) await store();
 
       // 139: on iOS the long notice covered the title of the result screen.
       toast(native ? { title: "Tus gustos están guardados" } : {

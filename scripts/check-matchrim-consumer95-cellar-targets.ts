@@ -69,7 +69,7 @@ if (values.before) check('Full pre-slice source is byte-identical outside the tw
       }
     }
     ts.forEachChild(node, visit);
-  }; visit(ast); assert.equal(edits.length, 2);
+  }; visit(ast); assert.equal(edits.length, 1);
   let projected = source;
   for (const edit of edits.sort((a, b) => b.start - a.start)) projected = projected.slice(0, edit.start) + edit.text + projected.slice(edit.end);
   assert.equal(projected.trimEnd(), readFileSync(resolve(values.before!), 'utf8').trimEnd());
@@ -114,13 +114,14 @@ check('Missing sensory evidence has no Switch or associated target; existing bad
   assert.equal(tree.filter(node => node.type === 'Switch' || node.type === 'label').length, 0);
   assert.equal(tree.filter(node => node.type === 'Badge').length, 1);
 });
-check('Manual identity handler is unchanged and native-only layout can wrap without widening the dialog', () => {
+// 213: the button is of the web alone; on the phone the name is looked for in Winerim (ManualFound213) and nobody has to confirm it.
+check('Manual identity handler is unchanged and the button is of the web alone', () => {
+  assert.match(source, /\{isNative \? <ManualFound213 [^>]*\/> : manualWineName\.length >= 3 && \(/);
   const events: unknown[] = [], input = props();
   input.setManualWineNameConfirmed = value => { events.push(['confirmed', value]); };
   input.setManualWineSelectedFromResults = value => { events.push(['selected', value]); };
   const button = nodes(render(input)).find(node => node.type === 'Button'); button.props.onClick();
   assert.deepEqual(events, [['confirmed', true], ['selected', false]]);
-  assert.match(button.props.className, /w-full.*min-w-0.*flex-col.*whitespace-normal/);
   assert.equal(nodes(render(props(false))).find(node => node.type === 'Button').props.className, 'gap-2');
 });
 
@@ -132,7 +133,7 @@ function Fixture({disabled=false,checked=false}){const isNative=true;const[train
 const wine={id:'synthetic-cellar95-a',name:'Synthetic wine',sensory_attributes:{},use_for_profile_training:training};const savingWineActions=new Set(disabled?[wine.id]:[]);
 const handleToggleProfileTraining=(id,next)=>{window.events.push([id,next]);setTraining(next)};
 const setManualWineNameConfirmed=value=>{window.manualEvents.push(['confirmed',value]);setConfirmed(value)};const setManualWineSelectedFromResults=value=>window.manualEvents.push(['selected',value]);
-return <main>${current.row}${current.manual}</main>}
+return <main>${current.row}</main>}
 const root=createRoot(document.getElementById('root'));let key=0;window.mountCase=options=>{window.events=[];window.manualEvents=[];root.render(<Fixture key={++key} {...options}/>)};window.mountCase({});`;
   const bundle = buildSync({ stdin: { contents: fixture, loader: 'tsx', resolveDir: root }, bundle: true,
     write: false, platform: 'browser', alias: { '@': resolve(root, 'src') } }).outputFiles[0].text;
@@ -157,12 +158,10 @@ with sync_playwright() as pw:
    page.mouse.click(**point);page.wait_for_function('window.events.length===1');assert page.evaluate('window.events')==[['synthetic-cellar95-a',True]];assert switch.get_attribute('aria-checked')=='true'
    page.mouse.click(**point);page.wait_for_function('window.events.length===2');assert page.evaluate('window.events')[-1]==['synthetic-cellar95-a',False]
    page.evaluate('window.mountCase({disabled:true})');page.wait_for_function('document.querySelector("button[role=switch]").disabled');target=label.bounding_box();page.mouse.click(target['x']+target['width']/2,target['y']+2);page.wait_for_timeout(100);assert page.evaluate('window.events')==[]
-   manual=page.get_by_role('button',name='He revisado el nombre',exact=True);manual.scroll_into_view_if_needed();rect=manual.bounding_box();assert rect['x']>=0 and rect['x']+rect['width']<=width and rect['height']>=44
-   words=manual.evaluate(r'''button=>{const words=[];const walker=document.createTreeWalker(button,NodeFilter.SHOW_TEXT);for(let n;n=walker.nextNode();)for(const m of n.textContent.matchAll(/\p{L}+/gu)){const r=document.createRange();r.setStart(n,m.index);r.setEnd(n,m.index+m[0].length);words.push({word:m[0],lines:new Set([...r.getClientRects()].filter(x=>x.width>0).map(x=>Math.round(x.top))).size})}return words}''');assert words and all(word['lines']==1 for word in words)
    if data['output']:
     Path(data['output']).mkdir(parents=True,exist_ok=True);page.screenshot(path=str(Path(data['output'])/('cellar-targets-'+str(width)+'-root'+str(root_size)+'.png')),full_page=True)
-   manual.click();assert page.evaluate('window.manualEvents')==[['confirmed',True],['selected',False]];assert errors==[]
-   results.append({'width':width,'rootFont':root_size,'label':target,'switch':control,'manualButton':rect,'words':words,'realLabelPointerActivations':2,'disabledActivations':0})
+   assert errors==[]
+   results.append({'width':width,'rootFont':root_size,'label':target,'switch':control,'realLabelPointerActivations':2,'disabledActivations':0})
    context.close()
  finally:browser.close()
 print(json.dumps({'passed':True,'cases':results,'networkCalls':0,'scope':'Actual extracted JSX, real React/Radix, controlled CSS and actual label-padding pointer activation; not a full built-page or device proof'}))`;
@@ -170,7 +169,7 @@ print(json.dumps({'passed':True,'cases':results,'networkCalls':0,'scope':'Actual
     input: JSON.stringify({ bundle, css, output: values.output ? resolve(values.output) : null }), encoding: 'utf8',
     env: { ...process.env, PYTHONDONTWRITEBYTECODE: '1', PYTHONPATH: process.env.PYTHONPATH ?? '/tmp/matchrim91-python-deps' }, maxBuffer: 32 * 1024 * 1024,
   });
-  assert.equal(result.status, 0, result.stderr + result.stdout); ui = JSON.parse(result.stdout); console.log('PASS Actual React/Radix label-pointer activation and root32 manual reflow');
+  assert.equal(result.status, 0, result.stderr + result.stdout); ui = JSON.parse(result.stdout); console.log('PASS Actual React/Radix label-pointer activation');
 }
 const report = { passed: true, unitGroups: checks.length, checks, ui, sourcePath: path, appNetworkCalls: 0, accountWrites: 0 };
 if (values.output) { mkdirSync(resolve(values.output), { recursive: true }); writeFileSync(resolve(values.output, 'report.json'), JSON.stringify(report, null, 2) + '\n'); }

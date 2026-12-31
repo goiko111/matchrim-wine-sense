@@ -1,5 +1,5 @@
 import { dayKey199, dayText199 } from '@/utils/day199';
-import { readMenuPrice } from '@/utils/menuWineSave';
+import { listedPrices213, readMenuPrice } from '@/utils/menuWineSave';
 
 // 212: where a wine was, for how much and which day are one memory. Joining two entries took a piece of each: the price of one restaurant under the name of another, or a
 // dinner in a place where it never was. They go together now, and the question says which of the two is lost.
@@ -17,7 +17,7 @@ export const samePlace212 = (one: string, two: string): boolean => { const [[a, 
 export const shownPrice212 = (wine: Row212): number | null => { const read = readMenuPrice(wine.place_details, wine.price, true); return (read ? read.price : wine.price) || null; };
 /** The amounts that its list said: a list whose price could not be read says none. */
 export const listed212 = (wine: Row212): number[] => { const details = record(wine.place_details), read = record(details.menu_price_snapshot);
-  return (details.source === 'menu_scanner' ? [details.scanned_price, read.raw_amount, ...Object.values(record(read.prices))] : []).filter((value): value is number => typeof value === 'number' && value > 0); };
+  return [details.source === 'menu_scanner' ? details.scanned_price : null, read.raw_amount, ...Object.values(record(read.prices))].filter((value): value is number => typeof value === 'number' && value > 0); };
 const amounts = (wine: Row212): number[] => { const price = shownPrice212(wine); return [...(price ? [price] : []), ...listed212(wine)]; };
 const AWAY = new Set(['online', 'home']);
 const seen = (wine: Row212) => wine.status === 'wishlist';
@@ -32,7 +32,16 @@ export const elsewhere212 = (one: Row212, two: Row212): boolean => { const [a, b
   if (day && other) return false; // the same day, and nothing says otherwise
   // Drunk one day, or for a price, without saying where: where it was only seen is not where it was.
   return Boolean(seen(two) && !seen(one) ? b && !a && (day || paid.length) : seen(one) && !seen(two) && a && !b && (other || asked.length)); };
+const euros = (value: number) => `${value.toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} €`;
+/** 213: of what the lists of two entries said, what the one that is left does not say: « De la carta se pierde: copa 5,00 € y botella 27,00 €.». */
+export const lostPrices213 = (one: Row212, two: Row212, left: Row212, told: string): string => { const has = listedPrices213(left.place_details), shown = shownPrice212(left), gone = told.slice(told.indexOf('se pierde') + 1), lines = new Map<string, string>();
+  for (const wine of [one, two]) for (const [label, amount] of listedPrices213(wine.place_details)) { if (has.some(([other, value]) => value === amount && (other === label || !label)) || ((!label || label === 'botella') && shown === amount) || gone.includes(euros(amount))) continue;
+    const line = [label, euros(amount)].filter(Boolean).join(' '); lines.set(line, line); }
+  const all = [...lines.values()]; return !all.length ? '' : ` De la carta se pierde: ${all.length > 1 ? `${all.slice(0, -1).join(', ')} y ${all.at(-1)}` : all[0]}.`; };
+/** 213: «Ikili · 31 dic 2026», without the price, for the note that says that a wine is saved twice; with the same name in another address, the whole address. */
+export const whereWhen213 = (one: Row212, two: Row212): [string, string] => { const [a, b] = [one, two].map(wine => wine.consumption_place?.trim() ?? ''), short = (text: string) => text.split(' · ')[0].trim(), alike = short(a) === short(b) && a !== b && !samePlace212(a, b);
+  return [one, two].map((wine, index) => [(alike ? [a, b][index] : short([a, b][index])) || KIND[wine.consumption_place_type ?? ''], dayText199(wine.consumption_date, { day: 'numeric', month: 'short', year: 'numeric' })].filter(Boolean).join(' · ')) as [string, string]; };
 const KIND: Record<string, string> = { restaurant: 'un restaurante', store: 'una tienda', online: 'Internet', home: 'en casa', other: 'otro sitio' };
 /** «Ikili · 27,00 € · 12 dic 2026». */
 export const sceneLine212 = (wine: Row212): string => { const price = shownPrice212(wine);
-  return [wine.consumption_place?.trim() || KIND[wine.consumption_place_type ?? ''], price && `${price.toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} €`, dayText199(wine.consumption_date, { day: 'numeric', month: 'short', year: 'numeric' })].filter(Boolean).join(' · '); };
+  return [wine.consumption_place?.trim() || KIND[wine.consumption_place_type ?? ''], price && euros(price), dayText199(wine.consumption_date, { day: 'numeric', month: 'short', year: 'numeric' })].filter(Boolean).join(' · '); };

@@ -108,6 +108,20 @@ export const ownPrice212 = (details: unknown, price: number | null | undefined):
   if (!price || data?.source !== 'menu_scanner' || data.menu_price_snapshot || ('scanned_price' in data && data.scanned_price !== price)) return null;
   const { scanned_currency: _currency, ...rest } = data; return { ...rest, scanned_price: null }; };
 
+/** 213: the glass and the bottle of a list go on being told when its entry is joined to one written by hand, which is not «from a list» for the rest: its price is the person's. */
+export const menuLines213 = (details: unknown, storedPrice: unknown): ReturnType<typeof readMenuPrice> => { const data = record(details), snapshot = data?.menu_price_snapshot;
+  if (data?.source === 'menu_scanner' || !snapshot || !listedPrices213(details).length) return readMenuPrice(details, storedPrice, true);
+  const read = readMenuPrice({ source: 'menu_scanner', menu_price_snapshot: snapshot }, storedPrice, true), price = typeof storedPrice === 'number' && storedPrice > 0 ? storedPrice : null;
+  return read && read.state !== 'legacy' ? { ...read, price, lines: read.lines.filter(line => !line.startsWith('Identidad del vino')) } : null; };
+/** What a list said of the price, with its glass and its bottle; the amount alone if it did not say of what. */
+export const listedPrices213 = (details: unknown): Array<[label: '' | 'copa' | 'botella' | 'para llevar', amount: number]> => { const data = record(details), read = record(data?.menu_price_snapshot), prices = record(read?.prices), good = (value: unknown): value is number => typeof value === 'number' && value > 0;
+  const told = ([['copa', prices?.copa], ['botella', prices?.botella], ['para llevar', prices?.llevar]] as const).flatMap(([label, value]) => good(value) ? [[label, value] as ['copa' | 'botella' | 'para llevar', number]] : []);
+  const alone = good(read?.raw_amount) ? read.raw_amount : data?.source === 'menu_scanner' && good(data.scanned_price) ? data.scanned_price : null;
+  return told.length ? told : alone !== null ? [['', alone]] : []; };
+/** 213: the place, the price and the day taken away by the person take with them what the list said; null if it said nothing. */
+export const noList213 = (details: unknown): Record<string, unknown> | null => { const data = record(details); if (!data || (!data.menu_price_snapshot && !data.scanned_price)) return null;
+  const { menu_price_snapshot: _snapshot, scanned_price: _price, scanned_currency: _currency, ...rest } = data; return data.source === 'menu_scanner' ? { ...rest, scanned_price: null } : rest; };
+
 /** 212: the same line of the same list: what the entry says now that the list did not has been written by the person. */
 export const sameMenuLine212 = (one: unknown, two: unknown): boolean => { const [a, b] = [one, two].map(details => priceSnapshotSchema.safeParse(record(details)?.menu_price_snapshot)); return a.success && b.success && sameJson(a.data, b.data); };
 

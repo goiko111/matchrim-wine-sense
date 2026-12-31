@@ -64,6 +64,12 @@ html.matchrim-native-platform select {
   height: auto;
 }
 
+/* 213: WebKit on the iPhone does not give its own drop-downs the height they are asked for: they were 29 to 38 px high, whatever their minimum said. It does give them the padding: 48 to 50. */
+html.matchrim-native-platform select {
+  padding-top: 14px;
+  padding-bottom: 14px;
+}
+
 html.matchrim-native-platform.matchrim-keyboard-visible .matchrim-native-tab-bar {
   display: none;
 }

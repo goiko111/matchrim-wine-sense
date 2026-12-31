@@ -1,7 +1,7 @@
 import { identitySignature } from '@/utils/bodegaAffinity';
 import { REJECTED198, UNTAUGHT198, winerimRejected198, wineSignature198 } from '@/utils/rejectedSheet198';
 import { joined202, LIKED202, opinion202, OWN_SCORE202, SAIDDAY202, withOpinion202 } from '@/utils/ownScore202';
-import { elsewhere212, LIST212, listed212, sceneLine212, shownPrice212 } from '@/utils/wineScene212';
+import { elsewhere212, LIST212, listed212, lostPrices213, sceneLine212, shownPrice212 } from '@/utils/wineScene212';
 import { clearlyOther200, colour200, COLOUR200, day200, flavour200, keptOut200, KEPTOUT200, LEFT200, onRequest200, ONREQUEST200, resigned200, type Rated200 } from '@/utils/teach200';
 
 // 191 (owner's iPhone, 22-dec-2026): «PSI 2023» was twice in Mis vinos, one «Te encantó» and the other «Te pareció
@@ -45,8 +45,10 @@ const ofThisYear = (wine: Twin191): Record<string, unknown> => { const now = ide
     && (!key.startsWith('matchrim_affinity_initial') || details(item).identity_signature === now))); };
 /** 212: a wine that was only seen, and drunk or bought in the other entry: what happened goes first. */
 const takes212 = (kept: Twin191, other: Twin191) => kept.status === 'wishlist' && other.status !== 'wishlist';
-/** 212: joined, a wine has one place, with its price and its day: the question says which one goes. Nothing if they tell of the same one. */
-export const mergeLoses212 = (kept: Twin191, other: Twin191): string => { if (!elsewhere212(kept, other)) return '';
+/** 212: joined, a wine has one place, with its price and its day: the question says which one goes. Nothing if they tell of the same one.
+ *  213: `left` is what they become: what a list said of the glass or the bottle, and is not in it, is said too. */
+export const mergeLoses212 = (kept: Twin191, other: Twin191, left?: Twin191): string => { const told = scene212(kept, other); return left ? told + lostPrices213(kept, other, left, told) : told; };
+const scene212 = (kept: Twin191, other: Twin191): string => { if (!elsewhere212(kept, other)) return '';
   const [stays, goes] = (takes212(kept, other) ? [other, kept] : [kept, other]).map(sceneLine212); return !goes ? '' : stays === goes ? ' Solo queda lo que decía una de las dos cartas.' : stays ? ` Se queda «${stays}» y se pierde «${goes}».` : ` Se pierde «${goes}».`; };
 /** What the kept entry takes from the other one. Its own rating, notes and data always win; bottles are added up. */
 export const mergePatch191 = (kept: Twin191, other: Twin191): Partial<Twin191> => {
@@ -81,6 +83,9 @@ export const mergePatch191 = (kept: Twin191, other: Twin191): Partial<Twin191> =
   if (theirs.source === 'menu_scanner' && (!bare || (apart && !takes && !other.sensory_attributes))) delete theirs.source;
   let both: Record<string, unknown> = { ...(bare ? theirs : Object.fromEntries(Object.entries(theirs).filter(([key]) => OWN.has(key)))), ...mine };
   if (takes && both.source === 'menu_scanner') Object.assign(both, list);
+  // 213 (owner's iPhone): kept the entry written by hand, the glass and the bottle that the list of the same place said went away. They come alone: «from a list» would
+  // leave its flavour as not verified.
+  if ((!apart || takes) && !listed212({ place_details: both }).length && listed212(other).length) { const { menu_price_snapshot: read } = details(other.place_details); if (read) both.menu_price_snapshot = read; }
   if (bare && other.sensory_attributes) { patch.sensory_attributes = other.sensory_attributes;
     if ((kept.matchrim_affinity ?? null) === null && (other.matchrim_affinity ?? null) !== null) patch.matchrim_affinity = other.matchrim_affinity;
     if (!kept.rating && !other.rating && !kept.use_for_profile_training && other.use_for_profile_training) patch.use_for_profile_training = true; }

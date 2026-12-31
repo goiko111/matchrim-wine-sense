@@ -14,7 +14,7 @@ import { calculateLocalMatchrimAffinity, normalizeWineAttributesForInsight } fro
 import { cellarAffinityView, cellarTrainingRows, confirmsCellarSaveEvidence, identitySignature, makeCellarCatalogEvidence,
   readCellarInitialAffinity, readCellarSensoryEvidence, withCellarInitialAffinity } from '../src/utils/bodegaAffinity';
 import { confirmsWineMutation } from '../src/utils/matchrimWineMutation';
-import { readMenuPrice, hasStoredMenuCatalogEvidence, confirmsMenuInsert, menuFinancialPrice,
+import { menuLines213, readMenuPrice, hasStoredMenuCatalogEvidence, confirmsMenuInsert, menuFinancialPrice,
   menuPriceSnapshot, menuSaveEvidence } from '../src/utils/menuWineSave';
 import { confirmsMenuAction, menuCardIdentity, menuIntentChanges } from '../src/utils/menuWineActions';
 import { labelInsertErrorResult } from '../src/utils/labelScanSave';
@@ -167,9 +167,9 @@ const compile = (body: string) => ts.transpileModule(body, {
 }).outputText;
 const normalization = compile(declarations.map(declaration => declaration.getText(ast)).join('\n'));
 const nativeNormalizer = (native: boolean) => new Function('Capacitor', 'optionalScanNumber', 'normalizeWineAttributesForInsight',
-  'readMenuPrice', 'hasStoredMenuCatalogEvidence', 'readCellarSensoryEvidence', normalization + '\nreturn normalizeUserWine;')(
+  'readMenuPrice', 'menuLines213', 'hasStoredMenuCatalogEvidence', 'readCellarSensoryEvidence', normalization + '\nreturn normalizeUserWine;')(
   { isNativePlatform: () => native }, optionalScanNumber, normalizeWineAttributesForInsight,
-  readMenuPrice, hasStoredMenuCatalogEvidence, readCellarSensoryEvidence);
+  readMenuPrice, menuLines213, hasStoredMenuCatalogEvidence, readCellarSensoryEvidence);
 await check('Actual MyWines reload keeps explicit zero/decimals, marker and initial on native and web', () => {
   for (const native of [true, false]) {
     const normalized = nativeNormalizer(native)(saved);

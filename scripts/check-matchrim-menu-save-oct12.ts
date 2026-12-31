@@ -6,7 +6,7 @@ import ts from 'typescript';
 import { optionalScanNumber } from '../supabase/functions/_shared/matchrim-scan-values';
 import { normalizeWineAttributesForInsight } from '../src/utils/wineAffinityExplanation';
 import { readCellarSensoryEvidence } from '../src/utils/bodegaAffinity';
-import { confirmsMenuInsert, hasStoredMenuCatalogEvidence, menuFinancialPrice, menuPriceSnapshot, menuSaveEvidence, readMenuPrice } from '../src/utils/menuWineSave';
+import { confirmsMenuInsert, hasStoredMenuCatalogEvidence, menuFinancialPrice, menuLines213, menuPriceSnapshot, menuSaveEvidence, readMenuPrice } from '../src/utils/menuWineSave';
 import { updateMenuWineEvidence } from '../src/utils/scanWineEvidence';
 import type { MenuScanWine } from '../src/utils/wineMenuScan';
 import type { Json } from '../src/integrations/supabase/types';
@@ -137,7 +137,7 @@ const visit = (node: ts.Node) => {
 };
 visit(readerTree);
 let nativeReader = false;
-const context = vm.createContext({ readMenuPrice, hasStoredMenuCatalogEvidence, optionalScanNumber,
+const context = vm.createContext({ readMenuPrice, menuLines213, hasStoredMenuCatalogEvidence, optionalScanNumber,
   normalizeWineAttributesForInsight, readCellarSensoryEvidence,
   Capacitor: { isNativePlatform: () => nativeReader } });
 for (const name of ['normalizeAttributeTo5', 'normalizeSensoryAttributesTo5', 'normalizeAffinity', 'provenMenu200', 'normalizeUserWine']) {
