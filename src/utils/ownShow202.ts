@@ -10,6 +10,8 @@ type Wine202 = { name?: string | null; producer?: string | null; vintage?: strin
 const detail = (row: Row202, key: string): unknown => row.place_details && typeof row.place_details === 'object' && !Array.isArray(row.place_details) ? (row.place_details as Record<string, unknown>)[key] : undefined;
 /** When it was said: the day of the rating or, for the ones of the web and of a file, which do not note it, the day that the entry says. */
 const day = (row: Row202): number | null => { for (const at of [detail(row, 'matchrim_rating_at'), row.consumption_date, row.created_at]) { const time = typeof at === 'string' ? Date.parse(at) : NaN; if (Number.isFinite(time)) return time; } return null; };
+/** 214: for the order in which things were said. */
+export { day as saidAt214 };
 /** The harvest of an entry, or the one written after its name. */
 const year = (wine: { name?: string | null; vintage?: string | number | null }): number | null => yearOf196(wine.vintage) ?? yearOf196(/(?:19|20)\d{2}(?=\.?\s*$)/.exec(wine.name ?? '')?.[0]);
 const found = new WeakMap<object, Map<string, Opinion202 | null>>();
@@ -73,6 +75,7 @@ export const order202 = (own: Opinion202 | null, calculated: number | null): num
 // «Tu perfil se ha movido hacia…»: only what has really moved, in the words of the profile.
 const TRAITS: ReadonlyArray<[key: string, more: string, less: string]> = [['potente', 'con más cuerpo', 'más ligeros'], ['acidez', 'más frescos', 'menos ácidos'],
   ['dulce', 'más dulces', 'más secos'], ['tanico', 'con más tanino', 'con menos tanino'], ['afrutado', 'más afrutados', 'menos afrutados']];
+export { TRAITS as traits214 };
 /** The least that a taste, from 0 to 5, has to move for it to be told: what its bar shows. */
 export const MOVED202 = 0.1;
 /** `by`: the wine that did it, by the names of the profile. What moves away from one they liked, or towards one they did not, is not told. */

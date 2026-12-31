@@ -31,6 +31,10 @@ import {
 } from '@/utils/profileUtils';
 import { calculateLearnedMatchrimProfile, type TrainableWine } from '@/utils/matchrimLearningPlatform';
 import { lastMove203 as tellLastMove203 } from '@/utils/movedBy202';
+import { TasteStory214 } from '@/components/TasteStory214';
+import { LEAST214, towards214 } from '@/utils/tasteStory214';
+import { useWineLevel188 } from '@/utils/wineLevel188';
+import { ownWineRoute197 } from '@/utils/ownWines197';
 import { Capacitor } from '@capacitor/core';
 import { allRows199 } from '@/utils/allRows199';
 import { cellarTrainingRows } from '@/utils/bodegaAffinity';
@@ -267,7 +271,7 @@ const Profile = () => {
   const [styleDetails, setStyleDetails] = useState<WineStyle[]>([]);
   const [isLoadingStyles, setIsLoadingStyles] = useState(true);
   const [evolutionNote164, setEvolutionNote164] = useState<string | null>(null);
-  const [ratedZones164, setRatedZones164] = useState<Array<{ region: string | null; country: string | null; rating: string | null; place_details?: unknown }>>([]);
+  const [ratedZones164, setRatedZones164] = useState<Array<{ region: string | null; country: string | null; rating: string | null; place_details?: unknown; /** 214: to open one of them */ id?: string; status?: string | null }>>([]);
   const [trainingWines, setTrainingWines] = useState<TrainableWine[]>([]);
   const [taught200, setTaught200] = useState(0), shown200 = useRef(0);
   // 200: a wine rated just before opening Perfil gets its flavour while the person is here. (The ones asked for here are told by their card.)
@@ -402,7 +406,7 @@ const Profile = () => {
     };
     // 164: wines that changed in the glass; a pattern is shown only when it repeats (see evolution164).
     const loadEvolution164 = async () => {
-      const { data, error } = await supabase.from('user_wines').select('place_details, region, country, rating, updated_at').eq('user_id', user.id).not('rating', 'is', null).limit(1000);
+      const { data, error } = await supabase.from('user_wines').select('id, status, place_details, region, country, rating, updated_at').eq('user_id', user.id).not('rating', 'is', null).limit(1000);
       if (!cancelled && !error) { setEvolutionNote164(evolutionPattern164(data || [])); setRatedZones164(data || []); }
     };
     if (Capacitor.isNativePlatform()) void loadEvolution164();
@@ -469,6 +473,10 @@ const Profile = () => {
     () => getSafeProfileStyles(activeClassifierProfile, isNative, said205),
     [activeClassifierProfile, isNative, said205]
   );
+  // 214: how their tastes have moved, from the first test they did. The tests as they come, without the ones that are not whole.
+  const level214 = useWineLevel188(user?.id), tests214 = useMemo(() => isNative ? quizHistory.flatMap(test => normalizeProfileForDisplay(test, true) ?? []) : [], [isNative, quizHistory]);
+  const moved214 = isNative && learnedProfile && learnedProfile.samples >= LEAST214 && tests214.length ? towards214(tests214[tests214.length - 1], learnedProfile.profile) : null;
+  const open214 = (id: string) => { const wine = ratedZones164.find(row => row.id === id); if (wine?.status) navigate(ownWineRoute197(wine), { state: { openOwn197: id } }); };
   const recommendedGrapes = activeDisplayProfile ? generateGrapeRecommendations(activeDisplayProfile) : [];
   const recommendedRegions = activeDisplayProfile ? generateRegionRecommendations(activeDisplayProfile) : [];
   const winerimGrapeRecommendations = useMemo(
@@ -977,7 +985,7 @@ const Profile = () => {
           </TabsTrigger>
           <TabsTrigger value="history" className="flex min-h-11 items-center gap-2">
             <History className="w-4 h-4" />
-            Historial
+            {isNative ? 'Evolución' : 'Historial'}
           </TabsTrigger>
         </TabsList>
 
@@ -1006,6 +1014,8 @@ const Profile = () => {
               evolutionNote={evolutionNote164}
               lastMove={lastMove203 ?? undefined}
               ratedZones={ratedZones164}
+              moved214={moved214}
+              onEvolution214={() => { setTab211('history'); window.scrollTo({ top: 0 }); }}
               onStyle={name => navigate(`/wine-styles/${generateSlug(name)}`)}
               onAllStyles={() => navigate('/wine-styles')}
               onRetake={() => navigate('/matchrim?retake=1')}
@@ -1396,6 +1406,8 @@ const Profile = () => {
         </TabsContent>
 
         <TabsContent value="history">
+          {isNative && <div className="mb-8"><TasteStory214 tests={tests214} training={trainingWines} today={learnedProfile} rated={toCount205(rated205)} ready={learned202} level={level214} onOpen={open214}
+            canOpen={id => Boolean(ratedZones164.find(row => row.id === id)?.status)} onRate={() => navigate('/', { state: { openSearch191: '' } })} /></div>}
           <Card>
             <CardHeader>
               <CardTitle className="flex items-center gap-2 text-red-900">

@@ -75,7 +75,7 @@ export const saidOfNamed202 = (rated: readonly RatedWine157[], question: string)
   const lines = namedWines197(rated.filter(wine => wine.name && (!KIND202.test(fold(wine.name)) || house(wine))) as unknown as OwnWine197[], question).flatMap(wine => { const own = ownOpinion202(rated, { name: wine.name, producer: wine.producer });
     return own?.state ? [`- ${[clip(wine.name, 90), wine.producer ? clip(wine.producer, 50) : '', said202(own)].filter(Boolean).join('; ')}`] : []; });
   return lines.length ? `Lo que la persona ya dijo de los vinos de esta pregunta; manda sobre cualquier cálculo:\n${lines.join('\n')}` : ''; };
-export const ownWineRoute197 = (wine: OwnWine197): string => wine.status === 'collection' ? '/my-wines' : `/my-wines/${wine.status}`;
+export const ownWineRoute197 = (wine: { status?: string | null }): string => wine.status === 'collection' ? '/my-wines' : `/my-wines/${wine.status}`;
 const shown202 = (wine: OwnWine197): string => { const { state, score } = opinion202(wine); return score ? `Tu nota es ${score.value}` : state ? WORDS202[state] : ''; };
 /** The line under one of them in the list of the answer. */
 export const ownLine197 = (wine: OwnWine197): string => { const count = ownBottles197(wine); return [wine.producer, count > 0 ? `${count} ${count === 1 ? 'botella' : 'botellas'} en casa` : '', wine.rating ? shown202(wine) : 'Sin valorar'].filter(Boolean).join(' · '); };
