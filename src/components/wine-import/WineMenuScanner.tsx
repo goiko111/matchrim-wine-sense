@@ -2174,7 +2174,7 @@ const WineMenuScannerSession = ({
           user_id: ownerId,
           name: winerim?.nombre || wine.nombre,
           producer: winerim?.productor || wine.productor || null,
-          vintage: wine.anada || null,
+          vintage: wine.anada || (winerim ? harvest215(wine) : null), // 215: «Sei Solo 2021» is saved with the name of Winerim, which does not say the year
           region: wine.region || null,
           country: wine.pais || null,
           grape_varieties: wine.uvas || null,

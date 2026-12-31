@@ -10,7 +10,7 @@ export type Wanted215 = { id: string; name: string; producer?: string | null; vi
 type Wine215 = { name?: string | null; producer?: string | null; type?: string | null; vintage?: string | number | null };
 const fold = (value: unknown) => String(value ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
 /** The harvest they wrote down, or the one after the name. */
-const year = (wine: { name?: string | null; vintage?: string | number | null }) => yearOf196(wine.vintage) ?? yearOf196(/(?:19|20)\d{2}(?=\.?\s*$)/.exec(wine.name ?? '')?.[0]);
+const year = (wine: { name?: string | null; vintage?: string | number | null }) => yearOf196(wine.vintage) ?? yearOf196(/(?:19|20)\d{2}(?=[.)\]]?\s*$)/.exec(wine.name ?? '')?.[0]);
 /** The harvest of a line: some lists print it after the name and nowhere else. */
 export const harvest215 = (line: { nombre?: string | null; anada?: string | number | null }): number | null => year({ name: line.nombre, vintage: line.anada });
 const kept = new WeakMap<object, (Wanted215 & { rating: 'ok' })[]>();
@@ -23,7 +23,7 @@ const GENERIC = new Set(['crianza', 'reserva', 'gran', 'roble', 'joven', 'cosech
   'rioja', 'alavesa', 'alta', 'ribera', 'duero', 'rueda', 'rias', 'baixas', 'bierzo', 'toro', 'navarra', 'somontano', 'priorat', 'montsant', 'penedes', 'jumilla', 'yecla', 'valdeorras', 'ribeiro', 'ribeira', 'sacra', 'monterrei', 'cigales', 'carinena', 'borja', 'campo', 'calatayud', 'mancha', 'valdepenas', 'chablis', 'borgona', 'burdeos', 'chianti', 'barolo', 'getaria', 'getariako', 'bizkaiko', 'arabako', 'priorato', 'emporda', 'terra', 'bourgogne', 'bordeaux', 'sancerre', 'pouilly', 'fume', 'fuisse', 'brunello', 'montalcino', 'valpolicella', 'amarone', 'gavi', 'soave', 'asti', 'vinho', 'verde', 'porto', 'tokaji', 'tokaj', 'aszu', 'puttonyos',
   'y', 'e', 'de', 'del', 'la', 'las', 'el', 'los', 'en', 'con', 'por', 'd', 'o', 'do', 'ca', 'doc', 'doca', 'ano', 'meses', ...GRAPES140.flat().flatMap(grape => fold(grape).split(' '))]);
 /** Whether a name says which wine it is without its winery beside it («Gran Reserva 904» does). */
-export const namesOne215 = (name: string | null | undefined): boolean => fold(bareName202(name)).split(' ').some(word => word.length > 1 && !/^\d{1,2}$/.test(word) && !GENERIC.has(word));
+export const namesOne215 = (name: string | null | undefined): boolean => fold(bareName202(name)).split(' ').some(word => word.length > 1 && !/^(?:\d{1,2}|(?:19|20)\d{2})$/.test(word) && !GENERIC.has(word));
 
 /** The saved one that is this wine and, of several harvests, the one in hand; if not, one without a year. */
 export const wantedRow215 = (rows: readonly Wanted215[], wine: Wine215): Wanted215 | null => { if (!rows.length || !bareName202(wine.name)) return null;
