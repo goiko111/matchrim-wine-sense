@@ -86,7 +86,6 @@ export const TasteStory214 = ({ tests, training, today, rated, ready, level, onO
   const unit = way ? (ROW - 2 * EDGE) / Math.max(1.5, ...(['potente', 'acidez', 'dulce', 'tanico', 'afrutado'] as const).map(key => { const values = way.map(({ taste }) => taste[key]); return Math.max(...values) - Math.min(...values); })) : 0;
   const left = LEAST214 - training.length, untold = rated.length - training.length;
   return <div className="space-y-6" data-testid="taste-story214">
-    {year && <Year year={year} />}
     <section className={card} aria-labelledby="taste-story214-title"><h2 id="taste-story214-title" className={heading}>Cómo se ha movido tu perfil</h2>
       {!way ? <><p className="mt-2 text-sm leading-6 text-stone-700" data-testid="story-empty214">Ahora mismo tu perfil es, sobre todo, el de tu test. Con {left === 1 ? 'un vino valorado más' : `${left} vinos valorados más`} empezarás a ver aquí hacia dónde van tus gustos.{untold > 0 ? ` (Has valorado ${rated.length}, pero solo cuentan los vinos de los que conocemos el sabor a fondo: ${training.length === 0 ? 'todavía ninguno' : training.length}.)` : ''}</p>
         <button type="button" className="mt-3 min-h-[44px] text-left text-sm font-semibold text-red-900" onClick={onRate}>Valorar un vino</button></>
@@ -104,6 +103,8 @@ export const TasteStory214 = ({ tests, training, today, rated, ready, level, onO
           {here.length > 0 && <p className="mt-1 text-sm leading-6 text-stone-700" data-testid="story-here214">En este tramo: {names(here)}.</p>}</div>
         <p className="mt-3 text-xs leading-5 text-stone-600">Por encima de la raya gris, más que en tu {tests.length > 1 ? 'primer ' : ''}test; por debajo, menos. Cuentan los {training.length} vinos valorados de los que conocemos el sabor a fondo. Al principio se mueve más porque te vamos conociendo; después, porque cambian tus gustos.</p></>}
     </section>
+
+    {year && <Year year={year} />}
 
     {pulls.length > 0 && <section className={card} aria-labelledby="taste-pulls214" data-testid="story-pulls214"><h2 id="taste-pulls214" className={heading}>{pulls.length === 1 ? 'El vino que más pesa en tu perfil' : 'Los vinos que más pesan en tu perfil'}</h2>
       <ul className="mt-2 divide-y divide-stone-100">{pulls.map(pull => { const line = <span className="min-w-0 flex-1"><span className="block break-words text-base font-semibold leading-6 text-stone-950">{pull.name}</span><span className="block text-sm leading-6 text-stone-700">{pull.said[0].toUpperCase()}{pull.said.slice(1)}. Te lleva {plain(pull.towards)}.</span></span>;
