@@ -62,13 +62,13 @@ const KINDS214 = new Set([...ANY].map(heard213));
 const corrected213 = (one: string, two: string): boolean => { const [a, b] = [one, two].map(heard213), [at, bt] = [one, two].map(street213); if (at.length && bt.length) return a === b && at.some(word => bt.includes(word));
   const [x, y] = [a, b].map(name => name.replace(/ /g, '')), least = Math.min(x.length, y.length), [long, short] = a.length > b.length ? [a, b] : [b, a];
   // 214: «Café Bilbao · Plaza Nueva 6, Bilbao» is not the «Gure Toki Bilbao» that was written with its town.
-  const town = heard213((short === a ? one : two).split(' · ').slice(1).join(' ').split(',').slice(1).join(' ')).split(' ');
-  return x === y || (least >= 4 && apart204(x, y) <= (least >= 8 ? 2 : 1)) || (short.length >= 4 && !KINDS214.has(short) && !town.includes(short) && ` ${long} `.includes(` ${short} `))
+  const town = ` ${heard213((short === a ? one : two).split(' · ').slice(1).join(' ').split(',').slice(1).join(' '))} `, ofTown = [short, bare(short)].some(name => town.includes(` ${name} `));
+  return x === y || (least >= 4 && apart204(x, y) <= (least >= 8 ? 2 : 1)) || (short.length >= 4 && !KINDS214.has(short) && !ofTown && ` ${long} `.includes(` ${short} `))
     || (!one.includes(' · ') && untowned213(one, two)) || (!two.includes(' · ') && untowned213(two, one)); };
 /** «Berasategui Lasarte», as the field asks for it, and «Martín Berasategui · Loidi Kalea 4, 20160 Lasarte-Oria»: compared without the town, if it is the one of the address. */
 const untowned213 = (typed: string, place: string): boolean => { const [, name, town] = /^(.+) (\S+)$/.exec(fold(typed)) ?? []; return Boolean(town) && !/^(?:espana|\d+)$/.test(town) && fold(place.split(' · ').slice(1).join(' ')).split(' ').includes(town) && corrected213(name, place); };
 /** 214: «Cervecería», finished as «Cervecería Alemana», is the same place. */
-const finished214 = (before: string, after: string): boolean => ANY.has(fold(before)) && fold(after.split(' · ')[0]).startsWith(`${fold(before)} `);
+const finished214 = (before: string, after: string): boolean => { const [kind, name] = [before, after.split(' · ')[0]].map(text => text.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim()); return ANY.has(kind) && name.startsWith(`${kind} `); };
 /** 213: what is left of the list when the person says where, for how much and when. Taking it all away takes the list too; and the glass and the bottle that came with another entry are of
  *  the place of that list, not of a new one. In a wine saved straight from a list they stay: there the name of the place may be what was wrong. Null if nothing changes. */
 export const detailsAt213 = (wine: Row212, now: Pick<Row212, 'consumption_place' | 'consumption_place_type' | 'consumption_date' | 'price'>): Record<string, unknown> | null => { const before = wine.consumption_place?.trim(), after = now.consumption_place?.trim();

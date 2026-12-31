@@ -44,8 +44,9 @@ const byName202 = (regions: Region164[]) => {
   return names;
 };
 
-/** 214: «DOCa Rioja», «D.O.Ca. Rioja» and «Rioja, España» are one zone when zones are counted. */
-export const zoneKey214 = (region: string | null | undefined): string => { const name = clean((region ?? '').split(/[,;/>|·]/)[0]); return SPANISH204[name] ?? name; };
+/** 214: «DOCa Rioja», «D.O.Ca. Rioja» and «Rioja, España» are one zone when zones are counted, and so are «Getariako Txakolina» and «Txakoli de Getaria». */
+const TWICE214: Record<string, string> = { 'getariako txakolina': SPANISH204['txakoli de getaria'], 'bizkaiko txakolina': SPANISH204['txakoli de bizkaia'], 'arabako txakolina': 'txakoli de alava', priorato: 'priorat' };
+export const zoneKey214 = (region: string | null | undefined): string => { const name = clean((region ?? '').split(/[,;/>|·]/)[0]); return TWICE214[name] ?? SPANISH204[name] ?? name; };
 
 /** The map zone a wine's region text names, or null. A name shared by several zones needs the country to decide;
     among equals the denomination wins over the subzone and the wide area. */

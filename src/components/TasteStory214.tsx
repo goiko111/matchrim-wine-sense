@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type PointerEvent } from 'react';
+import { useEffect, useMemo, useRef, useState, type PointerEvent } from 'react';
 import { ChevronRight, Send } from 'lucide-react';
 import { card150 } from '@/components/Relief150';
 import type { RatedWine157 } from '@/utils/history157';
@@ -67,6 +67,7 @@ interface Props {
 export const TasteStory214 = ({ tests, training, today, rated, read, level, onOpen, canOpen, onRate, onRetry }: Props) => {
   // The stop they chose, by what it is: a wine that arrives meanwhile adds stops, and its place in the way would be another one.
   const ready = read === 'read', [by, setBy] = useState<'wines' | 'time'>('wines'), [picked, setPicked] = useState<Pick<Stop214, 'kind' | 'wines'> | null>(null), [pulls, setPulls] = useState<Pull214[]>([]), [all, setAll] = useState(false);
+  const held = useRef<{ picked: typeof picked } | null>(null);
   // The day of each wine: what it notes itself or, for one from the web, what the list of rated wines says.
   const day = useMemo(() => { const known = new Map(rated.flatMap(wine => { const at = saidAt214(wine); return wine.id && at !== null ? [[wine.id, at] as const] : []; })); return (wine: TrainableWine) => (wine.id ? known.get(wine.id) : undefined) ?? saidAt214(wine); }, [rated]);
   const order = useMemo(() => inOrder214(training, day), [training, day]), time = useMemo(() => span214(order.map(({ at }) => at)) !== null, [order]), mode = time ? by : 'wines';
@@ -99,7 +100,8 @@ export const TasteStory214 = ({ tests, training, today, rated, read, level, onOp
         {time && <div className="mt-4 flex flex-wrap gap-2" role="group" aria-label="Cómo ver el camino">{(['wines', 'time'] as const).map(kind => <button key={kind} type="button" aria-pressed={mode === kind} data-testid={`story-by214-${kind}`} onClick={() => { setBy(kind); setPicked(null); }}
           className={`min-h-[44px] rounded-full px-4 text-sm font-semibold ${mode === kind ? 'bg-stone-950 text-white' : 'border border-stone-300 bg-white text-stone-900'}`}>{kind === 'wines' ? 'Por vinos' : 'Por fechas'}</button>)}</div>}
         <ul className="mt-5" aria-label="Cada rasgo, desde tu test hasta hoy">{changes214(start!.taste, last!.taste).map(change => <Trait key={change.key} change={change} values={way.map(({ taste }) => taste[change.key])} at={at} level={level} unit={unit} />)}</ul>
-        <div className="relative mt-1 h-[44px] cursor-pointer select-none" style={{ touchAction: 'pan-y' }} data-vaul-no-drag data-testid="story-bar214" onPointerDown={event => { event.currentTarget.setPointerCapture?.(event.pointerId); reach(event); }} onPointerMove={event => { if (event.buttons || event.pointerType === 'touch') reach(event); }}>
+        <div className="relative mt-1 h-[44px] cursor-pointer select-none" style={{ touchAction: 'pan-y' }} data-vaul-no-drag data-testid="story-bar214" onPointerDown={event => { if (event.button > 0) return; held.current = { picked }; event.currentTarget.setPointerCapture?.(event.pointerId); reach(event); }}
+          onPointerMove={event => { if (held.current) reach(event); }} onPointerUp={() => { held.current = null; }} onPointerCancel={() => { if (held.current) setPicked(held.current.picked); held.current = null; /* they were moving the page */ }}>
         <input type="range" min={0} max={way.length - 1} step={1} value={at} onChange={event => pick(Number(event.target.value))} aria-label="Desliza para ver tu perfil en otro momento" aria-valuetext={now ? `Hoy, con ${many}` : [title, when].filter(Boolean).join(', ')} data-testid="story-slider214"
           className="pointer-events-none block h-[44px] w-full appearance-none bg-transparent [&::-webkit-slider-runnable-track]:h-[4px] [&::-webkit-slider-runnable-track]:rounded-full [&::-webkit-slider-runnable-track]:bg-stone-300 [&::-webkit-slider-thumb]:-mt-[12px] [&::-webkit-slider-thumb]:h-[28px] [&::-webkit-slider-thumb]:w-[28px] [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:border-[3px] [&::-webkit-slider-thumb]:border-solid [&::-webkit-slider-thumb]:border-stone-950 [&::-webkit-slider-thumb]:bg-white" /></div>
         <p className="flex justify-between text-xs leading-5 text-stone-600" aria-hidden="true"><span>{begins}</span><span>Hoy</span></p>
