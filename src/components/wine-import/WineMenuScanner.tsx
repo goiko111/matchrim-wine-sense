@@ -1081,7 +1081,7 @@ const WineMenuScannerSession = ({
   const flipChip210 = (chip: Chip210, on: boolean) => { if (chip.key === 'wanted') { setOnlyWanted215(!on); return; } if (chip.key === 'good') { if (!on && listPriceFormat === 'glass') setScanServiceFilter('all'); setOnlyGood209(!on); return; } if (chip.key === 'glass') setScanMaxPrice('');
     (chip.key === 'style' ? setScanMinScore : chip.key === 'glass' ? setScanServiceFilter : setScanTypeFilter)(on ? 'all' : chip.key === 'type' ? scannedWineTypes.find(type => type.toLowerCase() === chip.value) ?? 'all' : chip.value); };
   // 215: said over the list when there is one that was already in «Por probar» before this list (saving one from here is not news), and that the answer above has not told.
-  const heading215 = useRef<HTMLHeadingElement>(null), here215 = !isNative || live202 || loading ? [] : (all => all.some(index => !savedWineKeys.has(`wishlist-${scannedWines[index].nombre}-${index}`)) && !(menuDecision?.best && all.every(index => wanted215.get(index) === wanted215.get(menuDecision.best!.index))) ? all : [])([...wanted215.keys()]);
+  const heading215 = useRef<HTMLHeadingElement>(null), list215 = useRef<HTMLDivElement>(null), here215 = !isNative || live202 || loading ? [] : (all => all.some(index => !savedWineKeys.has(`wishlist-${scannedWines[index].nombre}-${index}`)) && !(menuDecision?.best && all.every(index => wanted215.get(index) === wanted215.get(menuDecision.best!.index))) ? all : [])([...wanted215.keys()]);
   // 202: while the list is being read, or under the finger, the rows on screen keep their place and the new ones go last.
   const rowId202 = ({ wine, index }: { wine: ScannedWine; index: number }) => String(rowKey202(wine) ?? `i${index}`);
   const by202 = [scanSortMode, scanTypeFilter, scanRegionFilter, scanServiceFilter, scanMinScore, scanMinConfidence, scanMaxPrice, String(showGood209), String(showWanted215), ...company206.map(person => `${person.id}${person.at}`)].join('|');
@@ -3315,7 +3315,9 @@ const WineMenuScannerSession = ({
                 </div>}
               </section>}
               {here215.length > 0 && <WantedHere215 names={here215.filter(index => firsts215.has(index)).map(index => shownName140(scannedWines[index], said202[index]).name)} onOpen={from => { if (here215.length === 1) { openWineDetail(here215[0], from); return; }
-                clearFilters204(); setOnlyWanted215(true); window.setTimeout(() => { heading215.current?.scrollIntoView({ behavior: 'instant', block: 'start' }); heading215.current?.focus({ preventScroll: true }); }, 60); }} />}
+                clearFilters204(); setOnlyWanted215(true); window.setTimeout(() => { heading215.current?.scrollIntoView({ behavior: 'instant', block: 'start' });
+                  // at the largest text the title and what filters take two screens, and none of the wines asked for was in sight
+                  if ((list215.current?.getBoundingClientRect().top ?? 0) > window.innerHeight * .7) list215.current?.scrollIntoView({ behavior: 'instant', block: 'start' }); heading215.current?.focus({ preventScroll: true }); }, 60); }} />}
           {/* 203: under the answer. While the list was read the answer was at the top, and the photo pushed it off the screen when the last part arrived. */}
           {/* 141: the photo with each wine's number where the list prints it. Only when the reader placed the wines:
               a number next to the wrong line is worse than none, and then the photo stays closed in «Ver carta». */}
@@ -3562,7 +3564,7 @@ const WineMenuScannerSession = ({
               {!isNative && menuTools139}
 
 		          {visibleScannedWines.length > 0 && (
-		            <div className="matchrim-surface overflow-hidden rounded-lg bg-white">
+		            <div ref={list215} className={`matchrim-surface overflow-hidden rounded-lg bg-white${isNative ? ' scroll-mt-24' : ''}`}>
 		              {/* 139: on iOS the heading above already names the list; the edit shortcut is not needed: editing lives in «Más opciones». */}
 		              {!isNative && <div className="flex items-center justify-between gap-3 border-b border-stone-100 px-3 py-2">
 		                <h3 className="font-semibold text-slate-950">Lista de la carta</h3>
