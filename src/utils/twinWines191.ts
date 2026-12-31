@@ -1,7 +1,7 @@
 import { identitySignature } from '@/utils/bodegaAffinity';
 import { REJECTED198, UNTAUGHT198, winerimRejected198, wineSignature198 } from '@/utils/rejectedSheet198';
 import { joined202, LIKED202, opinion202, OWN_SCORE202, SAIDDAY202, withOpinion202 } from '@/utils/ownScore202';
-import { elsewhere212, LIST212, listed212, lostPrices213, sceneLine212, shownPrice212 } from '@/utils/wineScene212';
+import { elsewhere212, LIST212, listed212, lostPaid213, lostPrices213, sceneLine212, shownPrice212 } from '@/utils/wineScene212';
 import { clearlyOther200, colour200, COLOUR200, day200, flavour200, keptOut200, KEPTOUT200, LEFT200, onRequest200, ONREQUEST200, resigned200, type Rated200 } from '@/utils/teach200';
 
 // 191 (owner's iPhone, 22-dec-2026): «PSI 2023» was twice in Mis vinos, one «Te encantó» and the other «Te pareció
@@ -46,8 +46,8 @@ const ofThisYear = (wine: Twin191): Record<string, unknown> => { const now = ide
 /** 212: a wine that was only seen, and drunk or bought in the other entry: what happened goes first. */
 const takes212 = (kept: Twin191, other: Twin191) => kept.status === 'wishlist' && other.status !== 'wishlist';
 /** 212: joined, a wine has one place, with its price and its day: the question says which one goes. Nothing if they tell of the same one.
- *  213: `left` is what they become: what a list said of the glass or the bottle, and is not in it, is said too. */
-export const mergeLoses212 = (kept: Twin191, other: Twin191, left?: Twin191): string => { const told = scene212(kept, other); return left ? told + lostPrices213(kept, other, left, told) : told; };
+ *  213: `left` is what they become: what a list said of the glass or the bottle, and is not in it, is said too; and so is a price written for the same place. */
+export const mergeLoses212 = (kept: Twin191, other: Twin191, left?: Twin191): string => { const scene = scene212(kept, other); if (!left) return scene; const told = scene || lostPaid213(kept, other, left); return told + lostPrices213(kept, other, left, told); };
 const scene212 = (kept: Twin191, other: Twin191): string => { if (!elsewhere212(kept, other)) return '';
   const [stays, goes] = (takes212(kept, other) ? [other, kept] : [kept, other]).map(sceneLine212); return !goes ? '' : stays === goes ? ' Solo queda lo que decía una de las dos cartas.' : stays ? ` Se queda «${stays}» y se pierde «${goes}».` : ` Se pierde «${goes}».`; };
 /** What the kept entry takes from the other one. Its own rating, notes and data always win; bottles are added up. */

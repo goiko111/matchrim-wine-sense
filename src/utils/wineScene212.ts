@@ -1,5 +1,6 @@
 import { dayKey199, dayText199 } from '@/utils/day199';
-import { listedPrices213, readMenuPrice } from '@/utils/menuWineSave';
+import { listCurrency213, listedPrices213, noList213, ownPrice212, readMenuPrice } from '@/utils/menuWineSave';
+import { formatScanPrice } from '@/utils/scanMoney';
 
 // 212: where a wine was, for how much and which day are one memory. Joining two entries took a piece of each: the price of one restaurant under the name of another, or a
 // dinner in a place where it never was. They go together now, and the question says which of the two is lost.
@@ -33,11 +34,27 @@ export const elsewhere212 = (one: Row212, two: Row212): boolean => { const [a, b
   // Drunk one day, or for a price, without saying where: where it was only seen is not where it was.
   return Boolean(seen(two) && !seen(one) ? b && !a && (day || paid.length) : seen(one) && !seen(two) && a && !b && (other || asked.length)); };
 const euros = (value: number) => `${value.toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} €`;
+const inEuros = (wine: Row212) => { const code = listCurrency213(wine.place_details); return code === null || code === 'EUR'; };
+/** An amount as its list says it: in its currency, or alone if the list has none. */
+const listMoney = (wine: Row212, amount: number) => { const code = listCurrency213(wine.place_details); return code ? formatScanPrice(amount, code) ?? String(amount) : amount.toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); };
+/** 213: two entries of the same time and two prices written: the one that is not kept. Not if the sheet goes on showing it, nor if it is of a list, which is told apart. */
+export const lostPaid213 = (one: Row212, two: Row212, left: Row212): string => { const now = shownPrice212(left), listed = inEuros(left) ? listedPrices213(left.place_details).map(([, amount]) => amount) : [];
+  const gone = [one, two].map(wine => ({ wine, price: shownPrice212(wine) })).find(({ wine, price }) => price !== null && price !== now && !listed.includes(price) && !(inEuros(wine) && listedPrices213(wine.place_details).some(([, amount]) => amount === price)))?.price;
+  return !gone ? '' : now ? ` Se queda el precio de ${euros(now)} y se pierde el de ${euros(gone)}.` : ` Se pierde el precio de ${euros(gone)}.`; };
 /** 213: of what the lists of two entries said, what the one that is left does not say: « De la carta se pierde: copa 5,00 € y botella 27,00 €.». */
-export const lostPrices213 = (one: Row212, two: Row212, left: Row212, told: string): string => { const has = listedPrices213(left.place_details), shown = shownPrice212(left), gone = told.slice(told.indexOf('se pierde') + 1), lines = new Map<string, string>();
-  for (const wine of [one, two]) for (const [label, amount] of listedPrices213(wine.place_details)) { if (has.some(([other, value]) => value === amount && (other === label || !label)) || ((!label || label === 'botella') && shown === amount) || gone.includes(euros(amount))) continue;
-    const line = [label, euros(amount)].filter(Boolean).join(' '); lines.set(line, line); }
+export const lostPrices213 = (one: Row212, two: Row212, left: Row212, told: string): string => { const has = listedPrices213(left.place_details), code = listCurrency213(left.place_details), shown = shownPrice212(left), lines = new Map<string, string>();
+  // Whole amounts: «25,00 €» is not «5,00 €». And what was paid in one place does not say what the list of another one said.
+  const gone: string[] = told.slice(told.indexOf('se pierde') + 1).match(/[\d.]+,\d\d €/g) ?? [], [a, b] = [one, two].map(wine => wine.consumption_place?.trim() ?? ''), apart = Boolean(a && b && !samePlace212(a, b));
+  for (const wine of [one, two]) for (const [label, amount] of listedPrices213(wine.place_details)) { if (listCurrency213(wine.place_details) === code && has.some(([other, value]) => value === amount && (other === label || !label))) continue;
+    if (inEuros(wine) && ((!apart && (!label || label === 'botella') && shown === amount) || gone.includes(euros(amount)))) continue;
+    const line = [label, listMoney(wine, amount)].filter(Boolean).join(' '); lines.set(line, line); }
   const all = [...lines.values()]; return !all.length ? '' : ` De la carta se pierde: ${all.length > 1 ? `${all.slice(0, -1).join(', ')} y ${all.at(-1)}` : all[0]}.`; };
+/** 213: what is left of the list when the person says where, for how much and when. Taking it all away takes the list too; and the glass and the bottle that came with another entry are of
+ *  the place of that list, not of a new one. In a wine saved straight from a list they stay: there the name of the place may be what was wrong. Null if nothing changes. */
+export const detailsAt213 = (wine: Row212, now: Pick<Row212, 'consumption_place' | 'consumption_place_type' | 'consumption_date' | 'price'>): Record<string, unknown> | null => { const before = wine.consumption_place?.trim(), after = now.consumption_place?.trim();
+  if (!after && !now.consumption_place_type && !now.consumption_date && !now.price) return noList213(wine.place_details);
+  if (record(wine.place_details).source !== 'menu_scanner' && before && (after ? !samePlace212(before, after) : AWAY.has(now.consumption_place_type ?? ''))) return noList213(wine.place_details);
+  return ownPrice212(wine.place_details, now.price); };
 /** 213: «Ikili · 31 dic 2026», without the price, for the note that says that a wine is saved twice; with the same name in another address, the whole address. */
 export const whereWhen213 = (one: Row212, two: Row212): [string, string] => { const [a, b] = [one, two].map(wine => wine.consumption_place?.trim() ?? ''), short = (text: string) => text.split(' · ')[0].trim(), alike = short(a) === short(b) && a !== b && !samePlace212(a, b);
   return [one, two].map((wine, index) => [(alike ? [a, b][index] : short([a, b][index])) || KIND[wine.consumption_place_type ?? ''], dayText199(wine.consumption_date, { day: 'numeric', month: 'short', year: 'numeric' })].filter(Boolean).join(' · ')) as [string, string]; };

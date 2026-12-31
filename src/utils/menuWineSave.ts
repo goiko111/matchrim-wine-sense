@@ -117,7 +117,10 @@ export const menuLines213 = (details: unknown, storedPrice: unknown): ReturnType
 export const listedPrices213 = (details: unknown): Array<[label: '' | 'copa' | 'botella' | 'para llevar', amount: number]> => { const data = record(details), read = record(data?.menu_price_snapshot), prices = record(read?.prices), good = (value: unknown): value is number => typeof value === 'number' && value > 0;
   const told = ([['copa', prices?.copa], ['botella', prices?.botella], ['para llevar', prices?.llevar]] as const).flatMap(([label, value]) => good(value) ? [[label, value] as ['copa' | 'botella' | 'para llevar', number]] : []);
   const alone = good(read?.raw_amount) ? read.raw_amount : data?.source === 'menu_scanner' && good(data.scanned_price) ? data.scanned_price : null;
-  return told.length ? told : alone !== null ? [['', alone]] : []; };
+  const of = read && !read.manual_pending && !read.inferred_service && (read.service === 'copa' || read.service === 'botella') ? read.service : ''; // «5,00», read as of the glass
+  return told.length ? told : alone !== null ? [[of, alone]] : []; };
+/** The currency of those prices; null if the list does not say it. */
+export const listCurrency213 = (details: unknown): string | null => { const data = record(details), read = record(data?.menu_price_snapshot), code = read ? read.currency : data?.source === 'menu_scanner' ? data.scanned_currency : null; return typeof code === 'string' && code ? normalizeScanCurrency(code) || null : null; };
 /** 213: the place, the price and the day taken away by the person take with them what the list said; null if it said nothing. */
 export const noList213 = (details: unknown): Record<string, unknown> | null => { const data = record(details); if (!data || (!data.menu_price_snapshot && !data.scanned_price)) return null;
   const { menu_price_snapshot: _snapshot, scanned_price: _price, scanned_currency: _currency, ...rest } = data; return data.source === 'menu_scanner' ? { ...rest, scanned_price: null } : rest; };

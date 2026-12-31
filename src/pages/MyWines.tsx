@@ -30,9 +30,9 @@ import { allRows199 } from '@/utils/allRows199';
 import { CellarTwin191 } from '@/components/CellarTwin191';
 import { ManualFound213 } from '@/components/ManualFound213';
 import { useManualSearch213 } from '@/hooks/useManualSearch213';
-import { found213, linked213, yearOf213 } from '@/utils/manualSearch213';
+import { found213, linked213, near213, renamed213, title213, unfilled213, yearOf213, type Filled213 } from '@/utils/manualSearch213';
 import { rememberKind195 } from '@/utils/typeLeaning195';
-import { wineTitle193 } from '@/utils/storeName192';
+import { detailsAt213 } from '@/utils/wineScene212';
 import type { PublicGlobalRow103 } from '@/utils/nativeGlobalCatalogue103';
 import { apart191, mergeLoses212, mergePatch191, sameName202, twinLine191, twinOf191, type Twin191 } from '@/utils/twinWines191';
 import { Capacitor } from '@capacitor/core';
@@ -91,7 +91,7 @@ import { buildAuthRedirectPath } from "@/utils/navigation";
 import { trackAppEvent } from "@/lib/analytics";
 import { resolveMatchrimEdgeFunctionName } from '@/utils/matchrimEdgeRouting';
 import { confirmsWineMutation } from '@/utils/matchrimWineMutation';
-import { hasStoredMenuCatalogEvidence, menuLines213, noList213, ownPrice212, readMenuPrice } from '@/utils/menuWineSave';
+import { hasStoredMenuCatalogEvidence, menuLines213, readMenuPrice } from '@/utils/menuWineSave';
 import { toast } from "sonner";
 import { WinerimSheetLookup } from '@/components/WinerimSheetLookup';
 import {
@@ -517,6 +517,7 @@ const MyWinesForOwner = () => {
   useEffect(() => { if (menusOpen163 && menus163 === 0) setMenusOpen163(false); }, [menusOpen163, menus163]);
   const [manualWineSuggestions, setManualWineSuggestions] = useState<WineSuggestion[]>([]);
   const [store213, setStore213] = useState<{ row: PublicGlobalRow103; rows: readonly PublicGlobalRow103[] } | null>(null);
+  const [filled213, setFilled213] = useState<Filled213 | null>(null);
   const [manualWineLookupStatus, setManualWineLookupStatus] = useState<ManualWineLookupStatus>('idle');
   const [manualWineNameConfirmed, setManualWineNameConfirmed] = useState(false);
   const [manualWineSelectedFromResults, setManualWineSelectedFromResults] = useState(false);
@@ -902,7 +903,8 @@ const MyWinesForOwner = () => {
   };
 
   const updateManualWineName = (value: string) => {
-    setFormData((current) => ({ ...current, name: value }));
+    setFormData((current) => isNative ? renamed213(current, value, filled213) : { ...current, name: value });
+    if (filled213 && !near213(value, filled213)) setFilled213(null);
     setManualWineNameConfirmed(false);
     setManualWineSelectedFromResults(false);
     setManualWineType206(null);
@@ -911,9 +913,9 @@ const MyWinesForOwner = () => {
   // 213: what Winerim says of the wine chosen, over what is written; the year of the bottle is the person's, and if they have not said it, it stays empty: the row has the one of some
   // restaurant. With another name or winery it is no longer that wine.
   const choose213 = (row: PublicGlobalRow103) => {
-    setManualWineType206(row.type ?? null); setStore213({ row, rows: search213.rows }); setManualWineSelectedFromResults(true);
-    setFormData(current => { const vintage = yearOf213(current.name, current.vintage), { grapes, type: _type, store: _store, ...said } = draftFromStore198({ name: current.name, producer: current.producer, vintage, type: '', region: current.region, country: current.country, grapes: current.grape_varieties, store: null }, row, wineTitle193(row));
-      return { ...current, ...said, vintage, grape_varieties: grapes }; });
+    const was = unfilled213(formData, filled213), vintage = yearOf213(was.name, was.vintage);
+    const { grapes, type: _type, store: _store, ...said } = draftFromStore198({ name: was.name, producer: was.producer, vintage, type: '', region: was.region, country: was.country, grapes: was.grape_varieties, store: null }, row, title213(row)), put = { ...was, ...said, vintage, grape_varieties: grapes };
+    setManualWineType206(row.type ?? null); setStore213({ row, rows: search213.rows }); setFilled213({ name: put.name, was, put }); setManualWineSelectedFromResults(true); setFormData(put);
   };
   const putProducer213 = (producer: string) => { setFormData({ ...formData, producer }); if (store213) { setStore213(null); setManualWineSelectedFromResults(false); setManualWineType206(null); } };
 
@@ -1088,7 +1090,7 @@ const MyWinesForOwner = () => {
       console.error("Error saving wine:", error);
       // 201: with the form closed or the screen left, by its name; and if only the answer may have been lost, nobody is told to add it again.
       if (isNative && (!isCurrent() || form201.current !== mine201)) { toast.error(labelInsertErrorResult(error as { code?: string }).status === 'rejected' ? `No se ha guardado «${formData.name}». Vuelve a añadirlo.` : `No sabemos si se ha guardado «${formData.name}». Míralo en Mis vinos.`); tellLate201(); }
-      else toast.error("Error al guardar el vino");
+      else toast.error(isNative && offline198() ? 'No tienes conexión. Lo que has escrito sigue aquí: guárdalo cuando vuelva.' : "Error al guardar el vino");
     } finally {
       if (sending201.current === mine201) sending201.current = null;
       if (isCurrent() && (!isNative || form201.current === mine201)) setSaving(false);
@@ -1327,7 +1329,7 @@ const MyWinesForOwner = () => {
     try {
       const update = { consumption_place: where.place_name?.slice(0, 240) || null, consumption_place_type: where.location_type || null,
         consumption_date: where.purchase_date || null, price: where.price ?? null };
-      const held212 = isNative ? wines.find(item => item.id === wineId) : undefined, own212 = (row: UserWine) => { const place_details = (Object.values(update).every(value => value === null) ? noList213(row.place_details) : ownPrice212(row.place_details, update.price)) as Json | null; return place_details ? { ...update, place_details } : update; };
+      const held212 = isNative ? wines.find(item => item.id === wineId) : undefined, own212 = (row: UserWine) => { const place_details = detailsAt213(row, update) as Json | null; return place_details ? { ...update, place_details } : update; };
       const { data, error } = held212 && 'place_details' in own212(held212) ? await saveOnRow200(action.ownerId, held212, own212, 'id')
         : await supabase.from("user_wines").update(update).eq("id", wineId).eq("user_id", action.ownerId).select('id').single();
       if (error || data?.id !== wineId) throw error ?? new Error('Where update not confirmed');
@@ -1702,6 +1704,7 @@ const MyWinesForOwner = () => {
     setManualWineSelectedFromResults(false);
     setManualWineType206(null);
     setStore213(null);
+    setFilled213(null);
   };
 
   useEffect(() => {
@@ -1710,7 +1713,7 @@ const MyWinesForOwner = () => {
     const draft = isNative ? readNativeWineDraft98(location.state, user?.id) ?? takeSignedOutWineDraft134(user?.id) : null;
     if (draft) {
       setFormData(current => ({ ...current, name: draft.name, producer: draft.producer || '', vintage: draft.vintage?.toString() || '' }));
-      setManualWineNameConfirmed(true);
+      setManualWineNameConfirmed(Boolean(draft.producer)); // 213: with the name alone, Winerim is asked here: in Home it may have failed, or found only other years
     }
     setShowAddDialog(true);
   }, [isAddWineRoute, showAddDialog, showPurchaseDialog, isNative, location.state, user?.id]);
