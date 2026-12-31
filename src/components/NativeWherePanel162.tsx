@@ -4,6 +4,7 @@ import { Building2, Check, Globe, Home, MapPin, ShoppingBag } from 'lucide-react
 import { Button } from '@/components/ui/button';
 import { placeLabel162, type Place162 } from '@/utils/places162';
 import { PlaceField162 } from '@/components/PlaceField162';
+import { typedPrice213 } from '@/utils/typedPrice213';
 
 // 162 (owner's video of the 159: «¿Dónde lo tomaste?» — «hay que rehacerla entera»: the restaurant by its real name
 // and place, and the price). One question at a time, big targets, everything optional except the kind of place:
@@ -32,12 +33,12 @@ export const NativeWherePanel162 = ({ mode, initial, onConfirm, onCancel, onClea
   const [price, setPrice] = useState(typeof initial?.price === 'number' && initial.price > 0 ? (Number.isInteger(initial.price) ? String(initial.price) : initial.price.toFixed(2)).replace('.', ',') : ''), [date, setDate] = useState(() => initial?.date ? dayKey199(initial.date) ?? '' : noted ? '' : today());
   const searchable = kind === 'restaurant' || kind === 'store' || kind === 'other';
   const placeWord = kind === 'store' ? 'la tienda' : kind === 'other' ? 'el sitio' : 'el restaurante';
-  const amount = Number(price.replace(',', '.'));
-  const confirm = () => { if (!kind && !noted) return;
+  const amount = typedPrice213(price), [wrong213, setWrong213] = useState(false);
+  const confirm = () => { if (!kind && !noted) return; if (amount === undefined) { setWrong213(true); document.getElementById('where-price162')?.focus(); return; }
     onConfirm({ type: mode === 'collection' ? 'purchase' : mode === 'wishlist' ? 'seen' : 'consumed', location_type: kind ?? undefined,
       place_name: (searchable ? picked ? placeLabel162(picked) : typed.trim() : kind === was || !kind ? initial?.place : '') || undefined,
       place_id: picked && picked.lat !== null && picked.lng !== null ? `apple:${picked.lat.toFixed(5)},${picked.lng.toFixed(5)}` : undefined,
-      price: price.trim() && Number.isFinite(amount) && amount > 0 ? amount : undefined, purchase_date: date || undefined }); };
+      price: amount ?? undefined, purchase_date: date || undefined }); };
   const field = 'min-h-12 w-full rounded-xl border border-stone-300 bg-white px-3 text-base text-stone-950';
   return <section className="mx-auto w-full min-w-0 max-w-md space-y-5 px-1 text-left" data-testid="where162">
     <h2 className="pr-12 text-2xl font-bold leading-8 text-stone-950 [html.matchrim-accessibility-text_&]:pr-[52px] [html.matchrim-accessibility-text_&]:text-[30px] [html.matchrim-accessibility-text_&]:leading-[36px]" style={{ WebkitTextSizeAdjust: '100%' }}>{TITLE[mode]}</h2>
@@ -54,7 +55,8 @@ export const NativeWherePanel162 = ({ mode, initial, onConfirm, onCancel, onClea
     {(kind || noted) && <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-3 [html.matchrim-accessibility-text_&]:grid-cols-1">
       <div className="min-w-0 space-y-2">
         <label htmlFor="where-price162" className="block text-base font-semibold text-stone-950">{mode === 'tasted' && (kind === 'restaurant' || kind === 'other') ? 'Precio en carta' : 'Precio'} <span className="font-normal text-stone-500">(€)</span></label>
-        <input id="where-price162" type="text" inputMode="decimal" maxLength={8} value={price} onChange={event => setPrice(event.target.value.replace(/[^\d.,]/g, ''))} placeholder="Opcional" className={field} />
+        <input id="where-price162" type="text" inputMode="decimal" maxLength={10} value={price} onChange={event => { setPrice(event.target.value.replace(/[^\d.,]/g, '')); setWrong213(false); }} placeholder="Opcional" className={field} aria-invalid={wrong213} aria-describedby={wrong213 ? 'where-price213' : undefined} />
+        {wrong213 && <p id="where-price213" role="alert" className="text-sm font-semibold leading-5 text-red-800">Ese precio no se entiende. Escríbelo así: 27,50</p>}
       </div>
       <div className="min-w-0 space-y-2">
         <label htmlFor="where-date162" className="block text-base font-semibold text-stone-950">{mode === 'collection' ? 'Cuándo' : mode === 'tasted' ? 'Cuándo' : 'Fecha'}</label>

@@ -64,7 +64,8 @@ export const mergePatch191 = (kept: Twin191, other: Twin191): Partial<Twin191> =
     if ((kept[field] ?? null) === null && (other[field] ?? null) !== null) Object.assign(patch, { [field]: other[field] });
   // 212: the place, its price and its day come from one of the two when they tell of different times; if not, the second fills what the first did not say.
   const apart = elsewhere212(kept, other), takes = takes212(kept, other), [first, second] = takes ? [other, kept] : [kept, other], price = shownPrice212(first) ?? (apart ? null : shownPrice212(second));
-  for (const field of ['consumption_place', 'consumption_place_type', 'consumption_date'] as const) { const value = first[field] ?? (apart ? null : second[field] ?? null); if (value !== (kept[field] ?? null)) Object.assign(patch, { [field]: value }); }
+  for (const field of ['consumption_place', 'consumption_place_type', 'consumption_date'] as const) { const full = field === 'consumption_place' && !apart && first[field] && !first[field].includes(' · ') && second[field]?.includes(' · '), value = full ? second[field]! : first[field] ?? (apart ? null : second[field] ?? null); // 213: «Ikili» and «Ikili · Nagusia 1, Donostia» are one place: the one with its address
+    if (value !== (kept[field] ?? null)) Object.assign(patch, { [field]: value }); }
   if (price !== (kept.price ?? null) && ((takes && apart) || price !== null)) patch.price = price;
   if (!kept.grape_varieties?.length && other.grape_varieties?.length) patch.grape_varieties = other.grape_varieties;
   // 200: with the zone or the country of the other one it is still the same wine: what was verified of either stays verified.

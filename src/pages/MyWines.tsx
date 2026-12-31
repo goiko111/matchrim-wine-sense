@@ -476,15 +476,18 @@ const MyWinesForOwner = () => {
         else if (input.top < bounds.top + inset) body.scrollTop -= bounds.top + inset - input.top;
       });
     };
+    // 213: the wines that come up under the name push down the field being written, but not the name itself. Whoever has already gone on, down to the buttons, stays there.
+    let away = false, scrolled: HTMLElement | null = null;
+    const looked = () => { const body = manualEditorBody.current, field = document.activeElement; if (!body || !field || !body.contains(field)) { away = false; return; } const bounds = body.getBoundingClientRect(), input = field.getBoundingClientRect(); away = input.bottom <= bounds.top || input.top >= bounds.bottom; };
     window.addEventListener('resize', revealFocusedField);
     window.addEventListener('focusin', revealFocusedField);
+    window.addEventListener('focusin', looked);
     window.visualViewport?.addEventListener('resize', revealFocusedField);
     const observer = new ResizeObserver(revealFocusedField);
-    // 213: the wines that come up under the name push down the field being written, but not the name itself.
-    const grown = new ResizeObserver(() => { if (document.activeElement?.id !== 'name') revealFocusedField(); });
+    const grown = new ResizeObserver(() => { if (!away && document.activeElement?.id !== 'name') revealFocusedField(); });
     const observeFrame = requestAnimationFrame(() => {
       if (manualEditorBody.current) observer.observe(manualEditorBody.current);
-      if (manualEditorBody.current?.firstElementChild) grown.observe(manualEditorBody.current.firstElementChild);
+      if (manualEditorBody.current?.firstElementChild) { grown.observe(manualEditorBody.current.firstElementChild); manualEditorBody.current.addEventListener('scroll', looked, { passive: true }); scrolled = manualEditorBody.current; }
       revealFocusedField();
     });
     return () => {
@@ -493,6 +496,7 @@ const MyWinesForOwner = () => {
       observer.disconnect(); grown.disconnect();
       window.removeEventListener('resize', revealFocusedField);
       window.removeEventListener('focusin', revealFocusedField);
+      window.removeEventListener('focusin', looked); scrolled?.removeEventListener('scroll', looked);
       window.visualViewport?.removeEventListener('resize', revealFocusedField);
     };
   }, [isNative, showAddDialog]);

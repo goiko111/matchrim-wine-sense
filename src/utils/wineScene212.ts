@@ -1,6 +1,6 @@
 import { dayKey199, dayText199 } from '@/utils/day199';
 import { listCurrency213, listedPrices213, noList213, ownPrice212, readMenuPrice } from '@/utils/menuWineSave';
-import { canBe204 } from '@/utils/places162';
+import { apart204 } from '@/utils/placeNames204';
 import { formatScanPrice } from '@/utils/scanMoney';
 
 // 212: where a wine was, for how much and which day are one memory. Joining two entries took a piece of each: the price of one restaurant under the name of another, or a
@@ -42,22 +42,29 @@ const listMoney = (wine: Row212, amount: number) => { const code = listCurrency2
 export const lostPaid213 = (one: Row212, two: Row212, left: Row212): string => { const now = shownPrice212(left), listed = inEuros(left) ? listedPrices213(left.place_details).map(([, amount]) => amount) : [];
   const gone = [one, two].map(wine => ({ wine, price: shownPrice212(wine) })).find(({ wine, price }) => price !== null && price !== now && !listed.includes(price) && !(inEuros(wine) && listedPrices213(wine.place_details).some(([, amount]) => amount === price)))?.price;
   return !gone ? '' : now ? ` Se queda el precio de ${euros(now)} y se pierde el de ${euros(gone)}.` : ` Se pierde el precio de ${euros(gone)}.`; };
+/** What a list was read to say before the person corrected it: the sheet goes on telling it («Lectura anterior»). */
+const readBefore213 = (details: unknown): ReturnType<typeof listedPrices213> => { const read = record(record(record(record(details).menu_price_snapshot).manual_assignment).original); return listedPrices213({ menu_price_snapshot: { raw_amount: read.amount, prices: read.prices } }); };
 /** 213: of what the lists of two entries said, what the one that is left does not say: « De la carta se pierde: copa 5,00 € y botella 27,00 €.». */
-export const lostPrices213 = (one: Row212, two: Row212, left: Row212, told: string): string => { const has = listedPrices213(left.place_details), code = listCurrency213(left.place_details), shown = shownPrice212(left), lines = new Map<string, string>();
+export const lostPrices213 = (one: Row212, two: Row212, left: Row212, told: string): string => { const has = [...listedPrices213(left.place_details), ...readBefore213(left.place_details)], code = listCurrency213(left.place_details), shown = shownPrice212(left), lines = new Map<string, string>();
   // Whole amounts: «25,00 €» is not «5,00 €». And what was paid in one place does not say what the list of another one said.
   const gone: string[] = told.slice(told.indexOf('se pierde') + 1).match(/[\d.]+,\d\d €/g) ?? [], [a, b] = [one, two].map(wine => wine.consumption_place?.trim() ?? ''), apart = Boolean(a && b && !samePlace212(a, b)) || elsewhere212(one, two);
   for (const wine of [one, two]) for (const [label, amount] of listedPrices213(wine.place_details)) { if ((listCurrency213(wine.place_details) === code || (inEuros(wine) && inEuros(left))) && has.some(([other, value]) => value === amount && (other === label || !label || !other))) continue;
     if (inEuros(wine) && ((!apart && (!label || label === 'botella') && shown === amount) || gone.includes(euros(amount)))) continue;
     const line = [label, listMoney(wine, amount)].filter(Boolean).join(' '); lines.set(line, line); }
   const all = [...lines.values()]; return !all.length ? '' : ` De la carta se pierde: ${all.length > 1 ? `${all.slice(0, -1).join(', ')} y ${all.at(-1)}` : all[0]}.`; };
-/** «Mugariz», corrected to the «Mugaritz · Aldura Aldea 20» that the app itself offers for it, is the same restaurant. */
-const corrected213 = (one: string, two: string) => { const [[a, at], [b, bt]] = [one, two].map(text => { const [name, ...rest] = text.split(' · '); return [name, rest.join(' ')]; });
-  return !(at && bt) && (canBe204(a, { name: b, address: '' }) || canBe204(b, { name: a, address: '' })); };
+/** As it sounds: «Pako» and «Paco», «Chepecha» and «Txepetxa», «Echebarri» and «Etxebarri». */
+const heard213 = (text: string) => bare(fold(text.split(' · ')[0])).replace(/ñ/g, 'n').replace(/t[xs]/g, 'ch').replace(/tz/g, 'z').replace(/qu(?=[ei])|c(?!h|[ei])|k/g, 'k').replace(/c(?=[ei])/g, 'z').replace(/v/g, 'b').replace(/(^|[^c])h/g, '$1').replace(/[^a-z0-9 ]/g, '').replace(/([a-z])\1/g, '$1');
+/** The words of its street. */
+const street213 = (text: string) => fold(text.split(' · ').slice(1).join(' ').split(',')[0]).split(' ').filter(word => /[a-z]{3}/.test(word) && !/^(?:calle|kalea?|plaza|avenida|paseo|carrer|rua|del|las|los|san|santa)$/.test(word));
+/** «Mugariz», corrected to the «Mugaritz · Aldura Aldea 20» that the app itself offers for it, is the same restaurant; «Can Culleretes» is not «Can Jubany». */
+const corrected213 = (one: string, two: string) => { const [a, b] = [one, two].map(heard213), [at, bt] = [one, two].map(street213); if (at.length && bt.length) return a === b && at.some(word => bt.includes(word));
+  const [x, y] = [a, b].map(name => name.replace(/ /g, '')), least = Math.min(x.length, y.length), [long, short] = a.length > b.length ? [a, b] : [b, a];
+  return x === y || (least >= 4 && apart204(x, y) <= (least >= 8 ? 2 : 1)) || (short.length >= 4 && !ANY.has(short) && ` ${long} `.includes(` ${short} `)); };
 /** 213: what is left of the list when the person says where, for how much and when. Taking it all away takes the list too; and the glass and the bottle that came with another entry are of
  *  the place of that list, not of a new one. In a wine saved straight from a list they stay: there the name of the place may be what was wrong. Null if nothing changes. */
 export const detailsAt213 = (wine: Row212, now: Pick<Row212, 'consumption_place' | 'consumption_place_type' | 'consumption_date' | 'price'>): Record<string, unknown> | null => { const before = wine.consumption_place?.trim(), after = now.consumption_place?.trim();
   if (!after && !now.consumption_place_type && !now.consumption_date && !now.price) return noList213(wine.place_details);
-  const kind = wine.consumption_place_type ?? '', moved = after ? Boolean(before) && !samePlace212(before!, after) && !corrected213(before!, after) : Boolean(before || kind) && !['restaurant', kind, ''].includes(now.consumption_place_type ?? '');
+  const kind = wine.consumption_place_type ?? '', moved = before && after ? !samePlace212(before, after) && !corrected213(before, after) : Boolean(before || kind) && !['restaurant', kind, ''].includes(now.consumption_place_type ?? '');
   if (record(wine.place_details).source !== 'menu_scanner' && moved) return noList213(wine.place_details);
   return ownPrice212(wine.place_details, now.price); };
 /** 213: «Ikili · 31 dic 2026», without the price, for the note that says that a wine is saved twice; with the same name in another address, the whole address. */
