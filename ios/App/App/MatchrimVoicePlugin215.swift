@@ -67,7 +67,7 @@ public final class MatchrimVoicePlugin215: CAPPlugin, CAPBridgedPlugin, AVSpeech
 
     @objc func stop(_ call: CAPPluginCall) {
         DispatchQueue.main.async {
-            if let synthesizer = self.synthesizer, synthesizer.isSpeaking { synthesizer.stopSpeaking(at: .immediate) }
+            self.synthesizer?.stopSpeaking(at: .immediate)
             self.finish(self.saying?.utterance, ended: false)
             call.resolve()
         }

@@ -157,7 +157,7 @@ import { menuChips210, STYLE210, wineFacts210, type Chip210 } from '@/utils/menu
 import { SayName215 } from '@/components/SayName215';
 import { WantedHere215, WantedTag215 } from '@/components/Wanted215';
 import { useWanted215 } from '@/hooks/useWanted215';
-import { sameHarvest215, saysMore215, wantedBest215, wantedRow215, wantedText215, type Wanted215 } from '@/utils/wanted215';
+import { harvest215, sameHarvest215, saysMore215, wantedBest215, wantedRow215, wantedText215, type Wanted215 } from '@/utils/wanted215';
 import { tableState210, type TableLine210 } from '@/utils/listToTable210';
 import { pricedLine209 } from '@/utils/goodPriceLine209';
 import { listSavedMenus162, saveMenu162, type SavedMenu162, MAX_LINES162 } from '@/utils/savedMenus162';
@@ -897,8 +897,9 @@ const WineMenuScannerSession = ({
   const wishes215 = useWanted215(user?.id ?? null, isNative && scannedWines.length > 0);
   const wanted215 = useMemo((): ReadonlyMap<number, Wanted215> => { const all = new Map<number, Wanted215>(); if (!wishes215.length) return all;
     scannedWines.forEach((wine, index) => { const verdict = said202[index]; if (!verdict || verdict.own202 || isLiteralWineStyle95(wine)) return; const row = verdict.kind === 'estimate' || verdict.kind === 'likely' ? verdict.estimate.row : null, listed = menuName197(wine), producer = wine.productor || row?.winery || null, type = wine.tipo || row?.type || null;
-      const known = menuRowName140(listed, verdict).name, vintage = wine.anada, found = wantedRow215(wishes215, { name: known, producer, type, vintage }) ?? (saysMore215(known, listed, producer) ? null : wantedRow215(wishes215, { name: listed, producer, type, vintage })); if (found) all.set(index, found); });
+      const known = menuRowName140(listed, verdict).name, vintage = harvest215(wine), found = wantedRow215(wishes215, { name: known, producer, type, vintage }) ?? (saysMore215(known, listed, producer) ? null : wantedRow215(wishes215, { name: listed, producer, type, vintage })); if (found) all.set(index, found); });
     return all; }, [wishes215, scannedWines, said202]);
+  const firsts215 = useMemo(() => { const seen = new Set<Wanted215>(); return new Set([...wanted215].filter(([, wish]) => !seen.has(wish) && seen.add(wish)).map(([index]) => index)); }, [wanted215]); // the same one by the glass and by the bottle is one wine
   const [onlyWanted215, setOnlyWanted215] = useState(false), showWanted215 = onlyWanted215 && wanted215.size > 0; useEffect(() => { if (wanted215.size === 0) setOnlyWanted215(false); }, [wanted215.size]);
   // 209: the wines that cost clearly less here than in other restaurants. Of the rest nothing is said.
   const lines209 = useMemo(() => isNative ? scannedWines.map((wine, index) => pricedLine209(wine, verdicts139[index], menuBottlePrice140(wine))) : [], [isNative, scannedWines, verdicts139]);
@@ -1075,13 +1076,12 @@ const WineMenuScannerSession = ({
   const clearFilters204 = () => { setScanTypeFilter('all'); setScanRegionFilter('all'); setScanServiceFilter('all'); setScanMinScore('all'); setScanMinConfidence('all'); setScanMaxPrice(''); setOnlyGood209(false); setOnlyWanted215(false); };
   // 210: what the list has, over the whole of it and not over what the filters leave: the figures do not move while one chooses.
   const chips210 = useMemo((): Chip210[] => !isNative || live202 || loading || pendingEstimates139 > 0 ? [] : menuChips210(scannedWines.map((wine, index) => { const { service } = menuWinePriceEvidence(wine);
-    return { score: figure204[index]?.score ?? null, type: formatWineType(wine.tipo), glass: service === 'glass' || service === 'both', good: good209.has(index), wanted: wanted215.has(index) }; })), [isNative, live202, loading, pendingEstimates139, scannedWines, figure204, good209, wanted215]);
+    return { score: figure204[index]?.score ?? null, type: formatWineType(wine.tipo), glass: service === 'glass' || service === 'both', good: good209.has(index), wanted: firsts215.has(index) }; })), [isNative, live202, loading, pendingEstimates139, scannedWines, figure204, good209, firsts215]);
   const chipOn210 = (chip: Chip210) => chip.key === 'wanted' ? showWanted215 : chip.key === 'good' ? showGood209 : (chip.key === 'style' ? scanMinScore : chip.key === 'glass' ? scanServiceFilter : scanTypeFilter.toLowerCase()) === chip.value;
   const flipChip210 = (chip: Chip210, on: boolean) => { if (chip.key === 'wanted') { setOnlyWanted215(!on); return; } if (chip.key === 'good') { if (!on && listPriceFormat === 'glass') setScanServiceFilter('all'); setOnlyGood209(!on); return; } if (chip.key === 'glass') setScanMaxPrice('');
     (chip.key === 'style' ? setScanMinScore : chip.key === 'glass' ? setScanServiceFilter : setScanTypeFilter)(on ? 'all' : chip.key === 'type' ? scannedWineTypes.find(type => type.toLowerCase() === chip.value) ?? 'all' : chip.value); };
   // 215: said over the list when there is one that was already in «Por probar» before this list (saving one from here is not news), and that the answer above has not told.
   const heading215 = useRef<HTMLHeadingElement>(null), here215 = !isNative || live202 || loading ? [] : (all => all.some(index => !savedWineKeys.has(`wishlist-${scannedWines[index].nombre}-${index}`)) && !(menuDecision?.best && all.every(index => wanted215.get(index) === wanted215.get(menuDecision.best!.index))) ? all : [])([...wanted215.keys()]);
-  const wishes = here215.filter((index, at) => here215.findIndex(other => wanted215.get(other) === wanted215.get(index)) === at); // the same one by the glass and by the bottle is one wine
   // 202: while the list is being read, or under the finger, the rows on screen keep their place and the new ones go last.
   const rowId202 = ({ wine, index }: { wine: ScannedWine; index: number }) => String(rowKey202(wine) ?? `i${index}`);
   const by202 = [scanSortMode, scanTypeFilter, scanRegionFilter, scanServiceFilter, scanMinScore, scanMinConfidence, scanMaxPrice, String(showGood209), String(showWanted215), ...company206.map(person => `${person.id}${person.at}`)].join('|');
@@ -3270,7 +3270,7 @@ const WineMenuScannerSession = ({
                       {best206 && <TableFigures206 line={best206} className="text-base" />}
                       {far206 && !live202 && pendingEstimates139 === 0 && <p className="text-sm leading-6 text-stone-700" data-testid="native-menu-far206">{table206!.some(line => (line.worst ?? 0) >= 65) ? `No os encaja del todo ${company206.length > 1 ? 'a todos' : 'a los dos'}, pero es el que mejor hemos reconocido: mira también los demás.` : `Ninguno de los que conocemos os encaja del todo ${company206.length > 1 ? 'a todos' : 'a los dos'}. También podéis pedir por copas.`}</p>}
                       {verdict?.own202 && <p className="text-sm font-semibold leading-6 text-stone-950" data-testid="native-menu-best-own202">{ownText202(verdict.own202, verdict.matchrim202 ?? null).replace(/^./, first => first.toUpperCase())}.</p>}
-                      {wanted215.has(menuDecision.best.index) && <p className="text-sm font-semibold leading-6 text-stone-950" data-testid="native-menu-best-wanted215">{wantedBest215(wanted215.get(menuDecision.best.index)!, menuDecision.best.wine.anada)}</p>}
+                      {wanted215.has(menuDecision.best.index) && <p className="text-sm font-semibold leading-6 text-stone-950" data-testid="native-menu-best-wanted215">{wantedBest215(wanted215.get(menuDecision.best.index)!, harvest215(menuDecision.best.wine))}</p>}
                       {reasonText190(result) && <p className="text-sm leading-6 text-stone-700" data-testid="native-menu-reason189">{reasonText190(result)}</p>}
                       {/* 189: «Empiezo» also gets how to ask for it, with the list's own words. */}
                       {level189 === 'starting' && askWaiter189(listed211(menuDecision.best.wine).nombre, !live202 && !partial204) && <p className="text-sm leading-6 text-stone-700" data-testid="native-menu-ask189">{askWaiter189(listed211(menuDecision.best.wine).nombre, !live202 && !partial204)}</p>}
@@ -3314,7 +3314,7 @@ const WineMenuScannerSession = ({
                     navigate(`/matchrim?returnTo=${encodeURIComponent(kept ? PENDING_MENU_RETURN166 : '/escanear/carta')}`); }}>Hacer el test · 2 min</Button>
                 </div>}
               </section>}
-              {here215.length > 0 && <WantedHere215 names={wishes.map(index => shownName140(scannedWines[index], said202[index]).name)} onOpen={from => { if (here215.length === 1) { openWineDetail(here215[0], from); return; }
+              {here215.length > 0 && <WantedHere215 names={here215.filter(index => firsts215.has(index)).map(index => shownName140(scannedWines[index], said202[index]).name)} onOpen={from => { if (here215.length === 1) { openWineDetail(here215[0], from); return; }
                 clearFilters204(); setOnlyWanted215(true); window.setTimeout(() => { heading215.current?.scrollIntoView({ behavior: 'instant', block: 'start' }); heading215.current?.focus({ preventScroll: true }); }, 60); }} />}
           {/* 203: under the answer. While the list was read the answer was at the top, and the photo pushed it off the screen when the last part arrived. */}
           {/* 141: the photo with each wine's number where the list prints it. Only when the reader placed the wines:
@@ -3598,7 +3598,7 @@ const WineMenuScannerSession = ({
                             <span className="block font-semibold text-stone-950">Leídos de la carta, sin nota todavía</span>
                             Están en la carta, pero aún no hemos dado con su ficha. Toca uno para buscarlo por su nombre.</p>}
                           <div className="flex min-w-0 items-stretch [html.matchrim-accessibility-text_&]:flex-col">
-                            <button type="button" aria-label={`${shown.name}${yearAfter212(shown.name, wine.anada)}. ${shown.listed ? `En la carta: ${shown.listed}. ` : ''}${price}. ${tagged209.has(index) ? 'Buen precio. ' : ''}${wanted215.has(index) ? `${wantedText215(wanted215.get(index)!, wine.anada)}. ` : ''}${spoken}${ordered207 ? '. Pedido' : ''}`}
+                            <button type="button" aria-label={`${shown.name}${yearAfter212(shown.name, wine.anada)}. ${shown.listed ? `En la carta: ${shown.listed}. ` : ''}${price}. ${tagged209.has(index) ? 'Buen precio. ' : ''}${wanted215.has(index) ? `${wantedText215(wanted215.get(index)!, harvest215(wine))}. ` : ''}${spoken}${ordered207 ? '. Pedido' : ''}`}
                               className={`matchrim-pressable flex min-h-[44px] min-w-0 flex-1 items-start gap-3 px-[12px] py-3 text-left [html.matchrim-accessibility-text_&]:flex-wrap [html.matchrim-accessibility-text_&]:gap-[8px] ${highlightedWineIndex === index ? 'bg-amber-50' : 'hover:bg-stone-50'}`}
                               onClick={(event) => openWineDetail(index, event.currentTarget)}>
                               {/* 209: without its photo, the bottle takes the colour of the wine: a list was a column of small grey bottles, all alike. */}
@@ -3611,7 +3611,7 @@ const WineMenuScannerSession = ({
                                 <span hidden={!answer} className={`mt-1 flex items-center gap-2 whitespace-normal break-words text-sm ${menuVerdictCertain140(verdict) || verdict.kind === 'range' ? 'text-stone-800' : 'text-stone-500'}`} data-testid="native-menu-verdict139">
                                   {verdict.kind === 'loading' && <Loader2 className="h-3 w-3 shrink-0 animate-spin" aria-hidden="true" />}{answer}</span>
                                 {ordered207 && <span className="mt-1 inline-flex items-center gap-1 rounded-full bg-red-900 px-2 py-0.5 text-xs font-semibold text-white" data-testid="row-ordered207"><CheckCircle className="shrink-0" style={{ width: 14, height: 14 }} aria-hidden="true" />Pedido</span>}
-                                {wanted215.has(index) && <WantedTag215 text={wantedText215(wanted215.get(index)!, wine.anada)} className="mt-1" />}
+                                {wanted215.has(index) && <WantedTag215 text={wantedText215(wanted215.get(index)!, harvest215(wine))} className="mt-1" />}
                                 {line206 && <TableFigures206 line={line206} className="mt-1" />}
                                 {own && <span className={`mt-1 block w-fit whitespace-normal break-words rounded-xl px-2 py-0.5 text-sm font-semibold ${ownTone202(own.state)}`} data-testid="native-menu-own184">{saidLine}</span>}
                               </span>
@@ -3753,7 +3753,7 @@ const WineMenuScannerSession = ({
                     : sheet ? { name: sheet.name, winery: sheet.producer, region: sheet.region, country: sheet.country, grapes: sheet.grapes } : { winery: selectedPinWine.productor, region: selectedPinWine.region };
                   return <WineFacts210 photo={row?.photo ?? null} type={row?.type || sheet?.type || selectedPinWine.tipo} name={shownName140(selectedPinWine, verdict).name} facts={wineFacts210({ title: selectedPinWine.nombre, vintage: selectedPinWine.anada, type: row?.type || sheet?.type || selectedPinWine.tipo, ...known })}
                     price={rowPrice191(selectedPinWine, selectedPinIndex)} tag={good && <GoodPriceTag209 className="ml-2 align-[1px]" />}>
-                    {renderNativeTakeawayPrice(selectedPinWine)}{good && <GoodPriceNote209 good={good} bare />}{wanted215.has(selectedPinIndex) && <WantedTag215 text={wantedText215(wanted215.get(selectedPinIndex)!, selectedPinWine.anada)} className="mt-3" />}</WineFacts210>; })()}
+                    {renderNativeTakeawayPrice(selectedPinWine)}{good && <GoodPriceNote209 good={good} bare />}{wanted215.has(selectedPinIndex) && <WantedTag215 text={wantedText215(wanted215.get(selectedPinIndex)!, harvest215(selectedPinWine))} className="mt-3" />}</WineFacts210>; })()}
                 {isNative && scannedWines[selectedPinIndex] && <ShowWaiter211 onShow={from => showWaiter211(selectedPinIndex, from)} />}
                 {isNative && !isLiteralWineStyle95(selectedPinWine) && (() => { const verdict = verdicts139[selectedPinIndex], row = verdict && (verdict.kind === 'estimate' || verdict.kind === 'likely') ? verdict.estimate.row : null, sheet = verdict?.kind === 'verified' ? selectedPinWine.originalSheet : null;
                   return <SayName215 name={shownName140(selectedPinWine, verdict).name} winery={row?.winery ?? sheet?.producer ?? selectedPinWine.productor} country={row?.country ?? sheet?.country ?? selectedPinWine.pais} region={row?.region ?? sheet?.region ?? selectedPinWine.region} />; })()}
@@ -3768,7 +3768,7 @@ const WineMenuScannerSession = ({
                   // sure of (verified, exact or likely) is saved from its own sheet, with the same function and key.
                   const verdict = isNative ? verdicts139[selectedPinIndex] : null;
                   if (!verdict || !menuVerdictCertain140(verdict) || isLiteralWineStyle95(selectedPinWine)) return null;
-                  const saveKey = `wishlist-${selectedPinWine.nombre}-${selectedPinIndex}`, wish = wanted215.get(selectedPinIndex), there = Boolean(wish) && sameHarvest215(wish!, selectedPinWine.anada), saved = savedWineKeys.has(saveKey) || there;
+                  const saveKey = `wishlist-${selectedPinWine.nombre}-${selectedPinIndex}`, wish = wanted215.get(selectedPinIndex), there = Boolean(wish) && sameHarvest215(wish!, harvest215(selectedPinWine)), saved = savedWineKeys.has(saveKey) || there;
                   // 202: the rows of the photo being read can still change place: they are saved when it is complete.
                   const unsettled = live202 && rowPage202(selectedPinWine) === livePage202.current;
                   const winerim = verdict.kind === 'verified' ? null : { nombre: withNote210(storeOptionName139(verdict.estimate), selectedPinWine.nombre), productor: verdict.estimate.row.winery };
