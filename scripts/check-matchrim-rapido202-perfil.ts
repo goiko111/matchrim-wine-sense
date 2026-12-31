@@ -15,6 +15,9 @@ import * as classifier from '../src/lib/winerimClassifier';
 import * as learning from '../src/utils/matchrimLearningPlatform';
 import * as aggregation from '../src/utils/winerimDataAggregation';
 import * as moved from '../src/utils/movedBy202';
+import * as story214 from '../src/utils/tasteStory214'; // 214
+import * as level214 from '../src/utils/wineLevel188';
+import * as own214 from '../src/utils/ownWines197';
 import * as evolution from '../src/utils/evolution164';
 import * as grapes from '../src/utils/profileGrapes168';
 import * as home from '../src/utils/homeWines193';
@@ -139,7 +142,7 @@ const run = async (source: string, native: boolean, net: Net, script?: (tools: {
       'react/jsx-runtime': { jsx, jsxs: jsx, Fragment: 'Fragment' }, 'react-router-dom': { useNavigate: () => go }, '@capacitor/core': { Capacitor }, 'lucide-react': names,
       '@/contexts/AuthContext': { useAuth: () => auth }, '@/hooks/useQuizResults': { useQuizResults: () => reader }, '@/integrations/supabase/client': { supabase: { from } },
       '@/services/teach200': { TAUGHT200: 'taught' }, '@/services/winerimApi': { fetchWinesByAttributes: async (profile: any) => { const asked = { ...profile }; calls.push(`${time.now} wines ${asked.potente}`); return after(time, wait(net.wines), () => catalogue(asked)); } },
-      '@/utils/profileUtils': profileUtils, '@/lib/winerimClassifier': classifier, '@/utils/matchrimLearningPlatform': learning, '@/utils/winerimDataAggregation': aggregation, '@/utils/evolution164': evolution, '@/utils/movedBy202': moved, '@/utils/profileGrapes168': grapes,
+      '@/utils/profileUtils': profileUtils, '@/lib/winerimClassifier': classifier, '@/utils/matchrimLearningPlatform': learning, '@/utils/winerimDataAggregation': aggregation, '@/utils/evolution164': evolution, '@/utils/movedBy202': moved, '@/utils/tasteStory214': story214, '@/utils/wineLevel188': { ...level214, useWineLevel188: () => null }, '@/utils/ownWines197': own214, '@/utils/profileGrapes168': grapes,
       '@/utils/homeWines193': home, '@/utils/allRows199': rows199, '@/utils/styleFacts175': styleFacts, '@/utils/nativeTasteSummary240': summary, '@/utils/bodegaAffinity': { cellarTrainingRows }, '@/utils/navigation': { buildAuthRedirectPath: (to: string) => to },
       '@/utils/sharedList211': { useSharedTaste211: () => null },
       '@/utils/tasteStyles205': tasteStyles, '@/utils/typeLeaning195': leaning, '@/utils/ratedKept205': ratedKept, '@/hooks/useRatedWines157': { useRatedWines157: () => RATED205, ratedKnown205: () => true },
@@ -164,7 +167,10 @@ const words204: Array<[string, string]> = [["className={isNative ? 'mt-2 grid gr
   ['{!isNative && <p className="mt-2 text-sm text-stone-700">Confianza del aprendizaje: {learnedProfile.confidence}%.</p>}', '<p className="mt-2 text-sm text-stone-700">Confianza del aprendizaje: {learnedProfile.confidence}%.</p>'],
   ["{isNative ? `Las respuestas de tu test no se borran: lo que dices de cada vino se suma a ellas.${learnedProfile.lowScale ? LOW_SCALE205 : ''}` : 'Tu test inicial se conserva; estas valoraciones ajustan el perfil activo.'}", 'Tu test inicial se conserva; estas valoraciones ajustan el perfil activo.'], ['de 0 (nada) a 5 (mucho).', 'de 1 (poco) a 5 (mucho).'],
   // 211: Perfil opens «Mis gustos» when a friend's tastes arrive, and says that they wait. On the web none ever do.
-  ['<Tabs value={tab211} onValueChange={setTab211} className="w-full">', '<Tabs defaultValue="profile" className="w-full">'], ["              {taste211 && <p role=\"status\" className=\"mt-2 text-base font-semibold leading-6\" data-testid=\"profile-taste-waits211\">Los gustos que te han enviado te esperan aquí: di antes los tuyos.</p>}\n", '']];
+  ['<Tabs value={tab211} onValueChange={setTab211} className="w-full">', '<Tabs defaultValue="profile" className="w-full">'], ["              {taste211 && <p role=\"status\" className=\"mt-2 text-base font-semibold leading-6\" data-testid=\"profile-taste-waits211\">Los gustos que te han enviado te esperan aquí: di antes los tuyos.</p>}\n", ''],
+  // 214: on the phone the history says «Evolución» and starts with how the tastes have moved; on the web both are as they were.
+  ["{isNative ? 'Evolución' : 'Historial'}", 'Historial'], ["          {isNative && <div className=\"mb-8\"><TasteStory214 tests={tests214} training={trainingWines} today={learnedProfile} rated={toCount205(rated205)} ready={learned202} level={level214} onOpen={open214}\n            canOpen={id => Boolean(ratedZones164.find(row => row.id === id)?.status)} onRate={() => navigate('/', { state: { openSearch191: '' } })} /></div>}\n", ''], ["              moved214={moved214}\n              onEvolution214={() => { setTab211('history'); window.scrollTo({ top: 0 }); }}\n", ''],
+  ["'id, status, place_details, region, country, rating, updated_at'", "'place_details, region, country, rating, updated_at'"]];
 const back204 = (text: string) => words204.reduce((all, [is, was]) => { assert.equal(all.split(is).length, 2, is); return all.replace(is, was); }, text);
 const NEW = back204(now('src/pages/Profile.tsx').replace(asks203, '$1</div>')), OLD = old('src/pages/Profile.tsx');
 const count202 = (result: { calls: string[] }, kind: string) => result.calls.filter(call => call.split(' ')[1] === kind).length;
