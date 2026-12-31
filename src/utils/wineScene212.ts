@@ -57,9 +57,12 @@ const heard213 = (text: string) => bare(fold(text.split(' · ')[0])).replace(/ñ
 /** The words of its street. */
 const street213 = (text: string) => fold(text.split(' · ').slice(1).join(' ').split(',')[0]).split(' ').filter(word => /[a-z]{3}/.test(word) && !/^(?:calle|kalea?|plaza|avenida|paseo|carrer|rua|del|las|los|san|santa)$/.test(word));
 /** «Mugariz», corrected to the «Mugaritz · Aldura Aldea 20» that the app itself offers for it, is the same restaurant; «Can Culleretes» is not «Can Jubany». */
-const corrected213 = (one: string, two: string) => { const [a, b] = [one, two].map(heard213), [at, bt] = [one, two].map(street213); if (at.length && bt.length) return a === b && at.some(word => bt.includes(word));
+const corrected213 = (one: string, two: string): boolean => { const [a, b] = [one, two].map(heard213), [at, bt] = [one, two].map(street213); if (at.length && bt.length) return a === b && at.some(word => bt.includes(word));
   const [x, y] = [a, b].map(name => name.replace(/ /g, '')), least = Math.min(x.length, y.length), [long, short] = a.length > b.length ? [a, b] : [b, a];
-  return x === y || (least >= 4 && apart204(x, y) <= (least >= 8 ? 2 : 1)) || (short.length >= 4 && !ANY.has(short) && ` ${long} `.includes(` ${short} `)); };
+  return x === y || (least >= 4 && apart204(x, y) <= (least >= 8 ? 2 : 1)) || (short.length >= 4 && !ANY.has(short) && ` ${long} `.includes(` ${short} `))
+    || (!one.includes(' · ') && untowned213(one, two)) || (!two.includes(' · ') && untowned213(two, one)); };
+/** «Berasategui Lasarte», as the field asks for it, and «Martín Berasategui · Loidi Kalea 4, 20160 Lasarte-Oria»: compared without the town, if it is the one of the address. */
+const untowned213 = (typed: string, place: string): boolean => { const [, name, town] = /^(.+) (\S+)$/.exec(fold(typed)) ?? []; return Boolean(town) && fold(place.split(' · ').slice(1).join(' ')).split(' ').includes(town) && corrected213(name, place); };
 /** 213: what is left of the list when the person says where, for how much and when. Taking it all away takes the list too; and the glass and the bottle that came with another entry are of
  *  the place of that list, not of a new one. In a wine saved straight from a list they stay: there the name of the place may be what was wrong. Null if nothing changes. */
 export const detailsAt213 = (wine: Row212, now: Pick<Row212, 'consumption_place' | 'consumption_place_type' | 'consumption_date' | 'price'>): Record<string, unknown> | null => { const before = wine.consumption_place?.trim(), after = now.consumption_place?.trim();
