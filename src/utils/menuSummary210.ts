@@ -1,7 +1,7 @@
 // 210 (30-dic-2026). What a list has, over the list itself: how many wines are of one's style, at a good
 // price, by the glass, red or white. Each figure is also the way to see only those. The filters were already there, closed at the end of the page.
-export type SummaryLine210 = { score: number | null; type: string; glass: boolean; good: boolean };
-export type Chip210 = { key: 'style' | 'good' | 'glass' | 'type'; /** what the filter takes */ value: string; count: number; label: string };
+export type SummaryLine210 = { score: number | null; type: string; glass: boolean; good: boolean; /** 215: kept by the person in «Por probar» */ wanted?: boolean };
+export type Chip210 = { key: 'style' | 'wanted' | 'good' | 'glass' | 'type'; /** what the filter takes */ value: string; count: number; label: string };
 
 /** The same cut as «Muy de tu estilo». */
 export const STYLE210 = 80;
@@ -14,7 +14,7 @@ export const menuChips210 = (lines: readonly SummaryLine210[]): Chip210[] => {
   if (lines.length < LINES210) return [];
   const some = (key: Chip210['key'], value: string, count: number, label: string): Chip210[] => count > 0 && count < lines.length ? [{ key, value, count, label }] : [];
   const types = new Map<string, number>(); lines.forEach(({ type }) => { const kind = type.trim().toLowerCase(); types.set(kind, (types.get(kind) ?? 0) + 1); });
-  return [...some('style', String(STYLE210), lines.filter(({ score }) => (score ?? -1) >= STYLE210).length, 'muy de tu estilo'), ...some('good', 'good', lines.filter(({ good }) => good).length, 'a buen precio'),
+  return [...some('style', String(STYLE210), lines.filter(({ score }) => (score ?? -1) >= STYLE210).length, 'muy de tu estilo'), ...some('wanted', 'wanted', lines.filter(({ wanted }) => wanted).length, 'que querías probar'), ...some('good', 'good', lines.filter(({ good }) => good).length, 'a buen precio'),
     ...some('glass', 'copa', lines.filter(({ glass }) => glass).length, 'por copas'),
     ...[...types].sort((a, b) => b[1] - a[1]).flatMap(([type, count]) => { const words = TYPES210[type]; return words ? some('type', type, count, words[count === 1 ? 0 : 1]) : []; })];
 };

@@ -17,7 +17,7 @@ const year = (wine: { name?: string | null; vintage?: string | number | null }):
 const found = new WeakMap<object, Map<string, Opinion202 | null>>();
 /** The rows whose name could be the one asked for, in their order: with a cellar of a thousand every wine on the screen read every name. Which of them are the wine is still said by ownRow202. */
 const named = new WeakMap<object, Map<string, number[]>>();
-const nearby202 = (rows: readonly Row202[], wine: Wine202): readonly Row202[] => { let index = named.get(rows);
+export const nearby202 = (rows: readonly Row202[], wine: Wine202): readonly Row202[] => { let index = named.get(rows);
   if (!index) { named.set(rows, index = new Map()); rows.forEach((row, at) => { for (const key of nameKeys202(row).own) { const held = index!.get(key); if (held) held.push(at); else index!.set(key, [at]); } }); }
   const at = new Set([wine.name, bareName202(wine.name)].flatMap(name => nameKeys202({ name, producer: wine.producer }).asked.flatMap(key => index!.get(key) ?? [])));
   return [...at].sort((a, b) => a - b).map(place => rows[place]); };
