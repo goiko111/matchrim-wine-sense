@@ -64,7 +64,7 @@ export const day200 = (wine: Rated200, why: Why200): { matchrim_rating_at?: stri
  *  one before; what they had kept out of their profile stays out. 202: with it go «Me gustó» and the person's number, or what is left of
  *  them after saying something else. */
 export const rated200 = (wine: Rated200, said: Said202, at = new Date().toISOString()): { use_for_profile_training: boolean; place_details: Json } => {
-  const now = after202(opinion202(wine), said, at), rating = now.state, before = details(wine), day = rating === null ? null : takenAway202(said) && typeof before.matchrim_rating_at === 'string' ? moment202(before.matchrim_rating_at) : at;
+  const now = after202(opinion202(wine), said, at), rating = now.state, before = details(wine), day = rating === null ? null : takenAway202(said) ? moment202(typeof before.matchrim_rating_at === 'string' ? before.matchrim_rating_at : wine.consumption_date ?? wine.created_at ?? at /* 214: nor is it today's when none was noted */) : at;
   const { [ONREQUEST200]: _asked, [UNTAUGHT198]: _off, ...own } = withOpinion202({ ...before, matchrim_rating_at: day }, now), out = !wine.use_for_profile_training && (own.matchrim_training_policy === 'excluded' || (keptOut200(wine) && !unsaid200(wine)));
   if (!out && own.matchrim_training_policy === 'excluded') { delete own.matchrim_training_policy; delete own[KEPTOUT200]; }
   return { use_for_profile_training: rating !== null && flavour200(wine) && !out, place_details: { ...own, ...(out ? { matchrim_training_policy: 'excluded' } : rating === null ? {} : claimed200(wine)) } as Json }; };

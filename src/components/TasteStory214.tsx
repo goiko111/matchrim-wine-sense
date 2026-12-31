@@ -50,7 +50,7 @@ const Glasses = ({ title, wines }: { title: string; wines: Tried214[] }) => <li>
   <p className="mt-2 text-sm leading-6 text-stone-700">{kindsText214(wines)}</p></li>;
 
 /** In December and January: the year in figures, to look at and to send. */
-const Year = ({ year }: { year: Year214 }) => { const figures: [string, string][] = [[String(year.wines), 'vinos valorados'], [String(year.loved), year.loved === 1 ? 'te encantó' : 'te encantaron'], ...(year.zones ? [[String(year.zones), year.zones === 1 ? 'zona nueva' : 'zonas nuevas'] as [string, string]] : [])];
+const Year = ({ year }: { year: Year214 }) => { const figures: [string, string][] = [[String(year.wines), 'vinos valorados'], [String(year.loved), year.loved === 1 ? 'te encantó' : 'te encantaron']];
   const send = async () => { const text = yearText214(year); try { if (typeof navigator.share === 'function') try { await navigator.share({ text }); return; } catch (failure) { if ((failure as { name?: string })?.name === 'AbortError') return; }
     await navigator.clipboard.writeText(text); toast({ title: 'Copiado', description: 'Pégalo en el mensaje que quieras.' }); } catch { toast({ title: 'No se ha podido enviar', description: 'Vuelve a intentarlo.', variant: 'destructive' }); } };
   return <section className="rounded-2xl bg-red-950 px-5 py-6 text-white shadow-[0_10px_22px_-12px_rgba(69,10,10,.7)] [html.matchrim-accessibility-text_&]:px-[16px] [html.matchrim-accessibility-text_&]:py-[20px]" aria-labelledby="taste-year214" data-testid="story-year214"><h2 id="taste-year214" className="text-[20px] font-bold leading-7 tracking-tight">Tu {year.year} en vinos</h2>

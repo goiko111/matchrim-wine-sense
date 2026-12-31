@@ -45,8 +45,9 @@ const byName202 = (regions: Region164[]) => {
 };
 
 /** 214: «DOCa Rioja», «D.O.Ca. Rioja» and «Rioja, España» are one zone when zones are counted, and so are «Getariako Txakolina» and «Txakoli de Getaria». */
-const TWICE214: Record<string, string> = { 'getariako txakolina': SPANISH204['txakoli de getaria'], 'bizkaiko txakolina': SPANISH204['txakoli de bizkaia'], 'arabako txakolina': 'txakoli de alava', priorato: 'priorat' };
-export const zoneKey214 = (region: string | null | undefined): string => { const name = clean((region ?? '').split(/[,;/>|·]/)[0]); return TWICE214[name] ?? SPANISH204[name] ?? name; };
+const TWICE214: Record<string, string> = { 'getariako txakolina': SPANISH204['txakoli de getaria'], 'bizkaiko txakolina': SPANISH204['txakoli de bizkaia'], 'arabako txakolina': 'txakoli de alava', priorato: 'priorat', 'la rioja': 'rioja', burgundy: 'bourgogne', tuscany: 'toscana', piedmont: 'piemonte', sicily: 'sicilia', catalunya: 'cataluna', catalonia: 'cataluna' };
+const SUFFIX214 = / (?:d ?o ?c ?a|d ?o ?c ?g|d ?o ?c|d ?o ?p|d ?o ?q|d ?o|a ?o ?c|a ?o ?p|i ?g ?p|i ?g ?t)$/;
+export const zoneKey214 = (region: string | null | undefined): string => { const parts = (region ?? '').replace(/\([^)]*\)/g, ' ').split(/[,;/>|·]/).map(part => clean(part).replace(SUFFIX214, '')).filter(Boolean), name = parts.find(part => !COUNTRY[part]) ?? parts[0] ?? ''; return TWICE214[name] ?? SPANISH204[name] ?? name; };
 
 /** The map zone a wine's region text names, or null. A name shared by several zones needs the country to decide;
     among equals the denomination wins over the subzone and the wide area. */

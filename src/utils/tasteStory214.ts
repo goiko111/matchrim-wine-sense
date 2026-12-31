@@ -94,9 +94,10 @@ const MANY: Record<WineKind195, [one: string, many: string]> = { tinto: ['tinto'
 export type Tried214 = { id: string; name: string; at: number | null; made: number | null; kind: WineKind195 | null; state: State202; liked: boolean };
 /** When a wine was said. One from a file that brought no date (199) was not rated the day the file was read: that day is not known, also when «Que cuenten» (200) has noted it. */
 const noted = (wine: RatedWine157) => (wine.place_details && typeof wine.place_details === 'object' ? wine.place_details : {}) as Record<string, unknown>;
-const undated = (wine: RatedWine157) => Boolean(noted(wine).import199 || noted(wine).source === 'file_import199') && !wine.consumption_date;
-export const ratedAt214 = (wine: RatedWine157): number | null => { const from = noted(wine);
-  return undated(wine) && (!from.matchrim_rating_at || Math.abs(Date.parse(String(from.matchrim_rating_at)) - Date.parse(wine.created_at ?? '')) < 1000) ? null : saidAt214(wine); };
+const brought = (wine: RatedWine157) => Boolean(noted(wine).import199 || noted(wine).source === 'file_import199'), undated = (wine: RatedWine157) => brought(wine) && !wine.consumption_date;
+export const ratedAt214 = (wine: RatedWine157): number | null => { if (!brought(wine)) return saidAt214(wine);
+  const [said, own, made] = [noted(wine).matchrim_rating_at, wine.consumption_date, wine.created_at].map(day => typeof day === 'string' ? Date.parse(day) : NaN);
+  return Number.isFinite(said) && ![own, made].some(day => Math.abs(said - day) < 1000) ? said : Number.isFinite(own) ? own : null; };
 /** The rated wines, from the oldest to the newest. What they said, as they said it: a 62 of somebody who scores low is still «Correcto» wherever it is told. */
 export const tried214 = (rated: readonly RatedWine157[]): Tried214[] => inOrder214<RatedWine157>(rated.filter(wine => wine.rating), ratedAt214).flatMap(({ wine, at }) => { const { state } = opinion202(wine), made = Date.parse(wine.created_at ?? ''); if (!state) return [];
   return [{ id: wine.id ?? '', name: wine.name?.trim() ?? '', at, made: at !== null && undated(wine) ? -Infinity : Number.isFinite(made) ? made : null, kind: savedKind195(wine), state, liked: state === 'love' || state === 'liked' }]; });
@@ -151,17 +152,16 @@ export const tally214 = (rated: readonly RatedWine157[]): string => { const zone
   const from = [zones > 1 && `${zones} zonas`, grapes > 1 && `${grapes} uvas`].filter(Boolean).join(' y '); return `${rated.length >= MOST214 ? 'Tus últimos 1.000 vinos' : vinos(rated.length)}${from ? `, de ${from}` : ''}`; };
 
 // 214: in December and January, the year in a few figures, to look at and to send. What counts is the day each one was rated.
-export type Year214 = { year: number; wines: number; loved: number; top: { name: string; score: number | null } | null; kind: string | null; zones: number };
+export type Year214 = { year: number; wines: number; loved: number; top: { name: string; score: number | null } | null; kind: string | null };
 export const YEAR_LEAST214 = 5;
 export const year214 = (rated: readonly RatedWine157[], now = new Date()): Year214 | null => { const month = now.getMonth(), year = month === 11 ? now.getFullYear() : month === 0 ? now.getFullYear() - 1 : null; if (year === null || rated.length >= MOST214) return null;
+  // In January, one that was already here and has been rated after New Year's Eve may have been of that year too: the figures would be short.
+  const next = new Date(year + 1, 0, 1).getTime(); if (tried214(rated).some(({ at, made }) => at !== null && at >= next && !(made !== null && made >= next))) return null;
   const wines = tried214(rated).filter(({ at }) => at !== null && yearOf(at) === year); if (wines.length < YEAR_LEAST214) return null;
-  const byId = new Map(rated.map(wine => [wine.id ?? '', wine])), loved = wines.filter(({ state }) => state === 'love'), scores = wines.map(wine => ({ name: wine.name, love: wine.state === 'love', score: opinion202(byId.get(wine.id) ?? {}).score?.value ?? null }));
-  // A favourite, only if they have said which one: the highest number, if it is alone and no wine they loved is without one; or the only one they loved.
-  const best = Math.max(0, ...scores.map(({ score }) => score ?? 0)), tops = scores.filter(({ score }) => score === best), open = scores.some(({ love, score }) => love && score === null);
-  const top = tops.length === 1 && best >= (open ? 85 : 70) ? tops[0] : loved.length === 1 ? { name: loved[0].name, score: null } : null, kinds = KINDS.map(kind => ({ kind, count: wines.filter(wine => wine.kind === kind).length })).sort((one, two) => two.count - one.count), unknown = wines.filter(({ kind }) => !kind).length;
-  // The zones that are new this year, only if there is an earlier year to compare with. A bottle of one of them that was already here before, or that a file brought without its day, may have been rated then: no figure.
-  const zone = (wine: RatedWine157) => zoneKey214(wine.region), since = (wine: RatedWine157) => yearOf(Date.parse(wine.created_at ?? '')), earlier = (wine: RatedWine157) => { const at = ratedAt214(wine); return (at !== null && yearOf(at) < year) || (undated(wine) && since(wine) < year); };
-  const past = rated.filter(earlier), known = new Set(past.map(zone)), fresh = new Set(wines.map(({ id }) => zone(byId.get(id) ?? {})).filter(name => name && !known.has(name))), unsure = rated.some(wine => fresh.has(zone(wine)) && !earlier(wine) && (undated(wine) || since(wine) < year));
-  return { year, wines: wines.length, loved: loved.length, top: top?.name ? { name: top.name, score: top.score } : null, kind: kinds[0].count > kinds[1].count + unknown ? SAID[kinds[0].kind] : null, zones: past.length && !unsure ? fresh.size : 0 }; };
+  const byId = new Map(rated.map(wine => [wine.id ?? '', wine])), loved = wines.filter(({ state }) => state === 'love'), scores = wines.map(wine => ({ ...wine, score: opinion202(byId.get(wine.id) ?? {}).score?.value ?? null }));
+  // A favourite, only if they have said which one: the only one they loved; or the highest number, if it is alone and none of which they said as much or more is without one.
+  const best = Math.max(0, ...scores.map(({ score }) => score ?? 0)), tops = scores.filter(({ score }) => score === best), open = scores.some(({ state, liked, score }) => score === null && (best >= 85 ? state === 'love' : liked));
+  const top = loved.length === 1 ? scores.find(({ state }) => state === 'love')! : tops.length === 1 && best >= 70 && !open ? tops[0] : null, kinds = KINDS.map(kind => ({ kind, count: wines.filter(wine => wine.kind === kind).length })).sort((one, two) => two.count - one.count), unknown = wines.filter(({ kind }) => !kind).length;
+  return { year, wines: wines.length, loved: loved.length, top: top?.name ? { name: top.name, score: top.score } : null, kind: kinds[0].count > kinds[1].count + unknown ? SAID[kinds[0].kind] : null }; };
 /** What is sent: only what they see, without their name nor where they were. */
-export const yearText214 = ({ year, wines, loved, top, kind, zones }: Year214): string => [`Mi ${year} en vinos: ${wines} valorados${!loved ? '' : loved === wines ? ', y me encantaron todos' : loved === 1 ? ', y uno me encantó' : `, y ${loved} de ellos me encantaron`}.`, top && `Mi favorito: ${top.name}${top.score === null ? '' : ` (${top.score})`}.`, kind && `Lo que más he probado: ${kind}.`, zones > 0 && `Zonas nuevas: ${zones}.`].filter(Boolean).join(' ');
+export const yearText214 = ({ year, wines, loved, top, kind }: Year214): string => [`Mi ${year} en vinos: ${wines} valorados${!loved ? '' : loved === wines ? ', y me encantaron todos' : loved === 1 ? ', y uno me encantó' : `, y ${loved} de ellos me encantaron`}.`, top && `Mi favorito: ${top.name}${top.score === null ? '' : ` (${top.score})`}.`, kind && `Lo que más he probado: ${kind}.`].filter(Boolean).join(' ');
