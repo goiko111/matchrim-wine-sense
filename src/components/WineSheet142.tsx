@@ -1,3 +1,4 @@
+import { SayName215 } from '@/components/SayName215';
 import { kindLine195 } from '@/utils/typeLeaning195';
 import { ForThem206 } from '@/components/Company206';
 import { otherWines193 } from '@/utils/sameWine192';
@@ -87,6 +88,7 @@ export const WinerimRich142 = ({ row, profile, vintage, own = false, onRelated }
       {facts.map(([Icon, value]) => <li key={value} className="flex items-center gap-3 py-3 text-sm text-stone-900 [html.matchrim-accessibility-text_&]:gap-[8px]"><Icon className="h-5 w-5 shrink-0 text-stone-500 [html.matchrim-accessibility-text_&]:h-[24px] [html.matchrim-accessibility-text_&]:w-[24px]" aria-hidden="true" /><span className="min-w-0 [overflow-wrap:anywhere]">{value}</span></li>)}
     </ul>}
     {gap186 && <p className="-mt-3 px-1 text-xs leading-5 text-stone-600" data-testid="winerim-vintage-gap186">{gap186}</p>}
+    <SayName215 name={[row.name, row.subname].filter(Boolean).join(' ')} winery={row.winery} country={row.country} region={row.region} />
     {attributes && <section aria-labelledby={`taste142-${row.id}`}>
       <h4 id={`taste142-${row.id}`} className={heading}>Cómo es</h4>
       <div className="mt-3 space-y-2">{axes.filter(([key]) => !(key === 'tannin' && attributes.tannin === 0)).map(([key, mine, low0, high0]) => {
@@ -202,7 +204,7 @@ export const WineSheet142 = ({ row, profile, photo, vintage, actions, onRelated,
   // 202: and if they gave it a number, theirs is the figure of the wine and what we calculated goes under it.
   const own184 = ownOpinion202(rated184, { name, producer: row.winery, vintage: row.vintage, type: row.type }) ?? ownOpinion202(rated184, { name: [row.name, row.subname].filter(Boolean).join(' '), producer: row.winery, vintage: row.vintage, type: row.type });
   return <article className="pb-4 text-stone-950" data-testid="wine-sheet142">
-    <header className="-mx-4 grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] items-center gap-2 bg-gradient-to-b from-stone-200 to-stone-50 px-4 pb-4 pt-6 [html.matchrim-accessibility-text_&]:grid-cols-1">
+    <header className="-mx-4 grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] items-center gap-2 bg-gradient-to-b from-stone-200 to-stone-50 px-4 pb-4 pt-6 [html.matchrim-accessibility-text_&]:-mx-[16px] [html.matchrim-accessibility-text_&]:grid-cols-1 [html.matchrim-accessibility-text_&]:px-[16px]">
       <NativeWinePhoto98 src={photo || row.photo} ownedCapture={Boolean(photo)} name={name} type={row.type} className="mx-auto h-[260px] w-[130px] !bg-transparent [html.matchrim-accessibility-text_&]:h-[180px] [html.matchrim-accessibility-text_&]:w-[90px]" />
       <div className="min-w-0 text-center" data-testid="wine-verdict142">
         {own184?.score ? <OwnFigure202 own={own184} calculated={ready?.score ?? null} /> : ready ? <><p className={`text-5xl font-bold tabular-nums leading-none ${ready.score >= 65 ? 'text-emerald-800' : 'text-stone-800'}`} aria-label={`Afinidad orientativa: ${ready.score} de 100`}>{ready.score}<span className="text-lg font-semibold text-stone-500">/100</span></p>

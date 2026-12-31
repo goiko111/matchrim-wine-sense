@@ -14,6 +14,7 @@ class MatchrimBridgeViewController: CAPBridgeViewController {
         bridge?.registerPluginInstance(MatchrimOCRPlugin106())
         bridge?.registerPluginInstance(MatchrimPlacesPlugin162())
         bridge?.registerPluginInstance(MatchrimRemindersPlugin207())
+        bridge?.registerPluginInstance(MatchrimVoicePlugin215())
         // 208 (asked to the owner and allowed, 29/12/2026): the copies of TestFlight can be looked at and driven from a Mac, by cable, to check them on
         // a real iPhone. It also takes a Mac this iPhone trusts and «Inspector web» turned on in its settings. Never the copy of the App Store.
         if #available(iOS 16.4, *), matchrimFromTestFlight208(Bundle.main.appStoreReceiptURL) {

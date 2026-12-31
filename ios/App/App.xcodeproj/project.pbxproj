@@ -21,6 +21,7 @@
 		A1060C010000000000000001 /* MatchrimOCRPlugin106.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1060C010000000000000002 /* MatchrimOCRPlugin106.swift */; };
 		A1620C010000000000000001 /* MatchrimPlacesPlugin162.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1620C010000000000000002 /* MatchrimPlacesPlugin162.swift */; };
 		A2070C010000000000000001 /* MatchrimRemindersPlugin207.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2070C010000000000000002 /* MatchrimRemindersPlugin207.swift */; };
+		A2150C010000000000000001 /* MatchrimVoicePlugin215.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2150C010000000000000002 /* MatchrimVoicePlugin215.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -65,6 +66,7 @@
 		A1060C010000000000000002 /* MatchrimOCRPlugin106.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MatchrimOCRPlugin106.swift; sourceTree = "<group>"; };
 		A1620C010000000000000002 /* MatchrimPlacesPlugin162.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MatchrimPlacesPlugin162.swift; sourceTree = "<group>"; };
 		A2070C010000000000000002 /* MatchrimRemindersPlugin207.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MatchrimRemindersPlugin207.swift; sourceTree = "<group>"; };
+		A2150C010000000000000002 /* MatchrimVoicePlugin215.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MatchrimVoicePlugin215.swift; sourceTree = "<group>"; };
 		AF277DCFFFF123FFC6DF26C7 /* Pods_App.framework */ = {isa = PBXFileReference; explicitFileType = wrapper.framework; includeInIndex = 0; path = Pods_App.framework; sourceTree = BUILT_PRODUCTS_DIR; };
 		AF51FD2D460BCFE21FA515B2 /* Pods-App.release.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-App.release.xcconfig"; path = "Pods/Target Support Files/Pods-App/Pods-App.release.xcconfig"; sourceTree = "<group>"; };
 		E57FC9B46C199F4441E97368 /* Info.plist */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
@@ -128,6 +130,7 @@
 				A1060C010000000000000002 /* MatchrimOCRPlugin106.swift */,
 				A1620C010000000000000002 /* MatchrimPlacesPlugin162.swift */,
 				A2070C010000000000000002 /* MatchrimRemindersPlugin207.swift */,
+				A2150C010000000000000002 /* MatchrimVoicePlugin215.swift */,
 				504EC30B1FED79650016851F /* Main.storyboard */,
 				504EC30E1FED79650016851F /* Assets.xcassets */,
 				504EC3101FED79650016851F /* LaunchScreen.storyboard */,
@@ -311,6 +314,7 @@
 				A1060C010000000000000001 /* MatchrimOCRPlugin106.swift in Sources */,
 				A1620C010000000000000001 /* MatchrimPlacesPlugin162.swift in Sources */,
 				A2070C010000000000000001 /* MatchrimRemindersPlugin207.swift in Sources */,
+				A2150C010000000000000001 /* MatchrimVoicePlugin215.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

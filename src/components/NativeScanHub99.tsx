@@ -7,6 +7,7 @@ import { card150, title150 } from '@/components/Relief150';
 import { LastReadingCard198 } from '@/components/LastReading198';
 import { KEPT_MENU_ROUTE203, keptMenu203, keptMenuWords203, WAITING_MENU_ROUTE204, waitingMenuWords204 } from '@/utils/halfMenu203';
 import { arePhotos198, readFiles198 } from '@/utils/keptFiles198';
+import { ScanArt215 } from '@/components/ScanArt215';
 
 interface Props {
   ownerId: string | null;
@@ -118,5 +119,7 @@ export const NativeScanHub99 = ({ ownerId, options, onSelectMode, onOpenRestaura
         </li>)}
       </ul>
     </section>}
+    {/* 215: with three scans they already know, and the screen is no longer empty */}
+    {recent.length < 3 && <ScanArt215 />}
   </div>;
 };

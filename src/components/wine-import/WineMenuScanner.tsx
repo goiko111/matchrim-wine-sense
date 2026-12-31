@@ -154,6 +154,7 @@ import { dropShared211, sharedPdf211, SHARED_LIST_ROUTE211, useWaitingList211 } 
 import { GoodPriceNote209, GoodPriceTag209, useGoodPrices209, type GoodPrice209 } from '@/components/GoodPrice209';
 import { MenuChips210, WineFacts210 } from '@/components/MenuSummary210';
 import { menuChips210, STYLE210, wineFacts210, type Chip210 } from '@/utils/menuSummary210';
+import { SayName215 } from '@/components/SayName215';
 import { WantedHere215, WantedTag215 } from '@/components/Wanted215';
 import { useWanted215 } from '@/hooks/useWanted215';
 import { sameHarvest215, wantedRow215, wantedText215, type Wanted215 } from '@/utils/wanted215';
@@ -3753,6 +3754,8 @@ const WineMenuScannerSession = ({
                     price={rowPrice191(selectedPinWine, selectedPinIndex)} tag={good && <GoodPriceTag209 className="ml-2 align-[1px]" />}>
                     {renderNativeTakeawayPrice(selectedPinWine)}{good && <GoodPriceNote209 good={good} bare />}{wanted215.has(selectedPinIndex) && <WantedTag215 text={wantedText215(wanted215.get(selectedPinIndex)!, selectedPinWine.anada)} className="mt-3" />}</WineFacts210>; })()}
                 {isNative && scannedWines[selectedPinIndex] && <ShowWaiter211 onShow={from => showWaiter211(selectedPinIndex, from)} />}
+                {isNative && !isLiteralWineStyle95(selectedPinWine) && (() => { const verdict = verdicts139[selectedPinIndex], row = verdict && (verdict.kind === 'estimate' || verdict.kind === 'likely') ? verdict.estimate.row : null, sheet = verdict?.kind === 'verified' ? selectedPinWine.originalSheet : null;
+                  return <SayName215 name={shownName140(selectedPinWine, verdict).name} winery={row?.winery ?? sheet?.producer ?? selectedPinWine.productor} country={row?.country ?? sheet?.country ?? selectedPinWine.pais} region={row?.region ?? sheet?.region ?? selectedPinWine.region} />; })()}
                 {isNative && (() => { const verdict = verdicts139[selectedPinIndex]; const row = verdict && (verdict.kind === 'estimate' || verdict.kind === 'likely') ? verdict.estimate.row : null;
                   return <EvolutionAdvice166 name={row ? [row.name, row.subname].filter(Boolean).join(' ') : selectedPinWine.nombre} producer={row ? row.winery : selectedPinWine.productor} className="mb-3" />; })()}
                 {isNative && renderWineAffinityExplanation(selectedPinWine, true)}
