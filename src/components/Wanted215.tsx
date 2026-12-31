@@ -1,7 +1,7 @@
 import { Bookmark, ChevronRight } from 'lucide-react';
 import { wantedNames215 } from '@/utils/wanted215';
 
-/** 215: over the list, that some of its wines are the ones they had kept to try. One opens its sheet; several, the list with only those. */
+/** 215: over the list, that some of its wines are the ones they had kept to try. One opens its sheet; several, or one that is there by the glass and by the bottle, the list with only those. */
 export const WantedHere215 = ({ names, onOpen }: { names: readonly string[]; onOpen: (from: HTMLElement) => void }) => names.length === 0 ? null
   : <button type="button" data-testid="menu-wanted215" onClick={event => onOpen(event.currentTarget)} className="matchrim-pressable flex min-h-[48px] w-full min-w-0 items-center gap-3 rounded-2xl bg-white px-4 py-3 text-left ring-1 ring-stone-200">
     <Bookmark className="shrink-0 text-red-900" style={{ width: 22, height: 22 }} aria-hidden="true" />

@@ -157,7 +157,7 @@ import { menuChips210, STYLE210, wineFacts210, type Chip210 } from '@/utils/menu
 import { SayName215 } from '@/components/SayName215';
 import { WantedHere215, WantedTag215 } from '@/components/Wanted215';
 import { useWanted215 } from '@/hooks/useWanted215';
-import { sameHarvest215, wantedRow215, wantedText215, type Wanted215 } from '@/utils/wanted215';
+import { sameHarvest215, saysMore215, wantedBest215, wantedRow215, wantedText215, type Wanted215 } from '@/utils/wanted215';
 import { tableState210, type TableLine210 } from '@/utils/listToTable210';
 import { pricedLine209 } from '@/utils/goodPriceLine209';
 import { listSavedMenus162, saveMenu162, type SavedMenu162, MAX_LINES162 } from '@/utils/savedMenus162';
@@ -897,7 +897,7 @@ const WineMenuScannerSession = ({
   const wishes215 = useWanted215(user?.id ?? null, isNative && scannedWines.length > 0);
   const wanted215 = useMemo((): ReadonlyMap<number, Wanted215> => { const all = new Map<number, Wanted215>(); if (!wishes215.length) return all;
     scannedWines.forEach((wine, index) => { const verdict = said202[index]; if (!verdict || verdict.own202 || isLiteralWineStyle95(wine)) return; const row = verdict.kind === 'estimate' || verdict.kind === 'likely' ? verdict.estimate.row : null, listed = menuName197(wine), producer = wine.productor || row?.winery || null, type = wine.tipo || row?.type || null;
-      const found = wantedRow215(wishes215, { name: menuRowName140(listed, verdict).name, producer, type }) ?? wantedRow215(wishes215, { name: listed, producer, type }); if (found) all.set(index, found); });
+      const known = menuRowName140(listed, verdict).name, vintage = wine.anada, found = wantedRow215(wishes215, { name: known, producer, type, vintage }) ?? (saysMore215(known, listed, producer) ? null : wantedRow215(wishes215, { name: listed, producer, type, vintage })); if (found) all.set(index, found); });
     return all; }, [wishes215, scannedWines, said202]);
   const [onlyWanted215, setOnlyWanted215] = useState(false), showWanted215 = onlyWanted215 && wanted215.size > 0; useEffect(() => { if (wanted215.size === 0) setOnlyWanted215(false); }, [wanted215.size]);
   // 209: the wines that cost clearly less here than in other restaurants. Of the rest nothing is said.
@@ -1080,7 +1080,8 @@ const WineMenuScannerSession = ({
   const flipChip210 = (chip: Chip210, on: boolean) => { if (chip.key === 'wanted') { setOnlyWanted215(!on); return; } if (chip.key === 'good') { if (!on && listPriceFormat === 'glass') setScanServiceFilter('all'); setOnlyGood209(!on); return; } if (chip.key === 'glass') setScanMaxPrice('');
     (chip.key === 'style' ? setScanMinScore : chip.key === 'glass' ? setScanServiceFilter : setScanTypeFilter)(on ? 'all' : chip.key === 'type' ? scannedWineTypes.find(type => type.toLowerCase() === chip.value) ?? 'all' : chip.value); };
   // 215: said over the list when there is one that was already in «Por probar» before this list (saving one from here is not news), and that the answer above has not told.
-  const heading215 = useRef<HTMLHeadingElement>(null), here215 = !isNative || live202 || loading ? [] : (all => all.some(index => !savedWineKeys.has(`wishlist-${scannedWines[index].nombre}-${index}`)) && !(all.length === 1 && menuDecision?.best?.index === all[0]) ? all : [])([...wanted215.keys()]);
+  const heading215 = useRef<HTMLHeadingElement>(null), here215 = !isNative || live202 || loading ? [] : (all => all.some(index => !savedWineKeys.has(`wishlist-${scannedWines[index].nombre}-${index}`)) && !(menuDecision?.best && all.every(index => wanted215.get(index) === wanted215.get(menuDecision.best!.index))) ? all : [])([...wanted215.keys()]);
+  const wishes = here215.filter((index, at) => here215.findIndex(other => wanted215.get(other) === wanted215.get(index)) === at); // the same one by the glass and by the bottle is one wine
   // 202: while the list is being read, or under the finger, the rows on screen keep their place and the new ones go last.
   const rowId202 = ({ wine, index }: { wine: ScannedWine; index: number }) => String(rowKey202(wine) ?? `i${index}`);
   const by202 = [scanSortMode, scanTypeFilter, scanRegionFilter, scanServiceFilter, scanMinScore, scanMinConfidence, scanMaxPrice, String(showGood209), String(showWanted215), ...company206.map(person => `${person.id}${person.at}`)].join('|');
@@ -3269,7 +3270,7 @@ const WineMenuScannerSession = ({
                       {best206 && <TableFigures206 line={best206} className="text-base" />}
                       {far206 && !live202 && pendingEstimates139 === 0 && <p className="text-sm leading-6 text-stone-700" data-testid="native-menu-far206">{table206!.some(line => (line.worst ?? 0) >= 65) ? `No os encaja del todo ${company206.length > 1 ? 'a todos' : 'a los dos'}, pero es el que mejor hemos reconocido: mira también los demás.` : `Ninguno de los que conocemos os encaja del todo ${company206.length > 1 ? 'a todos' : 'a los dos'}. También podéis pedir por copas.`}</p>}
                       {verdict?.own202 && <p className="text-sm font-semibold leading-6 text-stone-950" data-testid="native-menu-best-own202">{ownText202(verdict.own202, verdict.matchrim202 ?? null).replace(/^./, first => first.toUpperCase())}.</p>}
-                      {wanted215.has(menuDecision.best.index) && <p className="text-sm font-semibold leading-6 text-stone-950" data-testid="native-menu-best-wanted215">Y querías probarlo: está en tu lista Por probar.</p>}
+                      {wanted215.has(menuDecision.best.index) && <p className="text-sm font-semibold leading-6 text-stone-950" data-testid="native-menu-best-wanted215">{wantedBest215(wanted215.get(menuDecision.best.index)!, menuDecision.best.wine.anada)}</p>}
                       {reasonText190(result) && <p className="text-sm leading-6 text-stone-700" data-testid="native-menu-reason189">{reasonText190(result)}</p>}
                       {/* 189: «Empiezo» also gets how to ask for it, with the list's own words. */}
                       {level189 === 'starting' && askWaiter189(listed211(menuDecision.best.wine).nombre, !live202 && !partial204) && <p className="text-sm leading-6 text-stone-700" data-testid="native-menu-ask189">{askWaiter189(listed211(menuDecision.best.wine).nombre, !live202 && !partial204)}</p>}
@@ -3313,8 +3314,8 @@ const WineMenuScannerSession = ({
                     navigate(`/matchrim?returnTo=${encodeURIComponent(kept ? PENDING_MENU_RETURN166 : '/escanear/carta')}`); }}>Hacer el test · 2 min</Button>
                 </div>}
               </section>}
-              {here215.length > 0 && <WantedHere215 names={here215.map(index => shownName140(scannedWines[index], said202[index]).name)} onOpen={from => { if (here215.length === 1) { openWineDetail(here215[0], from); return; }
-                clearFilters204(); setOnlyWanted215(true); window.setTimeout(() => heading215.current?.scrollIntoView({ behavior: 'instant', block: 'start' }), 60); }} />}
+              {here215.length > 0 && <WantedHere215 names={wishes.map(index => shownName140(scannedWines[index], said202[index]).name)} onOpen={from => { if (here215.length === 1) { openWineDetail(here215[0], from); return; }
+                clearFilters204(); setOnlyWanted215(true); window.setTimeout(() => { heading215.current?.scrollIntoView({ behavior: 'instant', block: 'start' }); heading215.current?.focus({ preventScroll: true }); }, 60); }} />}
           {/* 203: under the answer. While the list was read the answer was at the top, and the photo pushed it off the screen when the last part arrived. */}
           {/* 141: the photo with each wine's number where the list prints it. Only when the reader placed the wines:
               a number next to the wrong line is worse than none, and then the photo stays closed in «Ver carta». */}
@@ -3351,7 +3352,7 @@ const WineMenuScannerSession = ({
           </p>}
           <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
             <div>
-              <h3 ref={heading215} className="scroll-mt-24 text-2xl font-bold">
+              <h3 ref={heading215} tabIndex={isNative ? -1 : undefined} className="scroll-mt-24 text-2xl font-bold outline-none">
                 {isNative ? 'Vinos de la carta' : 'Vinos Detectados'} ({filtered204 ? `${visibleScannedWines.length} de ` : ''}{scannedWines.length}{live202 || partial204 ? ' hasta ahora' : ''})
               </h3>
               <p className="mt-1 text-sm text-muted-foreground">

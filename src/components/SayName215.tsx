@@ -12,7 +12,8 @@ export const SayName215 = ({ name, winery, country, region, className = '' }: { 
   useEffect(() => { if (!transport || country || !region) return; let live = true; void loadRegions164().then(regions => { if (live) setPlace({ of, country: matchRegion164(regions, region, null)?.country ?? null }); }); return () => { live = false; }; }, [transport, country, region, of]);
   useEffect(() => { setState('quiet'); return () => { turn.current += 1; void transport?.stop().catch(() => undefined); }; }, [transport, name, winery]);
   if (!transport || !tongue || !language) return null;
-  const say = () => { const mine = ++turn.current; setState('saying'); const over = (next: typeof state) => { if (turn.current === mine) { turn.current += 1; setState(next); } };
+  // A second tap is to have it quiet: in a restaurant it sounds even with the phone on silent.
+  const say = () => { const mine = ++turn.current; if (state === 'saying') { setState('quiet'); void transport.stop().catch(() => undefined); return; } setState('saying'); const over = (next: typeof state) => { if (turn.current === mine) { turn.current += 1; setState(next); } };
     window.setTimeout(() => over('quiet'), 15_000);
     transport.say({ text: spokenName215(name, winery, tongue), language }).then(raw => over((raw as { silent?: unknown } | null)?.silent === true ? 'silent' : 'quiet'), () => over('failed')); };
   return <div className={`min-w-0 ${className}`}><button type="button" data-testid="say-name215" onClick={say} className="matchrim-pressable my-1 flex min-h-[48px] w-full min-w-0 items-center justify-center gap-2 rounded-full border border-stone-300 bg-transparent px-[16px] py-[10px] text-base font-semibold text-red-900">

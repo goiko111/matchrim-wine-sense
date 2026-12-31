@@ -88,7 +88,7 @@ export const WinerimRich142 = ({ row, profile, vintage, own = false, onRelated }
       {facts.map(([Icon, value]) => <li key={value} className="flex items-center gap-3 py-3 text-sm text-stone-900 [html.matchrim-accessibility-text_&]:gap-[8px]"><Icon className="h-5 w-5 shrink-0 text-stone-500 [html.matchrim-accessibility-text_&]:h-[24px] [html.matchrim-accessibility-text_&]:w-[24px]" aria-hidden="true" /><span className="min-w-0 [overflow-wrap:anywhere]">{value}</span></li>)}
     </ul>}
     {gap186 && <p className="-mt-3 px-1 text-xs leading-5 text-stone-600" data-testid="winerim-vintage-gap186">{gap186}</p>}
-    <SayName215 name={[row.name, row.subname].filter(Boolean).join(' ')} winery={row.winery} country={row.country} region={row.region} />
+    <SayName215 name={wineTitle193(row)} winery={row.winery} country={row.country} region={row.region} />
     {attributes && <section aria-labelledby={`taste142-${row.id}`}>
       <h4 id={`taste142-${row.id}`} className={heading}>Cómo es</h4>
       <div className="mt-3 space-y-2">{axes.filter(([key]) => !(key === 'tannin' && attributes.tannin === 0)).map(([key, mine, low0, high0]) => {

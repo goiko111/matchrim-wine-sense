@@ -18,4 +18,4 @@ const Drawing = ({ back, children, words }: { back: string; children: ReactNode;
 
 export const ScanArt215 = () => <section className={`mt-[28px] p-4 ${card150}`} aria-labelledby="scan-art215-title" data-testid="scan-art215">
   <h2 id="scan-art215-title" className="text-base font-semibold text-stone-950">Para que la foto se lea bien</h2>
-  <ul className="mt-[12px] flex flex-wrap gap-[16px]"><Drawing back="#f6e9ea" words="La etiqueta, de cerca y sin reflejos">{label}</Drawing><Drawing back="#efe9dd" words="La carta, de frente y la página entera">{list}</Drawing></ul></section>;
+  <ul className="mt-[12px] flex flex-wrap gap-[16px]"><Drawing back="#f6e9ea" words="La etiqueta, de cerca y sin reflejos">{label}</Drawing><Drawing back="#efe9dd" words="La carta, de frente y una foto por página">{list}</Drawing></ul></section>;
