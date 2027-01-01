@@ -25,3 +25,7 @@ verify_jwt = true
 
 [functions.matchrim-master-catalog]
 verify_jwt = true
+
+# 216: «Empezar de cero». It deletes: never without a signed-in person.
+[functions.matchrim-start-over]
+verify_jwt = true
