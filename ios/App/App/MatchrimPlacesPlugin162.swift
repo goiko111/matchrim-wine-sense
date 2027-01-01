@@ -1,18 +1,22 @@
 import Foundation
 import Capacitor
 import MapKit
+import CoreLocation
 import SafariServices
 
 // 162 (owner's video of the 159: «¿Dónde lo tomaste?» took a typed word, «Narru», with no place behind it). Apple's
 // own place search: free, no key, no account and no location permission. Only the typed text leaves the phone, to
 // Apple, as in the Maps app. Returns names and addresses; nothing is stored here.
 @objc(MatchrimPlacesPlugin162)
-public final class MatchrimPlacesPlugin162: CAPPlugin, CAPBridgedPlugin {
+public final class MatchrimPlacesPlugin162: CAPPlugin, CAPBridgedPlugin, CLLocationManagerDelegate {
     public let identifier = "MatchrimPlacesPlugin162"
     public let jsName = "MatchrimPlaces"
     public let pluginMethods: [CAPPluginMethod] = [
         CAPPluginMethod(name: "search", returnType: CAPPluginReturnPromise),
-        CAPPluginMethod(name: "openMap", returnType: CAPPluginReturnPromise)
+        CAPPluginMethod(name: "openMap", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "locationState", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "nearby", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "openSettings", returnType: CAPPluginReturnPromise)
     ]
     private var current: MKLocalSearch?
 
@@ -27,17 +31,121 @@ public final class MatchrimPlacesPlugin162: CAPPlugin, CAPBridgedPlugin {
             let search = MKLocalSearch(request: request)
             self.current = search
             search.start { response, _ in
-                let places: [[String: Any]] = (response?.mapItems ?? []).prefix(8).compactMap { item in
-                    guard let name = item.name, !name.isEmpty else { return nil }
-                    let mark = item.placemark
-                    let street = [mark.thoroughfare, mark.subThoroughfare].compactMap { $0 }.joined(separator: " ")
-                    let address = [street, mark.locality, mark.country].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: ", ")
-                    return ["name": String(name.prefix(120)), "address": String(address.prefix(160)),
-                            "lat": mark.coordinate.latitude, "lng": mark.coordinate.longitude,
-                            "category": item.pointOfInterestCategory?.rawValue ?? ""]
-                }
-                call.resolve(["places": places])
+                call.resolve(["places": (response?.mapItems ?? []).prefix(8).compactMap { MatchrimPlacesPlugin162.described($0) }])
             }
+        }
+    }
+
+    private static func described(_ item: MKMapItem) -> [String: Any]? {
+        guard let name = item.name, !name.isEmpty else { return nil }
+        let mark = item.placemark
+        let street = [mark.thoroughfare, mark.subThoroughfare].compactMap { $0 }.joined(separator: " ")
+        let address = [street, mark.locality, mark.country].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: ", ")
+        return ["name": String(name.prefix(120)), "address": String(address.prefix(160)),
+                "lat": mark.coordinate.latitude, "lng": mark.coordinate.longitude,
+                "category": item.pointOfInterestCategory?.rawValue ?? ""]
+    }
+
+    // 216 (owner, standing in a bar: «me interesa la geolocalización»). The bars, restaurants and shops around, asked of
+    // Apple's maps with the position of the phone. Only when the person is naming a place, only while the app is open,
+    // one reading each time: nothing follows them. Where they are is not given to the web page nor kept: only the
+    // places come back. Without permission, or without an answer, the name is typed as always.
+    private var manager: CLLocationManager?
+    private var asking: CAPPluginCall?
+    private var turn = 0
+
+    private func state(_ manager: CLLocationManager) -> String {
+        switch manager.authorizationStatus {
+        case .notDetermined: return "ask"
+        case .denied: return "denied"
+        case .restricted: return "restricted"
+        case .authorizedAlways, .authorizedWhenInUse: return manager.accuracyAuthorization == .reducedAccuracy ? "reduced" : "granted"
+        @unknown default: return "denied"
+        }
+    }
+
+    private func answer(_ status: String, _ places: [[String: Any]] = []) {
+        turn += 1
+        let call = asking; asking = nil
+        manager?.stopUpdatingLocation()
+        call?.resolve(["status": status, "places": places])
+    }
+
+    @objc func locationState(_ call: CAPPluginCall) {
+        DispatchQueue.main.async { call.resolve(["status": self.state(CLLocationManager())]) }
+    }
+
+    @objc func nearby(_ call: CAPPluginCall) {
+        let prompt = call.getBool("prompt") ?? false
+        DispatchQueue.main.async {
+            self.answer("replaced")
+            let manager = self.manager ?? CLLocationManager()
+            self.manager = manager
+            manager.delegate = self
+            manager.desiredAccuracy = kCLLocationAccuracyNearestTenMeters
+            self.asking = call
+            let status = self.state(manager)
+            if status == "granted" { self.locate(manager) }
+            else if status == "ask" && prompt { manager.requestWhenInUseAuthorization() } // goes on in locationManagerDidChangeAuthorization
+            else { self.answer(status) }
+        }
+    }
+
+    private func locate(_ manager: CLLocationManager) {
+        turn += 1
+        let mine = turn
+        manager.requestLocation()
+        DispatchQueue.main.asyncAfter(deadline: .now() + 12) { [weak self] in
+            guard let self = self, self.turn == mine, self.asking != nil else { return }
+            self.answer("timeout")
+        }
+    }
+
+    public func locationManagerDidChangeAuthorization(_ manager: CLLocationManager) {
+        guard asking != nil else { return }
+        let status = state(manager)
+        if status == "granted" { locate(manager) } else if status != "ask" { answer(status) }
+    }
+
+    public func locationManager(_ manager: CLLocationManager, didFailWithError error: Error) {
+        guard asking != nil else { return }
+        answer((error as? CLError)?.code == .denied ? "off" : "timeout")
+    }
+
+    public func locationManager(_ manager: CLLocationManager, didUpdateLocations locations: [CLLocation]) {
+        guard asking != nil, let here = locations.last else { return }
+        turn += 1
+        let mine = turn
+        search(around: here, radii: [150, 500], turn: mine)
+        DispatchQueue.main.asyncAfter(deadline: .now() + 10) { [weak self] in
+            guard let self = self, self.turn == mine, self.asking != nil else { return }
+            self.answer("offline")
+        }
+    }
+
+    private func search(around here: CLLocation, radii: [CLLocationDistance], turn mine: Int) {
+        guard let radius = radii.first else { answer("empty"); return }
+        let request = MKLocalPointsOfInterestRequest(center: here.coordinate, radius: radius)
+        request.pointOfInterestFilter = MKPointOfInterestFilter(including: [.restaurant, .cafe, .bakery, .brewery, .winery, .foodMarket, .nightlife, .store, .hotel])
+        MKLocalSearch(request: request).start { [weak self] response, error in
+            guard let self = self, self.turn == mine, self.asking != nil else { return }
+            let found = (response?.mapItems ?? []).compactMap { item -> (CLLocationDistance, [String: Any])? in
+                guard var place = MatchrimPlacesPlugin162.described(item) else { return nil }
+                let metres = here.distance(from: CLLocation(latitude: item.placemark.coordinate.latitude, longitude: item.placemark.coordinate.longitude))
+                place["metres"] = Int(metres.rounded())
+                return (metres, place)
+            }.sorted { $0.0 < $1.0 }.prefix(12).map { $0.1 }
+            if found.count >= 3 || (radii.count == 1 && !found.isEmpty) { self.answer("ok", Array(found)); return }
+            if let code = (error as? MKError)?.code, code != .placemarkNotFound, radii.count == 1 { self.answer(code == .loadingThrottled ? "busy" : "offline"); return }
+            self.search(around: here, radii: Array(radii.dropFirst()), turn: mine)
+        }
+    }
+
+    /// Only the page of this app in Settings, where the person gives or takes the permission.
+    @objc func openSettings(_ call: CAPPluginCall) {
+        DispatchQueue.main.async {
+            guard let url = URL(string: UIApplication.openSettingsURLString) else { call.resolve(["status": "unavailable"]); return }
+            UIApplication.shared.open(url) { done in call.resolve(["status": done ? "shown" : "unavailable"]) }
         }
     }
 

@@ -13,6 +13,9 @@ export const dayText199 = (value: string | null | undefined, options: Intl.DateT
   const key = dayKey199(value); if (!key) return null;
   const [year, month, day] = key.split('-').map(Number); return new Date(year, month - 1, day).toLocaleDateString('es-ES', options);
 };
+/** 216: «Hoy», «Ayer» or the short day. */
+export const nearDay216 = (at: number, now = Date.now()): string => { const key = (value: number) => new Date(value).toDateString(), before = new Date(now); before.setDate(before.getDate() - 1);
+  return key(at) === key(now) ? 'Hoy' : key(at) === key(before.getTime()) ? 'Ayer' : shortDay199(at, now); };
 /** A saved list says its year only when it is not this one. */
 export const shortDay199 = (at: number, now = Date.now()): string => { const day = new Date(at);
   return day.toLocaleDateString('es-ES', { day: 'numeric', month: 'short', ...(day.getFullYear() === new Date(now).getFullYear() ? {} : { year: 'numeric' as const }) }); };

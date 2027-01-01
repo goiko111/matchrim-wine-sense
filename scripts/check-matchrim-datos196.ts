@@ -18,9 +18,9 @@ void (async () => {
   const place = (name: string, address = '') => ({ name, address, lat: null, lng: null }), wines = Array.from({ length: 200 }, (_, i) => ({ nombre: `V${i}` }));
   const first = saveMenu162('m', place('La Tagliatella'), wines, 1)!; saveMenu162('m', place('La Tagliatella'), wines, 2); assert.equal(listSavedMenus162('m').length, 2, 'two typed names are two lists'); assert.equal(first.wines.length, 200);
   saveMenu162('m', place('La Tagliatella'), wines.slice(0, 5), 3, first.id); assert.deepEqual(listSavedMenus162('m').map(item => item.at), [3, 2], 'the open one is replaced');
-  saveMenu162('m', place('Narru', 'San Martín 22'), wines, 4); saveMenu162('m', place('Narru', 'San Martín 22'), wines, 5); assert.equal(listSavedMenus162('m').length, 3);
+  saveMenu162('m', place('Narru', 'San Martín 22'), wines, 4); saveMenu162('m', place('Narru', 'San Martín 22'), wines, 5); assert.equal(listSavedMenus162('m').length, 4, '216: two days in the same place are two lists');
   for (let i = 10; i < 47; i++) saveMenu162('m', place(`R${i}`), [{ nombre: 'x' }], i); assert.equal(listSavedMenus162('m').length, 40); assert.ok(savedMenusFull196('m', place('Nuevo'))); const known = listSavedMenus162('m')[0]; assert.ok(!savedMenusFull196('m', known.place, known.id));
-  saveMenu162('m', place('Narru', 'San Martín 22'), wines, 60); assert.ok(!savedMenusFull196('m', place('Narru', 'San Martín 22')), 'the same address is an update');
+  saveMenu162('m', place('Narru', 'San Martín 22'), wines, 60); assert.ok(!savedMenusFull196('m', place('Narru', 'San Martín 22')), 'with no room left, the older list of the same address gives way');
   const { reconcileMatchrimLocalOwner } = await import('../src/utils/matchrimLocalOwner'), { readAnonymousTest196 } = await import('../src/utils/anonymousTest196');
   const test = () => { kept.set('matchrim_quiz_result', JSON.stringify({ potente: 3, acidez: 2, dulce: 1, tanico: 3, afrutado: 4 })); kept.set('matchrim_quiz_answers', '{"1":"a"}'); };
   reconcileMatchrimLocalOwner(null); test(); saveMenu162(null, place('Sin cuenta'), wines, 7); reconcileMatchrimLocalOwner('n');

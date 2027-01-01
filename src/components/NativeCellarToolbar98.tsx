@@ -15,14 +15,14 @@ interface Props {
   search: ReactNode;
   /** 204: when it changes, the search is put away: a list was asked for and it is under the results. */
   searchTurn204?: number;
-  /** 163: wine lists kept on this phone, as one more pill. */
-  menus?: number; menusOpen?: boolean; onMenus?: () => void;
+  /** 163: wine lists kept on this phone, as one more pill. 216: with every place and everything uploaded, there from the first day. */
+  menusOpen?: boolean; onMenus?: () => void;
   /** 199: the wines the person keeps in another app. */
   onImport?: () => void;
 }
 const tabs = [['collection', 'En bodega'], ['wishlist', 'Por probar'], ['tasted', 'Probados']] as const;
 
-export const NativeCellarToolbar98 = ({ section, counts, countsUnknown = false, onSectionChange, onScanLabel, onAddManually, search, searchTurn204 = 0, menus = 0, menusOpen = false, onMenus, onImport }: Props) => {
+export const NativeCellarToolbar98 = ({ section, counts, countsUnknown = false, onSectionChange, onScanLabel, onAddManually, search, searchTurn204 = 0, menusOpen = false, onMenus, onImport }: Props) => {
   const [searchOpen, setSearchOpen] = useState(false);
   useEffect(() => { if (searchTurn204) setSearchOpen(false); }, [searchTurn204]);
   return <header className="min-w-0 space-y-4" data-testid="native-cellar-toolbar98">
@@ -45,7 +45,7 @@ export const NativeCellarToolbar98 = ({ section, counts, countsUnknown = false, 
     <div className="flex min-w-0 flex-wrap items-center gap-1.5 pb-1">
       <div role="group" aria-label="Sección de tus vinos" className="contents">
         {tabs.map(([key, label]) => <button key={key} type="button" aria-pressed={section === key && !menusOpen} className={`min-h-11 shrink-0 whitespace-nowrap rounded-full border px-2.5 text-sm leading-5 ${section === key && !menusOpen ? 'border-stone-950 bg-stone-950 font-semibold text-white' : 'border-stone-300 bg-white text-stone-800'}`} onClick={() => onSectionChange(key)}>{label}{!countsUnknown && <span className="ml-1 text-xs tabular-nums"><span className="sr-only">, </span>{counts[key]}</span>}</button>)}
-        {onMenus && menus > 0 && <button type="button" aria-pressed={menusOpen} data-testid="cellar-menus163" className={`min-h-11 shrink-0 whitespace-nowrap rounded-full border px-2.5 text-sm leading-5 ${menusOpen ? 'border-stone-950 bg-stone-950 font-semibold text-white' : 'border-stone-300 bg-white text-stone-800'}`} onClick={onMenus}>Cartas<span className="ml-1 text-xs tabular-nums"><span className="sr-only">, </span>{menus}</span></button>}
+        {onMenus && <button type="button" aria-pressed={menusOpen} data-testid="cellar-menus163" className={`min-h-11 shrink-0 whitespace-nowrap rounded-full border px-2.5 text-sm leading-5 ${menusOpen ? 'border-stone-950 bg-stone-950 font-semibold text-white' : 'border-stone-300 bg-white text-stone-800'}`} onClick={onMenus}>Sitios</button>}
       </div>
     </div>
     {(section === 'favorites' || section === 'rejected') && !menusOpen && <p className="flex items-center gap-1 text-sm font-medium text-red-900">{section === 'favorites' ? (countsUnknown ? 'Favoritos' : `Favoritos · ${counts.favorites}`) : (countsUnknown ? 'No repetir' : `No repetir · ${counts.rejected}`)}<ChevronDown className="h-4 w-4" aria-hidden="true" /></p>}

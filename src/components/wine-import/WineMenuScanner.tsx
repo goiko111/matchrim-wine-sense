@@ -142,6 +142,8 @@ import { LastReadingCard198 } from '@/components/LastReading198';
 import { dropReading198, keepReading198 } from '@/utils/lastReading198';
 import { AnonymousTest196 } from '@/components/AnonymousTest196';
 import { readAnonymousTest196 } from '@/utils/anonymousTest196';
+import { readingAt216, readingOfMenu216, readReading216 } from '@/utils/readings216';
+import { useNoteReading216 } from '@/hooks/useNoteReading216';
 import { areHalf203, HALF_OPEN_MS203, halfPhoto203, halfRows203, keptMenu203, keptMenuWords203, photoLost203, restoreRows203, type HalfPhoto203, type HalfRows203, type KeptMenu203 } from '@/utils/halfMenu203';
 import { useWineLevel188 } from '@/utils/wineLevel188';
 import { askWaiter189, levelPhrase189, levelPhrases189 } from '@/utils/affinityLevel189';
@@ -160,7 +162,7 @@ import { useWanted215 } from '@/hooks/useWanted215';
 import { harvest215, sameHarvest215, saysMore215, wantedBest215, wantedRow215, wantedText215, type Wanted215 } from '@/utils/wanted215';
 import { tableState210, type TableLine210 } from '@/utils/listToTable210';
 import { pricedLine209 } from '@/utils/goodPriceLine209';
-import { listSavedMenus162, saveMenu162, type SavedMenu162, MAX_LINES162 } from '@/utils/savedMenus162';
+import { listSavedMenus162, menuLines199, saveMenu162, type SavedMenu162, MAX_LINES162 } from '@/utils/savedMenus162';
 import { NativeWinePhoto98 } from '@/components/NativeWinePhoto98';
 import { choiceAmong191, kindOfWine191, plainPrice191, withoutCurrency191 } from '@/utils/menuWords191';
 import { estimateListing139, readListingLine139, storeAffinity139, type ListingMatch139 } from '@/utils/storeListing139';
@@ -420,6 +422,7 @@ const WineMenuScannerSession = ({
   // 210: the list came from its QR or its link, and not from a photo.
   const [from210, setFrom210] = useState<From210 | null>(null), [code210, setCode210] = useState<{ url: string; code: ListLink210 | null } | null>(null);
   // 198: the list as it was last saved from this screen, and whether something was corrected on it afterwards.
+  const past216 = useRef(false), [history216, setHistory216] = useState<{ at: number; name: string } | null>(null);
   const [kept198, setKept198] = useState<SavedMenu162 | null>(null), [changed198, setChanged198] = useState(false), [failed198, setFailed198] = useState(false);
   // 202: a photo's wines are shown as each part of it is read, and Winerim's sheets come after the list is on screen.
   // What the person changed of a row while the rest arrives, the photo being read, and the lookups of this list.
@@ -723,7 +726,7 @@ const WineMenuScannerSession = ({
     if (handed) { const next = addToMenuTray141([], { file: handed, url: URL.createObjectURL(handed) }); trayRef141.current = next; setTray141(next); setHanded144(true); }
     let live198 = true; trayKept198.current = Boolean(handed); trayReading198.current = false;
     // 203: back shortly after leaving a list half-way, it is there with the wines already read; and from «Escanear», any kept list.
-    const asked = new URLSearchParams(location.search), half = isNative && !handed && !isMatchrimFixtureQaEnabled && (asked.has('seguir') || (!pairingDishName && !similarWineName)) && !asked.has('carta') ? keptMenu203(user?.id ?? null) : null;
+    const asked = new URLSearchParams(location.search), half = isNative && !handed && !isMatchrimFixtureQaEnabled && (asked.has('seguir') || (!pairingDishName && !similarWineName)) && !asked.has('carta') && !asked.has('lectura') ? keptMenu203(user?.id ?? null) : null;
     // 211: photos kept after that list was left (the pages of a PDF somebody sent, whose reading was left at once) are what the person was at.
     const left211 = half?.half && Date.now() - half.half.left < HALF_OPEN_MS203 ? half.half.left : null;
     const resume211 = half && asked.has('seguir') ? Promise.resolve(true) : left211 !== null ? readFiles198<File[]>('menu-photos', user?.id ?? null, arePhotos198).then(photos => !(photos && photos.at > left211)) : Promise.resolve(false);
@@ -768,15 +771,18 @@ const WineMenuScannerSession = ({
   const askedMenu163 = useRef(false);
   useEffect(() => {
     if (askedMenu163.current || !isNative) return;
-    const id = new URLSearchParams(location.search).get('carta'); if (!id) return;
+    const params216 = new URLSearchParams(location.search), id = params216.get('carta'), from216 = params216.get('lectura'); if (!id && !from216) return;
+    // 216: any list of the history, also one never saved: with its wines and what was corrected on it. It does not take the place of the one left half-way.
+    if (!id) { const owner = user?.id ?? null; void readReading216(owner, from216!).then(found => { const wines = menuLines199(found?.body?.lines ?? []); if (!alive143.current || askedMenu163.current || owner198.current !== owner || !found || !wines.length) return;
+      askedMenu163.current = true; openSaved163({ id: 'ultima198', at: found.row.at, place: { name: 'Carta' } as SavedMenu162['place'], wines }, false); past216.current = true; noted216.goOn(found.row.id, owner); setHistory216({ at: found.row.at, name: found.row.title }); }); return; }
     askedMenu163.current = true;
     // 166: the list read before the test comes back on its own after it, with its notes.
     if (id === PENDING_MENU_ID166) { const wines = readPendingMenu166(user?.id ?? null); clearPendingMenu166(user?.id ?? null);
       // 203: left half-read, it comes back with what is missing, and not as if it were whole.
       const kept = keptMenu203(user?.id ?? null); if (wines && kept?.half && kept.data.length === wines.length && kept.data.every((wine, index) => wine.name === wines[index].name)) { void openKept203(kept); return; }
-      if (wines) openSaved163({ id, at: Date.now(), place: { name: 'Carta' } as SavedMenu162['place'], wines }, false); if (wines && kept?.from210 && kept.data.length === wines.length) setFrom210(kept.from210); return; }
+      if (wines) openSaved163({ id, at: Date.now(), place: { name: 'Carta' } as SavedMenu162['place'], wines }, false); if (wines && kept) noted216.goOn(readingAt216(user?.id ?? null, kept.at), user?.id ?? null); if (wines && kept?.from210 && kept.data.length === wines.length) setFrom210(kept.from210); return; }
     const menu = listSavedMenus162(user?.id ?? null).find(item => item.id === id);
-    if (menu) openSaved163(menu);
+    if (menu) { openSaved163(menu); const owner = user?.id ?? null; noted216.goOn(readingOfMenu216(owner, menu.id), owner); }
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [location.search, user?.id]);
   const estimatesOn139 = isNative && !isMatchrimFixtureQaEnabled;
@@ -825,6 +831,8 @@ const WineMenuScannerSession = ({
   const menu198 = opened163 ?? kept198, signed198 = isNative && scannedWines.length ? menuSignature197(said197.slice(0, MAX_LINES162)) : '';
   const stale198 = Boolean(menu198 && signed198 && signed198 !== menuSignature197(menu198.wines as unknown as ScannedWine[])), added198 = Boolean(menu198 && Math.min(300, said197.length) > menu198.wines.length);
   // 198: a list read and not saved waits on this phone for a day, corrections included.
+  // 216: opened from the history: it is not «the last one read», and does not put that one away.
+  if (loading || !scannedWines.length) past216.current = false;
   const owner198 = useRef(user?.id ?? null), readAt198 = useRef<number | null>(null), write198 = useRef<(() => void) | null>(null);
   if (!scannedWines.length || loading) readAt198.current = null;
   if (!scannedWines.length) { wrote203.current = null; lost203.current = false; }
@@ -860,9 +868,14 @@ const WineMenuScannerSession = ({
     const own202 = (wines: readonly unknown[]) => menuSignature197((wines as ScannedWine[]).map(wine => ({ ...wine, canonicalId: null })));
     if (own202(menu198.wines) !== own202(said197.slice(0, MAX_LINES162))) setChanged198(true);
     if (opened163) setOpened163(done); else { setKept198(done); if (half203) keepList203(); }
-  } : keepList203;
+  } : past216.current ? null : keepList203;
   useEffect(() => { const timer = window.setTimeout(() => write198.current?.(), editingWineIndex === null ? 0 : 900); return () => window.clearTimeout(timer); }, [signed198, stale198, added198, failed198, loading, editingWineIndex, kept198?.id]);
   useEffect(() => () => write198.current?.(), []); // leaving while still typing
+  // 216: what was read goes to the history by itself, with its photos. A list saved before the history existed stays as it was: with no reading of its own, nothing is added for opening it.
+  const noting216 = scannedWines.length > 0 && !(opened163 && !pagePhotos141.some(Boolean)) && owner198.current === (user?.id ?? null);
+  const noted216 = useNoteReading216(user?.id ?? null, !noting216 ? null : { what: 'carta', coming: loading, title: from210?.name ?? '', count: Math.min(said197.length, MAX_LINES162), lines: () => lines198() as unknown as Record<string, unknown>[], mark: signed198, pages: pagePhotos141, from: from210 ? 'enlace' : 'foto',
+    last: () => past216.current ? null : readAt198.current, ...(menu198 ? { menu: menu198.id } : {}) }, editingWineIndex === null ? 120 : 900);
+  useEffect(() => { if (!scannedWines.length) { noted216.leave(); setHistory216(null); } }, [scannedWines.length, noted216]);
   const lastMenu198 = useMemo(() => isNative && scannedWines.length === 0 ? keptMenu203(user?.id ?? null) : null, [isNative, scannedWines.length, user?.id]);
   // 203: the list with the photos that were missing. Nothing is read again until the person asks.
   const openKept203 = async (kept: KeptMenu203, wanted: () => boolean = () => true) => {
@@ -874,6 +887,7 @@ const WineMenuScannerSession = ({
     const saved = kept.half?.saved ? listSavedMenus162(owner).find(item => item.id === kept.half!.saved) : undefined; const bare203 = (wines: readonly unknown[]) => menuSignature197((wines as ScannedWine[]).map(wine => ({ ...wine, canonicalId: null })));
     if (saved && bare203(saved.wines) === bare203(kept.data)) setKept198(saved); // saved half-way: what is read now goes into that one
     wrote203.current = kept.at; lost203.current = Boolean(kept.half) && !partials141.current.length && !rest?.data.length;
+    noted216.goOn(readingAt216(owner, kept.at), owner);
     setMissing141(pendingPages141()); setUnread198(rest?.data ?? []); return true;
   };
   const verdict139 = (wine: ScannedWine): MenuVerdict139 => {
@@ -2867,6 +2881,13 @@ const WineMenuScannerSession = ({
         <p className="mt-1 text-sm leading-5 text-stone-600 [overflow-wrap:anywhere]">Guardada el {new Date(opened163.at).toLocaleDateString('es-ES', { day: 'numeric', month: 'long', year: 'numeric' })}{opened163.place.address ? ` · ${opened163.place.address}` : ''}. Los vinos y los precios pueden haber cambiado.</p>
         <MapLinks163 place={opened163.place} />
       </section>}
+      {history216 && !menu198 && scannedWines.length > 0 && !loading && <section className="min-w-0 rounded-2xl bg-white p-4 text-left ring-1 ring-stone-200" aria-labelledby="menu-history216" data-testid="menu-history216">
+        <div className="flex min-w-0 items-start gap-3 [html.matchrim-accessibility-text_&]:flex-wrap">
+          <h2 id="menu-history216" className="min-w-0 flex-1 text-xl font-bold leading-7 text-stone-950 [overflow-wrap:anywhere]">{history216.name ? `Carta de ${history216.name}` : 'Carta de tu historial'}</h2>
+          <button type="button" className="flex min-h-11 shrink-0 items-center text-sm font-semibold text-red-900 underline underline-offset-4" onClick={clearScan}>Cerrar</button>
+        </div>
+        <p className="mt-1 text-sm leading-5 text-stone-600">La leíste el {new Date(history216.at).toLocaleDateString('es-ES', { day: 'numeric', month: 'long', year: 'numeric' })}. Los vinos y los precios pueden haber cambiado.</p>
+      </section>}
       {from210 && back210 && <section className="min-w-0 rounded-2xl bg-white p-4 text-left ring-1 ring-stone-200" aria-labelledby="menu-from210" data-testid="menu-from210">
         <div className="flex min-w-0 items-start gap-3 [html.matchrim-accessibility-text_&]:flex-wrap">
           <h2 id="menu-from210" className="min-w-0 flex-1 text-xl font-bold leading-7 text-stone-950 [overflow-wrap:anywhere]">{fromTitle210(from210)}</h2>
@@ -3202,7 +3223,7 @@ const WineMenuScannerSession = ({
       )}
 
       {/* Results Section */}
-      {lastMenu198 && !loading && !convertingPdf && !onlyPdf210 && !trayOpen141 && <LastReadingCard198 {...keptMenuWords203(lastMenu198)}
+      {lastMenu198 && !loading && !convertingPdf && !onlyPdf210 && !trayOpen141 && <LastReadingCard198 {...keptMenuWords203(lastMenu198, Boolean(isNative && user?.id))}
         onOpen={() => void openKept203(lastMenu198)} />}
       {/* 162: lists kept on this phone with their restaurant open again without a photo. */}
       {isNative && scannedWines.length === 0 && !loading && !onlyPdf210 && !trayOpen141 && <SavedMenus162 ownerId={user?.id ?? null}
@@ -3370,7 +3391,7 @@ const WineMenuScannerSession = ({
               {/* 203: a list left half-way was saved as if it were whole. What is missing can still be read afterwards, from «Escanear». */}
               {partial204 && !menu198 && <p className="w-full text-sm leading-5 text-stone-700" data-testid="native-menu-save-half203">Faltan vinos por leer. Si la guardas ahora, {scannedWines.length === 1 ? 'se guarda solo el que ya está leído' : `se guardan solo los ${scannedWines.length} que ya están leídos`}.</p>}
               {isNative && !live202 && (!menu198 || (stale198 && (added198 || failed198))) && <SaveMenu162 key={menu198 ? `${menu198.id}:${scannedWines.length}` : 'nueva'} ownerId={user?.id ?? null} wines={said197 as unknown as Record<string, unknown>[]} restaurantName={restaurantName || menu198?.place.name || from210?.name} place={menu198?.place ?? null} replaceId={menu198?.id}
-                onSaved={done => { if (!half203) dropReading198('wine-menu', user?.id ?? null); setFailed198(false); setChanged198(Boolean(menu198)); if (opened163) setOpened163(done); else setKept198(done);
+                onSaved={(done, place216, sold216) => { noted216.say({ menu: done.id, place: place216.id, ...(sold216 ? { sold: sold216 } : {}) }); if (!half203 && !past216.current) dropReading198('wine-menu', user?.id ?? null); setFailed198(false); setChanged198(Boolean(menu198)); if (opened163) setOpened163(done); else setKept198(done);
                   // 204: the keyboard goes and what says «guardada» was left above the screen.
                   for (const wait of [80, 450]) window.setTimeout(() => document.querySelector('[data-testid="menu-saved162"]')?.scrollIntoView({ block: 'center' }), wait); }} />}
               {isNative && menu198 && !stale198 && (kept198 || changed198) && <MenuKept198 menu={menu198} changed={changed198} links={!opened163} />}

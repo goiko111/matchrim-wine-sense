@@ -43,24 +43,27 @@ await test('Places come from the phone, are cleaned, and the screen works withou
   const util = read('src/utils/places162.ts');
   assert(!/googleapis|search-places|supabase/.test(util), 'no paid place search');
   const swift = read('ios/App/App/MatchrimPlacesPlugin162.swift');
-  assert(swift.includes('MKLocalSearch') && !/CLLocationManager|requestWhenInUseAuthorization/.test(swift), 'no location permission');
+  // 216 (owner: «me interesa la geolocalización»): only while the app is open, only when the person asks for it, and the position is not given to the page.
+  assert(swift.includes('MKLocalSearch') && !/requestAlwaysAuthorization|startMonitoring|allowsBackgroundLocationUpdates|startUpdatingLocation/.test(swift), 'location only in use, one reading each time');
+  assert(/status == "ask" && prompt \{ manager\.requestWhenInUseAuthorization\(\)/.test(swift) && !/"(?:here|position|latitude)"/.test(swift), 'asked only when the person touches it; where they are is not returned');
+  const plist = read('ios/App/App/Info.plist'); assert(plist.includes('NSLocationWhenInUseUsageDescription') && !/NSLocationAlways|<string>location<\/string>/.test(plist), 'nothing in the background');
   assert(read('ios/App/App/AppDelegate.swift').includes('registerPluginInstance(MatchrimPlacesPlugin162())'));
   assert.equal((read('ios/App/App.xcodeproj/project.pbxproj').match(/MatchrimPlacesPlugin162\.swift/g) ?? []).length, 6);
   const panel = read('src/components/NativeWherePanel162.tsx');
   for (const label of ['¿Dónde lo tomaste?', 'En un restaurante o bar', 'En casa', 'Precio en carta', 'Guardar']) assert(panel.includes(label), label);
   assert(read('src/components/wine-import/PurchaseInfoSelector.tsx').includes('Capacitor.isNativePlatform() ? <NativeWherePanel162'));
 });
-await test('A wine list is kept on the phone with its restaurant, replaced when saved again, and removed', () => {
+await test('A wine list is kept on the phone with its restaurant, the one of each day, and removed', () => {
   const place = { name: 'Narru', address: 'Zubieta 56', lat: 43.3, lng: -2 };
   assert.equal(saveMenu162('u1', place, []), null);
   const first = saveMenu162('u1', place, [{ nombre: 'Aitaren', posicion: { x: 1 }, pagina141: 0 }], 1000);
   assert.deepEqual(first?.wines, [{ nombre: 'Aitaren' }], 'what belonged to the photo is not kept');
   saveMenu162('u1', place, [{ nombre: 'Aitaren' }, { nombre: 'Ostatu' }], 2000);
   saveMenu162('u1', { name: 'Otro', address: '', lat: null, lng: null }, [{ nombre: 'X' }], 3000);
-  assert.deepEqual(listSavedMenus162('u1').map(menu => `${menu.place.name}:${menu.wines.length}`), ['Otro:1', 'Narru:2']);
+  assert.deepEqual(listSavedMenus162('u1').map(menu => `${menu.place.name}:${menu.wines.length}`), ['Otro:1', 'Narru:2', 'Narru:1'], '216: the list of another day does not take its place');
   assert.deepEqual(listSavedMenus162('u2'), [], 'another person on the same phone does not see them');
   removeSavedMenu162('u1', listSavedMenus162('u1')[0].id);
-  assert.deepEqual(listSavedMenus162('u1').map(menu => menu.place.name), ['Narru']);
+  assert.deepEqual(listSavedMenus162('u1').map(menu => menu.place.name), ['Narru', 'Narru']);
   assert(!/supabase|fetch\(/.test(read('src/utils/savedMenus162.ts')), 'nothing is sent to a server');
 });
 await test('Pairings carry photographs and the sheet keeps the photo in sight', () => {

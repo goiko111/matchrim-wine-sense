@@ -45,11 +45,11 @@ export const keptMenu203 = (owner: string | null): KeptMenu203 | null => {
 };
 /** The photo of that list could not be kept: its card must not promise to go on with it. */
 export const photoLost203 = (owner: string | null, at: number) => { const kept = keptMenu203(owner); if (kept?.half && kept.at === at) keepReading198('wine-menu', owner, kept.data, at, { ...kept.half, lost: true }, at, kept.from210); };
-export const keptMenuWords203 = ({ at, data, half, from210 }: KeptMenu203) => half?.lost
+export const keptMenuWords203 = ({ at, data, half, from210 }: KeptMenu203, /** 216: with an account, everything read is in «Sitios». */ kept216 = false) => half?.lost
   ? { title: 'Volver a la carta que quedó a medias', detail: `${data.length === 1 ? '1 vino leído' : `${data.length} vinos leídos`} ${readingAge198(at)}. Para leer los que faltan hay que hacer otra foto.` }
   : half
   ? { title: 'Seguir con la carta que quedó a medias', detail: `${data.length === 1 ? '1 vino leído' : `${data.length} vinos leídos`} ${readingAge198(at)}. Faltan más por leer.` }
-  : { title: from210?.name ? `Volver a la carta de ${from210.name}` : `Volver a la carta que leíste ${readingAge198(at)}`, detail: `${data.length === 1 ? '1 vino' : `${data.length} vinos`}, con lo que hayas corregido. No la has guardado.` };
+  : { title: from210?.name ? `Volver a la carta de ${from210.name}` : `Volver a la carta que leíste ${readingAge198(at)}`, detail: `${data.length === 1 ? '1 vino' : `${data.length} vinos`}, con lo que hayas corregido. ${kept216 ? 'También está en Mis vinos › Sitios.' : 'No la has guardado.'}` };
 /** 204: left in the first seconds, when only the phone had read something, the photo was kept and «Escanear» said nothing of it. */
 export const waitingMenuWords204 = (photos: number, at: number) => ({ title: photos === 1 ? 'Leer la carta que dejaste' : `Leer las ${photos} páginas que dejaste`, // 211: they may be of a PDF
   detail: `${photos === 1 ? 'Se quedó' : 'Se quedaron'} sin leer ${readingAge198(at)}. ${photos === 1 ? 'Está guardada' : 'Están guardadas'}.` });

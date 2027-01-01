@@ -28,22 +28,21 @@ const lines199 = (item: SavedMenu162): SavedMenu162 => ({ ...item, wines: menuLi
 const write = (owner: string | null, menus: SavedMenu162[]) => { try { globalThis.localStorage?.setItem(KEY(owner), JSON.stringify(menus.slice(0, MAX_MENUS))); return true; } catch { return false; } };
 /** Lines as read, without what belonged to the photo (its position, its page) or to the screen. */
 const strip = (wine: Record<string, unknown>) => { const { posicion: _p, pagina141: _g, ...rest } = wine; return rest; };
-const replaced196 = (place: Place162, replaceId?: string) => { const name = place.name.replace(/\s+/g, ' ').trim().slice(0, 120).toLowerCase();
-  return (item: SavedMenu162) => item.id === replaceId || (Boolean(place.address) && item.place.name.toLowerCase() === name && item.place.address === place.address); };
+/** 216: what a person read in a restaurant in January and in June are two lists of their history: the first one left without a word when the second was saved. The earlier one of the same address only
+ *  gives way when there is no room for both. */
+const twin216 = (place: Place162) => { const name = place.name.replace(/\s+/g, ' ').trim().slice(0, 120).toLowerCase(); return (item: SavedMenu162) => Boolean(place.address) && item.place.name.toLowerCase() === name && item.place.address === place.address; };
 export const saveMenu162 = (owner: string | null, place: Place162, wines: readonly Record<string, unknown>[], now = Date.now(), replaceId?: string): SavedMenu162 | null => {
   const name = place.name.replace(/\s+/g, ' ').trim().slice(0, 120);
   if (!name || !wines.length) return null;
-  const same = replaced196(place, replaceId);
-  const menu: SavedMenu162 = { id: `m${now.toString(36)}`, at: now, place: { ...place, name }, wines: wines.slice(0, MAX_WINES).map(strip) };
-  // The same restaurant saved again replaces its earlier list: the one that was open, or one with the same address. 196: a
-  // name typed by hand is not enough (two branches of a chain kept only the last).
-  const before = listSavedMenus162(owner), next = [menu, ...before.filter(item => !same(item))];
-  if (next.length > before.length && JSON.stringify(next).length > MOST_LETTERS199) return null;
-  return write(owner, next) ? menu : null;
+  const menu: SavedMenu162 = { id: `m${now.toString(36)}`, at: now, place: { name, address: place.address, lat: place.lat, lng: place.lng }, wines: wines.slice(0, MAX_WINES).map(strip) };
+  // The list that was open is replaced by this one.
+  const before = listSavedMenus162(owner), rest = before.filter(item => item.id !== replaceId), twin = twin216(place), fits = (next: SavedMenu162[]) => next.length <= MAX_MENUS && (next.length <= before.length || JSON.stringify(next).length <= MOST_LETTERS199);
+  const next = [[menu, ...rest], [menu, ...rest.filter(item => !twin(item))]].find(fits);
+  return next && write(owner, next) ? menu : null;
 };
 /** 196: the lists kept before signing in follow the person into their account (they were left under nobody's name). */
 export const adoptMenus196 = (owner: string) => { const loose = listSavedMenus162(null); if (!loose.length) return;
   const mine = listSavedMenus162(owner); if (mine.length + loose.length > MAX_MENUS) return;
   if (write(owner, [...mine, ...loose].sort((a, b) => b.at - a.at))) try { globalThis.localStorage?.removeItem(KEY(null)); } catch { /* they stay where they were */ } };
-export const savedMenusFull196 = (owner: string | null, place: Place162, replaceId?: string) => { const same = replaced196(place, replaceId); return listSavedMenus162(owner).filter(item => !same(item)).length >= MAX_MENUS; };
+export const savedMenusFull196 = (owner: string | null, place: Place162, replaceId?: string) => { const rest = listSavedMenus162(owner).filter(item => item.id !== replaceId); return rest.length >= MAX_MENUS && !rest.some(twin216(place)); };
 export const removeSavedMenu162 = (owner: string | null, id: string) => { write(owner, listSavedMenus162(owner).filter(item => item.id !== id)); };

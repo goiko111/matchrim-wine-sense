@@ -1,5 +1,6 @@
 import { newId201 } from '@/utils/newId201';
 import { useEffect, useMemo, useRef, useState, type ChangeEvent } from 'react';
+import { useNoteReading216 } from '@/hooks/useNoteReading216';
 import { confirm135 } from '@/utils/nativeConfirm135';
 import { formatScanPrice } from '@/utils/scanMoney';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
@@ -127,7 +128,7 @@ const RestaurantSession = ({ owner, table210 = null, onFresh210 }: { owner: stri
   const [personal138, setPersonal138] = useState<Record<string, 'loading' | (ReturnType<typeof buildConsumerAffinity> & { estimated?: boolean })>>({});
   const [sheetRow, setSheetRow] = useState('');
   const request = useRef<AbortController | null>(null);
-  const mounted = useRef(true);
+  const mounted = useRef(true), shots216 = useRef<Record<MenuKind91, Map<string, string>>>({ food: new Map(), wine: new Map() });
   const persist = useRef<Promise<void>>(Promise.resolve());
   const fileInput = useRef<HTMLInputElement>(null);
   const cameraInput = useRef<HTMLInputElement>(null);
@@ -267,7 +268,7 @@ const RestaurantSession = ({ owner, table210 = null, onFresh210 }: { owner: stri
             if (!doc.file) throw new Error('Falta el archivo original. Elimínalo y vuelve a añadirlo.');
             const rendered = await renderRestaurantPage(doc.file, page.number, timeout.signal);
             const prepared = await prepareImageForAnalysis(rendered, 2400, timeout.signal);
-            input = { image: prepared.dataUrl };
+            input = { image: prepared.dataUrl }; if (native) shots216.current[kind].set(page.id, prepared.dataUrl);
           }
           check(controller);
           const raw = await invokeEdgeFunction<unknown>('restaurant-workspace91', { operation: 'read', kind, pageId: page.id, clientRules180: true, rowLimit181: true, ...input }, timeout.signal);
@@ -291,6 +292,12 @@ const RestaurantSession = ({ owner, table210 = null, onFresh210 }: { owner: stri
   };
   const activeRows = activeRestaurantRows91(state);
   const foods = activeRows.filter(row => row.kind === 'food');
+  // 216: each of the two lists goes to the history as it is read. The one that came from the scanner is there already.
+  const read216 = activeRows.filter(row => row.kind === 'wine' && !row.list210), eaten216 = native ? foods.filter(row => !row.manual) : [], drunk216 = native ? read216.filter(row => !row.manual) : [], mark216 = (rows: typeof foods) => rows.map(row => [row.name, row.producer, row.vintage, row.price].join('|')).join('\n');
+  const line216 = (row: typeof foods[number]) => ({ nombre: row.name, productor: row.producer ?? null, anada: row.vintage ?? null, ...(row.currency ? { moneda: row.currency } : {}), ...(typeof row.price === 'number' ? row.service === 'glass' ? { precios: { copa: row.price } } : { precio: row.price } : {}) });
+  const notedFood216 = useNoteReading216(owner, !eaten216.length ? null : { what: 'platos', title: state.restaurant, count: eaten216.length, mark: mark216(eaten216), lines: () => eaten216.map(line216), pages: [...shots216.current.food.values()], coming: busy !== null }, 300);
+  const notedWine216 = useNoteReading216(owner, !drunk216.length ? null : { what: 'carta', title: state.restaurant, count: drunk216.length, mark: mark216(drunk216), lines: () => drunk216.map(line216), pages: [...shots216.current.wine.values()], coming: busy !== null }, 300);
+  useEffect(() => { shots216.current = { food: new Map(), wine: new Map() }; notedFood216.as(`q${state.id}f`, true); notedWine216.as(`q${state.id}w`, true); }, [state.id, notedFood216, notedWine216]);
   const wines = activeRows.filter(row => row.kind === 'wine').map(row => served210(row, service));
   // 210: the wine list is in and only the dishes are missing.
   const list210 = native && wines.some(row => row.list210), asking210 = list210 && tab === 'food';

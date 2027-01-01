@@ -51,13 +51,14 @@ import { dropCellar198, dropScore202, isNoteGone198, keepCellar198, noteEmptyCel
 import { readingAge198 } from '@/utils/lastReading198';
 import { CellarBottles198 } from '@/components/CellarBottles198';
 import { CellarVintage187 } from '@/components/CellarVintage187';
-import { SavedMenus162 } from '@/components/SavedMenus162';
+import { Places216, type View216 } from '@/components/Places216';
+import type { PlacedWine216 } from '@/utils/history216';
 import { CellarEvolution164 } from '@/components/CellarEvolution164';
 import { EVOLUTION_KEY164, readEvolution164, type Evolution164 } from '@/utils/evolution164';
 import { CellarWhere163 } from '@/components/CellarWhere163';
-import { listSavedMenus162 } from '@/utils/savedMenus162';
 import { NativeCellarItem98 } from '@/components/NativeCellarItem98';
 import { deleteOwnWinePhoto133, moveOwnWinePhoto195, readOwnWinePhoto133 } from '@/utils/ownWinePhoto133';
+import { forgetWine216 } from '@/utils/startOver216';
 import { readNativeWineDraft98, takeSignedOutWineDraft134 } from '@/utils/nativeWineDraft98';
 import { isSettling202, pendingLine196, savedLine201, settlePendingSave160 } from '@/utils/pendingSave160';
 import { savePending160 } from '@/components/NativeSaveChoice142';
@@ -518,10 +519,9 @@ const MyWinesForOwner = () => {
   const opening204 = isNative && loading && !waiting203 && Boolean(openOwn197.current) && !wines.some(wine => wine.id === openOwn197.current); // from what the phone keeps, which does not have it: it is on its way
   const listed202 = useRef(false); // not on arriving: the wine they looked for may be further down, and is already open
   useEffect(() => { if (listed202.current) { setShown199(STEP199); sheet202.current = null; } listed202.current = true; }, [statusFilter, filterType, user?.id]);
-  const [menusOpen163, setMenusOpen163] = useState(false);
-  const [menusTurn197, setMenusTurn197] = useState(0);
-  const menus163 = useMemo(() => listSavedMenus162(user?.id ?? null).length, [user?.id, menusOpen163, menusTurn197]); // eslint-disable-line react-hooks/exhaustive-deps -- counted again on opening the lists and on removing one
-  useEffect(() => { if (menusOpen163 && menus163 === 0) setMenusOpen163(false); }, [menusOpen163, menus163]);
+  // 216: «Sitios», where the lists kept with their restaurant were: every place and everything uploaded. `?sitios=` opens it: from Escanear, from Inicio and on the way back from a list.
+  const asked216 = isNative ? new URLSearchParams(location.search).get('sitios') : null, [menusOpen163, setMenusOpen163] = useState(Boolean(asked216)), [view216, setView216] = useState<View216>(asked216 === 'dia' ? 'dia' : 'sitio'), [adding216, setAdding216] = useState(asked216 === 'nuevo'), row216 = isNative ? new URLSearchParams(location.search).get('lectura') : null;
+  useEffect(() => { if (!asked216) return; setMenusOpen163(true); setView216(asked216 === 'dia' ? 'dia' : 'sitio'); setAdding216(asked216 === 'nuevo'); }, [asked216, location.key]);
   const [manualWineSuggestions, setManualWineSuggestions] = useState<WineSuggestion[]>([]);
   const [manualWineLookupStatus, setManualWineLookupStatus] = useState<ManualWineLookupStatus>('idle');
   const [manualWineNameConfirmed, setManualWineNameConfirmed] = useState(false);
@@ -569,6 +569,8 @@ const MyWinesForOwner = () => {
   // 199: a wine of the person's found by its name. In the list on screen it opens where it is; if not, in its own section.
   const openMine199 = (wine: Found199) => { openOwn197.current = wine.id; if (!waiting203 && filteredWines.some(item => item.id === wine.id)) { setOpened199(now => ({ id: wine.id, turn: (now?.turn ?? 0) + 1 })); return; }
     setFilterType('all'); setMenusOpen163(false); navigate(mineRoute199(wine)); };
+  // 216: a wine of a place opens in its own section.
+  const openPlaced216 = (wine: PlacedWine216) => { setMenusOpen163(false); openMine199(wine as unknown as Found199); };
 
   const closeAddDialog = () => {
     setShowAddDialog(false);
@@ -1664,7 +1666,7 @@ const MyWinesForOwner = () => {
       ratedWinesChanged168();
 
 	      toast.success("Vino eliminado");
-	      if (isNative) { void deleteOwnWinePhoto133(id); dropCellar198(action.ownerId); noteGone198(action.ownerId, id); }
+	      if (isNative) { void deleteOwnWinePhoto133(id); forgetWine216(action.ownerId, id); dropCellar198(action.ownerId); noteGone198(action.ownerId, id); }
 	      loadWines();
 	      loadLearningWines();
 	    } catch (error) {
@@ -2049,15 +2051,13 @@ const MyWinesForOwner = () => {
             onScanLabel={() => navigate('/escanear/etiqueta')}
             onScanMenu={() => navigate('/escanear/carta-vinos')}
             onAddManually={() => navigate('/my-wines/add')}
-            menus={menus163} menusOpen={menusOpen163} onMenus={() => setMenusOpen163(open => !open)}
+            menusOpen={menusOpen163} onMenus={() => { setMenusOpen163(open => !open); setAdding216(false); }}
             onImport={user ? () => openImport199(user.id) : undefined}
             search={<NativeCellarSearch187 ownerId={user?.id ?? null} profile={cellarProfile?.profile ?? null} onChanged={() => void loadWines()} onOpenMine199={openMine199} onSearching204={setSearching204} onLeave204={leaveSearch204} />} />}
           {/* 203: whoever makes the account by saving their first wine lands here, and the wine had no figure until they were asked in Inicio. */}
           {isNative && user && cellarProfile?.status === 'missing' && <AnonymousTest196 onDone={() => void loadCellarProfile()} />}
           {isNative && user && <ImportWines199 key={`import-${user.id}`} ownerId={user.id} onChanged={() => reload198.current()} />}
-          {/* 163 (owner: «si he guardado la carta, no sé dónde está»): the lists kept on this phone, also here. */}
-          {isNative && menusOpen163 && <SavedMenus162 ownerId={user?.id ?? null} title="Cartas de restaurantes" onChanged={() => setMenusTurn197(turn => turn + 1)}
-            onOpen={menu => navigate(`/escanear/carta-vinos?carta=${encodeURIComponent(menu.id)}`)} />}
+          {isNative && user && menusOpen163 && <Places216 key={`places-${user.id}`} ownerId={user.id} view={view216} onView={setView216} first={row216} adding={adding216} onAdding={setAdding216} onWine={openPlaced216} />}
           {!isNative && <>
           <Card className="border-red-100 bg-white">
             <CardHeader className="p-4 sm:p-6">

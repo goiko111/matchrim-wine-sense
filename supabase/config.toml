@@ -6,3 +6,7 @@ verify_jwt = true
 # Prepared locally only. Deployment and native activation are separate gates.
 [functions.matchrim-master-catalog]
 verify_jwt = true
+
+# 216: «Empezar de cero». It deletes: never without a signed-in person.
+[functions.matchrim-start-over]
+verify_jwt = true

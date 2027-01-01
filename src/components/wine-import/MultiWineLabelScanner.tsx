@@ -128,6 +128,7 @@ import {
 import { recordOwnedScanHistory } from '@/utils/scanHistory';
 import { saveLabelBatch, type LabelSaveBatch, type LabelSaveCallback, type LabelSaveResult } from '@/utils/labelScanSave';
 import { openCamera133, openGallery168 } from '@/utils/nativeCamera133';
+import { useNoteReading216 } from '@/hooks/useNoteReading216';
 import { dropFiles198, keepFiles198, readFiles198 } from '@/utils/keptFiles198';
 import { beforeSaving198, namesIn198, savedSaid198, type Mine198, type Place198 } from '@/utils/beforeSaving198';
 import { offline198 } from '@/utils/keptSession198';
@@ -412,6 +413,12 @@ const MultiWineLabelScannerSession = ({ onExtractComplete }: MultiWineLabelScann
       if (region.status === 'recognized' && wine?.name && !isPendingLocalIdentity109(wine)) recordScannedWine139(user?.id ?? null,
         { name: wine.name, winery: wine.producer, vintage: wine.vintage, score: nativeWineConsumerResult(wine, scanProfile?.profile ?? null).shownScore ?? (typeof wine.affinity === 'number' ? wine.affinity : null) }); }
   }, [phase, isNative, regions, user?.id]);
+  // 216: and its photo, with its day, to the history. The same photo opened again is the same reading.
+  const seen216 = useMemo(() => !isNative || phase !== 'ready' ? [] : regions.flatMap(region => { const wine = getSelectedCandidate(region); return wine?.name && (region.status === 'recognized' || region.status === 'uncertain') && !isPendingLocalIdentity109(wine) ? [wine] : []; }), [isNative, phase, regions]);
+  const noted216 = useNoteReading216(user?.id ?? null, !seen216.length || !preview ? null : { what: regions.filter(region => region.status !== 'discarded').length > 1 ? 'estanteria' : 'botella', title: seen216.length === 1 ? seen216[0].name : [...new Set(seen216.map(wine => wine.name))].slice(0, 3).join(', '), count: Math.max(seen216.length, regions.filter(region => region.status !== 'discarded').length),
+    mark: seen216.map(wine => [wine.name, wine.producer, wine.vintage].join('|')).join('\n'), lines: () => seen216.map(wine => ({ nombre: wine.name, productor: wine.producer ?? null, anada: wine.vintage ?? null })), pages: [preview] }, 400);
+  const photo216 = useRef<string | null>(null);
+  useEffect(() => { if (!isNative || !preview || photo216.current === preview) return; const again = `p${preview.length.toString(36)}${preview.slice(-24).replace(/[^a-zA-Z0-9]/g, '')}`; photo216.current = preview; noted216.as(again); }, [isNative, preview, noted216]);
   const summary = useMemo(() => summarizeScanRegions(regions), [regions]);
   const regionProgress = useMemo(() => formatScanRegionProgress(summarizeScanRegionProgress(regions)), [regions]);
   const continuationPlan = useMemo(() => preparedSizeRef.current

@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useMemo, useState } from 'react';
-import { ChevronDown, ChevronRight, ExternalLink, Utensils, type LucideIcon } from 'lucide-react';
+import { ChevronDown, ChevronRight, ExternalLink, MapPin, Utensils, type LucideIcon } from 'lucide-react';
 import type { ScanMode, scanOptions } from '@/components/wine-import/ScanHub';
 import { trackAppEvent } from '@/lib/analytics';
 import { getScanHistory, SCAN_HISTORY_UPDATED_EVENT } from '@/utils/scanHistory';
@@ -8,6 +8,8 @@ import { LastReadingCard198 } from '@/components/LastReading198';
 import { KEPT_MENU_ROUTE203, keptMenu203, keptMenuWords203, WAITING_MENU_ROUTE204, waitingMenuWords204 } from '@/utils/halfMenu203';
 import { arePhotos198, readFiles198 } from '@/utils/keptFiles198';
 import { ScanArt215 } from '@/components/ScanArt215';
+import { LastReadings216 } from '@/components/Places216';
+import { useReadings216 } from '@/hooks/useSpots216';
 
 interface Props {
   ownerId: string | null;
@@ -67,6 +69,8 @@ export const NativeScanHub99 = ({ ownerId, options, onSelectMode, onOpenRestaura
   const more = options.filter(option => option.id !== 'label');
   // 203: «Escanear» in the bar comes here, not to the list: the one just read, or left half-way, had no way back in sight.
   const menu203 = useMemo(() => keptMenu203(ownerId), [ownerId]);
+  // 216: everything uploaded, and not only the bottles that were saved.
+  const readings216 = useReadings216(ownerId);
   const [waiting204, setWaiting204] = useState<{ photos: number; at: number } | null>(null);
   useEffect(() => { let live = true; setWaiting204(null); void readFiles198<File[]>('menu-photos', ownerId, arePhotos198).then(kept => { if (live && kept) setWaiting204({ photos: kept.data.length, at: kept.at }); }); return () => { live = false; }; }, [ownerId]);
 
@@ -85,9 +89,10 @@ export const NativeScanHub99 = ({ ownerId, options, onSelectMode, onOpenRestaura
         label="Comida y vinos del restaurante · Comida y vino" icon={Utensils} tone="bg-red-50 text-red-900" look="card"
         onClick={onOpenRestaurant} />
       {waiting204 && !menu203?.half && <LastReadingCard198 {...waitingMenuWords204(waiting204.photos, waiting204.at)} onOpen={() => onOpenRecent(WAITING_MENU_ROUTE204)} />}
-      {menu203 && <LastReadingCard198 {...keptMenuWords203(menu203)} onOpen={() => onOpenRecent(KEPT_MENU_ROUTE203)} />}
+      {menu203 && <LastReadingCard198 {...keptMenuWords203(menu203, Boolean(ownerId))} onOpen={() => onOpenRecent(KEPT_MENU_ROUTE203)} />}
     </div>
 
+    {ownerId && <div className={`mt-[12px] px-4 ${card150}`} data-testid="native-scan-place216"><Entry title="Guardar un sitio" subtitle="El bar, el restaurante o la tienda donde estás, sin probar nada" icon={MapPin} tone="bg-red-50 text-red-900" onClick={() => onOpenRecent('/my-wines?sitios=nuevo')} /></div>}
     <details className={`group mt-[12px] px-4 ${card150}`} data-testid="native-scan-more99">
       <summary aria-label="Más" className="matchrim-pressable flex min-h-[44px] cursor-pointer list-none items-center justify-between gap-[12px] py-[12px] text-sm font-semibold text-stone-600 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-900 [&::-webkit-details-marker]:hidden">
         <span aria-hidden="true" className="min-w-0">Más formas de escanear</span>
@@ -99,7 +104,8 @@ export const NativeScanHub99 = ({ ownerId, options, onSelectMode, onOpenRestaura
       </div>
     </details>
 
-    {recent.length > 0 && <section className="mt-[28px]" aria-labelledby="native-scan-recent99-title">
+    {ownerId && <LastReadings216 rows={readings216.slice(0, 5)} title="Lo último que has subido" heading="min-w-0 text-lg font-bold text-stone-950" onOpen={onOpenRecent} onAll={() => onOpenRecent('/my-wines?sitios=dia')} />}
+    {!(ownerId && readings216.length) && recent.length > 0 && <section className="mt-[28px]" aria-labelledby="native-scan-recent99-title">
       <h2 id="native-scan-recent99-title" className="mb-[8px] text-lg font-bold text-stone-950">Últimos escaneos</h2>
       <ul className={`divide-y divide-stone-100 px-4 ${card150}`}>
         {recent.slice(0, 5).map(item => <li key={item.id} className="min-w-0 py-[4px]">
@@ -120,6 +126,6 @@ export const NativeScanHub99 = ({ ownerId, options, onSelectMode, onOpenRestaura
       </ul>
     </section>}
     {/* 215: with three scans they already know, and the screen is no longer empty */}
-    {recent.length < 3 && <ScanArt215 />}
+    {Math.max(recent.length, ownerId ? readings216.length : 0) < 3 && <ScanArt215 />}
   </div>;
 };

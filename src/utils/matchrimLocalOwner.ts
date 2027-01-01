@@ -1,4 +1,6 @@
 import { adoptMenus196 } from './savedMenus162';
+import { adoptPlaces216 } from './places216';
+import { adoptReadings216 } from './readings216';
 import { DRAFT_PREFIXES198 } from './privateDraft198';
 import { adoptFiles198, dropAllFiles198 } from './keptFiles198';
 import { dropAnonymousTest196, keepAnonymousTest196 } from './anonymousTest196';
@@ -71,6 +73,8 @@ export const reconcileMatchrimLocalOwner = (userId: string | null, signedOut = f
     // signs in next, who is asked (Home) before it is used; the lists kept without an account follow them.
     let photos203 = false;
     if (!signedOut && owner === 'anonymous' && userId) { keepAnonymousTest196(); adoptMenus196(userId);
+      // 216: the places and everything photographed, too.
+      void adoptReadings216(userId, adoptPlaces216(userId));
       follow203('matchrim.pending_menu166', userId, 6, now, true);
       // Whoever is known to have their profile is not told that they left the test half-way.
       if (!localStorage.getItem(`${ASIDE198}${userId}`)?.includes('matchrim_quiz_result')) follow203('matchrim.quiz_progress198', userId, 7 * 24, now);

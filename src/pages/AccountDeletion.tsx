@@ -116,6 +116,9 @@ const AccountDeletion = () => {
           </p>
         </section>
 
+        {/* 216: whoever only wants to begin again does not have to lose the account. */}
+        {Capacitor.isNativePlatform() && user && <p className="mt-4 text-sm leading-6 text-stone-700">¿Solo quieres empezar de cero? <Link to="/account/start-over" className="inline-flex min-h-[44px] items-center font-semibold text-red-900 underline">Borra tus datos y quédate con la cuenta</Link></p>}
+
         <div className="mt-8 space-y-5">
           {!user ? (
             <Card>

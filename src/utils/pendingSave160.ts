@@ -4,6 +4,7 @@
 // needed, and once there is a session the wine is saved where the person said, with the rating.
 import type { QuickSaveWine141 } from '@/components/NativeQuickSave141';
 import { latest202, savedSaid202, type Said202 } from '@/utils/ownScore202';
+import { holds216 } from '@/utils/startOver216';
 
 export type PendingPlace160 = 'wishlist' | 'tasted' | 'collection';
 /** 202: or one of the four states, or the person's own number. */
@@ -55,6 +56,7 @@ let running160: Promise<PendingSave160 | null> | null = null;
 export const settlePendingSave160 = (userId: string | null | undefined, save: (userId: string, item: PendingSave160) => Promise<boolean>, email?: string | null): Promise<PendingSave160 | null> => {
   if (!userId) return Promise.resolve(null);
   if (running160) return running160;
+  if (holds216(userId)) return Promise.resolve(null); // 216: they are starting over: what waits is not sent while it lasts
   const items = waiting(userId, mark203(email));
   if (!items.length) return Promise.resolve(null);
   // From now on they are this person's, and wait on the phone until it is known that they are saved.
@@ -64,7 +66,7 @@ export const settlePendingSave160 = (userId: string | null | undefined, save: (u
   items.forEach(drop); mine.forEach(keep); write203(read203().filter(other => !items.some(item => same({ ...item, owner: undefined }, other))));
   running160 = (async () => { let last: PendingSave160 | null = null;
     let more = 0; const done: PendingSave160[] = []; // the same wine, with and without its colour, is one
-    for (const item of mine) { if (await save(userId, item).catch(() => false)) { drop(item); if (last && !done.some(other => maybeSame(other, item))) more += 1; done.push(item); last = { ...item, more }; } }
+    for (const item of mine) { if (holds216(userId)) break; if (await save(userId, item).catch(() => false)) { drop(item); if (last && !done.some(other => maybeSame(other, item))) more += 1; done.push(item); last = { ...item, more }; } }
     return last; })().finally(() => { running160 = null; });
   return running160;
 };

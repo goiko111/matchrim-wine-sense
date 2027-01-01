@@ -2,7 +2,9 @@ import { shortDay199 } from '@/utils/day199';
 import { useState } from 'react';
 import { BookmarkPlus, Check, MapPin, ScrollText, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { PlaceField162 } from '@/components/PlaceField162';
+import { PlaceForm216, type SaidSold216 } from '@/components/PlaceForm216';
+import { bare216 } from '@/utils/near216';
+import type { Place216 } from '@/utils/places216';
 import { googleMapUrl163, placeMapUrl162, type Place162 } from '@/utils/places162';
 import { listSavedMenus162, removeSavedMenu162, saveMenu162, savedMenusFull196, type SavedMenu162 } from '@/utils/savedMenus162';
 
@@ -14,32 +16,25 @@ export const MapLinks163 = ({ place }: { place: Place162 }) => <span className="
 
 /** 198: once saved, what is corrected on the list is kept on its own: there was no way to save it again. */
 export const MenuKept198 = ({ menu, changed, links = true }: { menu: SavedMenu162; changed: boolean; links?: boolean }) => <p role="status" className="flex min-h-11 items-center gap-2 rounded-2xl bg-emerald-50 px-3 text-sm font-medium text-emerald-900 [html.matchrim-accessibility-text_&]:flex-wrap [html.matchrim-accessibility-text_&]:px-[12px] [html.matchrim-accessibility-text_&]:py-[8px]" data-testid="menu-saved162">
-  <Check className="h-4 w-4 shrink-0" aria-hidden="true" /><span className="min-w-0 flex-1 py-2 [overflow-wrap:anywhere]">{changed ? `Tus cambios están guardados en la carta de ${menu.place.name}.` : `Carta de ${menu.place.name} guardada. La tienes en Mis vinos › Cartas.`}</span>
+  <Check className="h-4 w-4 shrink-0" aria-hidden="true" /><span className="min-w-0 flex-1 py-2 [overflow-wrap:anywhere]">{changed ? `Tus cambios están guardados en la carta de ${menu.place.name}.` : `Carta de ${menu.place.name} guardada. La tienes en Mis vinos › Sitios.`}</span>
   {links && <MapLinks163 place={menu.place} />}</p>;
 
 // 162: keep a wine list that was read, with its restaurant, on this phone; open it again; find it on the map.
-export const SaveMenu162 = ({ ownerId, wines, restaurantName, place: known, replaceId, onSaved }: { onSaved: (menu: SavedMenu162) => void; replaceId?: string; ownerId: string | null; wines: readonly Record<string, unknown>[]; restaurantName?: string | null; place?: Place162 | null }) => {
-  const [open, setOpen] = useState(false), [typed, setTyped] = useState(restaurantName ?? ''), [picked, setPicked] = useState<Place162 | null>(known ?? null);
-  const [failed, setFailed] = useState(false), [full, setFull] = useState(false);
+export const SaveMenu162 = ({ ownerId, wines, restaurantName, place: known, replaceId, onSaved }: { onSaved: (menu: SavedMenu162, place: Place216, sold: SaidSold216) => void; replaceId?: string; ownerId: string | null; wines: readonly Record<string, unknown>[]; restaurantName?: string | null; place?: Place162 | null }) => {
+  const [open, setOpen] = useState(false), [failed, setFailed] = useState(false), [full, setFull] = useState(false);
   // 163 (owner: «este de guardar esta carta se tiene que ver mucho más»): a full-width card, not a small outline button.
   if (!open) return <button type="button" className="flex min-h-14 w-full items-center gap-3 rounded-2xl bg-red-900 px-4 py-3 text-left text-white shadow-sm active:bg-red-950 [html.matchrim-accessibility-text_&]:flex-col [html.matchrim-accessibility-text_&]:items-start [html.matchrim-accessibility-text_&]:gap-[8px] [html.matchrim-accessibility-text_&]:px-[12px]" onClick={() => setOpen(true)} data-testid="menu-save162">
     <BookmarkPlus className="h-6 w-6 shrink-0" aria-hidden="true" />
     <span className="min-w-0 flex-1 text-base font-semibold leading-5">{known ? `Guardar los cambios en la carta de ${known.name}` : 'Guardar esta carta'}
-      <span className="block text-sm font-normal leading-5 text-red-100">{known ? 'Lo que has corregido o añadido se queda guardado.' : 'Con su restaurante, para volver a ella sin fotografiarla.'}</span></span>
+      <span className="block text-sm font-normal leading-5 text-red-100">{known ? 'Lo que has corregido o añadido se queda guardado.' : 'Con su sitio, para encontrarla cuando vuelvas.'}</span></span>
   </button>;
-  const place: Place162 | null = picked ?? (typed.trim().length >= 2 ? { name: typed.trim(), address: '', lat: null, lng: null } : null);
+  // 216 (owner: a board in a bar of Burgos): «¿De qué restaurante es?» left out bars, shops and everywhere else. The place is kept as well, with what kind of place it is.
+  const save = (place: Place216, sold: SaidSold216) => { const at = bare216(place), instead = known && known.name === place.name && known.address === place.address ? replaceId : undefined; setFull(false); setFailed(false);
+    if (savedMenusFull196(ownerId, at, instead)) { setFull(true); return; } const done = saveMenu162(ownerId, at, wines, undefined, instead); if (done) onSaved(done, place, sold); else setFailed(true); };
   return <section className="w-full min-w-0 space-y-3 rounded-2xl bg-white p-4 ring-1 ring-stone-200" aria-labelledby="menu-save162-title" data-testid="menu-save-panel162">
-    <h4 id="menu-save162-title" className="text-base font-semibold text-stone-950">¿De qué restaurante es esta carta?</h4>
-    <p className="text-sm leading-5 text-stone-600">La guardamos en este iPhone con sus {wines.length} vinos, para volver a ella sin fotografiarla.</p>
-    <PlaceField162 id="menu-place162" placeholder="Nombre y ciudad" typed={typed} onTyped={setTyped} picked={picked} onPicked={setPicked}>
-      {full && <p role="alert" className="text-sm text-red-800" data-testid="menus-full196">Tienes 40 cartas guardadas, el máximo. Quita alguna en Mis vinos › Cartas y guarda esta.</p>}
-      {failed && <p role="alert" className="text-sm text-red-800">No caben más cartas en este iPhone. Quita alguna que ya no uses en Mis vinos › Cartas y guarda esta.</p>}
-      <div className="grid grid-cols-2 gap-2">
-        <Button type="button" variant="ghost" className="min-h-12 rounded-full" onClick={() => setOpen(false)}>Ahora no</Button>
-        <Button type="button" disabled={!place} className="min-h-12 rounded-full bg-red-900 hover:bg-red-950" data-testid="menu-save-confirm162"
-          onClick={() => { if (!place) return; const instead = place === known ? replaceId : undefined; if (savedMenusFull196(ownerId, place, instead)) { setFull(true); return; } const done = saveMenu162(ownerId, place, wines, undefined, instead); if (done) onSaved(done); else setFailed(true); }}>Guardar</Button>
-      </div>
-    </PlaceField162>
+    <h4 id="menu-save162-title" className="text-lg font-semibold leading-6 text-stone-950">¿Dónde has visto esta carta?</h4>
+    <PlaceForm216 ownerId={ownerId} id="menu-place162" known={known} typed={known ? '' : restaurantName ?? ''} prices onCancel={() => setOpen(false)} onDone={save}
+      problem={full ? 'Tienes 40 cartas guardadas, el máximo. Quita alguna en Mis vinos › Sitios y guarda esta. Mientras, sigue en tu historial.' : failed ? 'No caben más cartas en este iPhone. Quita alguna que ya no uses en Mis vinos › Sitios y guarda esta. Mientras, sigue en tu historial.' : null} />
   </section>;
 };
 

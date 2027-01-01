@@ -43,6 +43,7 @@ import { invokeEdgeFunction } from '@/utils/invokeEdgeFunction';
 import { scanFoodMenu89 } from '@/utils/foodMenuScan89';
 import { foodRowPolicy90, foodPairingContext90 } from '@/utils/foodRowPolicy90';
 import { LastReadingCard198 } from "@/components/LastReading198";
+import { useNoteReading216 } from '@/hooks/useNoteReading216';
 import { keepReading198, readingAge198, readReading198 } from "@/utils/lastReading198";
 import { readRestaurantCarry, restaurantCarryIsForeign, restaurantCarryState, restaurantScanPath, unsupportedRestaurantClaim } from "@/utils/restaurantPairingContext";
 import { openCamera133 } from '@/utils/nativeCamera133';
@@ -132,10 +133,14 @@ const FoodPairingScannerSession = ({ initialMode = "menu", restaurantName, lockM
   const savedRows = useRef(new Map<string, string>());
   const savingRef = useRef(false);
   const mountedRef = useRef(true);
+  // 216: what was read goes to the history, with its photo and the names as the person left them.
+  const dishes216 = (result?.dishes ?? []).flatMap((dish, index) => removed178.has(index) ? [] : [corrected176[index] ?? dish.nombre]);
+  const noted216 = useNoteReading216(user?.id ?? null, !dishes216.length ? null : { what: mode === 'dish' ? 'plato' : 'platos', title: mode === 'dish' ? dishes216.slice(0, 2).join(' y ') : restaurantName ?? '', count: dishes216.length, mark: dishes216.join('\n'), lines: () => dishes216.map(nombre => ({ nombre })), pages: [preview] }, 300);
   useEffect(() => { if (!isNative || !result?.dishes?.length || back198.current) return;
     keepReading198(kind198, user?.id ?? null, { result, corrected: corrected176, removed: [...removed178], redone: Object.fromEntries(Object.entries(redone179).filter(([, item]) => !item.loading && item.recs).map(([index, { text, recs }]) => [index, { text, recs }])),
       saved: [...savedKeys], rows: [...savedRows.current] } satisfies Kept198, readAt198.current ??= Date.now());
-  }, [isNative, kind198, user?.id, result, corrected176, removed178, redone179, savedKeys]);
+    noted216.as(`f${readAt198.current!.toString(36)}`);
+  }, [isNative, kind198, user?.id, result, corrected176, removed178, redone179, savedKeys, noted216]);
   const last198 = useMemo(() => isNative && !result ? readReading198<Kept198>(kind198, user?.id ?? null, data => { const kept = data as Kept198 | null;
     return Boolean(kept?.result && Array.isArray(kept.result.dishes) && kept.result.dishes.length && kept.corrected && Array.isArray(kept.removed) && kept.redone && Array.isArray(kept.saved) && Array.isArray(kept.rows)); }) : null, [isNative, result, kind198, user?.id]);
   const reopen198 = () => { if (!last198 || savingRef.current) return; const kept = last198.data; back198.current = kept; reopenedAt198.current = last198.at; savedRows.current = new Map(kept.rows); setSavedKeys(new Set(kept.saved)); setScanError(null); setResult(kept.result); };

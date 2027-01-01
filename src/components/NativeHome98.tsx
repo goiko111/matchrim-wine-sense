@@ -20,6 +20,8 @@ import { levelPhrase189 } from '@/utils/affinityLevel189';
 import { NativeFirstSteps158 } from '@/components/NativeFirstSteps158';
 import { NativeWinePhoto98 } from '@/components/NativeWinePhoto98';
 import { card150, ScorePill150, title150, TypeDot150 } from '@/components/Relief150';
+import { LastReadings216 } from '@/components/Places216';
+import { useReadings216 } from '@/hooks/useSpots216';
 import { NativeStoreSearch139 } from '@/components/NativeStoreSearch139';
 import { mineRoute199 } from '@/utils/mineSearch199';
 import { plain146, plainSubtitle146 } from '@/components/NativeScanHub99';
@@ -84,6 +86,8 @@ export const NativeHome98 = ({ ownerId, hasProfile, loading, unavailable, exhaus
   const allButton = useRef<HTMLButtonElement>(null);
   // 139: wines identified by a scan stay one tap away, also when they were not saved.
   const [scanned, setScanned] = useState<ScannedWine139[]>(() => getScannedWines139(ownerId));
+  // 216: lists, shelves and dishes; a single bottle is just above, with its figure.
+  const all216 = useReadings216(ownerId), uploaded216 = useMemo(() => ownerId ? all216.filter(row => row.what !== 'botella') : [], [all216, ownerId]);
   useEffect(() => { const refresh = () => setScanned(getScannedWines139(ownerId)); refresh();
     window.addEventListener(SCANNED_WINES_EVENT139, refresh); return () => window.removeEventListener(SCANNED_WINES_EVENT139, refresh); }, [ownerId]);
   const [liked, setLiked] = useState<{ key: string; ok: boolean } | null>(null);
@@ -255,7 +259,8 @@ export const NativeHome98 = ({ ownerId, hasProfile, loading, unavailable, exhaus
           <ChevronRight className="h-5 w-5 shrink-0 text-stone-400" aria-hidden="true" />
         </button>)}</div>
       </section>}
-      {recent.length > 0 && <section className="mt-7" aria-labelledby="home-recent98-title">
+      {ownerId && <LastReadings216 rows={uploaded216.slice(0, 3)} title="Lo último que has subido" heading={`min-w-0 ${title150}`} onOpen={route => navigate(route)} onAll={() => navigate('/my-wines?sitios=dia')} />}
+      {!uploaded216.length && recent.length > 0 && <section className="mt-7" aria-labelledby="home-recent98-title">
         <h2 id="home-recent98-title" className={`mb-3 ${title150}`}>Recientes</h2>
         <div className={`divide-y divide-stone-100 px-4 [html.matchrim-accessibility-text_&]:px-[12px] ${card150}`}>{recent.slice(0, 3).map(item => <button key={item.id} type="button" className="flex min-h-16 w-full items-center gap-3 py-3 text-left [html.matchrim-accessibility-text_&]:gap-[8px]" onClick={() => navigate(item.route)}>
           {/* 168: the scanner's own bookkeeping («1 referencia confirmada · 3 objetos · 1 dudosos») was cleaned on the scan screen in 146 and still shown here. */}

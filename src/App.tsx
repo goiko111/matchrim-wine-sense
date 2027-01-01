@@ -6,7 +6,7 @@ import { ArrowLeft, RefreshCw } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import AccountNotifications from '@/components/AccountNotifications';
-import { AuthProvider } from '@/contexts/AuthContext';
+import { AuthProvider, useAuth } from '@/contexts/AuthContext';
 import { useIsAdmin } from '@/hooks/useIsAdmin';
 import { AppErrorBoundary } from '@/components/AppErrorBoundary';
 import './App.css';
@@ -17,8 +17,12 @@ import { useShortcuts206 } from '@/utils/shortcuts206';
 import { SessionExpired198 } from '@/components/SessionExpired198';
 import { WarmCellar202 } from '@/components/WarmCellar202';
 import { KeepOrdered207 } from '@/components/KeepOrdered207';
+import { toast } from 'sonner';
+import { readMark216, wakeStartOver216 } from '@/utils/startOver216';
 
 const queryClient = new QueryClient();
+// 216: before the first screen. What was left on the phone by «Empezar de cero» goes now, and what it has to say is said once the app is open.
+let startedOver216 = Capacitor.isNativePlatform() ? wakeStartOver216() : null;
 
 const Index = lazy(() => import('@/pages/Index'));
 const Auth = lazy(() => import('@/pages/Auth'));
@@ -41,6 +45,7 @@ const Restaurant = lazy(() => import('@/pages/Restaurant'));
 const PrivacyPolicy = lazy(() => import('@/pages/PrivacyPolicy'));
 const Terms = lazy(() => import('@/pages/Terms'));
 const AccountDeletion = lazy(() => import('@/pages/AccountDeletion'));
+const StartOver216 = lazy(() => import('@/pages/StartOver216'));
 const NotFound = lazy(() => import('@/pages/NotFound'));
 const ForgotPassword = lazy(() => import('@/pages/ForgotPassword'));
 const ResetPassword = lazy(() => import('@/pages/ResetPassword'));
@@ -86,6 +91,22 @@ function AdminOnly({ children }: { children: ReactNode }) {
   }
 
   return isAdmin ? <>{children}</> : <Navigate to="/" replace />;
+}
+
+// 216 (iOS): «Empezar de cero» cut half-way is finished, or left as it is, on its screen, before anything else: a wine rated meanwhile would go with the others.
+const AUTH216 = ['/auth', '/forgot-password', '/reset-password'];
+function FinishStartOver216() {
+  const { user } = useAuth(), { pathname } = useLocation(), navigate = useNavigate(), owner = user?.id ?? null;
+  useEffect(() => {
+    const mark = readMark216(owner);
+    if (mark && mark.step !== 'done' && pathname !== '/account/start-over' && !AUTH216.includes(pathname)) navigate('/account/start-over', { replace: true });
+  }, [navigate, owner, pathname]);
+  useEffect(() => {
+    if (!owner || !startedOver216) return;
+    const told = startedOver216; startedOver216 = null;
+    toast.success(told, { duration: 10_000, action: { label: 'Hacer el test', onClick: () => navigate('/matchrim') } });
+  }, [navigate, owner]);
+  return null;
 }
 
 function AppRoutes() {
@@ -147,6 +168,7 @@ function AppRoutes() {
             <Route path="/privacy" element={<PrivacyPolicy />} />
             <Route path="/terms" element={<Terms />} />
             <Route path="/account/delete" element={<AccountDeletion />} />
+            {Capacitor.isNativePlatform() && <Route path="/account/start-over" element={<StartOver216 />} />}
             <Route path="*" element={<NotFound />} />
           </Routes>
         </Suspense>
@@ -154,6 +176,7 @@ function AppRoutes() {
         {Capacitor.isNativePlatform() && <SessionExpired198 />}
         {Capacitor.isNativePlatform() && <WarmCellar202 />}
         {Capacitor.isNativePlatform() && <KeepOrdered207 />}
+        {Capacitor.isNativePlatform() && <FinishStartOver216 />}
       </div>
     </AppErrorBoundary>
   );

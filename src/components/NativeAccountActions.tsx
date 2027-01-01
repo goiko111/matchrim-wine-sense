@@ -1,7 +1,7 @@
 import { Capacitor } from '@capacitor/core';
 import { useEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
-import { LogOut, Settings, ShieldCheck, Trash2 } from 'lucide-react';
+import { LogOut, RotateCcw, Settings, ShieldCheck, Trash2 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '@/contexts/AuthContext';
 import { useToast } from '@/hooks/use-toast';
@@ -54,6 +54,7 @@ export default function NativeAccountActions() {
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="max-w-[calc(100vw-2rem)]">
           <DropdownMenuItem className="min-h-11 gap-2" disabled={closing} onSelect={() => navigate('/privacy')}><ShieldCheck className="h-4 w-4" />Privacidad</DropdownMenuItem>
+          <DropdownMenuItem className="min-h-11 gap-2" disabled={closing} onSelect={() => navigate('/account/start-over')}><RotateCcw className="h-4 w-4" />Empezar de cero</DropdownMenuItem>
           <DropdownMenuItem className="min-h-11 gap-2" disabled={closing} onSelect={() => navigate('/account/delete')}><Trash2 className="h-4 w-4" />Eliminar cuenta</DropdownMenuItem>
           <DropdownMenuSeparator />
           <DropdownMenuItem className="min-h-11 gap-2" disabled={closing} onSelect={event => {

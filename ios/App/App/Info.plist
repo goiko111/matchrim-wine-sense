@@ -41,6 +41,8 @@
 	<true/>
 	<key>NSCameraUsageDescription</key>
 	<string>Matchrim usa la cámara cuando decides fotografiar etiquetas, botellas, expositores, cartas, pizarras, menús o platos para analizarlos y recomendarte opciones.</string>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>Matchrim mira dónde estás solo cuando vas a guardar un sitio, para proponerte el bar, el restaurante o la tienda en la que estás. La consulta se hace a los mapas de Apple y no guardamos tu posición.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>Matchrim accede únicamente a las fotos que eliges para analizar etiquetas, botellas, expositores, cartas, pizarras, menús o platos. No examina el resto de tu fototeca.</string>
 	<key>UIApplicationShortcutItems</key>
