@@ -73,7 +73,8 @@ const ReadingSheet216 = ({ ownerId, row, view, onClose, onPlace }: { ownerId: st
           {sold.sold && !pricing && <button type="button" className="ml-2 inline-flex min-h-[44px] items-center font-semibold text-red-900 underline underline-offset-4" onClick={() => setPricing(true)}>Cambiar</button>}</p>
         {(pricing || !sold.sold) && <div className="mt-2"><Choices216<Sold216 | 'ambos'> label="De qué son los precios" options={SOLD_OPTIONS216} value={sold.sold} testid="reading-sold-choice216" onChange={value => void changeReading216(ownerId, row.id, { sold: value }).then(() => setPricing(false))} /></div>}</div>}
     </section>
-    {row.what === 'carta' && lines.length > 0 && <button type="button" onClick={() => { back216 = { owner: ownerId, row: row.id }; navigate(`${window.location.pathname}?sitios=${view}`, { replace: true }); navigate(row.menu ? `/escanear/carta-vinos?carta=${encodeURIComponent(row.menu)}` : `/escanear/carta-vinos?lectura=${encodeURIComponent(row.id)}`); }} data-testid="reading-open216"
+    {row.what === 'carta' && lines.length > 0 && <button type="button" onClick={() => { navigate(`${window.location.pathname}?sitios=${view}&lectura=${encodeURIComponent(row.id)}`, { replace: true }); // back from the list, its sheet is there
+         navigate(row.menu ? `/escanear/carta-vinos?carta=${encodeURIComponent(row.menu)}` : `/escanear/carta-vinos?lectura=${encodeURIComponent(row.id)}`); }} data-testid="reading-open216"
       className="matchrim-pressable flex min-h-[52px] w-full items-center justify-center gap-2 rounded-full bg-red-900 px-4 py-2 text-base font-semibold text-white"><ScrollText className="shrink-0" style={{ width: 20, height: 20 }} aria-hidden="true" />Abrir la carta con mis gustos</button>}
     {lines.length > 0 && <section className={`min-w-0 px-4 py-2 [html.matchrim-accessibility-text_&]:px-[12px] ${card150}`} aria-label="Lo que leímos"><h3 className="py-2 text-base font-semibold leading-6 text-stone-950">Lo que leímos</h3>
       <ul className="divide-y divide-stone-100">{(all ? lines : lines.slice(0, 12)).map((line, index) => { const price = linePrice216(line), more = [line.productor, line.anada].filter(value => Boolean(value) && (typeof value === 'string' || typeof value === 'number')).join(' · ');
@@ -108,14 +109,12 @@ const SpotSheet216 = ({ ownerId, spot, onClose, onReading, onWine }: { ownerId: 
   </Sheet216>; };
 
 export type View216 = 'sitio' | 'dia';
-/** Back from the list that was opened from its sheet, the sheet is there. */
-let back216: { owner: string | null; row: string } | null = null;
 /** The last things uploaded, in Inicio and in Escanear: each one opens in its history. */
 export const LastReadings216 = ({ rows, title, heading, onOpen, onAll }: { rows: readonly Row216[]; title: string; heading: string; onOpen: (route: string) => void; onAll: () => void }) => !rows.length ? null : <section className="mt-7" aria-labelledby="last-readings216-title" data-testid="last-readings216">
   <div className="mb-2 flex min-w-0 items-center justify-between gap-3 [html.matchrim-accessibility-text_&]:flex-wrap"><h2 id="last-readings216-title" className={heading}>{title}</h2><button type="button" onClick={onAll} className="min-h-[44px] shrink-0 text-sm font-semibold text-red-900" data-testid="last-readings-all216">Ver todo</button></div>
   <div className={`divide-y divide-stone-100 px-4 [html.matchrim-accessibility-text_&]:px-[12px] ${card150}`}>{rows.map(row => <ReadingRow216 key={row.id} row={row} day onOpen={() => onOpen(`/my-wines?sitios=dia&lectura=${encodeURIComponent(row.id)}`)} />)}</div></section>;
 export const Places216 = ({ ownerId, view, first = null, onView, adding, onAdding, onWine }: { ownerId: string | null; view: View216; /** The reading to open, from Inicio or Escanear. */ first?: string | null; onView: (view: View216) => void; /** The form to keep a place is open. */ adding: boolean; onAdding: (open: boolean) => void; onWine: (wine: PlacedWine216) => void }) => { const { spots, readings, loose, read } = useSpots216(ownerId), navigate = useNavigate();
-  const [spotId, setSpotId] = useState<string | null>(null), [rowId, setRowId] = useState<string | null>(() => { const row = back216?.owner === ownerId ? back216.row : null; back216 = null; return row ?? first; }), [most, setMost] = useState(40), spot = spots.find(one => one.id === spotId) ?? null, row = readings.find(one => one.id === rowId) ?? null;
+  const [spotId, setSpotId] = useState<string | null>(null), [rowId, setRowId] = useState<string | null>(first), [most, setMost] = useState(40), spot = spots.find(one => one.id === spotId) ?? null, row = readings.find(one => one.id === rowId) ?? null;
   // A place known from a wine or from a list changes its name here on being kept: the sheet goes on with it.
   const shown = useRef<Spot216 | null>(null); if (spot) shown.current = spot; useEffect(() => { const before = shown.current; if (!spotId || spot || !before) return; const now = spots.find(one => one.name === before.name && one.kept); setSpotId(now?.id ?? null); }, [spotId, spot, spots]);
   // Opened once: the address does not go on asking for it.

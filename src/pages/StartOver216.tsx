@@ -7,7 +7,7 @@ import { card150, title150 } from '@/components/Relief150';
 import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
 import { useAuth } from '@/contexts/AuthContext';
-import { begin216, goOn216, leaveIt216, look216, type End216, type Unbegun216, type Why216 } from '@/services/startOver216';
+import { begin216, enter216, goOn216, leaveIt216, look216, type End216, type Unbegun216, type Why216 } from '@/services/startOver216';
 import { buildAuthRedirectPath } from '@/utils/navigation';
 import { confirm135 } from '@/utils/nativeConfirm135';
 import { allWords216, question216, readMark216, tasteWords216, type Choice216, type Counts216, type Here216 } from '@/utils/startOver216';
@@ -55,6 +55,7 @@ const Panel = ({ owner }: { owner: string }) => { const navigate = useNavigate()
       setStage({ at: 'choosing', seen }); if (!await confirm135(question216(choice, seen.counts, seen.here, untasted), { ok: choice === 'all' ? 'Borrar todo' : 'Borrar', cancel: 'Cancelar', destructive: true }) || !live.current) return;
       show({ at: 'working', left: null }); ended(await begin216(owner, choice, untasted, seen.counts, tell));
     } finally { busy.current = false; if (live.current) setAsking(false); } };
+  const enter = async () => { if (busy.current) return; busy.current = true; let open = false; try { open = await enter216(owner); } finally { busy.current = false; } if (!live.current) return; if (!open) navigate(buildAuthRedirectPath('/account/start-over')); else if (readMark216(owner)) void goOn(); else { setNote(''); void look(); } };
   const leave = () => { if (busy.current) return; leaveIt216(owner); setChoice(null); setLow(false); setNote('Lo hemos dejado así. Lo que ya se haya borrado no vuelve.'); void look(); };
 
   const held = stage.at === 'working' || stage.at === 'stopped' || stage.at === 'stuck' || stage.at === 'half' || stage.at === 'done';
@@ -73,7 +74,7 @@ const Panel = ({ owner }: { owner: string }) => { const navigate = useNavigate()
 
     {stage.at === 'looking' && <p className="mt-6 flex items-center gap-2 text-sm leading-6 text-stone-700"><Loader2 aria-hidden="true" className="h-5 w-5 shrink-0 animate-spin text-red-900" />Mirando qué tienes guardado…</p>}
     {stage.at === 'unseen' && <div className="mt-6 space-y-4"><p role="alert" className="text-base leading-6 text-stone-900 [html.matchrim-accessibility-text_&]:!p-0">{unseen[stage.why]}</p>
-      {stage.why === 'account' ? way('Entrar', () => navigate(buildAuthRedirectPath('/account/start-over'))) : way('Reintentar', () => { setNote(''); void look(); })}</div>}
+      {stage.why === 'account' ? way('Entrar', () => void enter()) : way('Reintentar', () => { setNote(''); void look(); })}</div>}
 
     {stage.at === 'choosing' && <div className="mt-6 space-y-4">
       <div role="radiogroup" aria-label="Qué quieres borrar" className="space-y-3">
@@ -85,7 +86,7 @@ const Panel = ({ owner }: { owner: string }) => { const navigate = useNavigate()
       {stage.seen.counts.wines > 0 && <section className={`${card150} p-4 ring-1 ring-stone-200 [html.matchrim-accessibility-text_&]:p-3`} aria-label="Guardar antes una copia"><h2 className="text-base font-semibold leading-6 text-stone-950">Antes, guarda una copia</h2>
         <p className="mt-1 text-sm leading-6 text-stone-700">Lleva tus vinos, tus notas y lo que te parecieron. No lleva el test, las fotos, tus sitios, tus cartas ni tus acompañantes, y no se puede volver a meter entera.</p><div className="-mt-3"><ExportWines191 ownerId={owner} /></div></section>}
       <ul className="list-disc space-y-2 pl-5 text-sm leading-6 text-stone-700">
-        <li>Si usas Matchrim en otro teléfono, ábrelo antes con conexión: lo que tenga sin guardar podría volver.</li>
+        <li>Si usas Matchrim en otro teléfono, ábrelo antes con conexión: lo que tenga sin guardar podría volver. Allí y en la web, tu perfil de ahora puede seguir saliendo hasta que cierres la sesión.</li>
         <li>Se queda el registro técnico de uso de la app. Para borrar también eso y la cuenta, usa <Link to="/account/delete" className="inline-block min-h-[44px] py-2.5 font-semibold text-red-900 underline">Eliminar cuenta</Link>.</li></ul>
       {said(low ? note : '', 'low')}
       <Button type="button" variant="destructive" className={button} disabled={!choice || asking} aria-busy={asking} data-testid="start-over216-erase" onClick={() => void erase()}>{asking ? <Loader2 aria-hidden="true" className="mr-2 h-4 w-4 shrink-0 animate-spin" /> : <RotateCcw aria-hidden="true" className="mr-2 h-4 w-4 shrink-0" />}
@@ -94,7 +95,7 @@ const Panel = ({ owner }: { owner: string }) => { const navigate = useNavigate()
     {stage.at === 'working' && <div className={`${card150} mt-6 p-4`} role="status"><p className="flex items-center gap-2 text-base font-semibold leading-6 text-stone-950"><Loader2 aria-hidden="true" className="h-5 w-5 shrink-0 animate-spin text-red-900" />{stage.checking ? 'Comprobando cómo ha quedado…' : 'Borrando…'}</p>
       <p className="mt-2 text-sm leading-6 text-stone-700">{stage.left ? `Quedan ${stage.left} por borrar. ` : ''}No cierres la app: suele tardar unos segundos.</p></div>}
     {stage.at === 'stopped' && <div className="mt-6 space-y-3"><p role="alert" className="text-base leading-6 text-stone-900 [html.matchrim-accessibility-text_&]:!p-0">{stopped[stage.why]}</p>
-      {stage.why === 'account' ? way('Entrar', () => navigate(buildAuthRedirectPath('/account/start-over'))) : way('Comprobar ahora', () => void goOn())}{way('Dejarlo así', leave, true)}
+      {stage.why === 'account' ? way('Entrar', () => void enter()) : way('Comprobar ahora', () => void goOn())}{way('Dejarlo así', leave, true)}
       <p className="text-sm leading-6 text-stone-700">Si lo dejas, lo que ya se haya borrado no vuelve. Puedes empezar otra vez desde Perfil.</p></div>}
     {stage.at === 'stuck' && <div className="mt-6 space-y-3"><p role="alert" className="text-base leading-6 text-stone-900 [html.matchrim-accessibility-text_&]:!p-0">Hemos borrado una parte{stage.left ? `, pero aún ${stage.left === 1 ? 'queda 1 cosa' : `quedan ${stage.left} cosas`}` : ''}. Puede que otro teléfono con tu cuenta esté guardando a la vez.</p>{way('Seguir', () => void goOn())}{way('Dejarlo así', leave, true)}</div>}
     {stage.at === 'half' && <div className="mt-6 space-y-3"><p role="alert" className="text-base leading-6 text-stone-900 [html.matchrim-accessibility-text_&]:!p-0">Ya está borrado de tu cuenta. Falta limpiar este iPhone: lo terminamos ahora o al abrir la app.</p>{way('Terminar ahora', () => void goOn())}</div>}

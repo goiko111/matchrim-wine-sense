@@ -46,8 +46,10 @@ export const parseStartOver216 = (text: string): Asked216 => { let body: unknown
 const WHOLE: ReadonlyArray<{ table: string; as: string; taste: boolean; vital: boolean }> = [
   { table: 'wine_recommendations', as: 'recommendations', taste: true, vital: false }, { table: 'quiz_results', as: 'tests', taste: true, vital: true },
   { table: 'user_wines', as: 'wines', taste: false, vital: true }, { table: 'restaurant_matchrim_sessions', as: 'restaurants', taste: false, vital: false },
-  { table: 'liquid_intelligence_queries', as: 'questions', taste: false, vital: false }, { table: 'wine_preferences', as: 'preferences', taste: false, vital: false },
+  { table: 'liquid_intelligence_queries', as: 'questions', taste: false, vital: false }, { table: 'wine_preferences', as: 'preferences', taste: true, vital: false },
   { table: 'dietary_preferences', as: 'diet', taste: false, vital: false }];
+/** Each restaurant where the code was shown keeps a copy of the taste of that day. With «taste» the restaurant stays and the copy goes: neither column can be null. */
+const VISITS = 'restaurant_matchrim_sessions', WIPED = { matchrim_code: '', matchrim_profile: {} };
 /** What is said of a wine and does not fit in its rating is kept among its details, with the scores it had then. Nothing else of them is touched. */
 export const OPINION216 = ['matchrim_rating_at', 'matchrim_own_score202', 'matchrim_liked202', 'matchrim_said_day202', 'matchrim_evolution164', 'matchrim_training_policy', 'matchrim_training_kept_out200',
   'matchrim_training_on_request200', 'winerim_rejected_untaught198', 'matchrim_affinity_initial', 'matchrim_affinity_initial_v3'] as const;
@@ -79,9 +81,11 @@ const work = (db: Database, userId: string) => {
       return { wines: all, collection, tasted, wishlist, rejected, rated, notes, tests }; },
     /** What there is still to do. Nothing is done until this says zero. */
     left: async ({ choice, untasted }: Asked216) => (await Promise.all([...WHOLE.filter(({ taste }) => taste || choice === 'all').map(({ table, vital }) => count(table, vital)),
-      ...(choice === 'taste' ? [wines(q => q.or(`rating.not.is.null,${COUNTED},${IN_DETAILS}`)), ...(untasted ? [wines(q => q.eq('status', 'tasted'))] : [])] : [])])).reduce((sum, one) => sum + one, 0),
+      ...(choice === 'taste' ? [count(VISITS, false, q => q.neq('matchrim_code', '')), wines(q => q.or(`rating.not.is.null,${COUNTED},${IN_DETAILS}`)), ...(untasted ? [wines(q => q.eq('status', 'tasted'))] : [])] : [])])).reduce((sum, one) => sum + one, 0),
     empty: async ({ table, vital }: typeof WHOLE[number]): Promise<number> => { const { count: total, error } = await db.from(table).delete({ count: 'exact' }).eq('user_id', userId);
       if (error) { if (!vital && absent(error)) { skipped.add(table); return 0; } throw failed(table, error); } return total ?? 0; },
+    forget: async (): Promise<number> => { const { count: total, error } = await db.from(VISITS).update(WIPED, { count: 'exact' }).eq('user_id', userId).neq('matchrim_code', '');
+      if (error) { if (absent(error)) { skipped.add(VISITS); return 0; } throw failed(VISITS, error); } return total ?? 0; },
     /** The ratings go first and all at once: from then on none of them counts, whatever happens next. */
     unrate: async () => { const quiet = { rating: null, use_for_profile_training: false, matchrim_affinity: null };
       const opinions = await change(quiet, q => q.not('rating', 'is', null)); await change(quiet, q => q.or(COUNTED)); return opinions; },
@@ -106,6 +110,7 @@ const startOver = async (db: Database, userId: string, asked: Asked216, { now = 
   if (asked.count) { const [counts, left] = await Promise.all([todo.counts(), todo.left(asked)]); return { done: left === 0, left, counts, skipped: [...todo.skipped] }; }
   for (const step of WHOLE) if ((step.taste || asked.choice === 'all') && !late()) removed[step.as] = await todo.empty(step);
   if (asked.choice === 'taste') {
+    if (!late()) removed.restaurants = await todo.forget();
     if (!late()) removed.opinions = await todo.unrate();
     if (asked.untasted && !late()) removed.untasted = await todo.untaste();
     removed.details = await todo.clean(rowsPerCall, late);

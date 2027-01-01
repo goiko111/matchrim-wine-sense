@@ -23,7 +23,8 @@ export const KEPT216: readonly Kept216[] = [
   ...['matchrim.note_draft198.', 'matchrim.last_reading198.', 'matchrim.import199.', 'matchrim.reminders207.', 'matchrim.pending_menu166.', 'matchrim.saved_menus.v1.', 'matchrim:company206:', 'matchrim.first_steps158:', 'matchrim.first_wines191.', 'matchrim.onboarding.local-events.v2:', 'matchrim.places216.']
     .map(key => ({ key, goes: 'all', whose: 'owner' }) as const),
   { key: 'matchrim.intent159:', goes: 'all', whose: 'owner', guest: 'anonymous' }, { key: 'matchrim:level188:', goes: 'all', whose: 'owner', guest: 'guest' },
-  ...['matchrim.airim_ask197:', 'matchrim.airim_draft136:', 'matchrim.airim_messages135:'].map(key => ({ key, goes: 'all', whose: 'owner', in: 'session' }) as const),
+  // What was talked with aiRIM says the taste that is being erased, and it goes with each new question.
+  ...['matchrim.airim_ask197:', 'matchrim.airim_draft136:', 'matchrim.airim_messages135:'].map(key => ({ key, goes: 'both', whose: 'owner', in: 'session' }) as const),
   ...['matchrim.kept198', 'matchrim-own-photos133', 'matchrim.restaurant91', 'matchrim.readings216'].map(key => ({ key, goes: 'all', whose: 'owner', in: 'files' }) as const),
   // Of the phone and not of the person, public answers of the shop, or (pending_save203) of whoever is still making an account on this phone. The tour of the first day is not seen again: it would cover the offer of doing the test.
   ...['matchrim.local_profile_owner.v1', 'matchrim.locale', 'matchrim.pending_save203', 'matchrim.scan_privacy_notice.openai-local.v4', 'matchrim.scan_privacy_notice.v2', 'matchrim.store_search.v2', 'matchrim.store_batch.v2', 'matchrim.store_batch_off.v1', 'matchrim.store_browse.v1', 'matchrim.store_detail.v1', 'matchrim.store_detail.v2',

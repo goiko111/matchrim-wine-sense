@@ -22,7 +22,7 @@ const OTHER = ['wine_recommendations', 'quiz_results', 'restaurant_matchrim_sess
 const NEVER = ['matchrim_profiles', 'wines', 'wine_styles', 'profiles', 'user_roles', 'account_deletion_requests', 'app_events'];
 const store = (ana = 23, bea = 11): Record<string, Row[]> => ({
   user_wines: [...Array.from({ length: ana }, (_, n) => wine(ANA, n)), ...Array.from({ length: bea }, (_, n) => wine(BEA, n))],
-  ...Object.fromEntries(OTHER.map(table => [table, [ANA, BEA, ANA].map((owner, n) => ({ id: id(owner, 9000 + n), user_id: owner, what: table }))])),
+  ...Object.fromEntries(OTHER.map(table => [table, [ANA, BEA, ANA].map((owner, n) => ({ id: id(owner, 9000 + n), user_id: owner, what: table, ...(table === 'restaurant_matchrim_sessions' ? { restaurant_name: 'Bar Goya', matchrim_code: 'P5-A4', matchrim_profile: { potente: 5 } } : {}) }))])),
   ...Object.fromEntries(NEVER.map(table => [table, [ANA, BEA].map((owner, n) => ({ id: id(owner, 9500 + n), user_id: owner, what: table }))])) });
 
 type Cut = { at: number; how: 'before' | 'after' | 'error' };
@@ -106,11 +106,12 @@ test('everything: hers goes, and of the other person not a byte', async () => {
 });
 
 test('only the opinions: the wine, its note, its day, its price and its place stay', async () => {
-  for (const untasted of [false, true]) { const tables = store(1203, 40), other = JSON.stringify(of(tables, BEA)), before = new Map(tables.user_wines.map(row => [row.id, structuredClone(row)])), fixed = JSON.stringify([...NEVER, ...OTHER.slice(2)].map(table => tables[table]));
+  for (const untasted of [false, true]) { const tables = store(1203, 40), other = JSON.stringify(of(tables, BEA)), before = new Map(tables.user_wines.map(row => [row.id, structuredClone(row)])), STAY = [...NEVER, 'liquid_intelligence_queries', 'dietary_preferences'], fixed = JSON.stringify(STAY.map(table => tables[table]));
     const turns = await finish(tables, { choice: 'taste', untasted }); ok(turns > 2, 'in several times'); const mine = tables.user_wines.filter(row => row.user_id === ANA); same(mine.length, 1203, 'no wine has gone');
     for (const row of mine) { const was = before.get(row.id)!, details = was.place_details && Object.fromEntries(Object.entries(was.place_details as object).filter(([key]) => !(OPINION216 as readonly string[]).includes(key))), moved = untasted && was.status === 'tasted';
       same(row, { ...was, rating: null, use_for_profile_training: false, matchrim_affinity: null, place_details: details, ...(moved ? { status: 'wishlist', consumption_date: null } : {}) }, 'only what was said of it'); }
-    same(['quiz_results', 'wine_recommendations'].map(table => tables[table].filter(row => row.user_id === ANA).length), [0, 0], 'the test'); same(JSON.stringify(of(tables, BEA)), other, 'the other person'); same(JSON.stringify([...NEVER, ...OTHER.slice(2)].map(table => tables[table])), fixed, 'the rest'); }
+    same(['quiz_results', 'wine_recommendations', 'wine_preferences'].map(table => tables[table].filter(row => row.user_id === ANA).length), [0, 0, 0], 'the test and the tastes she declared');
+    same(tables.restaurant_matchrim_sessions.filter(row => row.user_id === ANA).map(row => [row.restaurant_name, row.matchrim_code, row.matchrim_profile]), [['Bar Goya', '', {}], ['Bar Goya', '', {}]], 'the restaurants stay, without the copy of her taste'); same(JSON.stringify(of(tables, BEA)), other, 'the other person'); same(JSON.stringify(STAY.map(table => tables[table])), fixed, 'the rest'); }
 });
 
 test('cut at any order, before or after it arrives, and asked again: it ends the same', async () => {
@@ -134,6 +135,7 @@ test('it stops in time and says how many are left', async () => {
 test('a table that is not in production does not stop the rest; any other error is a failure', async () => {
   for (const missingCode of ['42P01', 'PGRST205']) { const missing = ['wine_recommendations', 'restaurant_matchrim_sessions', 'liquid_intelligence_queries', 'wine_preferences', 'dietary_preferences'], tables = store(), answer = await ask(server(tables, { missing, missingCode }), { choice: 'all' });
     same([answer.status, answer.said.done, [...answer.said.skipped!].sort()], [200, true, [...missing].sort()], 'done, and it says which'); same([tables.user_wines, tables.quiz_results].map(rows => rows.filter(row => row.user_id === ANA).length), [0, 0], 'the rest went'); }
+  { const missing = ['wine_recommendations', 'restaurant_matchrim_sessions', 'wine_preferences'], answer = await ask(server(store(), { missing }), { choice: 'taste' }); same([answer.status, answer.said.done, [...answer.said.skipped!].sort()], [200, true, [...missing].sort()], 'nor with the opinions alone'); }
   for (const table of ['user_wines', 'quiz_results']) { const answer = await ask(server(store(), { missing: [table] }), { choice: 'all' }); same([answer.status, answer.said.done], [502, false], `${table} is needed`); }
   for (const denied of ['user_wines', ...OTHER]) for (const count of [undefined, true]) { if (count && denied !== 'user_wines' && denied !== 'quiz_results') continue; const answer = await ask(server(store(), { denied }), { choice: 'all', count }); same([answer.status, answer.said.done, answer.said.error], [502, false, 'start_over_failed'], `no permission on ${denied}`); }
   const bare = createStartOver216(dependencies216(createClient, () => undefined)), quiet = console.error; console.error = () => undefined; const response = await bare(new Request('https://fake.test', { method: 'POST', headers: { Authorization: 'Bearer token-ana' }, body: '{"choice":"all"}' })); console.error = quiet; same(response.status, 503, 'not configured');

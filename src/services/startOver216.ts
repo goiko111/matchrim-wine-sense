@@ -3,7 +3,7 @@ import { allRows199 } from '@/utils/allRows199';
 import { readCompany206 } from '@/utils/company206';
 import { import199 } from '@/utils/importState199';
 import { dropFiles198 } from '@/utils/keptFiles198';
-import { offline198 } from '@/utils/keptSession198';
+import { keptSession198, offline198, sessionKey198 } from '@/utils/keptSession198';
 import { finishMatchrimOnboarding, shouldShowMatchrimOnboarding } from '@/utils/matchrimOnboarding';
 import { settlePendingSave160 } from '@/utils/pendingSave160';
 import { listPlaces216 } from '@/utils/places216';
@@ -28,7 +28,8 @@ const number = (value: unknown): value is number => typeof value === 'number' &&
 const ask = async (owner: string, body: { choice: Choice216; untasted?: boolean; count?: true }): Promise<Answer216> => {
   if (offline198()) return { ok: false, why: 'offline' };
   const { data: { session } } = await supabase.auth.getSession().catch(() => ({ data: { session: null } }));
-  if (!session || session.user?.id !== owner) return { ok: false, why: offline198() ? 'offline' : 'account' };
+  // The phone still keeps their session and it could not be renewed: it is the network that is missing. Nothing has left, and it is tried again by itself.
+  if (!session || session.user?.id !== owner) return { ok: false, why: offline198() || (!session && keptSession198(sessionKey198(import.meta.env.VITE_SUPABASE_URL))?.user?.id === owner) ? 'offline' : 'account' };
   const stop = new AbortController(), late = setTimeout(() => stop.abort(), PATIENCE);
   try {
     const response = await fetch(`${import.meta.env.VITE_SUPABASE_URL}/functions/v1/matchrim-start-over`, { method: 'POST', signal: stop.signal, body: JSON.stringify(body),
@@ -40,6 +41,9 @@ const ask = async (owner: string, body: { choice: Choice216; untasted?: boolean;
     if (!response.ok) return { ok: false, why: 'server' };
     return said && typeof said.done === 'boolean' && number(said.left) && said.done === (said.left === 0) ? { ok: true, said } : { ok: false, why: 'lost' };
   } catch { return { ok: false, why: 'lost' }; } finally { clearTimeout(late); } };
+
+/** «Entrar»: a session closed from another phone goes on looking open here. If it can be renewed, it goes on; if not, the phone finds out that it has ended and the way in lets them pass. */
+export const enter216 = async (owner: string): Promise<boolean> => { const { data: { session } } = await supabase.auth.refreshSession().catch(() => ({ data: { session: null } })); return session?.user?.id === owner; };
 
 /** What there is now, to say it before choosing and again in the last question. Nothing changes. */
 export const look216 = async (owner: string): Promise<{ ok: true; counts: Counts216; here: Here216 } | { ok: false; why: Why216 }> => {
