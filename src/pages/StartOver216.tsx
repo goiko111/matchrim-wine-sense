@@ -86,7 +86,7 @@ const Panel = ({ owner }: { owner: string }) => { const navigate = useNavigate()
       {stage.seen.counts.wines > 0 && <section className={`${card150} p-4 ring-1 ring-stone-200 [html.matchrim-accessibility-text_&]:p-3`} aria-label="Guardar antes una copia"><h2 className="text-base font-semibold leading-6 text-stone-950">Antes, guarda una copia</h2>
         <p className="mt-1 text-sm leading-6 text-stone-700">Lleva tus vinos, tus notas y lo que te parecieron. No lleva el test, las fotos, tus sitios, tus cartas ni tus acompañantes, y no se puede volver a meter entera.</p><div className="-mt-3"><ExportWines191 ownerId={owner} /></div></section>}
       <ul className="list-disc space-y-2 pl-5 text-sm leading-6 text-stone-700">
-        <li>Si usas Matchrim en otro teléfono, ábrelo antes con conexión: lo que tenga sin guardar podría volver. Allí y en la web, tu perfil de ahora puede seguir saliendo hasta que cierres la sesión.</li>
+        <li>Si usas Matchrim en otro teléfono, ábrelo antes con conexión: lo que tenga sin guardar podría volver. Allí y en la web puede seguir saliendo tu perfil de ahora hasta que repitas el test.</li>
         <li>Se queda el registro técnico de uso de la app. Para borrar también eso y la cuenta, usa <Link to="/account/delete" className="inline-block min-h-[44px] py-2.5 font-semibold text-red-900 underline">Eliminar cuenta</Link>.</li></ul>
       {said(low ? note : '', 'low')}
       <Button type="button" variant="destructive" className={button} disabled={!choice || asking} aria-busy={asking} data-testid="start-over216-erase" onClick={() => void erase()}>{asking ? <Loader2 aria-hidden="true" className="mr-2 h-4 w-4 shrink-0 animate-spin" /> : <RotateCcw aria-hidden="true" className="mr-2 h-4 w-4 shrink-0" />}
