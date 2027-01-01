@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 const store = new Map<string, string>(), box = { getItem: (key: string) => store.get(key) ?? null, setItem: (key: string, value: string) => { store.set(key, value); }, removeItem: (key: string) => { store.delete(key); }, clear: () => store.clear(), key: (index: number) => [...store.keys()][index] ?? null, get length() { return store.size; } };
 Object.defineProperty(globalThis, 'localStorage', { configurable: true, value: box });
-const { adoptPlaces216, changePlace216, findPlace216, keepPlace216, kindOfMap216, kindOfName216, KINDS216, listPlaces216, markSince216, proposedKind216, removePlace216, samePlace216, since216, soldBy216 } = await import('@/utils/places216');
+const { adoptPlaces216, changePlace216, findPlace216, findSaid216, keepPlace216, kindOfMap216, kindOfName216, KINDS216, listPlaces216, markSince216, proposedKind216, removePlace216, samePlace216, since216, soldBy216 } = await import('@/utils/places216');
 const { linePrice216, readingDetail216, readingTitle216, soldOf216, spotHas216, spots216, spotWhere216 } = await import('@/utils/history216');
 const { bare216, metresWords216, nearWords216 } = await import('@/utils/near216');
 const { nearDay216 } = await import('@/utils/day199');
@@ -24,7 +24,11 @@ const said = keepPlace216('ana', goya, 'wine-bar', 2000)!; same('otra vez el mis
 same('y el mapa no se lo cambia', [keepPlace216('ana', { ...goya, category: 'MKPOICategoryRestaurant' })!.kind, listPlaces216('ana')[0].by], ['wine-bar', 'persona']);
 same('la misma cadena en otra calle es otro sitio', [samePlace216({ name: 'Mercadona', address: 'Calle A', lat: 42.59, lng: -5.56 }, { name: 'Mercadona', address: 'Calle B', lat: 42.61, lng: -5.56 }), samePlace216(goya, { ...goya, address: '', lat: 42.3411 })], [false, true]);
 same('un nombre escrito a mano es el que ya está, si solo puede ser uno', [findPlace216(listPlaces216('ana'), typed('bar goya'))?.id === first.id, findPlace216([{ ...goya, id: '1' }, { ...goya, address: 'Otra, Gijón', lat: 43.5, lng: -5.6, id: '2' }], typed('Bar Goya'))], [true, null]);
-const renamed = changePlace216('ana', first.id, { name: 'Bar Goya de Burgos' })!; same('corregido, lo de antes sigue siendo suyo', [renamed.name, findPlace216(listPlaces216('ana'), typed('Bar Goya', 'Calle Mayor 3, Burgos, España'))?.id === first.id], ['Bar Goya de Burgos', true]);
+const renamed = changePlace216('ana', first.id, { name: 'Bar Goya de Burgos' })!; same('corregido, lo de antes sigue siendo suyo', [renamed.name, findSaid216(listPlaces216('ana'), typed('Bar Goya', 'Calle Mayor 3, Burgos, España'))?.id === first.id], ['Bar Goya de Burgos', true]);
+same('un tipo que no engaña en nombres corrientes', [['Bar El Super', 'MKPOICategoryNightlife'], ['Super Bar', ''], ['Bodega La Ardosa', 'MKPOICategoryRestaurant'], ['Bodegas Mezquita', 'MKPOICategoryRestaurant'], ['Bodega Alta', ''], ['Supermercados Gadis', '']].map(([name, category]) => proposedKind216({ name, category })), ['bar', null, 'restaurante', 'restaurante', 'bodega', 'supermercado']);
+{ // Tocó el de al lado, lo corrigió, y otro día fue de verdad al primero.
+  const wrong = keepPlace216('leo', goya, undefined, 10)!, pepe = { name: 'Bar Pepe', address: 'Calle Sol 8, Burgos, España', lat: 42.3421, lng: -3.7031 }; changePlace216('leo', wrong.id, pepe); const real = keepPlace216('leo', goya, undefined, 20)!;
+  same('un sitio corregido no se queda con el nombre del otro', [listPlaces216('leo').map(it => it.name).sort(), real.id !== wrong.id, findSaid216(listPlaces216('leo'), typed('Bar Goya', 'Calle Mayor 3, Burgos, España'))?.id === real.id], [['Bar Goya', 'Bar Pepe'], true, true]); }
 same('sin nombre no hay sitio', keepPlace216('ana', typed('   ')), null);
 markSince216('ana', 5); markSince216('ana', 9); same('desde cuándo se guarda lo que se sube', [since216('ana'), since216('eva')], [5, null]);
 const loose = keepPlace216(null, goya, 'bar', 3000)!, alone = keepPlace216(null, typed('Casa Lucas'), undefined, 3001)!; markSince216(null, 1); const moved = adoptPlaces216('ana');

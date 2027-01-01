@@ -17,7 +17,7 @@ export const nativePrivacySections97 = (sections: PrivacySection97[]): PrivacySe
     // 216: the history of what was photographed lives on the phone.
     ...section,
     items: section.items.map((item, index) => index === 2
-      ? 'En la app, tus sitios, las fotos que analizas y lo que leemos en ellas quedan en este iPhone, en Mis vinos › Sitios, hasta que los quites, empieces de cero o borres la app. No se suben a tu cuenta de Matchrim.'
+      ? 'En la app, tus sitios, las fotos que analizas y lo que leemos en ellas quedan en este iPhone, en Mis vinos › Sitios, hasta que los quites, empieces de cero o borres la app. Se conservan las últimas 400 lecturas y las fotos de las 80 más recientes. No se suben a tu cuenta de Matchrim.'
       : item),
   } : section.title === 'Cámara, fotos y control' ? {
     ...section,

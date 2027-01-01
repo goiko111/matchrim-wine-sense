@@ -9,7 +9,7 @@ import { MapLinks163 } from '@/components/SavedMenus162';
 import { useSpots216 } from '@/hooks/useSpots216';
 import { confirm135 } from '@/utils/nativeConfirm135';
 import { dayText199, nearDay216 } from '@/utils/day199';
-import { changeSpot216, forgetReading216, linePrice216, placeReading216, readingDetail216, readingTitle216, soldOf216, spotHas216, spotWhere216, type PlacedWine216, type Spot216 } from '@/utils/history216';
+import { changeSpot216, forgetReading216, linePrice216, placeReading216, readingDetail216, readingTitle216, soldOf216, spotHas216, spotWhere216, unplaceReading216, type PlacedWine216, type Spot216 } from '@/utils/history216';
 import { KINDS216, proposedKind216, removePlace216, type Kind216, type Place216, type Sold216 } from '@/utils/places216';
 import type { Found216 } from '@/utils/places162';
 import { changeReading216, readReading216, type Body216, type Reading216 } from '@/utils/readings216';
@@ -30,13 +30,16 @@ const ReadingRow216 = ({ row, where = true, day = false, onOpen }: { row: Row216
       {where && !row.spot && <span className="mt-[2px] block text-sm font-semibold leading-5 text-red-900">¿Dónde era?</span>}</span>
     <ChevronRight className="shrink-0 text-stone-400 [html.matchrim-accessibility-text_&]:hidden" style={{ width: 20, height: 20 }} aria-hidden="true" /></button>; };
 
+/** The row that opened the sheet: whoever listens to the screen goes back to it. */
+let touched216: HTMLElement | null = null;
 /** A whole screen over Mis vinos, as «Ver todos» in Inicio. */
-const Sheet216 = ({ title, onClose, children, testid }: { title: string; onClose: () => void; children: ReactNode; testid: string }) => <Dialog.Root open onOpenChange={open => { if (!open) onClose(); }}>
-  <Dialog.Portal><Dialog.Overlay className="fixed inset-0 z-50 bg-black/40" /><Dialog.Content aria-describedby={undefined} data-testid={testid} onOpenAutoFocus={event => event.preventDefault()} className="fixed inset-0 z-50 mx-auto flex w-full max-w-xl flex-col bg-[#f3efe9] pt-[calc(.5rem+var(--matchrim-safe-top))]">
-    <div className="flex shrink-0 items-start justify-between gap-3 px-4 pb-2 [html.matchrim-accessibility-text_&]:px-[14px]"><Dialog.Title className="min-w-0 flex-1 pt-[8px] text-xl font-bold leading-7 text-stone-950 [overflow-wrap:anywhere]">{title}</Dialog.Title>
+const Sheet216 = ({ title, onClose, children, testid }: { title: string; onClose: () => void; children: ReactNode; testid: string }) => { const named = useRef<HTMLHeadingElement>(null); return <Dialog.Root open onOpenChange={open => { if (!open) onClose(); }}>
+  <Dialog.Portal><Dialog.Overlay className="fixed inset-0 z-50 bg-black/40" /><Dialog.Content aria-describedby={undefined} data-testid={testid} onOpenAutoFocus={event => { event.preventDefault(); named.current?.focus({ preventScroll: true }); }}
+    onCloseAutoFocus={event => { event.preventDefault(); if (touched216?.isConnected && !document.querySelector('[role=dialog]')) touched216.focus({ preventScroll: true }); }} className="fixed inset-0 z-50 mx-auto flex w-full max-w-xl flex-col bg-[#f3efe9] pt-[calc(.5rem+var(--matchrim-safe-top))]">
+    <div className="flex shrink-0 items-start justify-between gap-3 px-4 pb-2 [html.matchrim-accessibility-text_&]:px-[14px]"><Dialog.Title ref={named} tabIndex={-1} className="min-w-0 flex-1 pt-[8px] text-xl font-bold leading-7 text-stone-950 outline-none [overflow-wrap:anywhere]">{title}</Dialog.Title>
       <Dialog.Close className="flex shrink-0 items-center justify-center rounded-full" style={{ width: 44, height: 44 }} aria-label="Cerrar"><X style={{ width: 24, height: 24 }} aria-hidden="true" /></Dialog.Close></div>
     <div className="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain px-4 pb-[calc(2rem+var(--matchrim-safe-bottom))] [html.matchrim-accessibility-text_&]:px-[14px]">{children}</div>
-  </Dialog.Content></Dialog.Portal></Dialog.Root>;
+  </Dialog.Content></Dialog.Portal></Dialog.Root>; };
 
 const Photos216 = ({ photos }: { photos: readonly Blob[] }) => { const [urls, setUrls] = useState<string[]>([]), [big, setBig] = useState<number | null>(null);
   useEffect(() => { const made = photos.map(photo => URL.createObjectURL(photo)); setUrls(made); return () => made.forEach(url => URL.revokeObjectURL(url)); }, [photos]);
@@ -51,6 +54,7 @@ const ReadingSheet216 = ({ ownerId, row, view, onClose, onPlace }: { ownerId: st
   const lines = useMemo(() => (row.menu ? listSavedMenus162(ownerId).find(menu => menu.id === row.menu)?.wines : undefined) ?? body?.lines ?? [], [ownerId, row.menu, body]);
   const spot = row.spot, sold = soldOf216(row, spot?.kind ?? null), food = row.what === 'platos' || row.what === 'plato', priced = lines.some(line => linePrice216(line));
   const assign = (place: Place216, said: SaidSold216) => void placeReading216(ownerId, row, lines, place).then(async done => { if (!done) { setProblem('El iPhone no ha podido guardarlo. Prueba otra vez.'); return; } if (said && !virtual) await changeReading216(ownerId, row.id, { sold: said }); setNaming(false); setProblem(null); toast.success(`Guardado en ${place.name}.`); });
+  const unplace = async () => { if (await unplaceReading216(ownerId, row)) { setNaming(false); setProblem(null); toast.success('Ya no tiene sitio. Está en «Sin sitio».'); } else setProblem('El iPhone no ha podido guardarlo. Prueba otra vez.'); };
   const forget = async () => { const list = Boolean(row.menu); if (!await confirm135(list ? `¿Quitar esta carta? Se borran sus ${lines.length} vinos, lo que hayas corregido y la foto.` : '¿Quitarla de tu historial? Se borran la foto y lo que leímos en ella. Los vinos que guardaste siguen en Mis vinos.', { ok: 'Quitar' })) return;
     if (await forgetReading216(ownerId, row)) onClose(); else toast.error('El iPhone no ha podido quitarla. Prueba otra vez.'); };
   return <Sheet216 title={readingTitle216(row)} onClose={onClose} testid="reading-sheet216">
@@ -62,7 +66,8 @@ const ReadingSheet216 = ({ ownerId, row, view, onClose, onPlace }: { ownerId: st
       {spot && !naming ? <div className="min-w-0"><button type="button" onClick={() => onPlace(spot)} className="flex min-h-[44px] w-full min-w-0 items-center gap-3 text-left" data-testid="reading-place216"><MapPin className="shrink-0 text-red-900" style={{ width: 22, height: 22 }} aria-hidden="true" />
           <span className="min-w-0 flex-1 text-base font-semibold leading-5 text-stone-950 [overflow-wrap:anywhere]">{spot.name}{spotWhere216(spot) && <span className="block text-sm font-normal leading-5 text-stone-600">{spotWhere216(spot)}</span>}</span><ChevronRight className="shrink-0 text-stone-400" style={{ width: 20, height: 20 }} aria-hidden="true" /></button>
           <button type="button" className="min-h-[44px] text-sm font-semibold text-red-900 underline underline-offset-4" onClick={() => setNaming(true)} data-testid="reading-replace216">No era aquí</button></div>
-        : naming ? <><h3 className="text-lg font-semibold leading-6 text-stone-950">¿Dónde era?</h3><PlaceForm216 ownerId={ownerId} id="reading-place-field216" typed={row.title && row.what === 'carta' ? row.title : ''} prices={!food && priced && !virtual} sold={row.sold ?? null} problem={problem} onCancel={() => setNaming(false)} onDone={assign} /></>
+        : naming ? <><h3 className="text-lg font-semibold leading-6 text-stone-950">¿Dónde era?</h3><PlaceForm216 ownerId={ownerId} id="reading-place-field216" here={Date.now() - row.at < 3 * 3600_000} typed={row.title && row.what === 'carta' ? row.title : ''} prices={!food && priced && !virtual} sold={row.sold ?? null} problem={problem} onCancel={() => setNaming(false)} onDone={assign} />
+            {spot && !virtual && <button type="button" className="min-h-[44px] text-sm font-semibold text-red-900 underline underline-offset-4" onClick={() => void unplace()} data-testid="reading-unplace216">No sé dónde era</button>}</>
         : <button type="button" onClick={() => setNaming(true)} className="flex min-h-[48px] w-full items-center justify-center gap-2 rounded-full bg-red-900 px-4 py-2 text-base font-semibold text-white" data-testid="reading-where216"><MapPin className="shrink-0" style={{ width: 20, height: 20 }} aria-hidden="true" />¿Dónde era?</button>}
       {!naming && spot && sold && priced && !virtual && <div className="min-w-0 border-t border-stone-100 pt-3" data-testid="reading-sold216"><p className="text-sm leading-6 text-stone-700">{sold.sold === 'aqui' ? 'Precios para tomar allí.' : sold.sold === 'llevar' ? 'Precios para llevar.' : sold.sold === 'ambos' ? 'Hay precios para tomar allí y para llevar.' : '¿Los precios son para tomar allí o para llevar?'}
           {sold.sold && !pricing && <button type="button" className="ml-2 inline-flex min-h-[44px] items-center font-semibold text-red-900 underline underline-offset-4" onClick={() => setPricing(true)}>Cambiar</button>}</p>
@@ -82,7 +87,8 @@ const SpotSheet216 = ({ ownerId, spot, onClose, onReading, onWine }: { ownerId: 
   const remove = async () => { const rows = spot.readings; if (!await confirm135(rows.length ? `¿Quitar ${spot.name}? Se borra también lo que subiste allí: ${spotHas216({ ...spot, wines: [] })}.` : `¿Quitar ${spot.name} de tus sitios?`, { ok: 'Quitar' })) return;
     for (const row of rows) if (!await forgetReading216(ownerId, row)) { toast.error('El iPhone no ha podido quitarlo todo. Prueba otra vez.'); return; } if (spot.kept) removePlace216(ownerId, spot.id); onClose(); };
   const fix = (place: Found216, kind: Kind216 | null | undefined) => { const said = kind === undefined ? spot.kind ? {} : { kind: proposedKind216(place), by: 'mapa' as const } : { kind, by: kind ? 'persona' as const : null };
-    return changeSpot216(ownerId, spot, { name: place.name, address: place.address, lat: place.lat, lng: place.lng, ...said }); };
+    // A letter corrected by hand does not take it off the map: it only moves if another one is chosen.
+    return changeSpot216(ownerId, spot, { name: place.name, ...(place.address || place.lat !== null ? { address: place.address, lat: place.lat, lng: place.lng } : {}), ...said }); };
   return <Sheet216 title={spot.name} onClose={onClose} testid="spot-sheet216">
     <section className={`min-w-0 space-y-2 p-4 [html.matchrim-accessibility-text_&]:p-[12px] ${card150}`} aria-label="El sitio">
       {naming ? <><h3 className="text-lg font-semibold leading-6 text-stone-950">Corregir el sitio</h3><PlaceForm216 ownerId={ownerId} id="spot-place-field216" typed={spot.name} keep={fix} onCancel={() => setNaming(false)} onDone={() => setNaming(false)} /></>
@@ -112,9 +118,11 @@ export const Places216 = ({ ownerId, view, first = null, onView, adding, onAddin
   const [spotId, setSpotId] = useState<string | null>(null), [rowId, setRowId] = useState<string | null>(() => { const row = back216?.owner === ownerId ? back216.row : null; back216 = null; return row ?? first; }), [most, setMost] = useState(40), spot = spots.find(one => one.id === spotId) ?? null, row = readings.find(one => one.id === rowId) ?? null;
   // A place known from a wine or from a list changes its name here on being kept: the sheet goes on with it.
   const shown = useRef<Spot216 | null>(null); if (spot) shown.current = spot; useEffect(() => { const before = shown.current; if (!spotId || spot || !before) return; const now = spots.find(one => one.name === before.name && one.kept); setSpotId(now?.id ?? null); }, [spotId, spot, spots]);
+  // Opened once: the address does not go on asking for it.
+  useEffect(() => { if (first) navigate(`${window.location.pathname}?sitios=${view}`, { replace: true }); }, []); // eslint-disable-line react-hooks/exhaustive-deps -- once, on arriving
   const days = useMemo(() => { const groups: Array<{ day: string; rows: Row216[] }> = []; for (const one of readings.slice(0, most)) { const day = nearDay216(one.at); if (groups.at(-1)?.day === day) groups.at(-1)!.rows.push(one); else groups.push({ day, rows: [one] }); } return groups; }, [readings, most]);
   const nothing = !spots.length && !readings.length, pill = (key: View216, word: string) => <button type="button" aria-pressed={view === key} onClick={() => onView(key)} data-testid={`places-${key}216`} className={`min-h-[44px] flex-1 rounded-full px-[12px] py-[8px] text-sm font-semibold leading-5 ${view === key ? 'bg-white text-stone-950 shadow-sm' : 'text-stone-700'}`}>{word}</button>;
-  return <section className="min-w-0 space-y-4 text-left" aria-labelledby="places216-title" data-testid="places216">
+  return <section className="min-w-0 space-y-4 text-left" aria-labelledby="places216-title" data-testid="places216" onClickCapture={event => { const button = (event.target as Element).closest('button'); if (button && event.currentTarget.contains(button)) touched216 = button; }}>
     <h2 id="places216-title" className="sr-only">Sitios e historial</h2>
     {adding ? <section className={`min-w-0 space-y-3 p-4 [html.matchrim-accessibility-text_&]:p-[12px] ${card150}`} aria-labelledby="place-add216-title" data-testid="place-add-panel216"><h3 id="place-add216-title" className="text-lg font-bold leading-6 text-stone-950">Guardar un sitio</h3>
         <p className="text-sm leading-5 text-stone-600">No hace falta que hayas probado ni fotografiado nada.</p><PlaceForm216 ownerId={ownerId} id="place-add-field216" confirmWord="Guardar sitio" onCancel={() => onAdding(false)} onDone={place => { onAdding(false); onView('sitio'); toast.success(`${place.name} está en tus sitios.`); }} /></section>

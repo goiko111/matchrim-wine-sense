@@ -20,10 +20,11 @@ const plain = (value: string) => value.normalize('NFD').replace(/[\u0300-\u036f]
 /** Its own name says it before the map does: «Bar Goya» is a restaurant for Apple. */
 export const kindOfName216 = (name: string): Kind216 | null => { const text = ` ${plain(name).replace(/[^a-z0-9ñ]+/g, ' ').trim()} `;
   return /(?:^| )(?:wine ?bar|bar de vinos)(?= )/.test(text) ? 'wine-bar' : /(?:^| )(?:vinoteca|enoteca|vinacoteca)(?= )/.test(text) ? 'vinoteca'
-    : /(?:^| )(?:mercadona|carrefour|eroski|alcampo|lidl|aldi|consum|ahorramas|hipercor|supercor|supermercados?|hipermercado|bm supermercados|gadis|froiz|bonpreu|caprabo|super)(?= )/.test(text) ? 'supermercado'
     : /^ (?:cafe|cafeteria)(?= )/.test(text) ? 'cafeteria' : /^ (?:bar|taberna|tasca|cerveceria|gastrobar|sidreria)(?= )/.test(text) ? 'bar' : /^ (?:restaurante|asador|meson|marisqueria)(?= )/.test(text) ? 'restaurante'
-    : /^ (?:hotel|parador)(?= )/.test(text) ? 'hotel' : /^ bodegas?(?= )/.test(text) ? 'bodega' : null; };
-export const proposedKind216 = (place: Pick<Place162, 'name'> & { category?: string | null }): Kind216 | null => kindOfName216(place.name) ?? kindOfMap216(place.category);
+    : /^ (?:hotel|parador)(?= )/.test(text) ? 'hotel'
+    : /(?:^| )(?:mercadona|carrefour|eroski|alcampo|lidl|aldi|consum|ahorramas|hipercor|supercor|supermercados?|hipermercado|gadis|froiz|bonpreu|caprabo)(?= )/.test(text) ? 'supermercado' : /^ bodegas?(?= )/.test(text) ? 'bodega' : null; };
+/** «Bodega» is also what many bars are called: there, the map goes first. */
+export const proposedKind216 = (place: Pick<Place162, 'name'> & { category?: string | null }): Kind216 | null => { const name = kindOfName216(place.name), map = kindOfMap216(place.category); return name === 'bodega' ? map ?? name : name ?? map; };
 
 // What is for drinking there and what is for taking away are two different prices of the same wine: 24 € in a bar and 9 € in the shop next door. It belongs to each
 // reading, not to the place: a vinoteca has a board of glasses and a shelf of bottles.
@@ -55,8 +56,12 @@ const near = (one: Place162, two: Place162): boolean | null => { if (one.lat ===
 /** Two ways of writing the same place. With both on the map, the map decides: two branches of one chain are two places. */
 export const samePlace216 = (one: Place162, two: Place162): boolean => samePlace212(one.name, two.name) && (near(one, two) ?? samePlace212(placeLabel162(one), placeLabel162(two)));
 /** The one it is among those already kept. A name typed without its address is one of them only if there is just one it can be. */
-export const findPlace216 = <T extends Place162 & { also?: string[] }>(places: readonly T[], place: Place162): T | null => { const same = places.filter(other => samePlace216(other, place) || other.also?.some(label => samePlace216(placeOf216(label), place)));
+export const findPlace216 = <T extends Place162 & { also?: string[] }>(places: readonly T[], place: Place162): T | null => { const wasCalled = (other: T) => Boolean(other.also?.some(label => samePlace216(placeOf216(label), place)));
+  // Called something else since, and still on the very same spot of the map: it is that one. Somewhere else, it was the wrong one that was corrected, and this is another place.
+  const same = places.filter(other => samePlace216(other, place) || (place.lat !== null && other.lat === place.lat && other.lng === place.lng && wasCalled(other)));
   return same.length === 1 ? same[0] : same.find(other => other.name === place.name && other.address === place.address) ?? (place.address || place.lat !== null ? same[0] ?? null : null); };
+/** The one a wine or an old list speaks of: they go on saying what the place was called before it was corrected. Only for them: whoever keeps a place with that name keeps another one. */
+export const findSaid216 = <T extends Place162 & { also?: string[] }>(places: readonly T[], place: Place162): T | null => findPlace216(places, place) ?? (place.lat !== null ? null : (said => said.length === 1 ? said[0] : null)(places.filter(other => other.also?.some(label => samePlace216(placeOf216(label), place)))));
 const newId = (now: number) => `s${now.toString(36)}${Math.random().toString(36).slice(2, 7)}`;
 /** «Bar Goya · Calle Mayor 3, Burgos», as a wine says where it was. */
 export const placeOf216 = (label: string): Place162 => { const [name, ...rest] = label.split(' · '); return { name: name.replace(/\s+/g, ' ').trim().slice(0, 120), address: rest.join(' · ').trim().slice(0, 160), lat: null, lng: null }; };

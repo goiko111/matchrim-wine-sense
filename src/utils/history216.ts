@@ -1,10 +1,12 @@
-import { changePlace216, findPlace216, keepPlace216, kindWord216, markSince216, placeOf216, proposedKind216, since216, soldBy216, type Place216, type Sold216 } from './places216';
-import { changeReading216, keepReading216, removeReading216, type Reading216 } from './readings216';
+import { changePlace216, findSaid216, keepPlace216, kindWord216, markSince216, placeOf216, proposedKind216, since216, soldBy216, type Place216, type Sold216 } from './places216';
+import { changeReading216, keepReading216, readReading216, READINGS_EVENT216, removeReading216, type Reading216 } from './readings216';
 import { keptMenu203 } from './halfMenu203';
 import { dayKey199 } from './day199';
 import { bare216 } from './near216';
 import { listSavedMenus162, removeSavedMenu162, saveMenu162, type SavedMenu162 } from './savedMenus162';
-import { getScannedWines139 } from './scannedWines139';
+import { forgetScannedWine178, getScannedWines139 } from './scannedWines139';
+import { dropReading198 } from './lastReading198';
+import { dropFiles198 } from './keptFiles198';
 import type { Place162 } from './places162';
 import { formatScanPrice, normalizeScanPrice } from './scanMoney';
 
@@ -16,7 +18,7 @@ const moment = (day: string | null) => { const key = dayKey199(day); return key 
 export const menuRow216 = (menu: SavedMenu162): Reading216 => ({ id: `menu:${menu.id}`, owner: '', at: menu.at, what: 'carta', title: '', count: menu.wines.length, place: null, menu: menu.id, from: 'foto', old: true });
 export const spots216 = (places: readonly Place216[], readings: readonly Reading216[], menus: readonly SavedMenu162[], wines: readonly PlacedWine216[]): Spots216 => {
   const spots: Spot216[] = places.map(place => ({ ...place, kept: true, readings: [], wines: [], last: place.at })), byId = new Map(spots.map(spot => [spot.id, spot]));
-  const at = (place: Place162, kind: Place216['kind'] = null): Spot216 | null => { if (!place.name) return null; const known = findPlace216(spots, place); if (known) { if (!known.kept && !known.address && place.address) Object.assign(known, bare216(place)); return known; }
+  const at = (place: Place162, kind: Place216['kind'] = null): Spot216 | null => { if (!place.name) return null; const known = findSaid216(spots, place); if (known) { if (!known.kept && !known.address && place.address) Object.assign(known, bare216(place)); return known; }
     const said = proposedKind216(place) ?? kind, spot: Spot216 = { ...bare216(place), id: `v:${place.name}|${place.address}`, kind: said, by: said ? 'mapa' : null, at: 0, kept: false, readings: [], wines: [], last: 0 }; spots.push(spot); return spot; };
   const saved = new Map(menus.map(menu => [menu.id, menu])), seen = new Set<string>(), all: Spots216['readings'] = [];
   const put = (row: Reading216, spot: Spot216 | null) => { all.push({ ...row, spot }); if (spot) { spot.readings.push(row); spot.last = Math.max(spot.last, row.at); } };
@@ -57,7 +59,16 @@ export const placeReading216 = async (owner: string | null, row: Reading216, lin
   const saved = row.what !== 'carta' ? null : menu ? saveMenu162(owner, at, menu.wines, menu.at, menu.id) : lines.length ? saveMenu162(owner, at, lines, row.at) : null;
   return changeReading216(owner, row.id, { place: place.id, ...(saved ? { menu: saved.id } : {}) }); };
 /** Takes a reading away for good: its photo, what was read and, if it is a saved list, the list. */
-export const forgetReading216 = async (owner: string | null, row: Reading216): Promise<boolean> => { if (row.menu) removeSavedMenu162(owner, row.menu); return row.id.startsWith('menu:') ? true : removeReading216(owner, row.id); };
+export const forgetReading216 = async (owner: string | null, row: Reading216): Promise<boolean> => { const virtual = row.id.startsWith('menu:'), wine = row.what === 'botella' && !virtual ? (await readReading216(owner, row.id))?.body?.lines[0] : undefined;
+  if (!virtual && !await removeReading216(owner, row.id)) return false; if (row.menu) removeSavedMenu162(owner, row.menu);
+  // The list that «Escanear» offers to go back to for a day is this one: it would come back to the history on being opened.
+  const last = row.what === 'carta' ? keptMenu203(owner) : null; if (last && (row.last === last.at || row.at === last.at || (row.menu && last.half?.saved === row.menu))) { dropReading198('wine-menu', owner); await Promise.all([dropFiles198('menu-half', owner), dropFiles198('menu-unread', owner)]); }
+  if (wine) forgetScannedWine178(owner, { name: String(wine.nombre ?? ''), winery: (wine.productor as string | null | undefined) ?? null, vintage: (wine.anada as string | number | null | undefined) ?? null });
+  if (virtual && typeof window !== 'undefined') window.dispatchEvent(new Event(READINGS_EVENT216)); return true; };
+/** «No sé dónde era»: it goes back to having no place. A saved list needs one, so it stops being one: what was read, with what was corrected, stays in the history. */
+export const unplaceReading216 = async (owner: string | null, row: Reading216): Promise<boolean> => { const menu = row.menu ? listSavedMenus162(owner).find(it => it.id === row.menu) : undefined;
+  if (menu && !await keepReading216(owner, { id: row.id, what: row.what, title: row.title, count: menu.wines.length, from: row.from, lines: menu.wines })) return false;
+  if (!await changeReading216(owner, row.id, { place: null, menu: null })) return false; if (menu) { removeSavedMenu162(owner, menu.id); if (typeof window !== 'undefined') window.dispatchEvent(new Event(READINGS_EVENT216)); } return true; };
 /** A place known only from a list or from a wine is kept the first time something is said of it. */
 export const keptSpot216 = (owner: string | null, spot: Spot216): Place216 | null => spot.kept ? spot : keepPlace216(owner, spot, spot.by === 'persona' ? spot.kind : undefined);
 /** Corrects its name, its address or its kind. Its saved lists are called as it is called now. */

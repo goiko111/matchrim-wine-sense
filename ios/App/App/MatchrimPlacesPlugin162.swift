@@ -53,6 +53,33 @@ public final class MatchrimPlacesPlugin162: CAPPlugin, CAPBridgedPlugin, CLLocat
     private var manager: CLLocationManager?
     private var asking: CAPPluginCall?
     private var turn = 0
+    private var returning: NSObjectProtocol?
+
+    override public func load() {
+        // The system's own question can go away without an answer (the phone is locked with it on screen): whoever asked is told.
+        returning = NotificationCenter.default.addObserver(forName: UIApplication.didBecomeActiveNotification, object: nil, queue: .main) { [weak self] _ in
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
+                guard let self = self, self.asking != nil, let manager = self.manager, UIApplication.shared.applicationState == .active else { return }
+                if self.state(manager) == "ask" { self.answer("ask") }
+            }
+        }
+    }
+
+    deinit { if let returning = returning { NotificationCenter.default.removeObserver(returning) } }
+
+    /// «Denied» is also what iOS says when location is off for the whole phone: that is another switch.
+    private func refuse(_ status: String) {
+        guard status == "denied" else { answer(status); return }
+        turn += 1
+        let mine = turn
+        DispatchQueue.global(qos: .userInitiated).async { [weak self] in
+            let on = CLLocationManager.locationServicesEnabled()
+            DispatchQueue.main.async {
+                guard let self = self, self.turn == mine, self.asking != nil else { return }
+                self.answer(on ? "denied" : "off")
+            }
+        }
+    }
 
     private func state(_ manager: CLLocationManager) -> String {
         switch manager.authorizationStatus {
@@ -87,7 +114,7 @@ public final class MatchrimPlacesPlugin162: CAPPlugin, CAPBridgedPlugin, CLLocat
             let status = self.state(manager)
             if status == "granted" { self.locate(manager) }
             else if status == "ask" && prompt { manager.requestWhenInUseAuthorization() } // goes on in locationManagerDidChangeAuthorization
-            else { self.answer(status) }
+            else { self.refuse(status) }
         }
     }
 
@@ -104,7 +131,7 @@ public final class MatchrimPlacesPlugin162: CAPPlugin, CAPBridgedPlugin, CLLocat
     public func locationManagerDidChangeAuthorization(_ manager: CLLocationManager) {
         guard asking != nil else { return }
         let status = state(manager)
-        if status == "granted" { locate(manager) } else if status != "ask" { answer(status) }
+        if status == "granted" { locate(manager) } else if status != "ask" { refuse(status) }
     }
 
     public func locationManager(_ manager: CLLocationManager, didFailWithError error: Error) {
