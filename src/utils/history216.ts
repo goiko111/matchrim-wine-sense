@@ -1,5 +1,5 @@
 import { changePlace216, findSaid216, keepPlace216, kindWord216, markSince216, placeOf216, proposedKind216, since216, soldBy216, type Place216, type Sold216 } from './places216';
-import { changeReading216, keepReading216, readReading216, READINGS_EVENT216, removeReading216, type Reading216 } from './readings216';
+import { changeReading216, keepReading216, listReadings216, readingAt216, readReading216, READINGS_EVENT216, removeReading216, type Reading216 } from './readings216';
 import { keptMenu203 } from './halfMenu203';
 import { dayKey199 } from './day199';
 import { bare216 } from './near216';
@@ -47,10 +47,14 @@ export const soldOf216 = (row: Pick<Reading216, 'sold' | 'what'>, kind: Place216
 
 /** Once for each account: the wines it had scanned and the list it was reading last, which would have been erased in a day, are the beginning of the history. */
 let importing: Promise<void> = Promise.resolve();
-export const importOld216 = (owner: string | null): Promise<void> => importing = importing.then(async () => { if (typeof indexedDB === 'undefined' || since216(owner) !== null) return;
+/** Tried once each time the app opens: with no room left to write that it is done, every note would start it again, and again. */
+const tried = new Set<string>();
+export const importOld216 = (owner: string | null): Promise<void> => importing = importing.then(async () => { if (typeof indexedDB === 'undefined' || tried.has(owner ?? '') || since216(owner) !== null) return; tried.add(owner ?? '');
   const last = keptMenu203(owner), now = Date.now();
-  const done = !last || await keepReading216(owner, { id: `c${last.at.toString(36)}`, what: 'carta', title: last.from210?.name ?? '', count: last.data.length, from: last.from210 ? 'enlace' : 'foto', last: last.at, menu: last.half?.saved ?? null, old: true, lines: last.data }, last.at);
-  for (const wine of getScannedWines139(owner)) await keepReading216(owner, { id: `b${wine.at.toString(36)}`, what: 'botella', title: wine.name, count: 1, old: true, lines: [{ nombre: wine.name, productor: wine.winery, anada: wine.vintage }] }, wine.at);
+  // What was read without an account, or before Inicio was opened, has noted itself already.
+  const first = Math.min(Infinity, ...(await listReadings216(owner) ?? []).filter(row => !row.old).map(row => row.at)) - 2 * 60_000;
+  const done = !last || Boolean(await readingAt216(owner, last.at)) || await keepReading216(owner, { id: `c${last.at.toString(36)}`, what: 'carta', title: last.from210?.name ?? '', count: last.data.length, from: last.from210 ? 'enlace' : 'foto', last: last.at, menu: last.half?.saved ?? null, old: true, lines: last.data }, last.at);
+  for (const wine of getScannedWines139(owner)) if (wine.at < first) await keepReading216(owner, { id: `b${wine.at.toString(36)}`, what: 'botella', title: wine.name, count: 1, old: true, lines: [{ nombre: wine.name, productor: wine.winery, anada: wine.vintage }] }, wine.at);
   if (done) markSince216(owner, now); }).catch(() => undefined);
 
 /** Says where a reading was. A wine list goes with its restaurant to the saved ones, as from the list itself; if there is no room there, it is still in the history with its place. */

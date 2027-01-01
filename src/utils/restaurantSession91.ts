@@ -30,6 +30,8 @@ export type RestaurantSession91 = {
   removed198?: SourcedRestaurantRow91[];
   /** 210: which list those wines are from. */
   list210?: string;
+  /** 216: how many times each menu has been taken off to put in another one: in the history they are two readings. */
+  turns216?: Partial<Record<MenuKind91, number>>;
 };
 export const RESTAURANT_SESSION_MAX_PAGES = 100;
 export const RESTAURANT_SESSION_MAX_FILES = 20;
@@ -56,8 +58,8 @@ export const addRestaurantDocument91 = (state: RestaurantSession91, doc: Restaur
   ] };
 };
 export const removeRestaurantDocument91 = (state: RestaurantSession91, id: string) => {
-  const removed = new Set(state.pages.filter(page => page.documentId === id).map(page => page.id));
-  return { ...invalidate(state), documents: state.documents.filter(doc => doc.id !== id),
+  const removed = new Set(state.pages.filter(page => page.documentId === id).map(page => page.id)), kind = state.documents.find(doc => doc.id === id)?.kind, last = kind && !state.documents.some(doc => doc.id !== id && doc.kind === kind);
+  return { ...invalidate(state), ...(last ? { turns216: { ...state.turns216, [kind]: (state.turns216?.[kind] ?? 0) + 1 } } : {}), documents: state.documents.filter(doc => doc.id !== id),
     pages: state.pages.filter(page => !removed.has(page.id)),
     rows: groupRestaurantRows91(withoutOrigins91(state.rows, origin => removed.has(origin.pageId)), state.pages),
     ...(state.removed198 ? { removed198: state.removed198.filter(row => row.manual || restaurantRowOrigins91(row).some(origin => !removed.has(origin.pageId))) } : {}),

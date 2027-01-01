@@ -875,7 +875,9 @@ const WineMenuScannerSession = ({
   const noting216 = scannedWines.length > 0 && !(opened163 && !pagePhotos141.some(Boolean)) && owner198.current === (user?.id ?? null);
   const noted216 = useNoteReading216(user?.id ?? null, !noting216 ? null : { what: 'carta', coming: loading, title: from210?.name ?? '', count: Math.min(said197.length, MAX_LINES162), lines: () => lines198() as unknown as Record<string, unknown>[], mark: signed198, pages: pagePhotos141, from: from210 ? 'enlace' : 'foto',
     last: () => past216.current ? null : readAt198.current, ...(menu198 ? { menu: menu198.id } : {}) }, editingWineIndex === null ? 120 : 900);
-  useEffect(() => { if (!scannedWines.length) { noted216.leave(); setHistory216(null); } }, [scannedWines.length, noted216]);
+  // Another list takes the place of this one: what it reads is another reading. Not when the same photo is looked at again, and not on opening one that is still on its way to the screen.
+  const had216 = useRef(false), again216 = useRef(false), fresh216 = () => { again216.current = past216.current = false; noted216.leave(); setHistory216(null); };
+  useEffect(() => { const any = scannedWines.length > 0; if (had216.current && !any && !again216.current) { noted216.leave(); setHistory216(null); } had216.current = any; if (any) again216.current = false; }, [scannedWines.length, noted216]);
   const lastMenu198 = useMemo(() => isNative && scannedWines.length === 0 ? keptMenu203(user?.id ?? null) : null, [isNative, scannedWines.length, user?.id]);
   // 203: the list with the photos that were missing. Nothing is read again until the person asks.
   const openKept203 = async (kept: KeptMenu203, wanted: () => boolean = () => true) => {
@@ -1279,7 +1281,7 @@ const WineMenuScannerSession = ({
     else { resetSaveBatch(); resetEstimates139(); }
     setLoading(true);
     // 196: a new reading is not the saved list that was open: saving it would have taken that list's place.
-    if (!append) { setScannedWines([]); setOpened163(null); setKept198(null); setChanged198(false); setFailed198(false); setFrom210(null); }
+    if (!append) { fresh216(); setScannedWines([]); setOpened163(null); setKept198(null); setChanged198(false); setFailed198(false); setFrom210(null); }
     setScanFeedback(null);
     setFileType(isPDF ? 'pdf' : 'image');
     if (isNative && !append) {
@@ -1874,6 +1876,7 @@ const WineMenuScannerSession = ({
   const retryNativeScan = (readMode: NativeMenuReadMode95) => {
     const input = lastScanInputRef.current;
     if (!input || loading || savingRef.current) return;
+    again216.current = true;
     invalidateDetailFocus();
     dismissDetectionNotice();
     invalidateProfileRetry();
@@ -1886,7 +1889,7 @@ const WineMenuScannerSession = ({
   };
 
   const clearScan = () => {
-    setLeft203(false); setOpened163(null); setKept198(null); setChanged198(false); setFailed198(false); setFrom210(null); link210.cancel();
+    fresh216(); setLeft203(false); setOpened163(null); setKept198(null); setChanged198(false); setFailed198(false); setFrom210(null); link210.cancel();
     invalidateDetailFocus();
     dismissDetectionNotice();
     invalidateProfileRetry();
@@ -3227,7 +3230,7 @@ const WineMenuScannerSession = ({
         onOpen={() => void openKept203(lastMenu198)} />}
       {/* 162: lists kept on this phone with their restaurant open again without a photo. */}
       {isNative && scannedWines.length === 0 && !loading && !onlyPdf210 && !trayOpen141 && <SavedMenus162 ownerId={user?.id ?? null}
-        onOpen={openSaved163} />}
+        onOpen={menu => { const owner = user?.id ?? null; openSaved163(menu); noted216.goOn(readingOfMenu216(owner, menu.id), owner); }} />}
       {scannedWines.length > 0 && !trayOpen141 && (
         <div ref={resultsRef} className="scroll-mt-24 space-y-4 break-words" {...(isNative ? { hidden: onlyPdf210, onPointerDownCapture: () => touching202(true), onPointerUpCapture: () => touching202(false), onPointerCancelCapture: () => touching202(false),
           onTouchMoveCapture: () => touching202(false), onTouchEndCapture: () => touching202(false) } : {})}>

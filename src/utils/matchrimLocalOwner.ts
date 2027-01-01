@@ -1,3 +1,4 @@
+import { Capacitor } from '@capacitor/core';
 import { adoptMenus196 } from './savedMenus162';
 import { adoptPlaces216 } from './places216';
 import { adoptReadings216 } from './readings216';
@@ -74,7 +75,7 @@ export const reconcileMatchrimLocalOwner = (userId: string | null, signedOut = f
     let photos203 = false;
     if (!signedOut && owner === 'anonymous' && userId) { keepAnonymousTest196(); adoptMenus196(userId);
       // 216: the places and everything photographed, too.
-      void adoptReadings216(userId, adoptPlaces216(userId));
+      if (Capacitor.isNativePlatform()) void adoptReadings216(userId, adoptPlaces216(userId));
       follow203('matchrim.pending_menu166', userId, 6, now, true);
       // Whoever is known to have their profile is not told that they left the test half-way.
       if (!localStorage.getItem(`${ASIDE198}${userId}`)?.includes('matchrim_quiz_result')) follow203('matchrim.quiz_progress198', userId, 7 * 24, now);

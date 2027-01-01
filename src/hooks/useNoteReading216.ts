@@ -19,7 +19,7 @@ export const useNoteReading216 = (owner: string | null, now: Noted216 | null, wa
   const signature = now && !now.coming ? JSON.stringify([now.what, now.title, now.count, now.menu ?? null, now.pages.filter(Boolean).length, now.mark]) : null;
   useEffect(() => { if (!on || signature === null) return; const timer = window.setTimeout(note, wait); return () => window.clearTimeout(timer); }, [on, signature, owner, note, wait]);
   useEffect(() => () => note(), [note]); // leaving right after a change
-  return useMemo(() => ({ /** The reading on screen goes: what comes next is another one. */ leave: () => { held.current = waiting.current = null; },
+  return useMemo(() => ({ /** The reading on screen goes, with the last thing corrected on it: what comes next is another one. */ leave: () => { note(); held.current = waiting.current = null; },
     /** It is called this from now on: the same photo looked at again is not another reading. */ as: (id: string, had = false) => { if (held.current?.id === id && held.current.owner === latest.current.owner) return; held.current = { id, had, pages: 0, owner: latest.current.owner }; },
     /** It is one that was in the history: what changes goes to it, and the photos added go after its own. */ goOn: (known: string | null | Promise<string | null>, owner: string | null) => { const go = (id: string | null) => { held.current = id ? { id, had: true, pages: 0, owner } : null; }; if (!(known instanceof Promise)) { go(known); return; }
       // Until it is known which one it is, nothing is noted: it would be noted twice.

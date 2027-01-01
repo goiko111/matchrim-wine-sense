@@ -139,11 +139,12 @@ const FoodPairingScannerSession = ({ initialMode = "menu", restaurantName, lockM
   useEffect(() => { if (!isNative || !result?.dishes?.length || back198.current) return;
     keepReading198(kind198, user?.id ?? null, { result, corrected: corrected176, removed: [...removed178], redone: Object.fromEntries(Object.entries(redone179).filter(([, item]) => !item.loading && item.recs).map(([index, { text, recs }]) => [index, { text, recs }])),
       saved: [...savedKeys], rows: [...savedRows.current] } satisfies Kept198, readAt198.current ??= Date.now());
-    noted216.as(`f${readAt198.current!.toString(36)}`);
+    noted216.as(`f${readAt198.current!.toString(36)}`, readAt198.current === reopenedAt198.current);
   }, [isNative, kind198, user?.id, result, corrected176, removed178, redone179, savedKeys, noted216]);
   const last198 = useMemo(() => isNative && !result ? readReading198<Kept198>(kind198, user?.id ?? null, data => { const kept = data as Kept198 | null;
     return Boolean(kept?.result && Array.isArray(kept.result.dishes) && kept.result.dishes.length && kept.corrected && Array.isArray(kept.removed) && kept.redone && Array.isArray(kept.saved) && Array.isArray(kept.rows)); }) : null, [isNative, result, kind198, user?.id]);
-  const reopen198 = () => { if (!last198 || savingRef.current) return; const kept = last198.data; back198.current = kept; reopenedAt198.current = last198.at; savedRows.current = new Map(kept.rows); setSavedKeys(new Set(kept.saved)); setScanError(null); setResult(kept.result); };
+  const reopen198 = () => { if (!last198 || savingRef.current) return; const kept = last198.data; setPreview(null); retainedInput.current = null; // 216: the photo that could not be read is not of this one
+    back198.current = kept; reopenedAt198.current = last198.at; savedRows.current = new Map(kept.rows); setSavedKeys(new Set(kept.saved)); setScanError(null); setResult(kept.result); };
   const scanController = useRef<AbortController | null>(null);
   const resetFileInputs = () => {
     if (fileInputRef.current) fileInputRef.current.value = '';

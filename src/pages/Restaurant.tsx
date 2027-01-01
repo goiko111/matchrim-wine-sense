@@ -297,7 +297,10 @@ const RestaurantSession = ({ owner, table210 = null, onFresh210 }: { owner: stri
   const line216 = (row: typeof foods[number]) => ({ nombre: row.name, productor: row.producer ?? null, anada: row.vintage ?? null, ...(row.currency ? { moneda: row.currency } : {}), ...(typeof row.price === 'number' ? row.service === 'glass' ? { precios: { copa: row.price } } : { precio: row.price } : {}) });
   const notedFood216 = useNoteReading216(owner, !eaten216.length ? null : { what: 'platos', title: state.restaurant, count: eaten216.length, mark: mark216(eaten216), lines: () => eaten216.map(line216), pages: [...shots216.current.food.values()], coming: busy !== null }, 300);
   const notedWine216 = useNoteReading216(owner, !drunk216.length ? null : { what: 'carta', title: state.restaurant, count: drunk216.length, mark: mark216(drunk216), lines: () => drunk216.map(line216), pages: [...shots216.current.wine.values()], coming: busy !== null }, 300);
-  useEffect(() => { shots216.current = { food: new Map(), wine: new Map() }; notedFood216.as(`q${state.id}f`, true); notedWine216.as(`q${state.id}w`, true); }, [state.id, notedFood216, notedWine216]);
+  // The menu of another restaurant in the same draft is another reading: nothing of the first one is written over.
+  const food216 = `q${state.id}f${state.turns216?.food || ''}`, wine216 = `q${state.id}w${state.turns216?.wine || ''}`;
+  useEffect(() => { shots216.current.food = new Map(); notedFood216.as(food216, true); }, [food216, notedFood216]);
+  useEffect(() => { shots216.current.wine = new Map(); notedWine216.as(wine216, true); }, [wine216, notedWine216]);
   const wines = activeRows.filter(row => row.kind === 'wine').map(row => served210(row, service));
   // 210: the wine list is in and only the dishes are missing.
   const list210 = native && wines.some(row => row.list210), asking210 = list210 && tab === 'food';

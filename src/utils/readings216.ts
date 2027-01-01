@@ -39,10 +39,10 @@ export const readingAt216 = (owner: string | null, last: number): Promise<string
 
 type Now216 = { id: string; what: What216; title: string; count: number; from?: Reading216['from']; last?: number; menu?: string | null; old?: boolean; lines: readonly Record<string, unknown>[] };
 export type Shot216 = { photo: Blob; thumb: string };
-/** Notes a reading, or what has changed on it. Its day, its place, its photos and what the person said of its prices are never lost by correcting a wine. */
+/** Notes a reading, or what has changed on it. Its day, its place, its photos, where it came from and what the person said of its prices are never lost by correcting a wine; nor the restaurant that a link said, by opening it later. */
 export const keepReading216 = (owner: string | null, now: Now216, at = Date.now()): Promise<boolean> => next(() => run('readwrite', async (rows, bodies) => {
   const kept = await done(rows.get(now.id)) as Reading216 | undefined, before = valid(kept) && kept.owner === OWN(owner) ? kept : undefined, body = before ? await done(bodies.get(now.id)) as Body216 | undefined : undefined;
-  rows.put({ ...(before ?? { id: now.id, owner: OWN(owner), at, place: null }), what: now.what, title: now.title.slice(0, 200), count: now.count, from: now.from ?? before?.from ?? 'foto',
+  rows.put({ ...(before ?? { id: now.id, owner: OWN(owner), at, place: null }), what: now.what, title: (now.title || now.what === 'carta' && before?.title || '').slice(0, 200), count: now.count, from: before?.from ?? now.from ?? 'foto',
     ...(now.last !== undefined ? { last: now.last } : {}), ...(now.menu !== undefined ? { menu: now.menu } : {}), ...(now.old ? { old: true } : {}) } satisfies Reading216);
   bodies.put({ id: now.id, lines: now.lines.map(({ posicion: _p, pagina141: _g, ...line }) => line), photos: body?.photos ?? [] } satisfies Body216);
   if (!before) await thin(rows, bodies, OWN(owner)); return true; }).then(ok => { told(); return ok; }), false);

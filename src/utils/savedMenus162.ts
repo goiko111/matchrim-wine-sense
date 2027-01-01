@@ -28,8 +28,8 @@ const lines199 = (item: SavedMenu162): SavedMenu162 => ({ ...item, wines: menuLi
 const write = (owner: string | null, menus: SavedMenu162[]) => { try { globalThis.localStorage?.setItem(KEY(owner), JSON.stringify(menus.slice(0, MAX_MENUS))); return true; } catch { return false; } };
 /** Lines as read, without what belonged to the photo (its position, its page) or to the screen. */
 const strip = (wine: Record<string, unknown>) => { const { posicion: _p, pagina141: _g, ...rest } = wine; return rest; };
-/** 216: what a person read in a restaurant in January and in June are two lists of their history: the first one left without a word when the second was saved. The earlier one of the same address only
- *  gives way when there is no room for both. */
+/** 216: what a person read in a restaurant in January and in June are two lists of their history: the first one left without a word when the second was saved. The earlier ones of the same address only
+ *  give way when there is no room, the oldest first and no more than needed. */
 const twin216 = (place: Place162) => { const name = place.name.replace(/\s+/g, ' ').trim().slice(0, 120).toLowerCase(); return (item: SavedMenu162) => Boolean(place.address) && item.place.name.toLowerCase() === name && item.place.address === place.address; };
 export const saveMenu162 = (owner: string | null, place: Place162, wines: readonly Record<string, unknown>[], now = Date.now(), replaceId?: string): SavedMenu162 | null => {
   const name = place.name.replace(/\s+/g, ' ').trim().slice(0, 120);
@@ -37,8 +37,9 @@ export const saveMenu162 = (owner: string | null, place: Place162, wines: readon
   const menu: SavedMenu162 = { id: `m${now.toString(36)}`, at: now, place: { name, address: place.address, lat: place.lat, lng: place.lng }, wines: wines.slice(0, MAX_WINES).map(strip) };
   // The list that was open is replaced by this one.
   const before = listSavedMenus162(owner), rest = before.filter(item => item.id !== replaceId), twin = twin216(place), fits = (next: SavedMenu162[]) => next.length <= MAX_MENUS && (next.length <= before.length || JSON.stringify(next).length <= MOST_LETTERS199);
-  const next = [[menu, ...rest], [menu, ...rest.filter(item => !twin(item))]].find(fits);
-  return next && write(owner, next) ? menu : null;
+  const old = rest.filter(twin).sort((a, b) => a.at - b.at);
+  for (let gone = 0; gone <= old.length; gone += 1) { const next = [menu, ...rest.filter(item => !old.slice(0, gone).includes(item))]; if (fits(next) && write(owner, next)) return menu; }
+  return null;
 };
 /** 196: the lists kept before signing in follow the person into their account (they were left under nobody's name). */
 export const adoptMenus196 = (owner: string) => { const loose = listSavedMenus162(null); if (!loose.length) return;
