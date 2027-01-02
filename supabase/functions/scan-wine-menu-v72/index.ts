@@ -5,6 +5,8 @@ import { calculateEdgeLearnedProfile, type MatchrimTrainingRow } from '../_share
 import { normalizeScanSensoryValue, optionalScanNumber } from '../_shared/matchrim72/matchrim-scan-values.ts';
 import { hasGroundedMenuName } from '../_shared/matchrim72/matchrim-menu-grounding.ts';
 import { normalizeScanCurrency, normalizeScanPrice, resolveScanCurrency } from '../_shared/matchrim72/matchrim-scan-money.ts';
+import { readerThere217, readMenuPage217 } from '../_shared/matchrim-menu-ai217.ts';
+import { expandReading217, MAX_ROWS217, MENU_PROMPT217 } from '../_shared/matchrim-menu-reading217.ts';
 import { parseStructuredObject, structuredResponseError, type StructuredResponseError } from '../_shared/structured-response.ts';
 
 const corsHeaders = {
@@ -22,7 +24,7 @@ type MatchrimProfile = {
 type SensoryAttributes = Partial<Record<'potencia' | 'acidez' | 'dulzura' | 'taninos' | 'afrutado', number>>;
 
 const clamp = (value: number, min: number, max: number) => Math.max(min, Math.min(max, value));
-const FUNCTION_VERSION = 'scan-wine-menu-2026-10-18-strict-response-v10-alias72';
+const FUNCTION_VERSION = 'scan-wine-menu-2027-01-02-short-reading-v11-alias72';
 const invalidModel = (error: StructuredResponseError) => new Response(JSON.stringify({
   ...error, vinos: [], scan_version: FUNCTION_VERSION,
 }), { status: 502, headers: { ...corsHeaders, 'Content-Type': 'application/json', 'sb-error-code': error.error } });
@@ -173,6 +175,12 @@ serve(async (req) => {
     const nativeContract = body.matchrimLearningModel === 'native-evidence-strength-v2';
 
     if (pdf != null || typeof image !== 'string' || !/^data:image\/[a-z0-9.+-]+;base64,.+/i.test(image)) return invalidRequest();
+
+    // 217: builds up to 216 also send the right third of the photo, already inside the whole page sent with it. With the short reading it only
+    // added names cut in half (28 rows too many in 10 lists), so it is answered as read, without asking anybody.
+    if (nativeContract && (body.scan_region as { id?: unknown } | null | undefined)?.id === 'right-focus') { await readerThere217(); return new Response(JSON.stringify({ vinos: [],
+      has_profile: false, profile_source: 'none', moneda: null, layout: 'unknown', scan_version: FUNCTION_VERSION,
+      coverage: { status: 'reported_complete', extracted_wines: 0, estimated_visible_wines: null, notes: [] } }), { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }); }
 
     console.log('Processing file type:', pdf ? 'PDF' : 'Image');
 
@@ -355,18 +363,19 @@ RECUERDA: Maximo 30 vinos. Responde SOLO con JSON válido sin markdown:
       throw new Error('Por favor, convierte el PDF a imagen (captura de pantalla) antes de subirlo.');
     }
 
-    const ai = await runMatchrimAi({ prompt, image: imageUrl, maxTokens: 8192 });
+    const ai = nativeContract ? await readMenuPage217(MENU_PROMPT217, imageUrl) : await runMatchrimAi({ prompt, image: imageUrl, maxTokens: 8192 });
     if (!ai.complete) return invalidModel(structuredResponseError('incomplete_response'));
     const parsed = parseStructuredObject(ai.text);
     if (!parsed.ok) return invalidModel(parsed.error);
-    const result = parsed.value;
+    const result = nativeContract ? expandReading217(parsed.value) : parsed.value;
+    if (!result) return invalidModel(structuredResponseError('invalid_schema'));
 
     const rawVinos = Array.isArray(result.vinos)
       ? result.vinos
       : Array.isArray(result.wines)
         ? result.wines
         : null;
-    if (!rawVinos || rawVinos.length > 30 || rawVinos.some((wine) => !wine || typeof wine !== 'object' || Array.isArray(wine)
+    if (!rawVinos || rawVinos.length > (nativeContract ? MAX_ROWS217 : 30) || rawVinos.some((wine) => !wine || typeof wine !== 'object' || Array.isArray(wine)
       || typeof (wine.nombre ?? wine.name) !== 'string' || !(wine.nombre ?? wine.name).trim())) {
       return invalidModel(structuredResponseError('invalid_schema'));
     }
