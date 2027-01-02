@@ -9,7 +9,7 @@ export type Noted216 = { what: What216; title: string; /** Whether the name may 
 export const newReading216 = (now = Date.now()) => `r${now.toString(36)}${Math.random().toString(36).slice(2, 6)}`;
 /** `now`: what there is to note, or null. `key`: what makes it another reading (the photo of a bottle); null while there is none. */
 export const useNoteReading216 = (owner: string | null, now: Noted216 | null, wait = 60) => {
-  const held = useRef<{ id: string; had: boolean; pages: number; owner: string | null; still?: boolean } | null>(null), latest = useRef<{ owner: string | null; now: Noted216 | null }>({ owner, now }); latest.current = { owner, now };
+  const held = useRef<{ id: string; had: boolean; pages: number; owner: string | null; still?: boolean; /** Until it is written there is nowhere to put its photos. */ wrote?: Promise<unknown> } | null>(null), latest = useRef<{ owner: string | null; now: Noted216 | null }>({ owner, now }); latest.current = { owner, now };
   const waiting = useRef<Promise<string | null> | null>(null);
   const on = Capacitor.isNativePlatform() && !isMatchrimFixtureQaEnabled, said = useRef('');
   const note = useCallback(() => { const { owner, now } = latest.current; if (!on || !now || !now.count || waiting.current) return; if (held.current && held.current.owner !== owner) held.current = null;
@@ -17,8 +17,8 @@ export const useNoteReading216 = (owner: string | null, now: Noted216 | null, wa
     // The name of the next restaurant changes nothing of this one: what was corrected on it from another screen stays.
     if (late && said.current.startsWith(read)) said.current = same;
     if (same !== said.current) { said.current = same; const all = { id: it.id, ...rest, ...(at ? { last: at } : {}), lines: lines() };
-      if (it.still) { it.still = false; void readReading216(owner, it.id).then(kept => kept ? null : keepReading216(owner, all)); } else void keepReading216(owner, all); }
-    if (pages.length > it.pages) { const fresh = pages.slice(it.pages), more = it.had || it.pages > 0; it.pages = pages.length; void shots216(fresh).then(shots => keepPhotos216(owner, it.id, shots, more)); } }, [on]);
+      it.wrote = it.still ? readReading216(owner, it.id).then(kept => kept ? null : keepReading216(owner, all)) : keepReading216(owner, all); it.still = false; }
+    if (pages.length > it.pages) { const fresh = pages.slice(it.pages), more = it.had || it.pages > 0; it.pages = pages.length; const wrote = it.wrote; void shots216(fresh).then(async shots => { await wrote; return keepPhotos216(owner, it.id, shots, more); }); } }, [on]);
   const signature = now && !now.coming ? JSON.stringify([now.what, now.title, now.count, now.menu ?? null, now.pages.filter(Boolean).length, now.mark, now.which]) : null;
   useEffect(() => { if (!on || signature === null) return; const timer = window.setTimeout(note, wait); return () => window.clearTimeout(timer); }, [on, signature, owner, note, wait]);
   useEffect(() => () => note(), [note]); // leaving right after a change
