@@ -30,6 +30,8 @@ const button = 'h-auto min-h-[48px] w-full whitespace-normal py-2 text-base [htm
 const Panel = ({ owner }: { owner: string }) => { const navigate = useNavigate(), { user } = useAuth();
   const [stage, setStage] = useState<Stage>({ at: 'looking' }), [choice, setChoice] = useState<Choice216 | null>(null), [untasted, setUntasted] = useState(false), [note, setNote] = useState(''), /** It answers the last button, which is below: up there nobody saw it. */ [low, setLow] = useState(false), [asking, setAsking] = useState(false);
   const live = useRef(true), times = useRef(0), busy = useRef(false); useEffect(() => { live.current = true; return () => { live.current = false; }; }, []);
+  // With the largest text, the answer to the last button was born under the tabs.
+  useEffect(() => { if (note && low) document.querySelector('[data-testid=start-over216-note-low]')?.scrollIntoView({ block: 'nearest' }); }, [low, note]);
   const show = useCallback((next: Stage) => { if (live.current) setStage(next); }, []);
 
   const look = useCallback(async () => { show({ at: 'looking' }); const seen = await look216(owner); show(seen.ok === false ? { at: 'unseen', why: seen.why } : { at: 'choosing', seen: { counts: seen.counts, here: seen.here } }); }, [owner, show]);
@@ -63,7 +65,7 @@ const Panel = ({ owner }: { owner: string }) => { const navigate = useNavigate()
     className={`${card150} flex w-full items-start gap-3 p-4 text-left disabled:opacity-60 [html.matchrim-accessibility-text_&]:flex-col [html.matchrim-accessibility-text_&]:p-3 ${choice === value ? 'ring-2 ring-red-900' : 'ring-1 ring-stone-200'}`}>
     <span aria-hidden="true" className={`mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full border-2 ${choice === value ? 'border-red-900 bg-red-900 text-white' : 'border-stone-400'}`}>{choice === value && <Check className="h-4 w-4" />}</span>
     <span className="min-w-0 flex-1"><span className="block text-base font-semibold leading-6 text-stone-950">{title}</span><span className="mt-1 block text-sm leading-6 text-stone-700">{words}</span></span></button>;
-  const said = (text: string, where: 'top' | 'low') => <p role="status" className={text ? `${where === 'top' ? 'mt-4 ' : ''}rounded-xl bg-amber-50 p-3 text-sm leading-6 text-amber-950` : 'sr-only'} data-testid={`start-over216-note-${where}`}>{text}</p>;
+  const said = (text: string, where: 'top' | 'low') => <p role="status" className={text ? `${where === 'top' ? 'mt-4 ' : 'scroll-mb-[calc(7rem+var(--matchrim-safe-bottom))] '}rounded-xl bg-amber-50 p-3 text-sm leading-6 text-amber-950` : 'sr-only'} data-testid={`start-over216-note-${where}`}>{text}</p>;
   const way = (text: string, run: () => void, quiet = false) => <Button type="button" variant={quiet ? 'outline' : 'default'} className={`${button} ${quiet ? '' : 'bg-red-900 text-white hover:bg-red-950'}`} onClick={run}>{text}</Button>;
 
   return <>

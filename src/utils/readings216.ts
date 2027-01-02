@@ -37,31 +37,34 @@ export const readingOfMenu216 = (owner: string | null, menu: string): Promise<st
 /** The reading of a list that is being gone on with: the one whose last note is of that moment. */
 export const readingAt216 = (owner: string | null, last: number): Promise<string | null> => next<string | null>(() => run('readonly', async rows => (await done(rows.index('owner').getAll(OWN(owner)))).filter(valid).find(row => row.what === 'carta' && (row.last === last || row.at === last))?.id ?? null), null);
 
+/** The photo of a bottle is its own name: opened under two accounts of the same iPhone, each one has its reading, and neither takes the other's away. */
+const mine216 = async (rows: IDBObjectStore, id: string, owner: string): Promise<string> => { const own = `${id}-${owner}`; if (valid(await done(rows.get(own)))) return own; const row = await done(rows.get(id)) as Reading216 | undefined; return valid(row) && row.owner !== owner ? own : id; };
 type Now216 = { id: string; what: What216; title: string; count: number; from?: Reading216['from']; last?: number; menu?: string | null; old?: boolean; lines: readonly Record<string, unknown>[] };
 export type Shot216 = { photo: Blob; thumb: string };
 /** Notes a reading, or what has changed on it. Its day, its place, its photos, where it came from and what the person said of its prices are never lost by correcting a wine; nor the restaurant that a link said, by opening it later. */
 export const keepReading216 = (owner: string | null, now: Now216, at = Date.now()): Promise<boolean> => next(() => run('readwrite', async (rows, bodies) => {
-  const kept = await done(rows.get(now.id)) as Reading216 | undefined, before = valid(kept) && kept.owner === OWN(owner) ? kept : undefined, body = before ? await done(bodies.get(now.id)) as Body216 | undefined : undefined;
-  rows.put({ ...(before ?? { id: now.id, owner: OWN(owner), at, place: null }), what: now.what, title: (now.title || now.what === 'carta' && before?.title || '').slice(0, 200), count: now.count, from: before?.from ?? now.from ?? 'foto',
+  const id = await mine216(rows, now.id, OWN(owner)), kept = await done(rows.get(id)) as Reading216 | undefined, before = valid(kept) ? kept : undefined, body = before ? await done(bodies.get(id)) as Body216 | undefined : undefined;
+  rows.put({ ...(before ?? { id, owner: OWN(owner), at, place: null }), what: now.what, title: (now.title || now.what === 'carta' && before?.title || '').slice(0, 200), count: now.count, from: before?.from ?? now.from ?? 'foto',
     ...(now.last !== undefined ? { last: now.last } : {}), ...(now.menu !== undefined ? { menu: now.menu } : {}), ...(now.old ? { old: true } : {}) } satisfies Reading216);
-  bodies.put({ id: now.id, lines: now.lines.map(({ posicion: _p, pagina141: _g, ...line }) => line), photos: body?.photos ?? [] } satisfies Body216);
+  bodies.put({ id, lines: now.lines.map(({ posicion: _p, pagina141: _g, ...line }) => line), photos: body?.photos ?? [] } satisfies Body216);
   if (!before) await thin(rows, bodies, OWN(owner)); return true; }).then(ok => { told(); return ok; }), false);
-/** Its photos, which take longer to be made than what was read on them. With no room for them, the reading stays without them. `more`: they are pages added to one that was there. */
-export const keepPhotos216 = (owner: string | null, id: string, shots: readonly Shot216[], more = false): Promise<boolean> => !shots.length ? Promise.resolve(false) : next(() => run('readwrite', async (rows, bodies) => {
-  const row = await done(rows.get(id)) as Reading216 | undefined, body = await done(bodies.get(id)) as Body216 | undefined; if (!valid(row) || row.owner !== OWN(owner) || !body) return false;
-  bodies.put({ ...body, photos: [...(more ? body.photos : []), ...shots.map(shot => shot.photo)].slice(0, MAX_PAGES) }); rows.put({ ...row, thumb: more && row.thumb ? row.thumb : shots[0].thumb }); return true; }).then(ok => { if (ok) told(); return ok; }), false);
+/** Its photos, which take longer to be made than what was read on them. With no room for them, the reading stays without them. `more`: they are pages added to one that was there; the same photo, read again or opened again, makes the same file and is not put twice. */
+export const keepPhotos216 = (owner: string | null, called: string, shots: readonly Shot216[], more = false): Promise<boolean> => !shots.length ? Promise.resolve(false) : next(() => run('readwrite', async (rows, bodies) => {
+  const id = await mine216(rows, called, OWN(owner)), row = await done(rows.get(id)) as Reading216 | undefined, body = await done(bodies.get(id)) as Body216 | undefined; if (!valid(row) || row.owner !== OWN(owner) || !body) return false;
+  const sizes = new Set(more ? body.photos.map(photo => photo.size) : []), fresh = shots.filter(shot => !sizes.has(shot.photo.size)); if (!fresh.length) return false;
+  bodies.put({ ...body, photos: [...(more ? body.photos : []), ...fresh.map(shot => shot.photo)].slice(0, MAX_PAGES) }); rows.put({ ...row, thumb: more && row.thumb ? row.thumb : fresh[0].thumb }); return true; }).then(ok => { if (ok) told(); return ok; }), false);
 /** The oldest rows go past four hundred, and the oldest photos past eighty: what was read on them stays. */
 const thin = async (rows: IDBObjectStore, bodies: IDBObjectStore, owner: string) => { const all = (await done(rows.index('owner').getAll(owner))).filter(valid).sort((a, b) => b.at - a.at);
   for (const row of all.slice(MAX_ROWS)) { rows.delete(row.id); bodies.delete(row.id); }
   const last = all.filter(row => row.thumb).slice(MAX_PHOTOS, MAX_PHOTOS + 4); for (const row of last) { const body = await done(bodies.get(row.id)) as Body216 | undefined; if (body?.photos.length) bodies.put({ ...body, photos: [] }); } };
-export const changeReading216 = (owner: string | null, id: string, change: Partial<Pick<Reading216, 'place' | 'sold' | 'menu'>>): Promise<boolean> => next(() => run('readwrite', async rows => { const row = await done(rows.get(id)) as Reading216 | undefined;
+export const changeReading216 = (owner: string | null, id: string, change: Partial<Pick<Reading216, 'place' | 'sold' | 'menu'>>): Promise<boolean> => next(() => run('readwrite', async rows => { const row = await done(rows.get(await mine216(rows, id, OWN(owner)))) as Reading216 | undefined;
   if (!valid(row) || row.owner !== OWN(owner)) return false; rows.put({ ...row, ...change }); return true; }).then(ok => { if (ok) told(); return ok; }), false);
 export const removeReading216 = (owner: string | null, id: string): Promise<boolean> => next(() => run('readwrite', async (rows, bodies) => { const row = await done(rows.get(id)) as Reading216 | undefined;
   if (!row || row.owner !== OWN(owner)) return false; rows.delete(id); bodies.delete(id); return true; }).then(ok => { if (ok) told(); return ok; }), false);
 /** A place that is taken away leaves its readings without a place, not without a reading. */
 export const loosenPlace216 = (owner: string | null, place: string, to: string | null = null): Promise<boolean> => next(() => run('readwrite', async rows => { for (const row of (await done(rows.index('owner').getAll(OWN(owner)))).filter(valid)) if (row.place === place) rows.put({ ...row, place: to }); return true; }).then(ok => { told(); return ok; }), false);
-/** Everything of an account («Empezar de cero»). Nothing of anybody else. */
-export const dropReadings216 = (owner: string | null): Promise<boolean> => next(() => run('readwrite', async (rows, bodies) => { for (const id of await done(rows.index('owner').getAllKeys(OWN(owner)))) { rows.delete(id); bodies.delete(id); } return true; }).then(ok => { told(); return ok; }), typeof indexedDB === 'undefined');
+/** Everything of an account («Empezar de cero»), up to a moment if it is said. Nothing of anybody else. */
+export const dropReadings216 = (owner: string | null, since?: number): Promise<boolean> => next(() => run('readwrite', async (rows, bodies) => { for (const row of await done(rows.index('owner').getAll(OWN(owner))) as Reading216[]) if (since === undefined || !(row.at > since)) { rows.delete(row.id); bodies.delete(row.id); } return true; }).then(ok => { told(); return ok; }), typeof indexedDB === 'undefined');
 /** What was read without an account goes with whoever signs in. */
 export const adoptReadings216 = (owner: string, moved: ReadonlyMap<string, string>): Promise<boolean> => next(() => run('readwrite', async rows => { for (const row of (await done(rows.index('owner').getAll('anon'))).filter(valid)) rows.put({ ...row, owner, place: row.place ? moved.get(row.place) ?? null : null }); return true; }).then(ok => { told(); return ok; }), false);
 
@@ -74,6 +77,9 @@ export const shot216 = async (src: string): Promise<Shot216 | null> => { try {
   const big = drawn(image, 1400), small = drawn(image, 132); if (!big || !small) return null;
   const photo = await new Promise<Blob | null>(resolve => big.toBlob(resolve, 'image/jpeg', .74)), thumb = small.toDataURL('image/jpeg', .6); big.width = big.height = small.width = small.height = 0;
   return photo && { photo, thumb }; } catch { return null; } };
+/** Two menus that got mixed in the same draft: this reading stays with what is its own, without the photos that are of the other one. If the person had taken it away, it does not come back. */
+export const partReading216 = async (owner: string | null, now: Now216, others: readonly string[]): Promise<void> => { if (!await readReading216(owner, now.id) || !await keepReading216(owner, now)) return; const sizes = new Set((await shots216(others)).map(shot => shot.photo.size)); if (!sizes.size) return;
+  await next(() => run('readwrite', async (_rows, bodies) => { const body = await done(bodies.get(now.id)) as Body216 | undefined; if (body) bodies.put({ ...body, photos: body.photos.filter(photo => !sizes.has(photo.size)) }); return true; }).then(ok => { told(); return ok; }), false); };
 /** One at a time: five pages drawn at once are a hundred megabytes. */
 let drawing: Promise<unknown> = Promise.resolve();
 export const shots216 = (pages: readonly string[]): Promise<Shot216[]> => { const turn = drawing.then(async () => { const all: Shot216[] = []; for (const page of pages.slice(0, MAX_PAGES)) { const one = await shot216(page); if (one) all.push(one); } return all; }); drawing = turn; return turn; };

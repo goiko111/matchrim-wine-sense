@@ -19,7 +19,9 @@ const run = <T,>(mode: IDBTransactionMode, work: (store: IDBObjectStore) => IDBR
 let queue: Promise<unknown> = Promise.resolve();
 const next = <T,>(work: () => Promise<T>, otherwise: T): Promise<T> => { const done = queue.then(() => typeof indexedDB === 'undefined' ? otherwise : work()).catch(() => otherwise); queue = done; return done; };
 export const keepFiles198 = (kind: KeptKind198, owner: string | null, data: unknown, at = Date.now()) => next(() => run('readwrite', store => store.put({ at, data }, KEY(kind, owner))).then(() => true), false);
-export const dropFiles198 = (kind: KeptKind198, owner: string | null) => next(() => run('readwrite', store => store.delete(KEY(kind, owner))).then(() => true), false);
+/** 216: `since`: only what was kept until then. */
+export const dropFiles198 = (kind: KeptKind198, owner: string | null, since?: number) => next(async () => { if (since !== undefined && Number((await run<unknown>('readonly', store => store.get(KEY(kind, owner))) as { at?: number } | undefined)?.at) > since) return true;
+  await run('readwrite', store => store.delete(KEY(kind, owner))); return true; }, false);
 export const readFiles198 = <T,>(kind: KeptKind198, owner: string | null, valid: (data: unknown) => boolean, now = Date.now()) => next<{ at: number; data: T } | null>(async () => {
   const kept = await run<unknown>('readonly', store => store.get(KEY(kind, owner))) as { at?: number; data?: T } | undefined; if (!kept) return null;
   if (typeof kept.at === 'number' && now - kept.at < HOURS[kind] * 3_600_000 && valid(kept.data)) return kept as { at: number; data: T };

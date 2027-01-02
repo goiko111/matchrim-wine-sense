@@ -4,7 +4,7 @@ import type { RestaurantRow91, RestaurantPair91 } from '../../supabase/functions
 export type MenuKind91 = 'food' | 'wine';
 export type RestaurantDocument91 = {
   id: string; kind: MenuKind91; name: string; digest: string; pageCount: number;
-  file?: File; text?: string; sourceUrl?: string;
+  file?: File; text?: string; sourceUrl?: string; /** 216: when it was added. */ at216?: number;
 };
 export type RestaurantPage91 = {
   id: string; documentId: string; number: number; enabled: boolean;
@@ -58,8 +58,11 @@ export const addRestaurantDocument91 = (state: RestaurantSession91, doc: Restaur
   ] };
 };
 export const removeRestaurantDocument91 = (state: RestaurantSession91, id: string) => {
-  const removed = new Set(state.pages.filter(page => page.documentId === id).map(page => page.id)), kind = state.documents.find(doc => doc.id === id)?.kind, last = kind && !state.documents.some(doc => doc.id !== id && doc.kind === kind);
-  return { ...invalidate(state), ...(last ? { turns216: { ...state.turns216, [kind]: (state.turns216?.[kind] ?? 0) + 1 } } : {}), documents: state.documents.filter(doc => doc.id !== id),
+  const removed = new Set(state.pages.filter(page => page.documentId === id).map(page => page.id)), gone = state.documents.find(doc => doc.id === id), kind = gone?.kind, others = state.documents.filter(doc => doc.id !== id && doc.kind === kind);
+  // 216: without its last file, what comes next is the menu of another restaurant. And what stays is another one too if it was added long after the first one that was read, which is the one that goes: the photos of one menu are taken one after another.
+  const read = (doc: RestaurantDocument91) => state.rows.some(row => row.kind === kind && !row.manual && restaurantRowOrigins91(row).some(origin => state.pages.some(page => page.id === origin.pageId && page.documentId === doc.id)));
+  const stays = gone && read(gone) && state.documents.find(doc => doc.kind === kind && read(doc)) === gone ? others.find(read) : undefined, another = kind && (!others.length || (stays && !(stays.at216 && gone?.at216 && stays.at216 - gone.at216 < 20 * 60_000)));
+  return { ...invalidate(state), ...(another ? { turns216: { ...state.turns216, [kind]: (state.turns216?.[kind] ?? 0) + 1 } } : {}), documents: state.documents.filter(doc => doc.id !== id),
     pages: state.pages.filter(page => !removed.has(page.id)),
     rows: groupRestaurantRows91(withoutOrigins91(state.rows, origin => removed.has(origin.pageId)), state.pages),
     ...(state.removed198 ? { removed198: state.removed198.filter(row => row.manual || restaurantRowOrigins91(row).some(origin => !removed.has(origin.pageId))) } : {}),

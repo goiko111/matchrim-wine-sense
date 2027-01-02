@@ -2,6 +2,7 @@ import { Capacitor } from '@capacitor/core';
 import { adoptMenus196 } from './savedMenus162';
 import { adoptPlaces216 } from './places216';
 import { adoptReadings216 } from './readings216';
+import { spare216 } from './startOver216';
 import { DRAFT_PREFIXES198 } from './privateDraft198';
 import { adoptFiles198, dropAllFiles198 } from './keptFiles198';
 import { dropAnonymousTest196, keepAnonymousTest196 } from './anonymousTest196';
@@ -73,7 +74,7 @@ export const reconcileMatchrimLocalOwner = (userId: string | null, signedOut = f
     // 196: a test done on this phone before signing in was erased here without a word. It is set aside for the person who
     // signs in next, who is asked (Home) before it is used; the lists kept without an account follow them.
     let photos203 = false;
-    if (!signedOut && owner === 'anonymous' && userId) { keepAnonymousTest196(); adoptMenus196(userId);
+    if (!signedOut && owner === 'anonymous' && userId) { spare216(userId); keepAnonymousTest196(); adoptMenus196(userId);
       // 216: the places and everything photographed, too.
       if (Capacitor.isNativePlatform()) void adoptReadings216(userId, adoptPlaces216(userId));
       follow203('matchrim.pending_menu166', userId, 6, now, true);

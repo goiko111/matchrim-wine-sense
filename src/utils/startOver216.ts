@@ -42,17 +42,27 @@ const here216 = (owner: string) => { try { return globalThis.localStorage?.getIt
 const names216 = ({ key, whose, guest }: Kept216, owner: string, mine: boolean) => (name: string) => whose === 'start' ? mine && name.startsWith(key) : whose === 'phone' ? mine && name === key
   : name.startsWith(key) && (name.slice(key.length).split('.').includes(owner) || (mine && guest !== undefined && name === `${key}${guest}`));
 
-type Scope216 = { owner: string; choice: Choice216; untasted: boolean; mine: boolean };
+type Scope216 = { owner: string; choice: Choice216; untasted: boolean; mine: boolean; since?: number };
+// Their session can end half-way, and they go on without an account: they do the test again, they keep a place, they read a list. On signing in, all that joins the account, and it is not what
+// they asked to erase: each thing that says it is later than the order stays. Only these join it (matchrimLocalOwner), and the wine that was waiting for them to sign in.
+const JOINS216 = ['matchrim.anonymous_test196.v1', 'matchrim.quiz_progress198.', 'matchrim.last_reading198.', 'matchrim.pending_menu166.', 'matchrim.saved_menus.v1.', 'matchrim.places216.'];
+const later = (item: unknown, since?: number): boolean => since !== undefined && object(item) && typeof item.at === 'number' && item.at > since;
+const joined216 = (kept: unknown, since: number): unknown => { const some = (list: unknown[]) => { const left = list.filter(item => later(item, since)); return left.length === list.length ? list : left; };
+  if (Array.isArray(kept)) return some(kept); if (!object(kept) || !Array.isArray(kept.places)) return later(kept, since) ? kept : null; const places = some(kept.places); return !places.length ? null : places === kept.places ? kept : { places }; };
+/** What of a wine comes from the test, among its details: the name of their taste and how well it fitted. */
+const FITTED216 = new Set(['matchrim_code', 'matchrim_affinity_raw', 'matchrim_affinity_confidence', 'matchrim_affinity_model', 'affinity_reason']);
+const plain = (details: unknown): unknown => object(details) ? Object.fromEntries(Object.entries(details).filter(([key]) => !FITTED216.has(key))) : details;
 type Bag = Record<string, unknown>;
 const object = (value: unknown): value is Bag => Boolean(value) && typeof value === 'object' && !Array.isArray(value);
 /** A wine that was still to be saved: without what was said of it, in the place where it was going. */
-const waiting = (kept: unknown, { choice, untasted }: Scope216, his: (item: Bag) => boolean) => ([] as unknown[]).concat(kept ?? []).filter(object).flatMap(item => !his(item) ? [item] : choice === 'all' ? [] : [{ ...item, rating: null, ...(untasted && item.place === 'tasted' ? { place: 'wishlist' } : {}) }]);
+const unfitted = (wine: unknown): unknown => object(wine) && object(wine.seen201) ? { ...wine, seen201: { ...wine.seen201, details: plain(wine.seen201.details) } } : wine;
+const waiting = (kept: unknown, { choice, untasted, since }: Scope216, his: (item: Bag) => boolean) => ([] as unknown[]).concat(kept ?? []).filter(object).flatMap(item => !his(item) || later(item, since) ? [item] : choice === 'all' ? [] : [{ ...item, ...(item.wine === undefined ? {} : { wine: unfitted(item.wine) }), rating: null, ...(untasted && item.place === 'tasted' ? { place: 'wishlist' } : {}) }]);
 // What mixes people, or wines with opinions: what is left of it, or null if nothing is.
 const EACH216: Record<string, (kept: unknown, scope: Scope216) => unknown> = {
   'matchrim.pending_save160': (kept, scope) => waiting(kept, scope, item => scope.mine && (!item.owner || item.owner === scope.owner)),
   'matchrim.pending_retry196': (kept, scope) => waiting(kept, scope, item => item.owner === scope.owner),
   // The wine they asked for and had not told of, or had and it was still to be sent: with «taste», it is asked about again.
-  'matchrim.ordered207.': (kept, { choice }) => choice === 'all' || !Array.isArray(kept) ? null : kept.filter(object).map(({ waits: _waits, estimate: _estimate, ...order }) => ({ ...order, estimate: null, said: false })),
+  'matchrim.ordered207.': (kept, { choice }) => choice === 'all' || !Array.isArray(kept) ? null : kept.filter(object).map(({ waits: _waits, estimate: _estimate, ...order }) => ({ ...order, ...(order.details === undefined ? {} : { details: plain(order.details) }), estimate: null, said: false })),
   'matchrim.scanned_wines.v1': (kept, { owner, choice }) => { if (!object(kept)) return null; const { [owner]: mine, ...others } = kept; return choice === 'all' || !Array.isArray(mine) ? others : { ...others, [owner]: mine.filter(object).map(({ catalogue: _catalogue, ...wine }) => ({ ...wine, score: null })) }; },
   'matchrim.home_wines.v1': (kept, { owner }) => { if (!object(kept)) return null; const { [owner]: _mine, ...others } = kept; return others; },
 };
@@ -60,19 +70,19 @@ const nothing = (value: unknown) => value === null || (Array.isArray(value) ? va
 const parsed = (text: string | null): unknown => { try { return JSON.parse(text ?? 'null'); } catch { return null; } };
 
 /** What of the phone has to change, with what it will say then (null: it goes). Nothing is touched. */
-const changes216 = (owner: string, choice: Choice216, untasted: boolean): Array<{ box: Box; name: string; text: string | null }> => { const scope: Scope216 = { owner, choice, untasted, mine: here216(owner) };
+const changes216 = (owner: string, choice: Choice216, untasted: boolean, since?: number): Array<{ box: Box; name: string; text: string | null }> => { const scope: Scope216 = { owner, choice, untasted, mine: here216(owner), since };
   return KEPT216.filter(({ goes, in: where }) => where !== 'files' && (goes === 'both' || (goes === 'all' && choice === 'all'))).flatMap(kept => { const box = box216(kept.in), each = EACH216[kept.key]; if (!box) return [];
-    return names(box).filter(!each ? names216(kept, owner, scope.mine) : kept.key.endsWith('.') ? name => name === `${kept.key}${owner}` : name => name === kept.key).flatMap(name => { if (!each) return [{ box, name, text: null }];
-      const before = box.getItem(name), left = each(parsed(before), scope), text = nothing(left) ? null : JSON.stringify(left); return text === before ? [] : [{ box, name, text }]; }); }); };
-/** What is still to go from the phone, by name. */
-export const leftHere216 = (owner: string, choice: Choice216, untasted = false): string[] => { try { return changes216(owner, choice, untasted).map(({ name }) => name); } catch { return []; } };
+    return names(box).filter(!each ? names216(kept, owner, scope.mine) : kept.key.endsWith('.') ? name => name === `${kept.key}${owner}` : name => name === kept.key).flatMap(name => { const joins = since !== undefined && JOINS216.includes(kept.key); if (!each && !joins) return [{ box, name, text: null }];
+      const before = box.getItem(name), had = parsed(before), left = each ? each(had, scope) : joined216(had, since!), text = nothing(left) ? null : left === had ? before : JSON.stringify(left); return text === before ? [] : [{ box, name, text }]; }); }); };
+/** What is still to go from the phone, by name. `since`: what joined the account later than that stays. */
+export const leftHere216 = (owner: string, choice: Choice216, untasted = false, since?: number): string[] => { try { return changes216(owner, choice, untasted, since).map(({ name }) => name); } catch { return []; } };
 /** At once, without waiting for anything: on opening the app it goes before the first screen. False if something has stayed. */
-export const cleanHere216 = (owner: string, choice: Choice216, untasted = false): boolean => { try {
-  for (const { box, name, text } of changes216(owner, choice, untasted)) { if (text !== null) try { box.setItem(name, text); continue; } catch { /* no room even for less: it goes whole */ } box.removeItem(name); }
-  return leftHere216(owner, choice, untasted).length === 0; } catch { return false; } };
+export const cleanHere216 = (owner: string, choice: Choice216, untasted = false, since?: number): boolean => { try {
+  for (const { box, name, text } of changes216(owner, choice, untasted, since)) { if (text !== null) try { box.setItem(name, text); continue; } catch { /* no room even for less: it goes whole */ } box.removeItem(name); }
+  return leftHere216(owner, choice, untasted, since).length === 0; } catch { return false; } };
 
 /** `server`: it was asked for and it is not known to be done. `phone`: the account is clean; this phone, not yet. `done`: only the screen from the beginning is missing. */
-export type Mark216 = { at: number; choice: Choice216; untasted: boolean; step: 'server' | 'phone' | 'done'; /** The label photos of their wines: once the wines are gone nobody knows whose they were. */ photos: string[]; /** What is said at the end. */ told: string; tries: number };
+export type Mark216 = { at: number; choice: Choice216; untasted: boolean; step: 'server' | 'phone' | 'done'; /** The label photos of their wines: once the wines are gone nobody knows whose they were. */ photos: string[]; /** What is said at the end. */ told: string; tries: number; /** When it was asked for, if they have gone on without an account since then: what they said later is not erased. */ since?: number };
 const MARK = 'matchrim.start_over216.', MINUTE = 60_000, DAY = 24 * 60 * MINUTE;
 /** What they asked for half an hour ago goes on by itself. Later it is asked again: meanwhile they may have saved wines from another phone. */
 const GOES_ON = 30 * MINUTE;
@@ -80,10 +90,12 @@ const GOES_ON = 30 * MINUTE;
 const HOLDS: Record<Mark216['step'], number> = { server: DAY, phone: 30 * DAY, done: 10 * MINUTE };
 const away = (mark: Mark216, now: number) => Math.abs(now - mark.at);
 const markOf = (text: string | null): Mark216 | null => { const kept = parsed(text); if (!object(kept) || typeof kept.at !== 'number' || !Number.isFinite(kept.at) || (kept.choice !== 'taste' && kept.choice !== 'all') || !['server', 'phone', 'done'].includes(kept.step as string)) return null;
-  return { at: kept.at, choice: kept.choice, untasted: kept.untasted === true && kept.choice === 'taste', step: kept.step as Mark216['step'], photos: Array.isArray(kept.photos) ? kept.photos.filter((id): id is string => typeof id === 'string') : [], told: typeof kept.told === 'string' ? kept.told.slice(0, 300) : '', tries: typeof kept.tries === 'number' ? kept.tries : 0 }; };
+  return { at: kept.at, choice: kept.choice, untasted: kept.untasted === true && kept.choice === 'taste', step: kept.step as Mark216['step'], photos: Array.isArray(kept.photos) ? kept.photos.filter((id): id is string => typeof id === 'string') : [], told: typeof kept.told === 'string' ? kept.told.slice(0, 300) : '', tries: typeof kept.tries === 'number' ? kept.tries : 0, ...(typeof kept.since === 'number' && Number.isFinite(kept.since) ? { since: kept.since } : {}) }; };
 export const readMark216 = (owner: string | null | undefined): Mark216 | null => { if (!owner) return null; try { return markOf(globalThis.localStorage?.getItem(MARK + owner) ?? null); } catch { return null; } };
 export const writeMark216 = (owner: string, mark: Mark216): boolean => { try { globalThis.localStorage.setItem(MARK + owner, JSON.stringify(mark)); return readMark216(owner) !== null; } catch { return false; } };
 export const clearMark216 = (owner: string) => { try { globalThis.localStorage?.removeItem(MARK + owner); } catch { /* it stops counting by itself */ } };
+/** They sign in and what they did without an account joins theirs: from now on the mark says when it was asked for, which every step writes again. */
+export const spare216 = (owner: string) => { const mark = readMark216(owner); if (mark && mark.since === undefined) writeMark216(owner, { ...mark, since: mark.at }); };
 export const goesOn216 = (mark: Mark216, now = Date.now()): boolean => away(mark, now) < GOES_ON;
 /** While somebody is starting over, nothing of theirs that was waiting is sent: it would be back a moment after being deleted. */
 export const holds216 = (owner: string | null | undefined, now = Date.now()): boolean => { const mark = readMark216(owner); return mark !== null && away(mark, now) < HOLDS[mark.step]; };
@@ -94,7 +106,7 @@ export const wakeStartOver216 = (now = Date.now()): string | null => { let told:
   for (const name of names(box).filter(key => key.startsWith(MARK))) { const owner = name.slice(MARK.length), mark = markOf(box.getItem(name)); if (!mark || away(mark, now) > 30 * DAY) { box.removeItem(name); continue; }
     if (mark.step === 'server') continue;
     // «done» is for the screen that comes right after. If it never came and they went on, what they have said since then is theirs.
-    if (mark.step === 'phone' || away(mark, now) < 2 * MINUTE) cleanHere216(owner, mark.choice, mark.untasted);
+    if (mark.step === 'phone' || away(mark, now) < 2 * MINUTE) cleanHere216(owner, mark.choice, mark.untasted, mark.since);
     if (mark.step === 'done') { box.removeItem(name); if (here216(owner) && away(mark, now) < HOLDS.done) told = mark.told || null; } } } catch { /* the phone keeps nothing: nor is there anything to clean */ }
   return told; };
 

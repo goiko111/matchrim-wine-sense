@@ -98,7 +98,7 @@ const AccountDeletion = () => {
 
       {/* 134: on iOS the status bar covered the top and the tab bar the last card. */}
       <main className={Capacitor.isNativePlatform() ? 'account-delete168 mx-auto max-w-3xl px-4 pb-[calc(8rem+var(--matchrim-safe-bottom))] pt-[calc(1rem+var(--matchrim-safe-top))]' : 'mx-auto max-w-3xl px-4 py-10'}>
-        <Button asChild variant="ghost" className="mb-6 gap-2 text-red-900">
+        <Button asChild variant="ghost" className={Capacitor.isNativePlatform() ? 'mb-6 h-auto min-h-[44px] max-w-full gap-2 whitespace-normal text-left text-red-900' : 'mb-6 gap-2 text-red-900'}>
           <Link to="/">
             <ArrowLeft className="h-4 w-4" />
             Volver a Matchrim

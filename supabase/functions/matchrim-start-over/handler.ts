@@ -52,7 +52,9 @@ const WHOLE: ReadonlyArray<{ table: string; as: string; taste: boolean; vital: b
 const VISITS = 'restaurant_matchrim_sessions', WIPED = { matchrim_code: '', matchrim_profile: {} };
 /** What is said of a wine and does not fit in its rating is kept among its details, with the scores it had then. Nothing else of them is touched. */
 export const OPINION216 = ['matchrim_rating_at', 'matchrim_own_score202', 'matchrim_liked202', 'matchrim_said_day202', 'matchrim_evolution164', 'matchrim_training_policy', 'matchrim_training_kept_out200',
-  'matchrim_training_on_request200', 'winerim_rejected_untaught198', 'matchrim_affinity_initial', 'matchrim_affinity_initial_v3'] as const;
+  'matchrim_training_on_request200', 'winerim_rejected_untaught198', 'matchrim_affinity_initial', 'matchrim_affinity_initial_v3',
+  // And what the test left in each wine: the name of their taste, how well it fitted and why.
+  'matchrim_code', 'matchrim_affinity_raw', 'matchrim_affinity_confidence', 'matchrim_affinity_model', 'affinity_reason'] as const;
 const IN_DETAILS = OPINION216.map(key => `place_details->>${key}.not.is.null`).join(','), COUNTED = 'use_for_profile_training.is.true,matchrim_affinity.not.is.null';
 const without216 = (details: Record<string, unknown>) => Object.fromEntries(Object.entries(details).filter(([key]) => !(OPINION216 as readonly string[]).includes(key)));
 

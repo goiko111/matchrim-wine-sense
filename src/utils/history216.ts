@@ -5,7 +5,7 @@ import { dayKey199 } from './day199';
 import { bare216 } from './near216';
 import { listSavedMenus162, removeSavedMenu162, saveMenu162, type SavedMenu162 } from './savedMenus162';
 import { forgetScannedWine178, getScannedWines139 } from './scannedWines139';
-import { dropReading198 } from './lastReading198';
+import { dropReading198, keepReading198 } from './lastReading198';
 import { dropFiles198 } from './keptFiles198';
 import type { Place162 } from './places162';
 import { formatScanPrice, normalizeScanPrice } from './scanMoney';
@@ -61,6 +61,8 @@ export const importOld216 = (owner: string | null): Promise<void> => importing =
 export const placeReading216 = async (owner: string | null, row: Reading216, lines: readonly Record<string, unknown>[], place: Place216): Promise<boolean> => { const at = bare216(place), menu = row.menu ? listSavedMenus162(owner).find(it => it.id === row.menu) : undefined;
   if (row.id.startsWith('menu:')) return Boolean(menu && saveMenu162(owner, at, menu.wines, menu.at, menu.id));
   const saved = row.what !== 'carta' ? null : menu ? saveMenu162(owner, at, menu.wines, menu.at, menu.id) : lines.length ? saveMenu162(owner, at, lines, row.at) : null;
+  // «Escanear» offers to go back to it for a day: it is a saved list now, and what was corrected there was not seen here. Left half-read it stays, knowing which one it is.
+  const day = saved && !menu ? keptMenu203(owner) : null; if (day && (row.last ?? row.at) === day.at) { if (day.half) keepReading198('wine-menu', owner, day.data, day.at, { ...day.half, saved: saved!.id }, day.at, day.from210); else dropReading198('wine-menu', owner); }
   return changeReading216(owner, row.id, { place: place.id, ...(saved ? { menu: saved.id } : {}) }); };
 /** Takes a reading away for good: its photo, what was read and, if it is a saved list, the list. */
 export const forgetReading216 = async (owner: string | null, row: Reading216): Promise<boolean> => { const virtual = row.id.startsWith('menu:'), wine = row.what === 'botella' && !virtual ? (await readReading216(owner, row.id))?.body?.lines[0] : undefined;

@@ -64,8 +64,8 @@ const PHOTOS = ['matchrim-own-photos133', 1, ['thumbnails']] as const;
 const photosOf = async (owner: string): Promise<string[] | null> => {
   const kept = typeof indexedDB === 'undefined' ? [] : (await files(...PHOTOS, 'readonly', store => store('thumbnails').getAllKeys()).catch(() => undefined) ?? []).map(String); if (!kept.length) return [];
   try { const rows = new Set((await allRows199<{ id: string }>((from, to) => supabase.from('user_wines').select('id').eq('user_id', owner).order('id').range(from, to))).map(row => row.id)); return kept.filter(id => rows.has(id)); } catch { return null; } };
-const cleanFiles = async (owner: string, photos: readonly string[]): Promise<boolean> => { if (typeof indexedDB === 'undefined') return true;
-  const went = await Promise.all([...(['shelf', 'menu-photos', 'menu-unread', 'menu-half'] as const).map(kind => dropFiles198(kind, owner)), dropReadings216(owner),
+const cleanFiles = async (owner: string, photos: readonly string[], since?: number): Promise<boolean> => { if (typeof indexedDB === 'undefined') return true;
+  const went = await Promise.all([...(['shelf', 'menu-photos', 'menu-unread', 'menu-half'] as const).map(kind => dropFiles198(kind, owner, since)), dropReadings216(owner, since),
     files('matchrim.restaurant91', 2, ['sessions', 'files'], 'readwrite', store => { store('sessions').delete(owner); store('files').delete(IDBKeyRange.bound(`${owner}:`, `${owner}:\uffff`)); }).then(() => true, () => false),
     photos.length ? files(...PHOTOS, 'readwrite', store => { for (const id of photos) store('thumbnails').delete(id); }).then(() => true, () => false) : true]);
   return went.every(Boolean); };
@@ -85,7 +85,7 @@ const account = async (owner: string, mark: Mark216, again: boolean, tell: Tell2
     if (answer.said.done) { const seen = await look(); if (seen.ok === false) return stop(seen.why); if (seen.said.done) return null; left = seen.said.left; }
     tell(left); if (left < least) { least = left; still = 0; } else if ((still += 1) >= TURNS_STILL) return { at: 'stuck', left }; } };
 
-const phone = async (owner: string, mark: Mark216): Promise<End216> => { const gone = mark.choice === 'taste' || await cleanFiles(owner, mark.photos), clean = cleanHere216(owner, mark.choice, mark.untasted), tries = mark.tries + 1;
+const phone = async (owner: string, mark: Mark216): Promise<End216> => { const gone = mark.choice === 'taste' || await cleanFiles(owner, mark.photos, mark.since), clean = cleanHere216(owner, mark.choice, mark.untasted, mark.since), tries = mark.tries + 1;
   if (!(gone && clean) && tries < TRIES) { writeMark216(owner, { ...mark, tries }); return { at: 'half' }; }
   // After trying at three openings it is not worth holding the app back: it is said, and they go on.
   const told = gone && clean ? mark.told : `${mark.told} Puede que quede alguna foto antigua en este iPhone.`;
