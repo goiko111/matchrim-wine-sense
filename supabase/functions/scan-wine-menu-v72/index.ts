@@ -24,7 +24,7 @@ type MatchrimProfile = {
 type SensoryAttributes = Partial<Record<'potencia' | 'acidez' | 'dulzura' | 'taninos' | 'afrutado', number>>;
 
 const clamp = (value: number, min: number, max: number) => Math.max(min, Math.min(max, value));
-const FUNCTION_VERSION = 'scan-wine-menu-2027-01-02-short-reading-v11-alias72';
+const FUNCTION_VERSION = 'scan-wine-menu-2027-01-02-short-reading-v12-alias72';
 const invalidModel = (error: StructuredResponseError) => new Response(JSON.stringify({
   ...error, vinos: [], scan_version: FUNCTION_VERSION,
 }), { status: 502, headers: { ...corsHeaders, 'Content-Type': 'application/json', 'sb-error-code': error.error } });
@@ -41,10 +41,12 @@ const nonWinePattern = /\b(vermut|vermouth|cerveza|beer|bier|sidra|cider|whisky|
 const wineTypePattern = /\b(tinto|blanco|rosado|espumoso|generoso|dulce|fortificado|orange|natural|champagne|cava|sherry|jerez)\b/i;
 const genericWineNamePattern = /^(brut|cava|champagne|reserva|reserve|rose|rosado|spumante|tinto|blanco|wine|vino)$/i;
 
-const isWineRecord = (wine: Record<string, unknown>) => {
+// 217: the short reading copies the name and nothing else, so a printed price is enough («Vino de la casa», «Rioja crianza», a name in Greek): what is only a style, the app shows as a style.
+const unreadName = /\((?:wine|vino)\s*\d+\)|\b(?:ilegible|illegible|unreadable|unidentified|desconocido|parcialmente legible|partially legible)\b/i;
+const isWineRecord = (wine: Record<string, unknown>, short = false) => {
   const name = normalizeText(wine.nombre ?? wine.name);
   if (!name || nonWinePattern.test(`${name} ${normalizeText(wine.tipo)}`)) return false;
-  if (!hasGroundedMenuName(name, normalizeText(wine.texto_fuente), normalizeText(wine.productor))) return false;
+  if (!hasGroundedMenuName(name, normalizeText(wine.texto_fuente), normalizeText(wine.productor)) && !(short && !unreadName.test(name) && (optionalScanNumber(wine.precio) !== null || !/[a-z0-9]/i.test(name)))) return false;
   const section = normalizeText(wine.seccion);
   return !nonWinePattern.test(section) || wineTypePattern.test(normalizeText(wine.tipo));
 };
@@ -380,7 +382,7 @@ RECUERDA: Maximo 30 vinos. Responde SOLO con JSON válido sin markdown:
       return invalidModel(structuredResponseError('invalid_schema'));
     }
 
-    const vinos = (rawVinos as Array<Record<string, unknown>>).filter(isWineRecord).map((w) => {
+    const vinos = (rawVinos as Array<Record<string, unknown>>).filter((wine) => isWineRecord(wine, nativeContract)).map((w) => {
       const out: Record<string, unknown> = { ...w };
       const atributos = normalizeSensoryAttributes(w.atributos as Record<string, unknown> | null | undefined);
       out.atributos = atributos;
@@ -435,6 +437,7 @@ RECUERDA: Maximo 30 vinos. Responde SOLO con JSON válido sin markdown:
       ? rawCoverage.status
       : 'unknown';
     if (estimatedVisibleWines !== null && estimatedVisibleWines > vinos.length) coverageStatus = 'partial';
+    if (nativeContract && (rawVinos as Array<Record<string, unknown>>).some((wine) => unreadName.test(normalizeText(wine.nombre ?? wine.name)))) coverageStatus = 'partial';
     const coverage = {
       status: coverageStatus,
       extracted_wines: vinos.length,
