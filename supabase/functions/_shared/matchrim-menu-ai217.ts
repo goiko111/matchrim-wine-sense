@@ -10,10 +10,10 @@ type Answer = { status?: string; error?: unknown; incomplete_details?: unknown; 
 
 const modelOf = () => { const configured = Deno.env.get('MATCHRIM_OPENAI_MENU_MODEL')?.trim(); return configured && REASONS.test(configured) ? configured : MODEL; };
 const refused = (status: number) => new Error(status === 429 ? 'Demasiadas solicitudes. Espera un momento e intenta de nuevo.' : `El proveedor de IA rechazo la solicitud (${status}).`);
-/** Whether there is anybody to read the page, asked with one word (two hundredths of a cent). A part that is answered without reading it must fail when the others fail, or the
+/** Whether there is anybody to read the page, asked with one word (two hundredths of a cent; it asks for the same room as a page, so that the same limits stop it). A part that is answered without reading it must fail when the others fail, or the
  *  app takes the photo for read and empty: so it asks the same door, and it answers about when a page does, so that a connection that is cut cuts it too. */
 export const readerThere217 = async (about = 12_000): Promise<void> => { const since = Date.now(), response = await fetch('https://api.openai.com/v1/responses', { method: 'POST', headers: { Authorization: `Bearer ${getMatchrimOpenAiKey()}`, 'Content-Type': 'application/json' },
-    signal: AbortSignal.timeout(20_000), body: JSON.stringify({ model: modelOf(), input: 'Di: sí', max_output_tokens: 16, reasoning: { effort: 'low' }, store: false }) });
+    signal: AbortSignal.timeout(20_000), body: JSON.stringify({ model: modelOf(), input: 'Di solo: sí', max_output_tokens: 12_000, reasoning: { effort: 'low' }, store: false }) });
   await response.body?.cancel(); console.log(`menu217 door ${response.status}`); if (!response.ok && response.status !== 400) throw refused(response.status); // 400: somebody is there and does not like the question
   await new Promise(done => setTimeout(done, Math.max(0, about - (Date.now() - since)))); };
 
