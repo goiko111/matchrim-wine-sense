@@ -13,7 +13,9 @@ export const useNoteReading216 = (owner: string | null, now: Noted216 | null, wa
   const waiting = useRef<Promise<string | null> | null>(null);
   const on = Capacitor.isNativePlatform() && !isMatchrimFixtureQaEnabled, said = useRef('');
   const note = useCallback(() => { const { owner, now } = latest.current; if (!on || !now || !now.count || waiting.current) return; if (held.current && held.current.owner !== owner) held.current = null;
-    const it = held.current ??= { id: newReading216(), had: false, pages: 0, owner }, pages = now.pages.filter((page): page is string => Boolean(page)), { pages: _pages, mark, lines, last, coming: _coming, which: _which, ...rest } = now, at = last?.() ?? undefined, same = JSON.stringify([it.id, rest, mark, at]);
+    const it = held.current ??= { id: newReading216(), had: false, pages: 0, owner }, pages = now.pages.filter((page): page is string => Boolean(page)), { pages: _pages, mark, lines, last, coming: _coming, which: _which, ...rest } = now, at = last?.() ?? undefined, { title, late, ...known } = rest, read = JSON.stringify([it.id, known, mark, at]), same = `${read}${title}`;
+    // The name of the next restaurant changes nothing of this one: what was corrected on it from another screen stays.
+    if (late && said.current.startsWith(read)) said.current = same;
     if (same !== said.current) { said.current = same; const all = { id: it.id, ...rest, ...(at ? { last: at } : {}), lines: lines() };
       if (it.still) { it.still = false; void readReading216(owner, it.id).then(kept => kept ? null : keepReading216(owner, all)); } else void keepReading216(owner, all); }
     if (pages.length > it.pages) { const fresh = pages.slice(it.pages), more = it.had || it.pages > 0; it.pages = pages.length; void shots216(fresh).then(shots => keepPhotos216(owner, it.id, shots, more)); } }, [on]);

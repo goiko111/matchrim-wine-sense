@@ -44,7 +44,7 @@ export const createRestaurantSession91 = (): RestaurantSession91 => ({
 const invalidate = (state: RestaurantSession91): RestaurantSession91 => ({
   ...state, revision: state.revision + 1, pairs: [], pairWarnings: [],
 });
-const MENU_MS216 = 20 * 60_000;
+const MENU_MS216 = 20 * 60_000; const ANOTHER_MS216 = 12 * 60 * 60_000;
 export const addRestaurantDocument91 = (state: RestaurantSession91, doc: RestaurantDocument91) => {
   if (state.documents.some(item => item.kind === doc.kind && item.digest === doc.digest)) {
     throw new Error('Este archivo ya está añadido a esta carta.');
@@ -327,7 +327,8 @@ export const menuRows216 = (state: RestaurantSession91, kind: MenuKind91, turn =
 export const menuId216 = (state: RestaurantSession91, kind: MenuKind91, turn = state.turns216?.[kind] ?? 0) => `q${state.id}${kind[0]}${turn || ''}`;
 /** 216: the name as it is written. The menus that had theirs long ago keep it. */
 export const nameRestaurant216 = (state: RestaurantSession91, restaurant: string, now = Date.now()): RestaurantSession91 => { const renamed = { ...state.renamed216 };
-  if (state.restaurant.trim()) for (const kind of ['food', 'wine'] as const) { const turn = state.turns216?.[kind] ?? 0, docs = state.documents.filter(doc => doc.kind === kind && (doc.turn216 ?? 0) === turn); if (docs.length && !(now - Math.max(state.nameAt216 ?? 0, ...docs.map(doc => doc.at216 ?? 0)) < MENU_MS216)) renamed[kind] = turn; }
+  // Without a name yet, it may be its own written later; on another day, it is of the next one.
+  const late = state.restaurant.trim() ? MENU_MS216 : ANOTHER_MS216; for (const kind of ['food', 'wine'] as const) { const turn = state.turns216?.[kind] ?? 0, docs = state.documents.filter(doc => doc.kind === kind && (doc.turn216 ?? 0) === turn); if (docs.length && !(now - Math.max(state.nameAt216 ?? 0, ...docs.map(doc => doc.at216 ?? 0)) < late)) renamed[kind] = turn; }
   return { ...state, restaurant, nameAt216: now, ...(Object.keys(renamed).length ? { renamed216: renamed } : {}) }; };
 export const lateName216 = (state: RestaurantSession91, kind: MenuKind91): boolean => state.renamed216?.[kind] === (state.turns216?.[kind] ?? 0);
 export const resetInterruptedRestaurant91 = (state: RestaurantSession91): RestaurantSession91 => ({

@@ -728,16 +728,17 @@ const WineMenuScannerSession = ({
     // 144: picked up here, after the tray of the previous account is emptied, so the handed photo is the one that stays.
     const handed = isNative ? takeMenuPhoto144() : null;
     if (handed) { const next = addToMenuTray141([], { file: handed, url: URL.createObjectURL(handed) }); trayRef141.current = next; setTray141(next); setHanded144(true); }
-    let live198 = true; waits216.current = null; trayKept198.current = Boolean(handed); trayReading198.current = false;
+    let live198 = true; waits216.current = null; trayKept198.current = Boolean(handed) && isMatchrimFixtureQaEnabled; trayReading198.current = false;
     // 203: back shortly after leaving a list half-way, it is there with the wines already read; and from «Escanear», any kept list.
     const asked = new URLSearchParams(location.search), half = isNative && !handed && !isMatchrimFixtureQaEnabled && (asked.has('seguir') || (!pairingDishName && !similarWineName)) && !asked.has('carta') && !asked.has('lectura') ? keptMenu203(user?.id ?? null) : null;
     // 211: photos kept after that list was left (the pages of a PDF somebody sent, whose reading was left at once) are what the person was at.
     const left211 = half?.half && Date.now() - half.half.left < HALF_OPEN_MS203 ? half.half.left : null;
     const resume211 = half && asked.has('seguir') ? Promise.resolve(true) : left211 !== null ? readFiles198<File[]>('menu-photos', user?.id ?? null, arePhotos198).then(photos => !(photos && photos.at > left211)) : Promise.resolve(false);
-    if (isNative && !handed && !isMatchrimFixtureQaEnabled) void resume211.then(yes => yes && half && live198 ? openKept203(half, () => live198 && !trayRef141.current.length) : false).then(opened =>
+    if (isNative && !isMatchrimFixtureQaEnabled) void resume211.then(yes => yes && half && live198 ? openKept203(half, () => live198 && !trayRef141.current.length) : false).then(opened =>
       readFiles198<File[]>('menu-photos', user?.id ?? null, arePhotos198).then(kept => ({ kept: kept as Photos216 | null, opened }))).then(({ kept, opened }) => {
       if (!live198) return; trayKept198.current = true;
-      if (trayRef141.current.length) { void keepFiles198('menu-photos', user?.id ?? null, trayRef141.current.map(item => item.file)); return; } // photographed meanwhile
+      // Photographed meanwhile, or brought from «Escanear»: the ones that were waiting are of another moment, and come back after these.
+      if (trayRef141.current.length) { waits216.current = kept; void keepTray216(user?.id ?? null, trayRef141.current.map(item => item.file)); return; }
       if (!kept || driving141.current) return; if (opened || asked.has('lectura') || wines141.current.length) { waits216.current = kept; return; }
       waits216.current = kept.then ?? null; fillTray216(kept.data); });
     return () => { live198 = false; scanAbortRef.current?.abort(); estimateAbort139.current?.abort(); sheets202.current?.stop(); sheets202.current = null; lastScanInputRef.current = null; partialMenuReadingRef.current = null; };
