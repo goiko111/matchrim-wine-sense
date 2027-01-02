@@ -18,7 +18,9 @@ const run = <T,>(mode: IDBTransactionMode, work: (store: IDBObjectStore) => IDBR
 // One after another: the last thing written is the one that stays.
 let queue: Promise<unknown> = Promise.resolve();
 const next = <T,>(work: () => Promise<T>, otherwise: T): Promise<T> => { const done = queue.then(() => typeof indexedDB === 'undefined' ? otherwise : work()).catch(() => otherwise); queue = done; return done; };
-export const keepFiles198 = (kind: KeptKind198, owner: string | null, data: unknown, at = Date.now()) => next(() => run('readwrite', store => store.put({ at, data }, KEY(kind, owner))).then(() => true), false);
+/** 216: `then`: the ones of another list, that wait for these to be read. They are never one list. */
+export type Photos216 = { at: number; data: File[]; then?: Photos216 | null };
+export const keepFiles198 = (kind: KeptKind198, owner: string | null, data: unknown, at = Date.now(), then: Photos216 | null = null) => next(() => run('readwrite', store => store.put({ at, data, ...(then ? { then } : {}) }, KEY(kind, owner))).then(() => true), false);
 /** 216: `since`: only what was kept until then. */
 export const dropFiles198 = (kind: KeptKind198, owner: string | null, since?: number) => next(async () => { if (since !== undefined && Number((await run<unknown>('readonly', store => store.get(KEY(kind, owner))) as { at?: number } | undefined)?.at) > since) return true;
   await run('readwrite', store => store.delete(KEY(kind, owner))); return true; }, false);
@@ -27,8 +29,8 @@ export const readFiles198 = <T,>(kind: KeptKind198, owner: string | null, valid:
   if (typeof kept.at === 'number' && now - kept.at < HOURS[kind] * 3_600_000 && valid(kept.data)) return kept as { at: number; data: T };
   await run('readwrite', store => store.delete(KEY(kind, owner))); return null; }, null);
 /** 203: the photos of a wine list taken before signing in go with the person, with their list; nobody else's are left. */
-export const adoptFiles198 = (owner: string, /** 216: their list takes the place of the one of the account, whose photos are not of it. */ instead = false) => next(async () => {
-  for (const kind of ['menu-photos', 'menu-unread', 'menu-half'] as const) { const kept = await run<unknown>('readonly', store => store.get(KEY(kind, null))); if (kept) await run('readwrite', store => store.put(kept, KEY(kind, owner))); else if (instead && kind !== 'menu-photos') await run('readwrite', store => store.delete(KEY(kind, owner))); }
+export const adoptFiles198 = (owner: string, /** 216: their list takes the place of the one of the account, whose photos are not of it. */ instead = false, /** 216: whether their list goes with them. What is still to be read is of no list yet, and goes in any case. */ list = true) => next(async () => {
+  for (const kind of list ? ['menu-photos', 'menu-unread', 'menu-half'] as const : ['menu-photos'] as const) { const kept = await run<unknown>('readonly', store => store.get(KEY(kind, null))); if (kept) await run('readwrite', store => store.put(kept, KEY(kind, owner))); else if (instead && kind !== 'menu-photos') await run('readwrite', store => store.delete(KEY(kind, owner))); }
   for (const key of await run('readonly', store => store.getAllKeys(IDBKeyRange.bound('', '\uffff')))) if (!String(key).endsWith(`.${owner}`)) await run('readwrite', store => store.delete(key));
   return true; }, false);
 export const dropAllFiles198 = () => next(() => new Promise<boolean>(resolve => { const gone = indexedDB.deleteDatabase(NAME); gone.onsuccess = () => resolve(true); gone.onerror = gone.onblocked = () => resolve(false); }), false);

@@ -32,6 +32,8 @@ export type RestaurantSession91 = {
   list210?: string;
   /** 216: which menu of each kind is being read now. Another one begins when the draft is left without any, or with what is added long after the last one: in the history they are two readings. */
   turns216?: Partial<Record<MenuKind91, number>>;
+  /** 216: when its name was last written, and the menus it is no longer the name of: long after one that had its name, another name is of the next restaurant. */
+  nameAt216?: number; renamed216?: Partial<Record<MenuKind91, number>>;
 };
 export const RESTAURANT_SESSION_MAX_PAGES = 100;
 export const RESTAURANT_SESSION_MAX_FILES = 20;
@@ -317,12 +319,17 @@ export const activeRestaurantRows91 = (state: RestaurantSession91): SourcedResta
   const active = new Set(state.pages.filter(page => page.enabled && page.status === 'read').map(page => page.id));
   return groupRestaurantRows91(withoutOrigins91(state.rows, origin => !active.has(origin.pageId)), state.pages);
 };
-/** 216: what was read of the menu that is being read now, also on a page that is not ticked or is being read again. */
-export const menuRows216 = (state: RestaurantSession91, kind: MenuKind91): SourcedRestaurantRow91[] => { const turn = state.turns216?.[kind] ?? 0, docs = new Set(state.documents.filter(doc => doc.kind === kind && (doc.turn216 ?? 0) === turn).map(doc => doc.id)),
-  pages = new Set(state.pages.filter(page => docs.has(page.documentId)).map(page => page.id));
+/** 216: what was read of the menu that is being read now (or of another one of this draft), also on a page that is not ticked or is being read again. */
+export const menuRows216 = (state: RestaurantSession91, kind: MenuKind91, turn = state.turns216?.[kind] ?? 0, only?: ReadonlySet<string>): SourcedRestaurantRow91[] => { const docs = new Set(state.documents.filter(doc => doc.kind === kind && (doc.turn216 ?? 0) === turn).map(doc => doc.id)),
+  pages = new Set(state.pages.filter(page => docs.has(page.documentId) && (!only || only.has(page.id))).map(page => page.id));
   return !docs.size ? [] : groupRestaurantRows91(withoutOrigins91(state.rows.filter(row => row.kind === kind && !row.manual && !row.list210), origin => !pages.has(origin.pageId)), state.pages); };
-/** 216: the name of the restaurant written long after its menu was read may be that of the next one. */
-export const lateName216 = (state: RestaurantSession91, kind: MenuKind91, now = Date.now()): boolean => { const turn = state.turns216?.[kind] ?? 0; return now - Math.max(0, ...state.documents.filter(doc => doc.kind === kind && (doc.turn216 ?? 0) === turn).map(doc => doc.at216 ?? 0)) >= MENU_MS216; };
+/** 216: each menu of a draft, as the history knows it. */
+export const menuId216 = (state: RestaurantSession91, kind: MenuKind91, turn = state.turns216?.[kind] ?? 0) => `q${state.id}${kind[0]}${turn || ''}`;
+/** 216: the name as it is written. The menus that had theirs long ago keep it. */
+export const nameRestaurant216 = (state: RestaurantSession91, restaurant: string, now = Date.now()): RestaurantSession91 => { const renamed = { ...state.renamed216 };
+  if (state.restaurant.trim()) for (const kind of ['food', 'wine'] as const) { const turn = state.turns216?.[kind] ?? 0, docs = state.documents.filter(doc => doc.kind === kind && (doc.turn216 ?? 0) === turn); if (docs.length && !(now - Math.max(state.nameAt216 ?? 0, ...docs.map(doc => doc.at216 ?? 0)) < MENU_MS216)) renamed[kind] = turn; }
+  return { ...state, restaurant, nameAt216: now, ...(Object.keys(renamed).length ? { renamed216: renamed } : {}) }; };
+export const lateName216 = (state: RestaurantSession91, kind: MenuKind91): boolean => state.renamed216?.[kind] === (state.turns216?.[kind] ?? 0);
 export const resetInterruptedRestaurant91 = (state: RestaurantSession91): RestaurantSession91 => ({
   ...state, pages: state.pages.map(page => page.status === 'reading'
     ? { ...page, status: 'queued', error: undefined } : page),

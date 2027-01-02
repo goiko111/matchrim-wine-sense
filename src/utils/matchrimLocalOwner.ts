@@ -73,11 +73,11 @@ export const reconcileMatchrimLocalOwner = (userId: string | null, signedOut = f
     // Never silently import another account's cached taste or scan history.
     // 196: a test done on this phone before signing in was erased here without a word. It is set aside for the person who
     // signs in next, who is asked (Home) before it is used; the lists kept without an account follow them.
-    let photos203 = false, over216 = false;
-    if (!signedOut && owner === 'anonymous' && userId) { spare216(userId); over216 = readMark216(userId)?.since !== undefined; // 216: what the account had is on its way out: what they did after asking for it takes its place
+    let photos203 = false, over216 = false, mark216: ReturnType<typeof readMark216> = null;
+    if (!signedOut && owner === 'anonymous' && userId) { spare216(userId); mark216 = readMark216(userId); over216 = mark216?.since !== undefined; // 216: what the account had is on its way out: what they did after asking for it takes its place
       keepAnonymousTest196(); adoptMenus196(userId);
       // 216: the places and everything photographed, too.
-      if (Capacitor.isNativePlatform()) void adoptReadings216(userId, adoptPlaces216(userId));
+      if (Capacitor.isNativePlatform()) void adoptReadings216(userId, adoptPlaces216(userId, mark216?.choice === 'all' ? mark216.since : undefined));
       follow203('matchrim.pending_menu166', userId, 6, now, true);
       // Whoever is known to have their profile is not told that they left the test half-way.
       if (over216 || !localStorage.getItem(`${ASIDE198}${userId}`)?.includes('matchrim_quiz_result')) follow203('matchrim.quiz_progress198', userId, 7 * 24, now, over216);
@@ -93,7 +93,8 @@ export const reconcileMatchrimLocalOwner = (userId: string | null, signedOut = f
         if (signedOut && key?.startsWith(ASIDE198)) feedbackKeys.push(key);
       }
       feedbackKeys.forEach(key => { const unsent = unsent208(key); if (unsent) localStorage.setItem(key, unsent); else localStorage.removeItem(key); });
-      if (photos203 && userId) void adoptFiles198(userId, over216).then(done => done || dropAllFiles198());
+      const aside216 = userId !== null && localStorage.getItem(`${ASIDE198}${userId}`) !== null;
+      if (userId && (photos203 || (owner === 'anonymous' && Capacitor.isNativePlatform()))) void adoptFiles198(userId, over216, photos203).then(done => done || (aside216 && !photos203) || dropAllFiles198());
       else if (signedOut || (userId && localStorage.getItem(`${ASIDE198}${userId}`) === null)) void dropAllFiles198();
       if (typeof window !== 'undefined') window.dispatchEvent(new Event('matchrim:scan-history-updated'));
     }

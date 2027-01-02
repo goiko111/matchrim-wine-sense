@@ -46,7 +46,7 @@ export type Shot216 = { photo: Blob; thumb: string };
 /** Notes a reading, or what has changed on it. Its day, its place, its photos, where it came from and what the person said of its prices are never lost by correcting a wine; nor the restaurant that a link said, by opening it later. */
 export const keepReading216 = (owner: string | null, now: Now216, at = Date.now()): Promise<boolean> => gone216().some(id => id === now.id || id === `${now.id}-${OWN(owner)}`) ? Promise.resolve(false) : next(() => run('readwrite', async (rows, bodies) => {
   const id = await mine216(rows, now.id, OWN(owner)), kept = await done(rows.get(id)) as Reading216 | undefined, before = valid(kept) ? kept : undefined, body = before ? await done(bodies.get(id)) as Body216 | undefined : undefined;
-  rows.put({ ...(before ?? { id, owner: OWN(owner), at, place: null }), what: now.what, title: (now.late && before?.title || now.title || now.late === undefined && now.what === 'carta' && before?.title || '').slice(0, 200), count: now.count, from: before?.from ?? now.from ?? 'foto',
+  rows.put({ ...(before ?? { id, owner: OWN(owner), at, place: null }), what: now.what, title: (now.late && before ? before.title : now.title || now.late === undefined && now.what === 'carta' && before?.title || '').slice(0, 200), count: now.count, from: before?.from ?? now.from ?? 'foto',
     ...(now.last !== undefined ? { last: now.last } : {}), ...(now.menu !== undefined ? { menu: now.menu } : {}), ...(now.old ? { old: true } : {}) } satisfies Reading216);
   bodies.put({ id, lines: now.lines.map(({ posicion: _p, pagina141: _g, ...line }) => line), photos: body?.photos ?? [] } satisfies Body216);
   if (!before) await thin(rows, bodies, OWN(owner)); return true; }).then(ok => { told(); return ok; }), false);
@@ -79,6 +79,9 @@ export const shot216 = async (src: string): Promise<Shot216 | null> => { try {
   const big = drawn(image, 1400), small = drawn(image, 132); if (!big || !small) return null;
   const photo = await new Promise<Blob | null>(resolve => big.toBlob(resolve, 'image/jpeg', .74)), thumb = small.toDataURL('image/jpeg', .6); big.width = big.height = small.width = small.height = 0;
   return photo && { photo, thumb }; } catch { return null; } };
+/** A page of a menu that had been left behind, read later: it goes after what there is of it, and nothing of that changes. */
+export const addToReading216 = async (owner: string | null, now: Now216, pages: readonly string[], at: number): Promise<void> => { const kept = await readReading216(owner, now.id), key = (line: Record<string, unknown>) => JSON.stringify([line.nombre, line.productor ?? null, line.anada ?? null]), had = new Set((kept?.body?.lines ?? []).map(key));
+  const lines = [...(kept?.body?.lines ?? []), ...now.lines.filter(line => !had.has(key(line)))]; if (await keepReading216(owner, { ...now, ...(kept ? { title: kept.row.title } : {}), lines, count: lines.length }, at)) await keepPhotos216(owner, now.id, await shots216(pages), true); };
 /** One at a time: five pages drawn at once are a hundred megabytes. */
 let drawing: Promise<unknown> = Promise.resolve();
 export const shots216 = (pages: readonly string[]): Promise<Shot216[]> => { const turn = drawing.then(async () => { const all: Shot216[] = []; for (const page of pages.slice(0, MAX_PAGES)) { const one = await shot216(page); if (one) all.push(one); } return all; }); drawing = turn; return turn; };

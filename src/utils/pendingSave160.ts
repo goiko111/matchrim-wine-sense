@@ -58,7 +58,8 @@ export const settlePendingSave160 = (userId: string | null | undefined, save: (u
   if (running160) return running160;
   if (holds216(userId)) { // 216: they are starting over: what waits is not sent while it lasts. What they chose after asking for it, without an account, is theirs already: it waits its seven days on the phone, and not half an hour in this tab.
     const mark = readMark216(userId), since = mark ? mark.since ?? mark.at : Infinity, to = mark203(email), chosen = [...all().filter(item => !item.owner), ...read203().filter(item => to && item.to === to)].filter(item => item.at > since);
-    if (chosen.length) { chosen.forEach(drop); chosen.forEach(({ ...item }) => { delete (item as Partial<Made203>).to; const own = { ...item, owner: userId }, old = all().find(other => same(other, own)); keep(old ? joined(old, own) : own); }); write203(read203().filter(other => !(other.to === to && other.at > since))); }
+    if (chosen.length) { chosen.forEach(drop); chosen.forEach(({ ...item }) => { delete (item as Partial<Made203>).to; const own = { ...item, owner: userId }, old = all().find(other => same(other, own)); // the one from before the order, without what is being erased
+      keep(!old || (old.at <= since && mark?.choice === 'all') ? own : joined(old.at > since ? old : { ...old, rating: null, place: mark?.untasted && old.place === 'tasted' ? 'wishlist' : old.place }, own)); }); write203(read203().filter(other => !(other.to === to && other.at > since))); }
     return Promise.resolve(null); }
   const items = waiting(userId, mark203(email));
   if (!items.length) return Promise.resolve(null);

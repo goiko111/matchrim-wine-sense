@@ -1,5 +1,6 @@
 import { newId201 } from '@/utils/newId201';
 import { useEffect, useMemo, useRef, useState, type ChangeEvent } from 'react';
+import { addToReading216 } from '@/utils/readings216';
 import { useNoteReading216 } from '@/hooks/useNoteReading216';
 import { confirm135 } from '@/utils/nativeConfirm135';
 import { formatScanPrice } from '@/utils/scanMoney';
@@ -21,7 +22,7 @@ import { parseRestaurantRead91, restaurantRowPolicy91, RESTAURANT_MAX_ROWS181 } 
 import { planRestaurantRanking91, runRestaurantRanking91 } from '@/utils/restaurantRanking91';
 import {
   activeRestaurantRows91, addRestaurantDocument91, completeRestaurantPage91, createRestaurantSession91, discardRestaurantRow91, editRestaurantRow91, restoreRestaurantRows198,
-  lateName216, menuRows216, readRestaurantSession91, removeRestaurantDocument91, resetInterruptedRestaurant91, restaurantCoverage91, restaurantRowAsRead179, restaurantRowHasUserFacts179,
+  lateName216, menuId216, menuRows216, nameRestaurant216, readRestaurantSession91, removeRestaurantDocument91, resetInterruptedRestaurant91, restaurantCoverage91, restaurantRowAsRead179, restaurantRowHasUserFacts179,
   restaurantRowForRequest91, restaurantRowOrigins91,
   writeRestaurantSession91, type MenuKind91, type RestaurantDocument91, type RestaurantSession91, type SourcedRestaurantRow91,
 } from '@/utils/restaurantSession91';
@@ -128,7 +129,7 @@ const RestaurantSession = ({ owner, table210 = null, onFresh210 }: { owner: stri
   const [personal138, setPersonal138] = useState<Record<string, 'loading' | (ReturnType<typeof buildConsumerAffinity> & { estimated?: boolean })>>({});
   const [sheetRow, setSheetRow] = useState('');
   const request = useRef<AbortController | null>(null);
-  const mounted = useRef(true), shots216 = useRef<Record<MenuKind91, Map<string, { turn: number; photo: string }>>>({ food: new Map(), wine: new Map() });
+  const mounted = useRef(true), shots216 = useRef<Record<MenuKind91, Map<string, { of: string; photo: string }>>>({ food: new Map(), wine: new Map() }), restored216 = useRef<string[]>([]);
   const persist = useRef<Promise<void>>(Promise.resolve());
   const fileInput = useRef<HTMLInputElement>(null);
   const cameraInput = useRef<HTMLInputElement>(null);
@@ -148,7 +149,7 @@ const RestaurantSession = ({ owner, table210 = null, onFresh210 }: { owner: stri
     unread196.current = false;
     readRestaurantSession91(owner).catch(() => new Promise<void>(done => setTimeout(done, 400)).then(() => readRestaurantSession91(owner))).then(saved => {
       if (!mounted.current) return;
-      if (saved) { const kept = native ? saved : { ...saved, pairs: [], pairWarnings: [] }; stateRef.current = kept; setState(kept); if (kept.pairs.length) setTab('pairs'); }
+      if (saved) { const kept = native ? saved : { ...saved, pairs: [], pairWarnings: [] }; stateRef.current = kept; restored216.current = [menuId216(kept, 'food'), menuId216(kept, 'wine')]; setState(kept); if (kept.pairs.length) setTab('pairs'); }
     }).catch(() => { unread196.current = true; if (mounted.current) setStorageError('El borrador local no está disponible. Conserva las cartas hasta terminar.'); })
       .finally(() => { if (mounted.current) setReady(true); });
     return () => { mounted.current = false; request.current?.abort(); };
@@ -252,10 +253,11 @@ const RestaurantSession = ({ owner, table210 = null, onFresh210 }: { owner: stri
     const docs = new Map(snapshot.documents.map(doc => [doc.id, doc]));
     const pages = snapshot.pages.filter(page => page.enabled && docs.get(page.documentId)?.kind === kind && page.status !== 'read');
     if (pages.length > 4 && !(await confirm135(`Vas a enviar ${pages.length} páginas a la IA, una a una. Puedes cancelar y continuar después. ¿Analizar todas las seleccionadas?`, { ok: 'Analizar' }))) { finish(controller); return; }
+    const left216 = new Map<number, string[]>();
     try {
       for (const [index, page] of pages.entries()) {
         check(controller);
-        const doc = docs.get(page.documentId)!;
+        const doc = docs.get(page.documentId)!, before216 = stateRef.current.rows.some(row => row.pageIds.includes(page.id));
         setProgress(native ? pages.length > 1 ? `Página ${index + 1} de ${pages.length}` : 'Suele tardar unos segundos.' : `Página ${index + 1} de ${pages.length} · ${doc.name} · ${page.number}/${doc.pageCount}`);
         mutate(current => ({ ...current, pages: current.pages.map(item => item.id === page.id ? { ...item, status: 'reading', error: undefined } : item) }));
         const timeout = new AbortController();
@@ -268,13 +270,14 @@ const RestaurantSession = ({ owner, table210 = null, onFresh210 }: { owner: stri
             if (!doc.file) throw new Error('Falta el archivo original. Elimínalo y vuelve a añadirlo.');
             const rendered = await renderRestaurantPage(doc.file, page.number, timeout.signal);
             const prepared = await prepareImageForAnalysis(rendered, 2400, timeout.signal);
-            input = { image: prepared.dataUrl }; if (native) shots216.current[kind].set(page.id, { turn: doc.turn216 ?? 0, photo: prepared.dataUrl });
+            input = { image: prepared.dataUrl }; if (native) shots216.current[kind].set(page.id, { of: menuId216(snapshot, kind, doc.turn216 ?? 0), photo: prepared.dataUrl });
           }
           check(controller);
           const raw = await invokeEdgeFunction<unknown>('restaurant-workspace91', { operation: 'read', kind, pageId: page.id, clientRules180: true, rowLimit181: true, ...input }, timeout.signal);
           check(controller); stopped(timeout.signal);
           const parsed = parseRestaurantRead91(raw, kind, page.id, RESTAURANT_MAX_ROWS181);
           mutate(current => completeRestaurantPage91(current, page.id, parsed.rows, parsed.partial, parsed.warnings));
+          if (native && !before216 && (doc.turn216 ?? 0) !== (snapshot.turns216?.[kind] ?? 0)) left216.set(doc.turn216 ?? 0, [...(left216.get(doc.turn216 ?? 0) ?? []), page.id]);
         } catch (failure) {
           check(controller);
           // 198: a page that had been read and could not be read again keeps its lines (they disappeared with the error).
@@ -285,6 +288,9 @@ const RestaurantSession = ({ owner, table210 = null, onFresh210 }: { owner: stri
       }
     } catch (failure) { if (!controller.signal.aborted) setError(message(failure)); }
     finally {
+      // 216: pages of a menu from before, that had not been read then: they are of that one in the history, with the day they were added.
+      for (const [turn, ids] of left216) { const now = stateRef.current, rows = menuRows216(now, kind, turn, new Set(ids)), at = now.documents.filter(item => item.kind === kind && (item.turn216 ?? 0) === turn).map(item => item.at216 ?? Date.now()); if (!rows.length) continue;
+        void addToReading216(owner, { id: menuId216(now, kind, turn), what: kind === 'food' ? 'platos' : 'carta', title: '', count: rows.length, lines: rows.map(line216) }, ids.flatMap(id => shots216.current[kind].get(id)?.photo ?? []), Math.min(Date.now(), ...at)); }
       if (mounted.current) mutate(resetInterruptedRestaurant91);
       finish(controller);
       if (native && mounted.current && pages.length && !controller.signal.aborted && Math.abs(window.scrollY - from204) < 60) setRead204(turn => turn + 1);
@@ -296,11 +302,11 @@ const RestaurantSession = ({ owner, table210 = null, onFresh210 }: { owner: stri
   const eaten216 = useMemo(() => native ? menuRows216(state, 'food') : [], [native, state]), drunk216 = useMemo(() => native ? menuRows216(state, 'wine') : [], [native, state]), mark216 = (rows: typeof foods) => rows.map(row => [row.name, row.producer, row.vintage, row.price].join('|')).join('\n');
   const line216 = (row: typeof foods[number]) => ({ nombre: row.name, productor: row.producer ?? null, anada: row.vintage ?? null, ...(row.currency ? { moneda: row.currency } : {}), ...(typeof row.price === 'number' ? row.service === 'glass' ? { precios: { copa: row.price } } : { precio: row.price } : {}) });
   // The menu of another restaurant in the same draft is another reading: nothing of the first one is written over.
-  const noting216 = (kind: MenuKind91, what: 'platos' | 'carta', rows: typeof foods) => { const turn = state.turns216?.[kind] ?? 0, id = `q${state.id}${kind[0]}${turn || ''}`;
-    return { id, now: !rows.length ? null : { what, title: state.restaurant, late: lateName216(state, kind), count: rows.length, mark: mark216(rows), lines: () => rows.map(line216), pages: [...shots216.current[kind].values()].flatMap(shot => shot.turn === turn ? [shot.photo] : []), which: id, coming: busy !== null } }; };
+  const noting216 = (kind: MenuKind91, what: 'platos' | 'carta', rows: typeof foods) => { const id = menuId216(state, kind);
+    return { id, now: !rows.length ? null : { what, title: state.restaurant, late: lateName216(state, kind), count: rows.length, mark: mark216(rows), lines: () => rows.map(line216), pages: [...shots216.current[kind].values()].flatMap(shot => shot.of === id ? [shot.photo] : []), which: id, coming: busy !== null } }; };
   const food216 = noting216('food', 'platos', eaten216), wine216 = noting216('wine', 'carta', drunk216), notedFood216 = useNoteReading216(owner, food216.now, 300), notedWine216 = useNoteReading216(owner, wine216.now, 300);
-  useEffect(() => { notedFood216.as(food216.id, true); }, [food216.id, notedFood216]);
-  useEffect(() => { notedWine216.as(wine216.id, true); }, [wine216.id, notedWine216]);
+  useEffect(() => { notedFood216.as(food216.id, true, restored216.current.includes(food216.id)); }, [food216.id, notedFood216]);
+  useEffect(() => { notedWine216.as(wine216.id, true, restored216.current.includes(wine216.id)); }, [wine216.id, notedWine216]);
   const wines = activeRows.filter(row => row.kind === 'wine').map(row => served210(row, service));
   // 210: the wine list is in and only the dishes are missing.
   const list210 = native && wines.some(row => row.list210), asking210 = list210 && tab === 'food';
@@ -461,7 +467,7 @@ const RestaurantSession = ({ owner, table210 = null, onFresh210 }: { owner: stri
   const header210 = <div className={`restaurant91-header flex flex-wrap items-center justify-between gap-3 ${list210 ? 'mt-2 border-t pt-4' : 'border-b pb-4'} border-slate-200`}>
       <div className="min-w-0 flex-1"><label htmlFor="restaurant-name" className="text-xs font-semibold text-slate-500">Restaurante (opcional)</label>
         <Input id="restaurant-name" placeholder={native ? 'Su nombre' : 'Nombre del restaurante'} value={state.restaurant} maxLength={200} disabled={Boolean(busy)}
-          onChange={event => mutate(current => ({ ...current, restaurant: event.target.value }))} className="mt-1 h-auto min-h-11" /></div>
+          onChange={event => { const name = event.target.value; mutate(current => native ? nameRestaurant216(current, name) : { ...current, restaurant: name }); }} className="mt-1 h-auto min-h-11" /></div>
       {/* 200: with nothing added yet there is nothing to start over from, and it was the first thing one read. */}
       {(!native || busy || started200) && <Button variant="ghost" className={actionClass} disabled={Boolean(busy)} onClick={async () => {
         if (!(await confirm135('¿Borrar las cartas, fotos y maridajes de este restaurante y empezar de cero?', { ok: 'Borrar', destructive: true }))) return;

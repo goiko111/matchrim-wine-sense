@@ -34,7 +34,7 @@ import { nativeLiteralMenuEvidence95, nativeMenuWineAffinity } from '@/utils/men
 import { isLiteralWineStyle95, isNativeWineMenuItem95 } from '@/utils/menuLiteralStyle95';
 import { nativeMenuScanFailure, severalPhotosFailure204 } from '@/utils/menuScanFailure95';
 import { watchAway198 } from '@/utils/away198';
-import { arePhotos198, dropFiles198, keepFiles198, readFiles198 } from '@/utils/keptFiles198';
+import { arePhotos198, dropFiles198, keepFiles198, readFiles198, type Photos216 } from '@/utils/keptFiles198';
 import { menuRecoveryTiles95, type MenuRecoveryLayout } from '@/utils/menuRecovery95';
 import { MenuRecoveryControls95 } from './MenuRecoveryControls95';
 import { inspectRestaurantFile, renderRestaurantPage, RestaurantDocumentError91 } from '@/utils/restaurantDocuments91';
@@ -656,8 +656,8 @@ const WineMenuScannerSession = ({
   // and another tab emptied the tray. They stay until they have been read, or two hours.
   const trayKept198 = useRef(false), trayReading198 = useRef(false);
   // 216: a list of the history, or a saved one, is open and there are photos still to be read that are not of it: they are not on screen, and nothing that is done with the list takes them away. On closing it they are back in the tray.
-  const waits216 = useRef<{ at: number; data: File[] } | null>(null);
-  const keepTray216 = (owner: string | null, files: readonly File[]) => keepFiles198('menu-photos', owner, [...files, ...(waits216.current?.data ?? [])]), dropTray216 = (owner: string | null) => waits216.current ? keepFiles198('menu-photos', owner, waits216.current.data, waits216.current.at) : dropFiles198('menu-photos', owner);
+  const waits216 = useRef<Photos216 | null>(null);
+  const keepTray216 = (owner: string | null, files: readonly File[]) => keepFiles198('menu-photos', owner, files, Date.now(), waits216.current), dropTray216 = (owner: string | null) => waits216.current ? keepFiles198('menu-photos', owner, waits216.current.data, waits216.current.at, waits216.current.then) : dropFiles198('menu-photos', owner);
   useEffect(() => { if (!isNative || isMatchrimFixtureQaEnabled || !trayKept198.current) return;
     if (tray141.length) { trayReading198.current = false; void keepTray216(user?.id ?? null, tray141.map(item => item.file)); } else if (!trayReading198.current) void dropTray216(user?.id ?? null); }, [tray141]); // eslint-disable-line react-hooks/exhaustive-deps -- the account's own effect empties the tray
   useEffect(() => { alive143.current = true; return () => { alive143.current = false; }; }, []);
@@ -735,11 +735,11 @@ const WineMenuScannerSession = ({
     const left211 = half?.half && Date.now() - half.half.left < HALF_OPEN_MS203 ? half.half.left : null;
     const resume211 = half && asked.has('seguir') ? Promise.resolve(true) : left211 !== null ? readFiles198<File[]>('menu-photos', user?.id ?? null, arePhotos198).then(photos => !(photos && photos.at > left211)) : Promise.resolve(false);
     if (isNative && !handed && !isMatchrimFixtureQaEnabled) void resume211.then(yes => yes && half && live198 ? openKept203(half, () => live198 && !trayRef141.current.length) : false).then(opened =>
-      opened ? null : readFiles198<File[]>('menu-photos', user?.id ?? null, arePhotos198)).then(kept => {
+      readFiles198<File[]>('menu-photos', user?.id ?? null, arePhotos198).then(kept => ({ kept: kept as Photos216 | null, opened }))).then(({ kept, opened }) => {
       if (!live198) return; trayKept198.current = true;
       if (trayRef141.current.length) { void keepFiles198('menu-photos', user?.id ?? null, trayRef141.current.map(item => item.file)); return; } // photographed meanwhile
-      if (!kept || driving141.current) return; if (asked.has('lectura') || wines141.current.length) { waits216.current = kept; return; }
-      fillTray216(kept.data); });
+      if (!kept || driving141.current) return; if (opened || asked.has('lectura') || wines141.current.length) { waits216.current = kept; return; }
+      waits216.current = kept.then ?? null; fillTray216(kept.data); });
     return () => { live198 = false; scanAbortRef.current?.abort(); estimateAbort139.current?.abort(); sheets202.current?.stop(); sheets202.current = null; lastScanInputRef.current = null; partialMenuReadingRef.current = null; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user?.id]);
@@ -1910,7 +1910,7 @@ const WineMenuScannerSession = ({
     partialMenuReadingRef.current = null;
     setFailedRegionCount(0);
     clearTray141(); reset141(); setReading141(null);
-    const back216 = waits216.current; if (back216 && !another) { waits216.current = null; fillTray216(back216.data); }
+    const back216 = waits216.current; if (back216 && !another) { waits216.current = back216.then ?? null; fillTray216(back216.data); }
     resetSaveBatch();
     resetEstimates139();
     setPreview(null);

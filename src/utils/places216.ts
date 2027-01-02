@@ -78,8 +78,8 @@ export const changePlace216 = (owner: string | null, id: string, change: Partial
   const was = placeLabel162(before), moved = was !== placeLabel162({ ...before, ...change }), now = clean({ ...before, ...change, ...(moved ? { also: [...(before.also ?? []).filter(label => label !== was), was] } : {}) }); return now && write(owner, { ...kept, places: kept.places.map(it => it === before ? now : it) }) ? now : null; };
 export const removePlace216 = (owner: string | null, id: string) => { const kept = read(owner); write(owner, { ...kept, places: kept.places.filter(it => it.id !== id) }); };
 /** What was kept without an account follows whoever signs in, as their lists do (196). Says which place each one is now. */
-export const adoptPlaces216 = (owner: string): Map<string, string> => { const loose = read(null), mine = read(owner), moved = new Map<string, string>(); if (!loose.places.length && loose.since === undefined) return moved;
+export const adoptPlaces216 = (owner: string, /** What was kept until then is being erased: what has been said since is what counts. */ since?: number): Map<string, string> => { const loose = read(null), mine = read(owner), moved = new Map<string, string>(); if (!loose.places.length && loose.since === undefined) return moved;
   const places = [...mine.places]; for (const place of loose.places) { const same = findPlace216(places, place); // kept again without an account, it is as new as the last time
-    if (same) { moved.set(place.id, same.id); if (place.at > same.at) places[places.indexOf(same)] = { ...same, at: place.at }; } else if (places.length < MAX) { places.push(place); moved.set(place.id, place.id); } }
+    if (same) { moved.set(place.id, same.id); if (place.at > same.at) places[places.indexOf(same)] = since !== undefined && same.at <= since && place.at > since ? { ...place, id: same.id } : { ...same, at: place.at }; } else if (places.length < MAX) { places.push(place); moved.set(place.id, place.id); } }
   if (!write(owner, { since: mine.since, places })) return new Map();
   try { globalThis.localStorage?.removeItem(KEY(null)); } catch { /* they stay where they were */ } return moved; };
