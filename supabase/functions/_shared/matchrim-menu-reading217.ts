@@ -39,10 +39,13 @@ const unlabelled = (value: string) => value.replace(/\b(zona|zone|uva|grapes?|cr
 // What is printed beside a wine is its note when it says something: not «*», not «750 ml».
 const noteOf = (value: string) => /\p{L}{3}/u.test(value.replace(/\d+(?:[.,]\d+)?\s*(?:ml|cl|cc|litros?|l)\b/gi, '')) ? value.replace(/^[\s*†·]+|[\s*†·]+$/gu, '') : '';
 // Under «Wine & Beer» or «Jerez y vermut» there are wines: the rest of the function, and the app, would take them for beers.
-const MIXED = /\b(?:vinos?|wines?|vins?|vinho|caves?|bodega|jerez|jereces|sherry|cavas?|champan|champagnes?|espumosos?|sparkling|burbujas|generosos?|fortified|oportos?|port|tint[oa]s?|blanc[oa]s?|rosad[oa]s?|red|white|rose|finos?|manzanillas?|amontillados?|olorosos?|moscatel(?:es)?)\b/;
-// «Dulces y licores» has both: there a wine is told by its name. Under «Cocktails», «Port & Tonic» is not one.
-const SWEET = /\b(?:dulces?|sweet|dessert|postres?)\b/, SWEET_WINE = /\b(?:pedro ximenez|px|moscatel|moscato|mistela|oporto|porto|port|tokaj[a-z]*|sauternes|passito|ice ?wine|vendimia tardia|late harvest|vinos?|wines?)\b/, MIXED_DRINK = /\b(?:cocktails?|cocteles|coctel)\b/;
-const DRINKS = /\b(?:vermut|vermouth|cervezas?|beers?|bier|sidras?|ciders?|whiskys?|whiskeys?|ginebras?|gins?|vodkas?|ron|rones|rums?|cocktails?|cocteles|coctel|licor|licores|destilados?|spirits?)\b/;
+const MIXED = /\b(?:vinos?|wines?|vins?|vinhos?|vini|weine?|sekt|bubbles|fizz|copas?|dulces?|sweet|dessert|postres?|caves?|bodega|jerez|jereces|sherry|cavas?|champan|champagnes?|espumosos?|sparkling|burbujas|generosos?|fortified|oportos?|port|tint[oa]s?|blanc[oa]s?|rosad[oa]s?|red|white|rose|finos?|manzanillas?|amontillados?|olorosos?|moscatel(?:es)?)\b/;
+// Among the headings of other drinks, what is not a wine whatever the page mixes: «Negroni» under «Copas y cócteles», «Limoncello» under «Dulces y licores». Some are a wine as soon as they say something else: «Russian River», «Louis M. Martini».
+const DRINK_NAMES = /\b(?:negroni|mojito|daiquiri|spritz|aperol|campari|mimosa|sangria|rebujito|tonic|tonica|cobbler|french 75|grasshopper|cosmopolitan|old fashioned|pina colada|caipirinha|limoncello|pacharan|patxaran|orujo|ratafia|baileys|amaretto|sambuca|grappa|cognac|armagnac|calvados|jagermeister)\b|^(?:(?:white|black|brandy|dry|dirty|espresso|vodka|gin|spicy|classic|frozen|irish|licor de|crema de) )*(?:russian|alexander|martini|margarita|kir|bellini|manhattan|brandy|cana|hierbas|anis|cerveza|beer|cafe|coffee)(?: royale?)?$/;
+// «Champagne cocktails» are cocktails; «Wine & cocktails», the two things.
+const WINE_DRINKS = /\b(?:champagne|champan|cava|prosecco|sparkling|wine|sherry|port|dessert|sweet|signature|classic|house)\s+cocktails?\b/gi;
+const onlyCocktails = (section: string) => { const left = section.replace(WINE_DRINKS, ' '); return left !== section && !MIXED.test(plainly(left)); };
+const DRINKS = /\b(?:vermut|vermouth|cervezas?|beers?|bier|sidras?|ciders?|whiskys?|whiskeys?|ginebras?|gins?|vodkas?|ron|rones|rums?|cocktails?|cocteles|coctel|licor|licores|liqueurs?|liquori|cocteleria|destilados?|spirits?)\b/;
 // A board often says only «Tintos: Mencía, Rioja crianza». The app takes a line without a name of its own for a wine only if it reads beside it what kind of wine it is, and nothing else:
 // before, that was the heading copied with the line. These are the words the app does not take for a name, and the colour that goes with each grape when the page does not say it.
 const COMMON = new Set(('vino vinos wine wines vin vins de del la el los las of the by and con casa house copa copas glass glasses botella bottle bottles tinto tinta tintos tintas blanco blanca blancos blancas rosado rosada rosados rosadas red reds white whites rose blush rosato rosso bianco blanc noir '
@@ -56,7 +59,7 @@ const plainly = (value: string) => value.normalize('NFD').replace(/[\u0300-\u036
 const HEADING = /^(?:(?:vinos?|wines?|nuestros|our|los|the) )*(?:vinos|wines|tintos|blancos|rosados|espumosos|generosos|dulces|cavas|reds|whites|roses|sparkling|champagnes)(?: (?:vinos|wines|por copas?|de la casa|by the glass))*$/;
 const ownWords = (value: string) => plainly(value).split(' ').filter(word => word.length > 1 && !/^\d+(?:ml|cl|cc|lt?)?$/.test(word) && !COMMON.has(word));
 const STYLES = [...REDS, ...WHITES, ...SPARKLING, ...FORTIFIED], sayStyle = (value: string) => STYLES.some(style => ` ${plainly(value)} `.includes(` ${style} `));
-const COLOURS = [['Rosado', /\b(?:rosados?|rosadas?|roses?|rosat[oi]|roseweine?|blush)\b/], ['Tinto', /\b(?:tintos?|tintas?|reds?|ross[oi]|noir|rouges?|rotweine?)\b/], ['Blanco', /\b(?:blancos?|blancas?|whites?|bianc(?:o|hi)|blancs?|brancos?|wei(?:ss| )weine?)\b/]] as const;
+const COLOURS = [['Rosado', /\b(?:rosados?|rosadas?|roses?|rosat[oi]|roseweine?|blush)\b/], ['Tinto', /\b(?:tintos?|tintas?|reds?|rosso|(?:^|vini )rossi|noir|rouges?|rotweine?)\b/], ['Blanco', /\b(?:blancos?|blancas?|whites?|bianc(?:o|hi)|blancs?|brancos?|wei(?:ss| )weine?)\b/]] as const;
 /** The colour a text says. Two or three, as «tintos, blancos y rosados» over the whole board, say none. */
 const colourOf = (value: string) => { const said = COLOURS.filter(([, words]) => words.test(plainly(value))); return said.length === 1 ? said[0][0] : null; };
 // In «Pinot Noir» and «Sauvignon Blanc» the colour is the name of the grape.
@@ -64,7 +67,7 @@ const ownColour = (name: string) => colourOf(name.replace(/\b(?:pinot (?:noir|bl
 // What a line has of its own once its grape or style is taken away: «Cava», «Champagne» or «Tempranillo» beside «Brut» or «Crianza» say what it is, not which one.
 const beyondStyle = (value: string) => { let left = ` ${plainly(value)} `; [...STYLES].sort((one, two) => two.length - one.length).forEach(style => { left = left.split(` ${style} `).join('  '); }); return ownWords(left); };
 // «12 meses en barrica» beside a wine says how it was made; «Kistler» or «815, Joel Gott», who makes it.
-const MADE = /\b(?:mes|meses|months?|mois|mesi|barricas?|barrels?|lias|lees|roble|oak|aged|crianza|fermentad[oa]|ecologic[oa]s?|organic|biologic[oa]|biodinamic[oa]|biodynamic|natural|vegan[oa]?|parcela|paraje|vinedos?|vineyards?|altitud|uvas?|grapes?|maridaje|notas?|aromas?|afrutad[oa]|suave|ligero)\b/;
+const MADE = /\b(?:mes|meses|months?|mois|mesi|barricas?|barrels?|lias|lees|roble|oaked|(?:new|french|american) oak|aged|crianza|fermentad[oa]|ecologic[oa]s?|organic|biologic[oa]|biodinamic[oa]|biodynamic|natural|vegan[oa]?|parcela|paraje|vinedos?|(?:single|old|vieux) vineyards?|altitud|uvas?|grapes?|maridaje|notas?|aromas?|afrutad[oa]|suave|ligero)\b/;
 const SIZE = /^(?:\d+(?:[.,]\d+)?|\d\s*\/\s*\d|[¼½¾])\s*(?:ml|cl|cc|lts?|l|litros?)\.?$/i, BOTTLE = /^(?:750\s*ml|75\s*cl|0[.,]75\s*(?:l|lts?|litros?))\.?$/i;
 // The seal goes before the zone: «D.O. Rioja» is Rioja.
 const unsealed = (region: string) => region.replace(/^(?:d\.?\s*o\.?\s*(?:c\.?\s*a?\.?|p\.?|q\.?)?|doc[ag]?|dop|ig[pt]|aoc|vt)\s+(?=\p{L})/iu, '');
@@ -79,9 +82,12 @@ const kindOf = (name: string, type: string, section: string, region = ''): { kin
   const colour = ownColour(name) ?? colourOf(type) ?? colourOf(section); if (colour) return { kind: colour, guessed: false }; if (kind) return { kind, guessed: true };
   const around = ` ${plainly(`${name} ${type} ${section} ${region}`)} `; return ['sparkling', 'espumoso', ...SPARKLING].some(style => around.includes(` ${style} `)) ? { kind: 'Espumoso', guessed: false } : { kind: 'Vino', guessed: true };
 };
-/** A row under a heading of other drinks that is not a wine. The reader is told to leave them out; this is for when it does not. */
-const isDrink = (name: string, type: string, section: string): boolean => { const over = plainly(section); if (type || !DRINKS.test(over) || MIXED.test(over) || kindOf(name, '', '')) return false;
-  return MIXED_DRINK.test(over) ? true : /^(?:pedro ximenez|px)$/.test(plainly(name)) ? false : !SWEET.test(over) || !SWEET_WINE.test(plainly(name)); };
+/** A row under a heading of other drinks that is not a wine. The reader is told to leave them out; this is for when it does not, and a wine taken away is worse than a drink that stays. */
+const isDrink = (name: string, type: string, section: string): boolean => { const over = plainly(section), called = plainly(name); if (type || !DRINKS.test(over)) return false; if (DRINK_NAMES.test(called)) return true;
+  return onlyCocktails(section) ? !kindOf(name, '', '') : !MIXED.test(over) && !sayStyle(name) && !/^(?:pedro ximenez|px)$/.test(called); };
+/** «Kistler», «815, Joel Gott»: each of its words begins as a name does. «crisp, citrus», «trocken» or «Pichet 50 cl» are a note, and then the zone says more. */
+const NOTE = /\b(?:trocken|halbtrocken|feinherb|vol|alc|bio|glas|glass|verre|pichet|flasche|bottle|botella|media|half|copa|jarra|recomendad[oa]|recommended|nuevo|novedad|new|agotado|sold out|sin stock|sin alcohol|alcohol free|consultar|chef|temporada|parker|penin|suckling|decanter|puntos?|points?|pts|mineral|crisp|fresh|fresc[oa]|fruity|frutal|floral|bodied|body|cuerpo|frutos|semi(?:seco|dulce)|oferta|nocturna|vino de|cru|seleccion)\b/;
+const isMaker = (rest: string) => !MADE.test(plainly(rest)) && !NOTE.test(plainly(rest)) && !/%/.test(rest) && (rest.match(/\p{L}[\p{L}'’]*/gu) ?? []).filter(word => word.length > 2 && !/^(?:del?|della|dei|des|les?|las?|los|and|und|von|van|the|di|da|du|dos)$/.test(word)).every(word => /^\p{Lu}|^[dl]['’]\p{Lu}/u.test(word));
 const words = (value: unknown) => (Array.isArray(value) ? value : []).map(text).filter(Boolean).slice(0, 12);
 
 /**
@@ -98,7 +104,7 @@ export const expandReading217 = (value: Record<string, unknown>): Record<string,
     const called = text(row.n) || text(row.b), producer = text(row.b), year = Number(row.a), vintage = Number.isInteger(year) && year >= 1800 && year <= 2100 ? year : null;
     const bottle = amount(row.p), glass = amount(row.c), home = amount(row.l), grapes = words(row.u), rest = text(row.x), region = text(row.r), country = text(row.o), type = text(row.t), section = text(row.s), only = producer ? null : kindOf(called, type, section, region), zone = unsealed(region),
       // «Chardonnay · Kistler», «Albariño · Rías Baixas», «Crianza · Ribera del Duero»: with who makes it, with its zone or with what the line says of it, it does have a name.
-      more = only ? [MADE.test(plainly(rest)) ? '' : rest, zone, region, rest].find(said => beyondStyle(said).length && hasGroundedMenuName(`${called} · ${said}`, said)) : undefined, kind = more ? null : only?.kind ?? null,
+      more = only ? [isMaker(rest) ? rest : '', zone, region, rest].find(said => beyondStyle(said).length && hasGroundedMenuName(`${called} · ${said}`, said)) : undefined, kind = more ? null : only?.kind ?? null,
       // «Crianza» of Rioja and «Brut» of Champagne: that is not yet a name, but it is what tells it from the next one. And so is the size of the glass or the jug.
       from = kind && zone && (!sayStyle(called) || SPARKLING.includes(plainly(zone))) && !` ${plainly(called)} `.includes(` ${plainly(zone)} `) ? ` · ${zone}` : '',
       size = only && SIZE.test(rest) && (!BOTTLE.test(rest) || (times.get(plainly(called)) ?? 0) > 1) ? ` ${rest}` : '',
@@ -110,8 +116,8 @@ export const expandReading217 = (value: Record<string, unknown>): Record<string,
       nombre: name, productor: producer || null, anada: vintage, region: region || null, pais: country || null,
       precio: bottle ?? glass ?? home, moneda: null, precios: { copa: glass, botella: known ? bottle : null, llevar: home },
       servicio: both ? 'ambos' : glass !== null ? 'copa' : known && bottle !== null ? 'botella' : null,
-      // A kind that only its grape tells is not a heading: with it, the same line in two photos, one of them without its heading, would be two.
-      seccion: kind ? only?.guessed ? null : kind : (!type && DRINKS.test(plainly(section)) ? null : section || null), confidence: row.d === true ? 0.5 : 0.9,
+      // A kind that only its grape tells, where no heading is seen, is not a heading: with it, the same line in two photos, one of them without its heading, would be two.
+      seccion: kind ? only?.guessed && (!section || kind === 'Vino') ? null : kind : (!type && DRINKS.test(plainly(section)) ? null : section || null), confidence: row.d === true ? 0.5 : 0.9,
       // The prices together at the end, as on the page: the app takes them off to say the name of a wine called only by its grape.
       // The country is not on the line but on its heading, and it has its own field: here it would be a word of the wine that nobody knows.
       texto_fuente: kind ? [kind, vintage ? `${name} ${vintage}` : name, prices].filter(Boolean).join(' · ') : unlabelled([vintage && !plain.includes(String(vintage)) ? `${name} ${vintage}` : name, producer && !plain.includes(producer.toLowerCase()) ? producer : '', plain.includes(rest.toLowerCase()) ? '' : rest, grapes.filter(grape => !plain.includes(grape.toLowerCase())).join(', '),

@@ -24,7 +24,7 @@ type MatchrimProfile = {
 type SensoryAttributes = Partial<Record<'potencia' | 'acidez' | 'dulzura' | 'taninos' | 'afrutado', number>>;
 
 const clamp = (value: number, min: number, max: number) => Math.max(min, Math.min(max, value));
-const FUNCTION_VERSION = 'scan-wine-menu-2027-01-02-short-reading-v14-alias72';
+const FUNCTION_VERSION = 'scan-wine-menu-2027-01-02-short-reading-v15-alias72';
 const invalidModel = (error: StructuredResponseError) => new Response(JSON.stringify({
   ...error, vinos: [], scan_version: FUNCTION_VERSION,
 }), { status: 502, headers: { ...corsHeaders, 'Content-Type': 'application/json', 'sb-error-code': error.error } });
