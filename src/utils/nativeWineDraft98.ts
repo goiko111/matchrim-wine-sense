@@ -1,3 +1,5 @@
+import { holds216 } from './startOver216';
+
 type DraftInput = { name?: unknown; producer?: unknown; winery?: unknown; vintage?: unknown; photo?: unknown };
 const text = (value: unknown) => typeof value === 'string' && value.trim() && value.length <= 300
   && !/[<>]/.test(value) && [...value].every(char => char.charCodeAt(0) >= 32) ? value.trim() : null;
@@ -29,7 +31,7 @@ export const stashSignedOutWineDraft134 = (wine: DraftInput) => {
   } catch { /* storage unavailable: the person retypes the wine */ }
 };
 export const takeSignedOutWineDraft134 = (ownerId?: string | null) => {
-  if (!ownerId) return null;
+  if (!ownerId || holds216(ownerId)) return null; // 216: the screen of «Empezar de cero» comes on top: it waits until it ends
   try {
     const raw = sessionStorage.getItem(SIGNED_OUT_DRAFT134);
     if (!raw) return null;

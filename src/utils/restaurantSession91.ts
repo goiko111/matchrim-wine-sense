@@ -4,7 +4,7 @@ import type { RestaurantRow91, RestaurantPair91 } from '../../supabase/functions
 export type MenuKind91 = 'food' | 'wine';
 export type RestaurantDocument91 = {
   id: string; kind: MenuKind91; name: string; digest: string; pageCount: number;
-  file?: File; text?: string; sourceUrl?: string; /** 216: when it was added. */ at216?: number;
+  file?: File; text?: string; sourceUrl?: string; /** 216: when it was added, and with which menu of its kind (turns216). */ at216?: number; turn216?: number;
 };
 export type RestaurantPage91 = {
   id: string; documentId: string; number: number; enabled: boolean;
@@ -30,7 +30,7 @@ export type RestaurantSession91 = {
   removed198?: SourcedRestaurantRow91[];
   /** 210: which list those wines are from. */
   list210?: string;
-  /** 216: how many times each menu has been taken off to put in another one: in the history they are two readings. */
+  /** 216: which menu of each kind is being read now. Another one begins when the draft is left without any, or with what is added long after the last one: in the history they are two readings. */
   turns216?: Partial<Record<MenuKind91, number>>;
 };
 export const RESTAURANT_SESSION_MAX_PAGES = 100;
@@ -42,6 +42,7 @@ export const createRestaurantSession91 = (): RestaurantSession91 => ({
 const invalidate = (state: RestaurantSession91): RestaurantSession91 => ({
   ...state, revision: state.revision + 1, pairs: [], pairWarnings: [],
 });
+const MENU_MS216 = 20 * 60_000;
 export const addRestaurantDocument91 = (state: RestaurantSession91, doc: RestaurantDocument91) => {
   if (state.documents.some(item => item.kind === doc.kind && item.digest === doc.digest)) {
     throw new Error('Este archivo ya está añadido a esta carta.');
@@ -50,18 +51,21 @@ export const addRestaurantDocument91 = (state: RestaurantSession91, doc: Restaur
   if (!Number.isSafeInteger(doc.pageCount) || doc.pageCount < 1 || doc.pageCount > 50) throw new Error('Cada documento admite de 1 a 50 páginas. Divide el PDF antes de añadirlo.');
   if (state.pages.length + doc.pageCount > RESTAURANT_SESSION_MAX_PAGES) throw new Error('La sesión admite hasta 100 páginas. No se ha recortado el documento.');
   const next = invalidate(state);
-  return { ...next, documents: [...state.documents, doc], pages: [...state.pages,
+  // 216: the photos of one menu are taken one after another. What is added long after the last one is another menu, of the same restaurant or of the next: what was read of the first stays as it was.
+  const before = state.documents.filter(item => item.kind === doc.kind).pop(), turn = (state.turns216?.[doc.kind] ?? 0) + (doc.at216 !== undefined && before && !(doc.at216 - (before.at216 ?? 0) < MENU_MS216) ? 1 : 0);
+  return { ...next, ...(turn !== (state.turns216?.[doc.kind] ?? 0) ? { turns216: { ...state.turns216, [doc.kind]: turn } } : {}), documents: [...state.documents, turn ? { ...doc, turn216: turn } : doc], pages: [...state.pages,
     ...Array.from({ length: doc.pageCount }, (_, index): RestaurantPage91 => ({
       id: `${doc.id}-p${index + 1}`, documentId: doc.id, number: index + 1,
       enabled: true, status: 'queued', partial: false, warnings: [],
     })),
   ] };
 };
-export const removeRestaurantDocument91 = (state: RestaurantSession91, id: string) => {
+export const removeRestaurantDocument91 = (state: RestaurantSession91, id: string, now = Date.now()) => {
   const removed = new Set(state.pages.filter(page => page.documentId === id).map(page => page.id)), gone = state.documents.find(doc => doc.id === id), kind = gone?.kind, others = state.documents.filter(doc => doc.id !== id && doc.kind === kind);
-  // 216: without its last file, what comes next is the menu of another restaurant. And what stays is another one too if it was added long after the first one that was read, which is the one that goes: the photos of one menu are taken one after another.
-  const read = (doc: RestaurantDocument91) => state.rows.some(row => row.kind === kind && !row.manual && restaurantRowOrigins91(row).some(origin => state.pages.some(page => page.id === origin.pageId && page.documentId === doc.id)));
-  const stays = gone && read(gone) && state.documents.find(doc => doc.kind === kind && read(doc)) === gone ? others.find(read) : undefined, another = kind && (!others.length || (stays && !(stays.at216 && gone?.at216 && stays.at216 - gone.at216 < 20 * 60_000)));
+  // 216: without its last file, what comes next is the menu of another restaurant. Taken off at once it is a photo that came out badly, and its reading is put right; long after the last one of its
+  // menu, they are tidying up: what was read stays in the history, whole, and nothing else is written on it.
+  const turn = kind ? state.turns216?.[kind] ?? 0 : 0, menu = state.documents.filter(doc => doc.kind === kind && (doc.turn216 ?? 0) === turn), last = Math.max(0, ...menu.map(doc => doc.at216 ?? 0));
+  const another = kind && (!others.length || (menu.includes(gone!) && !(now - last < MENU_MS216) && state.rows.some(row => restaurantRowOrigins91(row).some(origin => removed.has(origin.pageId)))));
   return { ...invalidate(state), ...(another ? { turns216: { ...state.turns216, [kind]: (state.turns216?.[kind] ?? 0) + 1 } } : {}), documents: state.documents.filter(doc => doc.id !== id),
     pages: state.pages.filter(page => !removed.has(page.id)),
     rows: groupRestaurantRows91(withoutOrigins91(state.rows, origin => removed.has(origin.pageId)), state.pages),
@@ -313,6 +317,12 @@ export const activeRestaurantRows91 = (state: RestaurantSession91): SourcedResta
   const active = new Set(state.pages.filter(page => page.enabled && page.status === 'read').map(page => page.id));
   return groupRestaurantRows91(withoutOrigins91(state.rows, origin => !active.has(origin.pageId)), state.pages);
 };
+/** 216: what was read of the menu that is being read now, also on a page that is not ticked or is being read again. */
+export const menuRows216 = (state: RestaurantSession91, kind: MenuKind91): SourcedRestaurantRow91[] => { const turn = state.turns216?.[kind] ?? 0, docs = new Set(state.documents.filter(doc => doc.kind === kind && (doc.turn216 ?? 0) === turn).map(doc => doc.id)),
+  pages = new Set(state.pages.filter(page => docs.has(page.documentId)).map(page => page.id));
+  return !docs.size ? [] : groupRestaurantRows91(withoutOrigins91(state.rows.filter(row => row.kind === kind && !row.manual && !row.list210), origin => !pages.has(origin.pageId)), state.pages); };
+/** 216: the name of the restaurant written long after its menu was read may be that of the next one. */
+export const lateName216 = (state: RestaurantSession91, kind: MenuKind91, now = Date.now()): boolean => { const turn = state.turns216?.[kind] ?? 0; return now - Math.max(0, ...state.documents.filter(doc => doc.kind === kind && (doc.turn216 ?? 0) === turn).map(doc => doc.at216 ?? 0)) >= MENU_MS216; };
 export const resetInterruptedRestaurant91 = (state: RestaurantSession91): RestaurantSession91 => ({
   ...state, pages: state.pages.map(page => page.status === 'reading'
     ? { ...page, status: 'queued', error: undefined } : page),

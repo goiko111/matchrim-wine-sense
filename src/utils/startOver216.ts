@@ -28,7 +28,7 @@ export const KEPT216: readonly Kept216[] = [
   ...['matchrim.kept198', 'matchrim-own-photos133', 'matchrim.restaurant91', 'matchrim.readings216'].map(key => ({ key, goes: 'all', whose: 'owner', in: 'files' }) as const),
   // Of the phone and not of the person, public answers of the shop, or (pending_save203) of whoever is still making an account on this phone. The tour of the first day is not seen again: it would cover the offer of doing the test.
   ...['matchrim.local_profile_owner.v1', 'matchrim.locale', 'matchrim.pending_save203', 'matchrim.scan_privacy_notice.openai-local.v4', 'matchrim.scan_privacy_notice.v2', 'matchrim.store_search.v2', 'matchrim.store_batch.v2', 'matchrim.store_batch_off.v1', 'matchrim.store_browse.v1', 'matchrim.store_detail.v1', 'matchrim.store_detail.v2',
-    'matchrim.usual_price.v1', 'matchrim.wine_types154', 'matchrim.shared211'].map(key => ({ key, goes: 'never', whose: 'phone' }) as const),
+    'matchrim.usual_price.v1', 'matchrim.wine_types154', 'matchrim.shared211', 'matchrim.gone216'].map(key => ({ key, goes: 'never', whose: 'phone' }) as const),
   { key: 'matchrim.onboarding.v2:', goes: 'never', whose: 'owner' }, { key: 'matchrim.start_over216.', goes: 'never', whose: 'owner' },
   { key: 'matchrim.healed199', goes: 'never', whose: 'phone', in: 'session' }, { key: 'matchrim:asset-reload:', goes: 'never', whose: 'start', in: 'session' },
 ];
@@ -45,12 +45,12 @@ const names216 = ({ key, whose, guest }: Kept216, owner: string, mine: boolean) 
 type Scope216 = { owner: string; choice: Choice216; untasted: boolean; mine: boolean; since?: number };
 // Their session can end half-way, and they go on without an account: they do the test again, they keep a place, they read a list. On signing in, all that joins the account, and it is not what
 // they asked to erase: each thing that says it is later than the order stays. Only these join it (matchrimLocalOwner), and the wine that was waiting for them to sign in.
-const JOINS216 = ['matchrim.anonymous_test196.v1', 'matchrim.quiz_progress198.', 'matchrim.last_reading198.', 'matchrim.pending_menu166.', 'matchrim.saved_menus.v1.', 'matchrim.places216.'];
-const later = (item: unknown, since?: number): boolean => since !== undefined && object(item) && typeof item.at === 'number' && item.at > since;
+const JOINS216 = ['matchrim.anonymous_test196.v1', 'matchrim.quiz_progress198.', 'matchrim.last_reading198.', 'matchrim.pending_menu166.', 'matchrim.saved_menus.v1.', 'matchrim.places216.', 'matchrim.signed_out_wine_draft134'];
+const later = (item: unknown, since?: number): boolean => since !== undefined && object(item) && [item.at, item.savedAt].some(at => typeof at === 'number' && at > since);
 const joined216 = (kept: unknown, since: number): unknown => { const some = (list: unknown[]) => { const left = list.filter(item => later(item, since)); return left.length === list.length ? list : left; };
   if (Array.isArray(kept)) return some(kept); if (!object(kept) || !Array.isArray(kept.places)) return later(kept, since) ? kept : null; const places = some(kept.places); return !places.length ? null : places === kept.places ? kept : { places }; };
 /** What of a wine comes from the test, among its details: the name of their taste and how well it fitted. */
-const FITTED216 = new Set(['matchrim_code', 'matchrim_affinity_raw', 'matchrim_affinity_confidence', 'matchrim_affinity_model', 'affinity_reason']);
+const FITTED216 = new Set(['matchrim_code', 'matchrim_affinity_raw', 'matchrim_affinity_confidence', 'matchrim_affinity_model', 'affinity_reason', 'matchrim_reference_style110']);
 const plain = (details: unknown): unknown => object(details) ? Object.fromEntries(Object.entries(details).filter(([key]) => !FITTED216.has(key))) : details;
 type Bag = Record<string, unknown>;
 const object = (value: unknown): value is Bag => Boolean(value) && typeof value === 'object' && !Array.isArray(value);

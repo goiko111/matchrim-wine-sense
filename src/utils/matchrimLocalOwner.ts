@@ -2,7 +2,7 @@ import { Capacitor } from '@capacitor/core';
 import { adoptMenus196 } from './savedMenus162';
 import { adoptPlaces216 } from './places216';
 import { adoptReadings216 } from './readings216';
-import { spare216 } from './startOver216';
+import { readMark216, spare216 } from './startOver216';
 import { DRAFT_PREFIXES198 } from './privateDraft198';
 import { adoptFiles198, dropAllFiles198 } from './keptFiles198';
 import { dropAnonymousTest196, keepAnonymousTest196 } from './anonymousTest196';
@@ -73,14 +73,15 @@ export const reconcileMatchrimLocalOwner = (userId: string | null, signedOut = f
     // Never silently import another account's cached taste or scan history.
     // 196: a test done on this phone before signing in was erased here without a word. It is set aside for the person who
     // signs in next, who is asked (Home) before it is used; the lists kept without an account follow them.
-    let photos203 = false;
-    if (!signedOut && owner === 'anonymous' && userId) { spare216(userId); keepAnonymousTest196(); adoptMenus196(userId);
+    let photos203 = false, over216 = false;
+    if (!signedOut && owner === 'anonymous' && userId) { spare216(userId); over216 = readMark216(userId)?.since !== undefined; // 216: what the account had is on its way out: what they did after asking for it takes its place
+      keepAnonymousTest196(); adoptMenus196(userId);
       // 216: the places and everything photographed, too.
       if (Capacitor.isNativePlatform()) void adoptReadings216(userId, adoptPlaces216(userId));
       follow203('matchrim.pending_menu166', userId, 6, now, true);
       // Whoever is known to have their profile is not told that they left the test half-way.
-      if (!localStorage.getItem(`${ASIDE198}${userId}`)?.includes('matchrim_quiz_result')) follow203('matchrim.quiz_progress198', userId, 7 * 24, now);
-      photos203 = follow203('matchrim.last_reading198.wine-menu', userId, 24, now); }
+      if (over216 || !localStorage.getItem(`${ASIDE198}${userId}`)?.includes('matchrim_quiz_result')) follow203('matchrim.quiz_progress198', userId, 7 * 24, now, over216);
+      photos203 = follow203('matchrim.last_reading198.wine-menu', userId, 24, now, over216); }
     if (signedOut) { dropAnonymousTest196(); localStorage.removeItem('matchrim.pending_save203'); }
     if (signedOut || (owner !== null && owner !== next) || (owner === null && userId)) {
       PRIVATE_KEYS.forEach(key => localStorage.removeItem(key));
@@ -92,7 +93,7 @@ export const reconcileMatchrimLocalOwner = (userId: string | null, signedOut = f
         if (signedOut && key?.startsWith(ASIDE198)) feedbackKeys.push(key);
       }
       feedbackKeys.forEach(key => { const unsent = unsent208(key); if (unsent) localStorage.setItem(key, unsent); else localStorage.removeItem(key); });
-      if (photos203 && userId) void adoptFiles198(userId).then(done => done || dropAllFiles198());
+      if (photos203 && userId) void adoptFiles198(userId, over216).then(done => done || dropAllFiles198());
       else if (signedOut || (userId && localStorage.getItem(`${ASIDE198}${userId}`) === null)) void dropAllFiles198();
       if (typeof window !== 'undefined') window.dispatchEvent(new Event('matchrim:scan-history-updated'));
     }

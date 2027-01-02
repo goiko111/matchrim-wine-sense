@@ -1,7 +1,6 @@
 import { newId201 } from '@/utils/newId201';
 import { useEffect, useMemo, useRef, useState, type ChangeEvent } from 'react';
 import { useNoteReading216 } from '@/hooks/useNoteReading216';
-import { partReading216 } from '@/utils/readings216';
 import { confirm135 } from '@/utils/nativeConfirm135';
 import { formatScanPrice } from '@/utils/scanMoney';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
@@ -22,7 +21,7 @@ import { parseRestaurantRead91, restaurantRowPolicy91, RESTAURANT_MAX_ROWS181 } 
 import { planRestaurantRanking91, runRestaurantRanking91 } from '@/utils/restaurantRanking91';
 import {
   activeRestaurantRows91, addRestaurantDocument91, completeRestaurantPage91, createRestaurantSession91, discardRestaurantRow91, editRestaurantRow91, restoreRestaurantRows198,
-  readRestaurantSession91, removeRestaurantDocument91, resetInterruptedRestaurant91, restaurantCoverage91, restaurantRowAsRead179, restaurantRowHasUserFacts179,
+  lateName216, menuRows216, readRestaurantSession91, removeRestaurantDocument91, resetInterruptedRestaurant91, restaurantCoverage91, restaurantRowAsRead179, restaurantRowHasUserFacts179,
   restaurantRowForRequest91, restaurantRowOrigins91,
   writeRestaurantSession91, type MenuKind91, type RestaurantDocument91, type RestaurantSession91, type SourcedRestaurantRow91,
 } from '@/utils/restaurantSession91';
@@ -129,7 +128,7 @@ const RestaurantSession = ({ owner, table210 = null, onFresh210 }: { owner: stri
   const [personal138, setPersonal138] = useState<Record<string, 'loading' | (ReturnType<typeof buildConsumerAffinity> & { estimated?: boolean })>>({});
   const [sheetRow, setSheetRow] = useState('');
   const request = useRef<AbortController | null>(null);
-  const mounted = useRef(true), shots216 = useRef<Record<MenuKind91, Map<string, string>>>({ food: new Map(), wine: new Map() });
+  const mounted = useRef(true), shots216 = useRef<Record<MenuKind91, Map<string, { turn: number; photo: string }>>>({ food: new Map(), wine: new Map() });
   const persist = useRef<Promise<void>>(Promise.resolve());
   const fileInput = useRef<HTMLInputElement>(null);
   const cameraInput = useRef<HTMLInputElement>(null);
@@ -269,7 +268,7 @@ const RestaurantSession = ({ owner, table210 = null, onFresh210 }: { owner: stri
             if (!doc.file) throw new Error('Falta el archivo original. Elimínalo y vuelve a añadirlo.');
             const rendered = await renderRestaurantPage(doc.file, page.number, timeout.signal);
             const prepared = await prepareImageForAnalysis(rendered, 2400, timeout.signal);
-            input = { image: prepared.dataUrl }; if (native) shots216.current[kind].set(page.id, prepared.dataUrl);
+            input = { image: prepared.dataUrl }; if (native) shots216.current[kind].set(page.id, { turn: doc.turn216 ?? 0, photo: prepared.dataUrl });
           }
           check(controller);
           const raw = await invokeEdgeFunction<unknown>('restaurant-workspace91', { operation: 'read', kind, pageId: page.id, clientRules180: true, rowLimit181: true, ...input }, timeout.signal);
@@ -294,19 +293,14 @@ const RestaurantSession = ({ owner, table210 = null, onFresh210 }: { owner: stri
   const activeRows = activeRestaurantRows91(state);
   const foods = activeRows.filter(row => row.kind === 'food');
   // 216: each of the two lists goes to the history as it is read. The one that came from the scanner is there already.
-  const read216 = activeRows.filter(row => row.kind === 'wine' && !row.list210), eaten216 = native ? foods.filter(row => !row.manual) : [], drunk216 = native ? read216.filter(row => !row.manual) : [], mark216 = (rows: typeof foods) => rows.map(row => [row.name, row.producer, row.vintage, row.price].join('|')).join('\n');
+  const eaten216 = useMemo(() => native ? menuRows216(state, 'food') : [], [native, state]), drunk216 = useMemo(() => native ? menuRows216(state, 'wine') : [], [native, state]), mark216 = (rows: typeof foods) => rows.map(row => [row.name, row.producer, row.vintage, row.price].join('|')).join('\n');
   const line216 = (row: typeof foods[number]) => ({ nombre: row.name, productor: row.producer ?? null, anada: row.vintage ?? null, ...(row.currency ? { moneda: row.currency } : {}), ...(typeof row.price === 'number' ? row.service === 'glass' ? { precios: { copa: row.price } } : { precio: row.price } : {}) });
   // The menu of another restaurant in the same draft is another reading: nothing of the first one is written over.
-  const food216 = `q${state.id}f${state.turns216?.food || ''}`, wine216 = `q${state.id}w${state.turns216?.wine || ''}`;
-  const notedFood216 = useNoteReading216(owner, !eaten216.length ? null : { what: 'platos', title: state.restaurant, count: eaten216.length, mark: mark216(eaten216), lines: () => eaten216.map(line216), pages: [...shots216.current.food.values()], which: food216, coming: busy !== null }, 300);
-  const notedWine216 = useNoteReading216(owner, !drunk216.length ? null : { what: 'carta', title: state.restaurant, count: drunk216.length, mark: mark216(drunk216), lines: () => drunk216.map(line216), pages: [...shots216.current.wine.values()], which: wine216, coming: busy !== null }, 300);
-  const only216 = (kind: MenuKind91, pages = stateRef.current.pages) => { const kept = new Set(pages.map(page => page.id)); shots216.current[kind] = new Map([...shots216.current[kind]].filter(([id]) => kept.has(id))); };
-  useEffect(() => { only216('food'); notedFood216.as(food216, true); }, [food216, notedFood216]);
-  useEffect(() => { only216('wine'); notedWine216.as(wine216, true); }, [wine216, notedWine216]);
-  /** The menu that goes had got mixed with the one that stays: its reading is left with what was its own, and the other one starts its own with its photos. */
-  const part216 = (doc: RestaurantDocument91) => { const now = stateRef.current, next = removeRestaurantDocument91(now, doc.id), { kind } = doc; if (!native || next.turns216?.[kind] === now.turns216?.[kind] || !next.documents.some(other => other.kind === kind)) return;
-    const pages = new Set(now.pages.filter(page => page.documentId === doc.id).map(page => page.id)), rows = (kind === 'food' ? eaten216 : drunk216).filter(row => restaurantRowOrigins91(row).some(origin => pages.has(origin.pageId)));
-    only216(kind, next.pages); if (rows.length) void partReading216(owner, { id: kind === 'food' ? food216 : wine216, what: kind === 'food' ? 'platos' : 'carta', title: now.restaurant, count: rows.length, lines: rows.map(line216) }, [...shots216.current[kind].values()]); };
+  const noting216 = (kind: MenuKind91, what: 'platos' | 'carta', rows: typeof foods) => { const turn = state.turns216?.[kind] ?? 0, id = `q${state.id}${kind[0]}${turn || ''}`;
+    return { id, now: !rows.length ? null : { what, title: state.restaurant, late: lateName216(state, kind), count: rows.length, mark: mark216(rows), lines: () => rows.map(line216), pages: [...shots216.current[kind].values()].flatMap(shot => shot.turn === turn ? [shot.photo] : []), which: id, coming: busy !== null } }; };
+  const food216 = noting216('food', 'platos', eaten216), wine216 = noting216('wine', 'carta', drunk216), notedFood216 = useNoteReading216(owner, food216.now, 300), notedWine216 = useNoteReading216(owner, wine216.now, 300);
+  useEffect(() => { notedFood216.as(food216.id, true); }, [food216.id, notedFood216]);
+  useEffect(() => { notedWine216.as(wine216.id, true); }, [wine216.id, notedWine216]);
   const wines = activeRows.filter(row => row.kind === 'wine').map(row => served210(row, service));
   // 210: the wine list is in and only the dishes are missing.
   const list210 = native && wines.some(row => row.list210), asking210 = list210 && tab === 'food';
@@ -537,7 +531,7 @@ const RestaurantSession = ({ owner, table210 = null, onFresh210 }: { owner: stri
               const lost = state.rows.length - removeRestaurantDocument91(state, doc.id).rows.length;
               const what = doc.kind === 'wine' ? (lost === 1 ? 'el vino leído' : `los ${lost} vinos leídos`) : (lost === 1 ? 'el plato leído' : `los ${lost} platos leídos`);
               if (lost > 0 && !(await confirm135(`¿Quitar «${doc.name}»? Se quitan también ${what} en ella y lo que hayas corregido.`, { ok: 'Quitar', destructive: true }))) return;
-              part216(doc); mutate(current => removeRestaurantDocument91(current, doc.id));
+              notedFood216.id(); notedWine216.id(); mutate(current => removeRestaurantDocument91(current, doc.id)); // 216: with the last thing corrected, before it goes
             }}><Trash2 className="h-4 w-4" /></Button></div>
           <details className="peer mt-2"><summary className="flex min-h-11 cursor-pointer items-center gap-2 text-sm"><ChevronDown className="h-4 w-4" />Ver páginas</summary>
             <ul className="space-y-2">{state.pages.filter(page => page.documentId === doc.id).map(page => <li key={page.id} className="flex flex-wrap items-start gap-2 text-sm">

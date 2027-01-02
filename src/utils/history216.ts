@@ -6,7 +6,7 @@ import { bare216 } from './near216';
 import { listSavedMenus162, removeSavedMenu162, saveMenu162, type SavedMenu162 } from './savedMenus162';
 import { forgetScannedWine178, getScannedWines139 } from './scannedWines139';
 import { dropReading198, keepReading198 } from './lastReading198';
-import { dropFiles198 } from './keptFiles198';
+import { arePhotos198, dropFiles198, readFiles198 } from './keptFiles198';
 import type { Place162 } from './places162';
 import { formatScanPrice, normalizeScanPrice } from './scanMoney';
 
@@ -62,7 +62,9 @@ export const placeReading216 = async (owner: string | null, row: Reading216, lin
   if (row.id.startsWith('menu:')) return Boolean(menu && saveMenu162(owner, at, menu.wines, menu.at, menu.id));
   const saved = row.what !== 'carta' ? null : menu ? saveMenu162(owner, at, menu.wines, menu.at, menu.id) : lines.length ? saveMenu162(owner, at, lines, row.at) : null;
   // «Escanear» offers to go back to it for a day: it is a saved list now, and what was corrected there was not seen here. Left half-read it stays, knowing which one it is.
-  const day = saved && !menu ? keptMenu203(owner) : null; if (day && (row.last ?? row.at) === day.at) { if (day.half) keepReading198('wine-menu', owner, day.data, day.at, { ...day.half, saved: saved!.id }, day.at, day.from210); else dropReading198('wine-menu', owner); }
+  const day = saved && !menu ? keptMenu203(owner) : null;
+  if (day && (row.last ?? row.at) === day.at) { const half = day.half ?? (await readFiles198<File[]>('menu-unread', owner, arePhotos198) ? { left: 0, rows: day.data.map(() => -1), touched: [] } : null); // a photo of it that could not be read is only reached from there
+    if (half) keepReading198('wine-menu', owner, day.data, day.at, { ...half, saved: saved!.id }, day.at, day.from210); else dropReading198('wine-menu', owner); }
   return changeReading216(owner, row.id, { place: place.id, ...(saved ? { menu: saved.id } : {}) }); };
 /** Takes a reading away for good: its photo, what was read and, if it is a saved list, the list. */
 export const forgetReading216 = async (owner: string | null, row: Reading216): Promise<boolean> => { const virtual = row.id.startsWith('menu:'), wine = row.what === 'botella' && !virtual ? (await readReading216(owner, row.id))?.body?.lines[0] : undefined;
@@ -74,6 +76,9 @@ export const forgetReading216 = async (owner: string | null, row: Reading216): P
 /** «No sé dónde era»: it goes back to having no place. A saved list needs one, so it stops being one: what was read, with what was corrected, stays in the history. */
 export const unplaceReading216 = async (owner: string | null, row: Reading216): Promise<boolean> => { const menu = row.menu ? listSavedMenus162(owner).find(it => it.id === row.menu) : undefined;
   if (menu && !await keepReading216(owner, { id: row.id, what: row.what, title: row.title, count: menu.wines.length, from: row.from, lines: menu.wines })) return false;
+  // «Escanear» may still have it as it was before it was corrected in the saved one.
+  const day = menu ? keptMenu203(owner) : null; if (menu && day && (day.half?.saved === menu.id || row.last === day.at)) {
+    const { saved: _saved, ...half } = day.half ?? { left: 0, rows: [], touched: [] }; keepReading198('wine-menu', owner, menu.wines, day.at, !day.half ? undefined : menu.wines.length === day.data.length ? half : { ...half, rows: menu.wines.map(() => -1), touched: [] }, day.at, day.from210); }
   if (!await changeReading216(owner, row.id, { place: null, menu: null })) return false; if (menu) { removeSavedMenu162(owner, menu.id); if (typeof window !== 'undefined') window.dispatchEvent(new Event(READINGS_EVENT216)); } return true; };
 /** A place known only from a list or from a wine is kept the first time something is said of it. */
 export const keptSpot216 = (owner: string | null, spot: Spot216): Place216 | null => spot.kept ? spot : keepPlace216(owner, spot, spot.by === 'persona' ? spot.kind : undefined);

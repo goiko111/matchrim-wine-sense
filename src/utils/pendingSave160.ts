@@ -4,7 +4,7 @@
 // needed, and once there is a session the wine is saved where the person said, with the rating.
 import type { QuickSaveWine141 } from '@/components/NativeQuickSave141';
 import { latest202, savedSaid202, type Said202 } from '@/utils/ownScore202';
-import { holds216 } from '@/utils/startOver216';
+import { holds216, readMark216 } from '@/utils/startOver216';
 
 export type PendingPlace160 = 'wishlist' | 'tasted' | 'collection';
 /** 202: or one of the four states, or the person's own number. */
@@ -56,7 +56,10 @@ let running160: Promise<PendingSave160 | null> | null = null;
 export const settlePendingSave160 = (userId: string | null | undefined, save: (userId: string, item: PendingSave160) => Promise<boolean>, email?: string | null): Promise<PendingSave160 | null> => {
   if (!userId) return Promise.resolve(null);
   if (running160) return running160;
-  if (holds216(userId)) return Promise.resolve(null); // 216: they are starting over: what waits is not sent while it lasts
+  if (holds216(userId)) { // 216: they are starting over: what waits is not sent while it lasts. What they chose after asking for it, without an account, is theirs already: it waits its seven days on the phone, and not half an hour in this tab.
+    const mark = readMark216(userId), since = mark ? mark.since ?? mark.at : Infinity, to = mark203(email), chosen = [...all().filter(item => !item.owner), ...read203().filter(item => to && item.to === to)].filter(item => item.at > since);
+    if (chosen.length) { chosen.forEach(drop); chosen.forEach(({ ...item }) => { delete (item as Partial<Made203>).to; const own = { ...item, owner: userId }, old = all().find(other => same(other, own)); keep(old ? joined(old, own) : own); }); write203(read203().filter(other => !(other.to === to && other.at > since))); }
+    return Promise.resolve(null); }
   const items = waiting(userId, mark203(email));
   if (!items.length) return Promise.resolve(null);
   // From now on they are this person's, and wait on the phone until it is known that they are saved.

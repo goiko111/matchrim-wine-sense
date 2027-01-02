@@ -27,8 +27,8 @@ export const readFiles198 = <T,>(kind: KeptKind198, owner: string | null, valid:
   if (typeof kept.at === 'number' && now - kept.at < HOURS[kind] * 3_600_000 && valid(kept.data)) return kept as { at: number; data: T };
   await run('readwrite', store => store.delete(KEY(kind, owner))); return null; }, null);
 /** 203: the photos of a wine list taken before signing in go with the person, with their list; nobody else's are left. */
-export const adoptFiles198 = (owner: string) => next(async () => {
-  for (const kind of ['menu-photos', 'menu-unread', 'menu-half'] as const) { const kept = await run<unknown>('readonly', store => store.get(KEY(kind, null))); if (kept) await run('readwrite', store => store.put(kept, KEY(kind, owner))); }
+export const adoptFiles198 = (owner: string, /** 216: their list takes the place of the one of the account, whose photos are not of it. */ instead = false) => next(async () => {
+  for (const kind of ['menu-photos', 'menu-unread', 'menu-half'] as const) { const kept = await run<unknown>('readonly', store => store.get(KEY(kind, null))); if (kept) await run('readwrite', store => store.put(kept, KEY(kind, owner))); else if (instead && kind !== 'menu-photos') await run('readwrite', store => store.delete(KEY(kind, owner))); }
   for (const key of await run('readonly', store => store.getAllKeys(IDBKeyRange.bound('', '\uffff')))) if (!String(key).endsWith(`.${owner}`)) await run('readwrite', store => store.delete(key));
   return true; }, false);
 export const dropAllFiles198 = () => next(() => new Promise<boolean>(resolve => { const gone = indexedDB.deleteDatabase(NAME); gone.onsuccess = () => resolve(true); gone.onerror = gone.onblocked = () => resolve(false); }), false);
