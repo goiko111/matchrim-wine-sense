@@ -10,6 +10,9 @@ export type Reading216 = { id: string; owner: string; at: number; what: What216;
   /** A small photo for its row. */ thumb?: string; place: string | null; /** What the person said of its prices; without it, what its kind of place says (soldBy216). */ sold?: Sold216 | 'ambos' | null; /** The saved list it is, if it was saved. */ menu?: string | null;
   from: 'foto' | 'enlace'; /** When the last reading kept for a day (lastReading198) was noted: that is how it is known to be this one. */ last?: number; /** It was read before this phone kept its photos. */ old?: boolean };
 export type Body216 = { id: string; lines: Record<string, unknown>[]; photos: Blob[] };
+/** As it is on the phone: the photos, in bytes. A file read from the store and written again with what had been corrected could not be seen on the iPhone until the app was opened again. */
+type Kept216 = Omit<Body216, 'photos'> & { photos: ArrayBuffer[] };
+const seen216 = (kept: Kept216 | undefined): Body216 | null => kept ? { ...kept, photos: kept.photos.map(photo => new Blob([photo], { type: 'image/jpeg' })) } : null;
 const OWN = (owner: string | null) => owner ?? 'anon';
 const MAX_ROWS = 400, MAX_PHOTOS = 80, MAX_PAGES = 6;
 export const READINGS_EVENT216 = 'matchrim:readings216';
@@ -29,9 +32,9 @@ const valid = (row: unknown): row is Reading216 => { const it = row as Reading21
 
 /** Everything uploaded, the last first. */
 export const listReadings216 = (owner: string | null): Promise<Reading216[] | null> => next<Reading216[] | null>(() => run('readonly', async rows => (await done(rows.index('owner').getAll(OWN(owner)))).filter(valid).sort((a, b) => b.at - a.at)), null);
-export const readBody216 = (id: string): Promise<Body216 | null> => next<Body216 | null>(() => run('readonly', async (_rows, bodies) => (await done(bodies.get(id)) as Body216 | undefined) ?? null), null);
+export const readBody216 = (id: string): Promise<Body216 | null> => next<Body216 | null>(() => run('readonly', async (_rows, bodies) => seen216(await done(bodies.get(id)) as Kept216 | undefined)), null);
 export const readReading216 = (owner: string | null, id: string): Promise<{ row: Reading216; body: Body216 | null } | null> => next<{ row: Reading216; body: Body216 | null } | null>(() => run('readonly', async (rows, bodies) => { const row = await done(rows.get(id)) as Reading216 | undefined;
-  return valid(row) && row.owner === OWN(owner) ? { row, body: (await done(bodies.get(id)) as Body216 | undefined) ?? null } : null; }), null);
+  return valid(row) && row.owner === OWN(owner) ? { row, body: seen216(await done(bodies.get(id)) as Kept216 | undefined) } : null; }), null);
 /** The reading a saved list came from. */
 export const readingOfMenu216 = (owner: string | null, menu: string): Promise<string | null> => next<string | null>(() => run('readonly', async rows => (await done(rows.index('owner').getAll(OWN(owner)))).filter(valid).find(row => row.menu === menu)?.id ?? null), null);
 /** The reading of a list that is being gone on with: the one whose last note is of that moment. */
@@ -45,20 +48,20 @@ type Now216 = { id: string; what: What216; title: string; late?: boolean; count:
 export type Shot216 = { photo: Blob; thumb: string };
 /** Notes a reading, or what has changed on it. Its day, its place, its photos, where it came from and what the person said of its prices are never lost by correcting a wine; nor the restaurant that a link said, by opening it later. */
 export const keepReading216 = (owner: string | null, now: Now216, at = Date.now()): Promise<boolean> => gone216().some(id => id === now.id || id === `${now.id}-${OWN(owner)}`) ? Promise.resolve(false) : next(() => run('readwrite', async (rows, bodies) => {
-  const id = await mine216(rows, now.id, OWN(owner)), kept = await done(rows.get(id)) as Reading216 | undefined, before = valid(kept) ? kept : undefined, body = before ? await done(bodies.get(id)) as Body216 | undefined : undefined;
+  const id = await mine216(rows, now.id, OWN(owner)), kept = await done(rows.get(id)) as Reading216 | undefined, before = valid(kept) ? kept : undefined, body = before ? await done(bodies.get(id)) as Kept216 | undefined : undefined;
   rows.put({ ...(before ?? { id, owner: OWN(owner), at, place: null }), what: now.what, title: (now.late && before ? before.title : now.title || now.late === undefined && now.what === 'carta' && before?.title || '').slice(0, 200), count: now.count, from: before?.from ?? now.from ?? 'foto',
     ...(now.last !== undefined ? { last: now.last } : {}), ...(now.menu !== undefined ? { menu: now.menu } : {}), ...(now.old ? { old: true } : {}) } satisfies Reading216);
-  bodies.put({ id, lines: now.lines.map(({ posicion: _p, pagina141: _g, ...line }) => line), photos: body?.photos ?? [] } satisfies Body216);
+  bodies.put({ id, lines: now.lines.map(({ posicion: _p, pagina141: _g, ...line }) => line), photos: body?.photos ?? [] } satisfies Kept216);
   if (!before) await thin(rows, bodies, OWN(owner)); return true; }).then(ok => { told(); return ok; }), false);
 /** Its photos, which take longer to be made than what was read on them. With no room for them, the reading stays without them. `more`: they are pages added to one that was there; the same photo, read again or opened again, makes the same file and is not put twice. */
-export const keepPhotos216 = (owner: string | null, called: string, shots: readonly Shot216[], more = false): Promise<boolean> => !shots.length ? Promise.resolve(false) : next(() => run('readwrite', async (rows, bodies) => {
-  const id = await mine216(rows, called, OWN(owner)), row = await done(rows.get(id)) as Reading216 | undefined, body = await done(bodies.get(id)) as Body216 | undefined; if (!valid(row) || row.owner !== OWN(owner) || !body) return false;
-  const sizes = new Set(more ? body.photos.map(photo => photo.size) : []), fresh = shots.filter(shot => !sizes.has(shot.photo.size)); if (!fresh.length) return false;
-  bodies.put({ ...body, photos: [...(more ? body.photos : []), ...fresh.map(shot => shot.photo)].slice(0, MAX_PAGES) }); rows.put({ ...row, thumb: more && row.thumb ? row.thumb : fresh[0].thumb }); return true; }).then(ok => { if (ok) told(); return ok; }), false);
+export const keepPhotos216 = (owner: string | null, called: string, shots: readonly Shot216[], more = false): Promise<boolean> => !shots.length ? Promise.resolve(false) : next(async () => { const made = await Promise.all(shots.map(async shot => ({ bytes: await shot.photo.arrayBuffer(), thumb: shot.thumb }))); return run('readwrite', async (rows, bodies) => {
+  const id = await mine216(rows, called, OWN(owner)), row = await done(rows.get(id)) as Reading216 | undefined, body = await done(bodies.get(id)) as Kept216 | undefined; if (!valid(row) || row.owner !== OWN(owner) || !body) return false;
+  const sizes = new Set(more ? body.photos.map(photo => photo.byteLength) : []), fresh = made.filter(shot => !sizes.has(shot.bytes.byteLength)); if (!fresh.length) return false;
+  bodies.put({ ...body, photos: [...(more ? body.photos : []), ...fresh.map(shot => shot.bytes)].slice(0, MAX_PAGES) }); rows.put({ ...row, thumb: more && row.thumb ? row.thumb : fresh[0].thumb }); return true; }); }, false).then(ok => { if (ok) told(); return ok; });
 /** The oldest rows go past four hundred, and the oldest photos past eighty: what was read on them stays. */
 const thin = async (rows: IDBObjectStore, bodies: IDBObjectStore, owner: string) => { const all = (await done(rows.index('owner').getAll(owner))).filter(valid).sort((a, b) => b.at - a.at);
   for (const row of all.slice(MAX_ROWS)) { rows.delete(row.id); bodies.delete(row.id); }
-  const last = all.filter(row => row.thumb).slice(MAX_PHOTOS, MAX_PHOTOS + 4); for (const row of last) { const body = await done(bodies.get(row.id)) as Body216 | undefined; if (body?.photos.length) bodies.put({ ...body, photos: [] }); } };
+  const last = all.filter(row => row.thumb).slice(MAX_PHOTOS, MAX_PHOTOS + 4); for (const row of last) { const body = await done(bodies.get(row.id)) as Kept216 | undefined; if (body?.photos.length) bodies.put({ ...body, photos: [] }); } };
 export const changeReading216 = (owner: string | null, id: string, change: Partial<Pick<Reading216, 'place' | 'sold' | 'menu'>>): Promise<boolean> => next(() => run('readwrite', async rows => { const row = await done(rows.get(await mine216(rows, id, OWN(owner)))) as Reading216 | undefined;
   if (!valid(row) || row.owner !== OWN(owner)) return false; rows.put({ ...row, ...change }); return true; }).then(ok => { if (ok) told(); return ok; }), false);
 export const removeReading216 = (owner: string | null, id: string): Promise<boolean> => next(() => run('readwrite', async (rows, bodies) => { const row = await done(rows.get(id)) as Reading216 | undefined;

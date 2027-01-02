@@ -24,9 +24,14 @@ export const keepFiles198 = (kind: KeptKind198, owner: string | null, data: unkn
 /** 216: `since`: only what was kept until then. */
 export const dropFiles198 = (kind: KeptKind198, owner: string | null, since?: number) => next(async () => { if (since !== undefined && Number((await run<unknown>('readonly', store => store.get(KEY(kind, owner))) as { at?: number } | undefined)?.at) > since) return true;
   await run('readwrite', store => store.delete(KEY(kind, owner))); return true; }, false);
+/** 216: the same photos, in memory. What the store gives is the file of its record: kept again, or with the record already being another one, the iPhone no longer finds it and the photo was lost. */
+const held216 = async (value: unknown): Promise<unknown> => value instanceof Blob
+  ? value.arrayBuffer().then(body => value instanceof File ? new File([body], value.name, { type: value.type, lastModified: value.lastModified }) : new Blob([body], { type: value.type }), () => value)
+  : Array.isArray(value) ? Promise.all(value.map(held216))
+  : value && Object.getPrototypeOf(value) === Object.prototype ? Object.fromEntries(await Promise.all(Object.entries(value).map(async ([key, one]) => [key, await held216(one)] as const))) : value;
 export const readFiles198 = <T,>(kind: KeptKind198, owner: string | null, valid: (data: unknown) => boolean, now = Date.now()) => next<{ at: number; data: T } | null>(async () => {
   const kept = await run<unknown>('readonly', store => store.get(KEY(kind, owner))) as { at?: number; data?: T } | undefined; if (!kept) return null;
-  if (typeof kept.at === 'number' && now - kept.at < HOURS[kind] * 3_600_000 && valid(kept.data)) return kept as { at: number; data: T };
+  if (typeof kept.at === 'number' && now - kept.at < HOURS[kind] * 3_600_000 && valid(kept.data)) return await held216(kept) as { at: number; data: T };
   await run('readwrite', store => store.delete(KEY(kind, owner))); return null; }, null);
 /** 203: the photos of a wine list taken before signing in go with the person, with their list; nobody else's are left. */
 export const adoptFiles198 = (owner: string, /** 216: their list takes the place of the one of the account, whose photos are not of it. */ instead = false, /** 216: whether their list goes with them. What is still to be read is of no list yet, and goes in any case. */ list = true) => next(async () => {
